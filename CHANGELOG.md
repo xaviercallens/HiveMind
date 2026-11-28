@@ -1,5 +1,13 @@
 # Changelog
 
+## v3.5.1 — 2026-11-28 — MoE router symmetry break (PR #1093)
+
+- **Seeded router init, opt-in.** `upcycle_crowd_v1_to_sparse_moe(router_init_std=...)` and the worker flag `--router-init-std` exist because a zero router ties every expert, which turns top-k into the device's tie-break (CPU and CUDA pick different experts; LL.md lesson 18).
+  - With the default of 0 nothing changes: existing checkpoints and the CPU-only `e50_r00` producer behave as before.
+  - With a positive std, each layer gets a deterministic, seeded router. The model still equals the dense one at step 0.
+- **The worker refuses a frozen zero router.** With `--router-lr-scale 0` it exits with code 2, because training and judging would use different experts (E-MOE-C3 arms D and C). It also warns whenever a run starts with a zero router.
+- **Ops (not in code):** on 25 Nov HiveMind was taken off the T4 so other projects can use it. HiveMind inference now goes through the volunteer RTX 2070, which serves `crowd-v1`, `coder-lite` and `granite-moe`. `bee-stars` and `coder` are offline until another GPU serves them.
+
 ## v3.5.0 — 2026-11-25 — MoE add-on: correction, CPU-only serving, campaign 3, and the zero-router tie-break
 
 ### MoE add-on on Crowd-v1

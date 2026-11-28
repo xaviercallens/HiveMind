@@ -437,6 +437,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--batch-size", type=int, default=1)
     ap.add_argument("--seq-len", type=int, default=64)
     ap.add_argument("--lr", type=float, default=2e-4)
+    ap.add_argument("--router-init-std", type=float, default=0.0,
+                    help="MoE only: std of a seeded random router init (0 = all-zero router, a device tie-break; "
+                         "LL.md lesson 18). Ignored for the router when --init-buckets loads one.")
     ap.add_argument("--router-lr-scale", type=float, default=1.0,
                     help="MoE only: inner lr factor for the router gates and final LayerNorm (1 = unchanged, 0 = frozen)")
     ap.add_argument("--outer-lr", type=float, default=0.7)
@@ -577,6 +580,7 @@ def main(argv: list[str] | None = None) -> int:
             load_moe_trainable_buckets,
             run_crowd_moe_opendiloco_inner_steps,
             upcycle_crowd_v1_to_sparse_moe,
+            zero_router_layer_count,
         )
         from hivemind.swarm.decoupled_diloco import LearnerArrival
         from hivemind.swarm.gcp_t4_crowd_diloco import forward_crowd_v1_checkpointed
@@ -601,12 +605,23 @@ def main(argv: list[str] | None = None) -> int:
             lora_rank=args.lora_rank,
             routing_mode="sigma_topk",
             resident_expert_indices=res_experts,
+            router_init_std=args.router_init_std,
         )
         init_buckets = extract_moe_trainable_buckets(model, num_router_fragments=4)
         if args.init_buckets:
             init_buckets = load_init_buckets(args.init_buckets, init_buckets)
             load_moe_trainable_buckets(model, init_buckets, num_router_fragments=4)
             print(f"resumed buckets from {args.init_buckets}", file=sys.stderr)
+        n_zero = zero_router_layer_count(model)
+        if n_zero and float(args.router_lr_scale) == 0.0:
+            # a frozen zero router routes by the device's tie-break: training (CUDA) and judging (CPU) then use
+            # different experts, so the run measures nothing (E-MOE-C3 arms D and C, LL.md lesson 18)
+            print(f"refused: {n_zero} MoE layers have an all-zero router and --router-lr-scale 0 freezes it; "
+                  "use --router-init-std > 0 (fresh start) or a checkpoint with a non-zero router", file=sys.stderr)
+            return 2
+        if n_zero:
+            print(f"warning: {n_zero} MoE layers start with an all-zero router (top-k is a device tie-break until it "
+                  "moves); --router-init-std > 0 avoids this", file=sys.stderr)
         coord = CrowdOpenDiLoCoCoordinator(
             init_buckets,
             min_quorum_k=2,

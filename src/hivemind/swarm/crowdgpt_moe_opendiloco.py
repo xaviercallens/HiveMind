@@ -708,10 +708,19 @@ def upcycle_crowd_v1_to_sparse_moe(
     resident_expert_indices: Sequence[int] | None = None,
     layer_indices: Sequence[int] | None = None,
     seed: int = 20261114,
+    router_init_std: float = 0.0,
 ) -> CrowdMoESplitReport:
-    """Upcycle `CrowdV1WithEngram` transformer blocks into Sparse MoE blocks in-place."""
+    """Upcycle `CrowdV1WithEngram` transformer blocks into Sparse MoE blocks in-place.
+
+    ``router_init_std`` (default 0: the original all-zero router) draws each layer's router weight from
+    N(0, std^2) with a seeded generator. A zero router ties every expert, so top-k becomes the device's tie-break
+    (experts 6, 5 on CPU and 0, 1 on CUDA in torch 2.6; LL.md lesson 18). A small std breaks the tie the same way on
+    every device. The upcycled model still equals the dense one at step 0, because the LoRA B matrices start at zero.
+    """
     if split_mode not in {"lora_domain_experts", "fine_grained_width_split"}:
         raise ValueError("split_mode must be 'lora_domain_experts' or 'fine_grained_width_split'.")
+    if not math.isfinite(float(router_init_std)) or float(router_init_std) < 0:
+        raise ValueError("router_init_std must be a finite number >= 0")
 
     for p in model.parameters():
         p.requires_grad_(False)
@@ -758,6 +767,13 @@ def upcycle_crowd_v1_to_sparse_moe(
                         if is_res:
                             p.data = p.data.to(torch.float32)
                         p.requires_grad_(is_res)
+        if float(router_init_std) > 0:
+            gen = torch.Generator(device="cpu")
+            gen.manual_seed(int(seed) + l_idx * 31 + 7)
+            w = moe_mlp.router.weight
+            with torch.no_grad():
+                w.copy_((torch.randn(tuple(w.shape), generator=gen, dtype=torch.float32) * float(router_init_std)).to(
+                    device=w.device, dtype=w.dtype))
         blk.mlp = moe_mlp  # type: ignore[assignment]
         upcycled += 1
 
@@ -778,6 +794,13 @@ def upcycle_crowd_v1_to_sparse_moe(
         frozen_parameters=frozen_n,
         trainable_vram_mib_fp32=round((trainable_n * 4) / (1024.0 * 1024.0), 3),
     )
+
+
+def zero_router_layer_count(model: CrowdV1WithEngram) -> int:
+    """MoE layers whose router weight is exactly zero: their top-k is a device tie-break (LL.md lesson 18)."""
+    return sum(1 for blk in model.blocks
+               if isinstance(blk.mlp, (CrowdLoRAMoEMLP, CrowdFineGrainedMoEMLP))
+               and not bool(blk.mlp.router.weight.detach().any()))
 
 
 def router_and_final_ln_parameters(model: CrowdV1WithEngram) -> list[nn.Parameter]:

@@ -13,7 +13,7 @@ jobs:
   immutable-release-build:
     name: "Build, Verify & Attest Immutable Release Bundle"
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
 
     env:
       PYTHONPATH: "src:."

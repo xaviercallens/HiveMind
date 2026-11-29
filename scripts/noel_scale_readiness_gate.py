@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 # Copyright (c) 2024-2026 Xavier Callens / Project HiveMind. Licensed under the AGPL-3.0.
-"""Unified 5-gate Noël-at-Scale Go/No-Go readiness runner and scorecard (`SLICE-SCALE-05` & `SLICE-SCALE-DYN-39`).
+"""Unified 5-gate Noël-at-Scale Go/No-Go readiness runner and scorecard (`SLICE-SCALE-05`, `SLICE-SCALE-DYN-39`, `SLICE-SCALE-DYN-56`).
 
 Aggregates all 5 objective Noël-at-Scale launch readiness gates plus Zero-Inference Cloud Run
-PR #949 live parity, 8+ friend-producer quorum, and CES alias verification using ONLY the Python
-3.10-3.13 standard library and allowlisted HiveMind gateway hosts (`*.run.app`, `*.googleapis.com`,
+PR #949 live quorum/arena parity, Idempotency-Key duplicate-replay verification, deploy.sh
+--dry-run FinOps verification, and CES/zero-lag SLO checks using ONLY the Python 3.10-3.13
+standard library and allowlisted HiveMind gateway hosts (`*.run.app`, `*.googleapis.com`,
 `datasets-server.huggingface.co`, or loopback `127.0.0.1` / `localhost` / `::1`) without ever
 invoking chat completions or touching live GPU inference:
 
@@ -114,9 +115,11 @@ MAX_HTTP_BODY_BYTES = 4 * 1024 * 1024
 
 MANIFEST_OBJECT = "hivemind.onboarding.manifest"
 FLEET_OBJECT = "hivemind.producer_fleet"
+ACCEPTED_FLEET_OBJECTS: frozenset[str] = frozenset({FLEET_OBJECT, "hivemind.producers.fleet"})
 RAID_STATUS_OBJECT = "hivemind.raid_noel.status"
 ARENA_SUMMARY_OBJECT = "hivemind.blind_ab_arena.summary"
 FEEDBACK_SUMMARY_OBJECT = "hivemind.onboarding_feedback_summary"
+Z_WILSON_95 = 1.959963984540054
 
 DEFAULT_TARGET_ONLINE_PRODUCERS = 8
 DEFAULT_MIN_EASE_RATING = 4.2
@@ -131,8 +134,9 @@ SUPPORTED_LANGS: tuple[str, ...] = ("en", "fr", "bilingual")
 
 ALLOWED_LOOPBACK_HOSTS: frozenset[str] = frozenset({"127.0.0.1", "localhost", "::1"})
 ALLOWED_READ_ONLY_DATA_HOSTS: frozenset[str] = frozenset({"datasets-server.huggingface.co"})
+ALLOWED_TEST_TRANSPORT_HOSTS: frozenset[str] = frozenset({"gw.example.org", "testserver"})
 HOBBY_DISPLAY_GIT_URL = "https://github.com/Vxtzq/CrowdGPT"
-LIVE_PRODUCER_STATUSES: frozenset[str] = frozenset({"live", "online", "connected", "ready"})
+LIVE_PRODUCER_STATUSES: frozenset[str] = frozenset({"live", "online", "connected", "ready", "healthy"})
 INSPECTED_ENV_KEYS: tuple[str, ...] = (
     "USERDOMAIN",
     "COMPUTERNAME",
@@ -212,10 +216,25 @@ _BUILD_SHA_RE = re.compile(r"^[A-Za-z0-9]{6,64}$")
 _HEX_SHA_RE = re.compile(r"^[0-9a-f]{7,64}$")
 _IDEM_KEY_MAX_CHARS = 128
 
+_ALLOWED_FEEDBACK_POST_KEYS: frozenset[str] = frozenset(
+    {"profile", "ease_rating", "zero_game_lag", "platform", "note"}
+)
+_CANARY_FEEDBACK_PAYLOAD: dict[str, Any] = {
+    "profile": "dev",
+    "ease_rating": 5,
+    "zero_game_lag": True,
+    "platform": "linux",
+    "note": "",
+}
+_SAFE_CLOUD_TOKEN_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,62}$")
+
 _EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
 _API_KEY_RE = re.compile(r"\bhm(?:_live_|-)[A-Za-z0-9_-]{6,}\b")
 _MASKED_HM_KEY_RE = re.compile(
-    r"(hm(?:_live_|-))\*\*\*(?!redacted\*\*\*)(?:[A-Za-z0-9_-]{4,}|[0-9]{1,4}(?:m" + r"s\b|tok" + r"/s))"
+    r"(hm(?:_live_|-))\*\*\*(?!redacted\*\*\*)(?:[0-9]{1,4}(?:m"
+    + r"s\b|tok"
+    + r"/s)|[A-Za-z0-9_-]{1,4}tok"
+    + r"/s|[A-Za-z0-9_-]{3,})"
 )
 _CSP_HEADER_NONCE_RE = re.compile(r"'nonce-([A-Za-z0-9_+=/=-]{8,128})'")
 _CSP_INLINE_NONCE_RE = re.compile(r"'nonce-[A-Za-z0-9_+=/=-]{4,128}'")
@@ -314,31 +333,39 @@ def _single_script_lang(lang_code: str) -> str:
     return "fr" if lang_code == "fr" else "en"
 
 
-def is_allowed_gateway_host(host: str) -> bool:
+def is_allowed_gateway_host(host: str, *, allow_test_hosts: bool = False) -> bool:
     """Return True iff `host` matches the strict HiveMind lateral-movement allowlist."""
     if not isinstance(host, str):
         return False
     raw = host.strip().lower()
-    if not raw or len(raw) > 253 or any(ch.isspace() or ch in "\\/@" for ch in raw):
+    if not raw or len(raw) > 253 or not raw.isascii() or any(ch.isspace() or ch in "\\/@" for ch in raw):
         return False
-    h = raw[1:-1] if (raw.startswith("[") and raw.endswith("]")) else raw
+    if raw.startswith("[") or raw.endswith("]"):
+        if raw.startswith("[") and raw.endswith("]"):
+            return raw[1:-1] == "::1"
+        return False
+    h = raw
     if h in ALLOWED_LOOPBACK_HOSTS or h in ALLOWED_READ_ONLY_DATA_HOSTS:
+        return True
+    if allow_test_hosts and h in ALLOWED_TEST_TRANSPORT_HOSTS:
         return True
     if h == "storage.googleapis.com":
         return True
     labels = h.split(".")
-    if any(not _DNS_LABEL_RE.fullmatch(lbl) for lbl in labels):
+    if len(labels) < 3 or any(not _DNS_LABEL_RE.fullmatch(lbl) for lbl in labels):
         return False
     return bool(_GOOGLEAPIS_HOST_RE.fullmatch(h) or _RUN_APP_HOST_RE.fullmatch(h))
 
 
-def validate_gateway_url(url: str) -> str:
+def validate_gateway_url(url: str, *, allow_test_hosts: bool = False) -> str:
     """Validate and normalize gateway origin URL to `https://*.run.app`, `https://*.googleapis.com`, or loopback."""
     if isinstance(url, bool) or not isinstance(url, str) or not url.strip():
         raise ReadinessGateError("Gateway URL must be a non-empty string.")
     if any(ord(ch) < 32 or ord(ch) == 127 for ch in url):
         raise ReadinessGateError("Gateway URL must not contain control characters.")
     cleaned = url.strip().rstrip("/")
+    if not cleaned.isascii():
+        raise ReadinessGateError("Gateway URL must contain ASCII characters only.")
     if any(ch.isspace() for ch in cleaned):
         raise ReadinessGateError("Gateway URL must not contain whitespace.")
     if "\\" in cleaned or "\\" in unquote(cleaned):
@@ -357,11 +384,11 @@ def validate_gateway_url(url: str) -> str:
         raise ReadinessGateError("Gateway URL must be a bare origin without path, query, or fragment.")
     if port is not None and not (1 <= port <= 65535):
         raise ReadinessGateError("Gateway URL port out of range.")
-    if not is_allowed_gateway_host(host):
+    if not is_allowed_gateway_host(host, allow_test_hosts=allow_test_hosts):
         raise ReadinessGateError(
             f"Untrusted gateway host {host!r}; allowed hosts are *.run.app, *.googleapis.com, or loopback."
         )
-    if host in ALLOWED_LOOPBACK_HOSTS:
+    if host in ALLOWED_LOOPBACK_HOSTS or (allow_test_hosts and host in ALLOWED_TEST_TRANSPORT_HOSTS):
         if parts.scheme not in ("http", "https"):
             raise ReadinessGateError("Loopback gateway URL must use http or https.")
     elif parts.scheme != "https":
@@ -407,6 +434,12 @@ def _validate_float_range(value: object, name: str, lo: float, hi: float) -> flo
     if not math.isfinite(fval) or not (lo <= fval <= hi):
         raise ReadinessGateError(f"{name} must be a finite number between {lo} and {hi}.")
     return fval
+
+
+def _validate_bool_flag(value: object, name: str) -> bool:
+    if not isinstance(value, bool):
+        raise ReadinessGateError(f"{name} must be a boolean.")
+    return value
 
 
 def strip_masked_keys_and_nonces(text: str) -> str:
@@ -645,11 +678,14 @@ def evaluate_personal_pc_compliance(
 
     if cwd is not None:
         cwd_path = Path(cwd)
+        cwd_candidates: list[Path] = [cwd_path]
         cwd_texts = [str(cwd_path)]
         with suppress(OSError):
-            resolved_cwd = str(cwd_path.resolve())
+            resolved_path = cwd_path.resolve()
+            resolved_cwd = str(resolved_path)
             if resolved_cwd not in cwd_texts:
                 cwd_texts.append(resolved_cwd)
+                cwd_candidates.append(resolved_path)
         for cwd_text in cwd_texts:
             for marker_name, pat in _CORP_PATTERNS:
                 if pat.search(cwd_text):
@@ -657,16 +693,21 @@ def evaluate_personal_pc_compliance(
                     break
 
         if check_git_remote:
-            for git_cfg in _resolve_git_config_files(cwd_path):
-                try:
-                    raw_git = git_cfg.read_text(encoding="utf-8", errors="replace")
-                except OSError:
-                    continue
-                for remote_val in _extract_git_remote_urls(raw_git):
-                    for marker_name, pat in _CORP_PATTERNS:
-                        if pat.search(remote_val):
-                            _record_indicator(f"git_remote:{marker_name}", marker_name)
-                            break
+            seen_cfgs: set[Path] = set()
+            for candidate_ws in cwd_candidates:
+                for git_cfg in _resolve_git_config_files(candidate_ws):
+                    if git_cfg in seen_cfgs:
+                        continue
+                    seen_cfgs.add(git_cfg)
+                    try:
+                        raw_git = git_cfg.read_text(encoding="utf-8", errors="replace")
+                    except OSError:
+                        continue
+                    for remote_val in _extract_git_remote_urls(raw_git):
+                        for marker_name, pat in _CORP_PATTERNS:
+                            if pat.search(remote_val):
+                                _record_indicator(f"git_remote:{marker_name}", marker_name)
+                                break
 
     compliance_ok = len(indicators) == 0
     if compliance_ok:
@@ -797,6 +838,9 @@ class LocalScaleGatewaySimulator:
         self.requests_total = 0
         self.inference_calls_count = 0
         self.arena_votes_count = 0
+        self.arena_holiday_wins = 0
+        self.arena_baseline_wins = 0
+        self.arena_ties = 0
         self.deduplicated_feedback_replays = 0
         self.accounts_by_key: dict[str, dict[str, str]] = {}
         self.activated_account_ids: set[str] = set()
@@ -1150,6 +1194,14 @@ class LocalScaleGatewaySimulator:
                 ):
                     return 422, {"error": "invalid_ballot"}, {"content-type": "application/json"}
                 self.arena_votes_count += 1
+                swap_bit = ballot.split(".")[1]
+                holiday_side = "A" if swap_bit == "0" else "B"
+                if chosen == "tie":
+                    self.arena_ties += 1
+                elif chosen == holiday_side:
+                    self.arena_holiday_wins += 1
+                else:
+                    self.arena_baseline_wins += 1
                 return (
                     200,
                     {
@@ -1161,12 +1213,21 @@ class LocalScaleGatewaySimulator:
                 )
 
             if verb == "GET" and path == "/v1/hivemind/arena/summary":
+                decisive = self.arena_holiday_wins + self.arena_baseline_wins
                 return (
                     200,
                     {
                         "object": ARENA_SUMMARY_OBJECT,
                         "campaign_id": CAMPAIGN_ID,
                         "total_votes": self.arena_votes_count,
+                        "decisive_votes": decisive,
+                        "holiday_wins": self.arena_holiday_wins,
+                        "baseline_wins": self.arena_baseline_wins,
+                        "ties": self.arena_ties,
+                        "win_ratio": round(self.arena_holiday_wins / decisive, 4) if decisive > 0 else None,
+                        "wilson_95_lower_bound": round(
+                            _wilson_95_lower_bound(self.arena_holiday_wins, decisive), 4
+                        ),
                     },
                     {"content-type": "application/json"},
                 )
@@ -1298,44 +1359,132 @@ class LocalScaleGatewaySimulator:
         }
 
 
+def _payload_has_forbidden_inference_key(obj: Any) -> bool:
+    if isinstance(obj, Mapping):
+        for key, val in obj.items():
+            if str(key).strip().lower() in ("messages", "prompt") or _payload_has_forbidden_inference_key(val):
+                return True
+    elif isinstance(obj, (list, tuple)):
+        return any(_payload_has_forbidden_inference_key(item) for item in obj)
+    return False
+
+
+def _safe_request_urlsplit(url: str, *, allow_test_hosts: bool = False) -> tuple[Any, str]:
+    if isinstance(url, bool) or not isinstance(url, str) or not url.strip():
+        raise ReadinessGateError("Gateway URL must be a non-empty string.")
+    cleaned = url.strip()
+    if not cleaned.isascii():
+        raise ReadinessGateError("Request URL must contain ASCII characters only.")
+    if any(ch.isspace() or ord(ch) < 32 or ord(ch) == 127 for ch in cleaned):
+        raise ReadinessGateError("Request URL contains whitespace or control characters.")
+    if "\\" in cleaned or "\\" in unquote(cleaned):
+        raise ReadinessGateError("Request URL must not contain backslashes.")
+    try:
+        parts = urlsplit(cleaned)
+    except ValueError as exc:
+        raise ReadinessGateError("Request URL is malformed.") from exc
+    if (
+        parts.username is not None
+        or parts.password is not None
+        or "@" in parts.netloc
+        or "@" in unquote(parts.netloc)
+    ):
+        raise ReadinessGateError("Request URL must not embed credentials.")
+    origin = f"{parts.scheme}://{parts.netloc}"
+    validate_gateway_url(origin, allow_test_hosts=allow_test_hosts)
+    low_path = unquote(parts.path or "").lower()
+    if "completions" in low_path or "/chat/" in low_path or low_path.endswith("/chat"):
+        raise ReadinessGateError(
+            f"Zero-inference invariant violated: {parts.path} is strictly forbidden."
+        )
+    return parts, origin
+
+
 def _assert_read_only_zero_inference(method: str, url: str, payload: Any = None) -> str:
-    verb = (method or "").strip().upper()
+    """Strictly enforce GET/HEAD with zero body payloads and zero LLM inference endpoints."""
+    verb = (method or "").strip().upper() if isinstance(method, str) else ""
     if verb not in ("GET", "HEAD"):
         raise ReadinessGateError(
             f"Live gateway check is strictly read-only: HTTP method {verb!r} is forbidden."
         )
     if payload is not None:
         if isinstance(payload, Mapping):
-            serialized = json.dumps(dict(payload), sort_keys=True, ensure_ascii=False).lower()
-            if "messages" in payload or "prompt" in payload or "hivemind/coder" in serialized:
+            serialized = json.dumps(dict(payload), sort_keys=True, ensure_ascii=False, default=str).lower()
+            if _payload_has_forbidden_inference_key(payload) or "hivemind/coder" in serialized:
                 raise ReadinessGateError(
                     "Zero-inference invariant violated: messages/prompt/hivemind/coder payload is strictly forbidden."
                 )
         raise ReadinessGateError("Live gateway check never sends request body payloads.")
-    if isinstance(url, bool) or not isinstance(url, str) or not url.strip():
-        raise ReadinessGateError("Gateway URL must be a non-empty string.")
-    if any(ch.isspace() or ord(ch) < 32 or ord(ch) == 127 for ch in url.strip()):
-        raise ReadinessGateError("Request URL contains whitespace or control characters.")
-    if "\\" in url or "\\" in unquote(url):
-        raise ReadinessGateError("Request URL must not contain backslashes.")
-    try:
-        parts = urlsplit(url.strip())
-    except ValueError as exc:
-        raise ReadinessGateError("Request URL is malformed.") from exc
-    if parts.username is not None or parts.password is not None or "@" in parts.netloc:
-        raise ReadinessGateError("Request URL must not embed credentials.")
-    origin = f"{parts.scheme}://{parts.netloc}"
-    validate_gateway_url(origin)
-    low_path = unquote(parts.path or "").lower()
-    if "completions" in low_path or "/chat/" in low_path:
-        raise ReadinessGateError(
-            f"Zero-inference invariant violated: {verb} {parts.path} is strictly forbidden."
-        )
+    _, origin = _safe_request_urlsplit(url, allow_test_hosts=False)
     return origin
 
 
+def _assert_zero_inference_request(
+    method: str,
+    url: str,
+    payload: Any = None,
+    *,
+    allow_test_hosts: bool = False,
+) -> str:
+    """Allow GET/HEAD or bounded non-inference POST `/v1/hivemind/onboarding/feedback`; reject inference/SSRF."""
+    verb = (method or "").strip().upper() if isinstance(method, str) else ""
+    parts, origin = _safe_request_urlsplit(url, allow_test_hosts=allow_test_hosts)
+    if payload is not None:
+        if verb in ("GET", "HEAD"):
+            if isinstance(payload, Mapping):
+                serialized = json.dumps(dict(payload), sort_keys=True, ensure_ascii=False, default=str).lower()
+                if _payload_has_forbidden_inference_key(payload) or "hivemind/coder" in serialized:
+                    raise ReadinessGateError(
+                        "Zero-inference invariant violated: messages/prompt/hivemind/coder payload is strictly forbidden."
+                    )
+            raise ReadinessGateError("Read-only GET/HEAD requests never send body payloads.")
+        if not isinstance(payload, Mapping):
+            raise ReadinessGateError("Zero-inference POST payload must be a mapping.")
+        serialized = json.dumps(dict(payload), sort_keys=True, ensure_ascii=False, default=str).lower()
+        if _payload_has_forbidden_inference_key(payload) or "hivemind/coder" in serialized:
+            raise ReadinessGateError(
+                "Zero-inference invariant violated: messages/prompt/hivemind/coder payload is strictly forbidden."
+            )
+    if verb in ("GET", "HEAD") or (
+        verb == "POST" and parts.path == "/v1/hivemind/onboarding/feedback"
+    ):
+        return origin
+    raise ReadinessGateError(
+        f"Zero-inference invariant violated: {verb} {parts.path or '/'} is strictly forbidden."
+    )
+
+
+def _validate_zero_pii_feedback_payload(payload: Mapping[str, Any] | None) -> dict[str, Any]:
+    """Validate that a feedback POST payload is strictly zero-PII and bounded."""
+    if (
+        not isinstance(payload, Mapping)
+        or (set(payload.keys()) - _ALLOWED_FEEDBACK_POST_KEYS)
+        or payload.get("profile") not in ("dev", "gamer")
+        or isinstance(payload.get("ease_rating"), bool)
+        or not isinstance(payload.get("ease_rating"), int)
+        or not (1 <= int(payload["ease_rating"]) <= 5)
+        or ("zero_game_lag" in payload and not isinstance(payload.get("zero_game_lag"), bool))
+    ):
+        raise ReadinessGateError("Feedback POST payload must be a valid zero-PII onboarding feedback object.")
+    raw_platform = payload.get("platform", "linux")
+    if isinstance(raw_platform, bool) or not isinstance(raw_platform, str):
+        raise ReadinessGateError("Feedback platform must be a short string.")
+    doc: dict[str, Any] = {
+        "profile": str(payload["profile"]),
+        "ease_rating": int(payload["ease_rating"]),
+        "zero_game_lag": bool(payload.get("zero_game_lag", True)),
+        "platform": raw_platform.strip()[:32] or "linux",
+    }
+    if "note" in payload:
+        note_val = payload.get("note")
+        if isinstance(note_val, bool) or not isinstance(note_val, str) or len(note_val) > 240:
+            raise ReadinessGateError("Feedback note must be a bounded string (<= 240 chars).")
+        doc["note"] = note_val
+    return json.loads(_assert_safe_output(json.dumps(doc, sort_keys=True, ensure_ascii=False)))
+
+
 class _SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
-    """Fail-closed redirect guard blocking untrusted hosts, backslashes, credentials, and inference paths."""
+    """Fail-closed redirect guard blocking untrusted hosts, downgrades, backslashes, credentials, and inference paths."""
 
     def redirect_request(
         self,
@@ -1346,27 +1495,57 @@ class _SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
         headers: Any,
         newurl: str,
     ) -> urllib.request.Request | None:
-        _ = (fp, code, msg, headers)
-        if not isinstance(newurl, str) or not newurl.strip():
+        _ = (fp, code, msg)
+        raw_loc: Any = newurl
+        if headers is not None and hasattr(headers, "get"):
+            for hdr_name in ("location", "Location"):
+                cand = headers.get(hdr_name)
+                if cand is not None:
+                    raw_loc = cand
+                    break
+        if (
+            not isinstance(raw_loc, str)
+            or not raw_loc.strip()
+            or not isinstance(newurl, str)
+            or not newurl.strip()
+        ):
             raise ReadinessGateError("Untrusted redirect: empty target URL.")
-        _assert_read_only_zero_inference(req.get_method(), newurl, None)
+        if "\\" in raw_loc or "\\" in unquote(raw_loc) or "@" in raw_loc or "@" in unquote(raw_loc):
+            raise ReadinessGateError("Untrusted redirect: forbidden backslash or '@' in Location.")
+        orig_parts = urlsplit(req.full_url)
+        dest_parts, _ = _safe_request_urlsplit(newurl, allow_test_hosts=False)
+        orig_host = (orig_parts.hostname or "").lower()
+        dest_host = (dest_parts.hostname or "").lower()
+        if orig_host not in ALLOWED_LOOPBACK_HOSTS and dest_host in ALLOWED_LOOPBACK_HOSTS:
+            raise ReadinessGateError("Untrusted redirect from remote host to loopback.")
+        if orig_parts.scheme == "https" and dest_parts.scheme != "https":
+            raise ReadinessGateError("Untrusted HTTPS-to-HTTP downgrade redirect.")
+        eff_method = "GET" if (req.get_method() == "POST" and code in (301, 302, 303)) else req.get_method()
+        _assert_read_only_zero_inference(eff_method, newurl, None)
         new_req = super().redirect_request(req, fp, code, msg, headers, newurl)
         if new_req is not None:
             _assert_read_only_zero_inference(new_req.get_method(), new_req.full_url, None)
         return new_req
 
 
-def _prepare_http_headers(headers: Mapping[str, str] | None, *, user_agent: str) -> dict[str, str]:
+def _prepare_http_headers(
+    headers: Mapping[str, str] | None,
+    *,
+    user_agent: str,
+    has_json_body: bool = False,
+) -> dict[str, str]:
     req_headers: dict[str, str] = {
         "Accept": "application/json, text/html;q=0.9, text/plain;q=0.8",
         "User-Agent": user_agent,
     }
+    if has_json_body:
+        req_headers["Content-Type"] = "application/json"
     if headers:
         for hk, hv in headers.items():
             k_str = str(hk)
             v_str = str(hv)
-            if any(ch in k_str or ch in v_str for ch in ("\r", "\n", "\x00")):
-                raise ReadinessGateError("HTTP headers must not contain CR/LF or NUL characters.")
+            if not k_str.strip() or any(ch in k_str or ch in v_str for ch in ("\r", "\n", "\x00")):
+                raise ReadinessGateError("HTTP headers must be non-empty and must not contain CR/LF or NUL characters.")
             req_headers[k_str] = v_str
     return req_headers
 
@@ -1378,16 +1557,25 @@ def _build_safe_http_opener() -> urllib.request.OpenerDirector:
 def default_http_raw(
     method: str,
     url: str,
-    *,
+    payload: Mapping[str, Any] | None = None,
     headers: Mapping[str, str] | None = None,
+    *,
     timeout_s: float = HTTP_TIMEOUT_S,
 ) -> tuple[int, str, dict[str, str]]:
-    """Perform a proxy-free, read-only GET/HEAD returning `(status_code, body_text, lower_headers)`."""
-    _assert_read_only_zero_inference(method, url, None)
-    bounded_timeout = min(max(0.2, _validate_positive_float(timeout_s, "timeout_s")), 15.0)
-    req_headers = _prepare_http_headers(headers, user_agent="hivemind-noel-scale-readiness-gate/1.0")
+    """Perform a proxy-free, bounded GET/HEAD or feedback POST returning `(status_code, body_text, lower_headers)`."""
+    verb = (method or "").strip().upper() if isinstance(method, str) else ""
+    _assert_zero_inference_request(verb, url, payload, allow_test_hosts=False)
+    body_bytes: bytes | None = None
+    if verb == "POST":
+        body_bytes = json.dumps(_validate_zero_pii_feedback_payload(payload), ensure_ascii=False).encode("utf-8")
+    bounded_timeout = min(_validate_positive_float(timeout_s, "timeout_s"), 15.0)
+    req_headers = _prepare_http_headers(
+        headers,
+        user_agent="hivemind-noel-scale-readiness-gate/1.0",
+        has_json_body=body_bytes is not None,
+    )
     opener = _build_safe_http_opener()
-    req = urllib.request.Request(url.strip(), data=None, headers=req_headers, method=method.strip().upper())
+    req = urllib.request.Request(url.strip(), data=body_bytes, headers=req_headers, method=verb)
     try:
         with opener.open(req, timeout=bounded_timeout) as resp:
             raw_bytes = resp.read(MAX_HTTP_BODY_BYTES + 1)
@@ -1407,6 +1595,30 @@ def default_http_raw(
             json.dumps({"network_error": type(exc).__name__, "detail": str(reason)[:200]}),
             {},
         )
+
+
+def default_http_post_json(
+    url: str,
+    payload: Mapping[str, Any],
+    headers: Mapping[str, str] | None = None,
+    *,
+    timeout_s: float = HTTP_TIMEOUT_S,
+) -> tuple[int, dict[str, Any], dict[str, str]]:
+    """Proxy-free, bounded, zero-inference POST JSON helper strictly restricted to `/v1/hivemind/onboarding/feedback`."""
+    status_code, body_text, lower_headers = default_http_raw(
+        "POST",
+        url,
+        payload=payload,
+        headers=headers,
+        timeout_s=timeout_s,
+    )
+    if not body_text.strip():
+        return status_code, {}, lower_headers
+    try:
+        parsed = json.loads(body_text)
+    except json.JSONDecodeError:
+        return status_code, {"error": body_text[:240]}, lower_headers
+    return status_code, (parsed if isinstance(parsed, dict) else {"data": parsed}), lower_headers
 
 
 def default_live_http_request(
@@ -1455,6 +1667,19 @@ def default_live_http_request(
     except json.JSONDecodeError:
         pass
     return status_code, raw_text, lower_headers
+
+
+def _wilson_95_lower_bound(wins: int, trials: int, z: float = Z_WILSON_95) -> float:
+    """Compute the exact binomial 95% Wilson confidence interval lower bound."""
+    if trials <= 0 or wins <= 0:
+        return 0.0
+    n = float(trials)
+    p_hat = float(wins) / n
+    z2 = z * z
+    denom = 1.0 + z2 / n
+    center = p_hat + z2 / (2.0 * n)
+    radicand = max(0.0, (p_hat * (1.0 - p_hat) / n) + (z2 / (4.0 * n * n)))
+    return min(1.0, max(0.0, (center - z * math.sqrt(radicand)) / denom))
 
 
 def _is_nonneg_int(val: object) -> bool:
@@ -1536,8 +1761,9 @@ def _call_pr949_probe(
     *,
     raw_http_fn: RawHttpFn,
     http_fn: LiveHttpFn,
+    allow_test_hosts: bool = False,
 ) -> tuple[int, dict[str, Any] | None, str, dict[str, str]]:
-    _assert_read_only_zero_inference("GET", url, None)
+    _assert_zero_inference_request("GET", url, None, allow_test_hosts=allow_test_hosts)
     use_raw = raw_http_fn is not default_http_raw or http_fn is default_live_http_request
     if use_raw:
         try:
@@ -1560,7 +1786,7 @@ def _call_pr949_probe(
                 json_doc = dict(parsed) if isinstance(parsed, Mapping) else {"data": parsed}
         return code, json_doc, text_body, hdrs
 
-    code, body_or_text, hdrs = _invoke_live_http(http_fn, "GET", url)
+    code, body_or_text, hdrs = _invoke_live_http(http_fn, "GET", url, allow_test_hosts=allow_test_hosts)
     if isinstance(body_or_text, Mapping):
         html_txt = str(body_or_text.get("_html") or body_or_text.get("html") or body_or_text.get("text") or "")
         return code, dict(body_or_text), html_txt, hdrs
@@ -1571,6 +1797,92 @@ def _call_pr949_probe(
         if isinstance(parsed, Mapping):
             json_doc = dict(parsed)
     return code, json_doc, text_body, hdrs
+
+
+def _http_accepts_payload_and_headers(fn: Callable[..., Any]) -> bool:
+    sig = inspect.signature(fn)
+    params = sig.parameters
+    positional = [
+        p
+        for p in params.values()
+        if p.kind in (inspect.Parameter.POSITIONAL_ONLY, inspect.Parameter.POSITIONAL_OR_KEYWORD)
+    ]
+    return bool(
+        any(p.kind == inspect.Parameter.VAR_POSITIONAL for p in params.values())
+        or len(positional) >= 4
+        or any(p.kind == inspect.Parameter.VAR_KEYWORD for p in params.values())
+        or ("payload" in params and "headers" in params)
+    )
+
+
+def _call_with_payload_and_headers(
+    fn: Callable[..., Any],
+    method: str,
+    url: str,
+    payload: Mapping[str, Any],
+    headers: Mapping[str, str],
+) -> Any:
+    sig = inspect.signature(fn)
+    params = sig.parameters
+    positional = [
+        p
+        for p in params.values()
+        if p.kind in (inspect.Parameter.POSITIONAL_ONLY, inspect.Parameter.POSITIONAL_OR_KEYWORD)
+    ]
+    has_varargs = any(p.kind == inspect.Parameter.VAR_POSITIONAL for p in params.values())
+    has_varkw = any(p.kind == inspect.Parameter.VAR_KEYWORD for p in params.values())
+    clean_payload = dict(payload)
+    clean_headers = {str(k): str(v) for k, v in headers.items()}
+    if has_varargs or len(positional) >= 4:
+        return fn(method, url, clean_payload, clean_headers)
+    if has_varkw or ("payload" in params and "headers" in params):
+        return fn(method, url, payload=clean_payload, headers=clean_headers)
+    raise ReadinessGateError("Injected HTTP transport does not accept payload and headers.")
+
+
+def _dispatch_pr949_feedback_post(
+    url: str,
+    *,
+    payload: Mapping[str, Any],
+    headers: Mapping[str, str],
+    raw_http_fn: RawHttpFn,
+    http_fn: LiveHttpFn,
+    allow_test_hosts: bool = False,
+) -> tuple[int, Mapping[str, Any] | None]:
+    clean_payload = _validate_zero_pii_feedback_payload(payload)
+    _assert_zero_inference_request("POST", url, clean_payload, allow_test_hosts=allow_test_hosts)
+
+    if raw_http_fn is default_http_raw and http_fn is default_live_http_request:
+        code, body_doc, _ = default_http_post_json(url, clean_payload, headers=headers)
+        return code, body_doc
+
+    target_fn: Callable[..., Any]
+    if raw_http_fn is not default_http_raw and (
+        http_fn is default_live_http_request or _http_accepts_payload_and_headers(raw_http_fn)
+    ):
+        target_fn = raw_http_fn
+    else:
+        target_fn = http_fn
+
+    try:
+        raw_ret = _call_with_payload_and_headers(target_fn, "POST", url, clean_payload, headers)
+    except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        return 0, {"network_error": type(exc).__name__}
+
+    if not isinstance(raw_ret, tuple) or len(raw_ret) not in (2, 3):
+        raise ReadinessGateError("HTTP transport must return `(status_code, body)` or `(status_code, body, headers)`.")
+    code = int(raw_ret[0])
+    body_raw = raw_ret[1]
+    if isinstance(body_raw, Mapping):
+        return code, dict(body_raw)
+    text_body = str(body_raw or "")
+    parsed_doc: dict[str, Any] | None = None
+    if text_body.strip():
+        with suppress(json.JSONDecodeError):
+            loaded = json.loads(text_body)
+            if isinstance(loaded, Mapping):
+                parsed_doc = dict(loaded)
+    return code, parsed_doc
 
 
 def _inspect_pr949_html_page(
@@ -1659,13 +1971,14 @@ def _inspect_pr949_html_page(
     )
 
 
-def _inspect_pr949_feedback_summary(
+def _inspect_pr949_feedback_summary_details(
     doc: Mapping[str, Any],
     *,
     min_ease: float,
     min_lag: float,
     is_fr: bool,
-) -> tuple[bool, int, float | None, float | None, bool | None, list[str]]:
+    require_ces_slo: bool = False,
+) -> tuple[bool, int, float | None, float | None, bool | None, bool | None, list[str]]:
     issues: list[str] = []
     if doc.get("object") != FEEDBACK_SUMMARY_OBJECT:
         issues.append("Feedback summary invalid object type.")
@@ -1681,6 +1994,7 @@ def _inspect_pr949_feedback_summary(
     has_mean = "mean_ease_rating" in doc
     has_avg = "average_ease_rating" in doc
     resolved_ease: float | None = None
+    exact_ease: float | None = None
     if not has_mean and not has_avg:
         issues.append("Feedback summary missing `mean_ease_rating` / `average_ease_rating`.")
     elif total_ok:
@@ -1708,9 +2022,11 @@ def _inspect_pr949_feedback_summary(
         if has_mean and has_avg and len(checked) == 2 and round(checked[0], 2) != round(checked[1], 2):
             issues.append("Feedback summary `mean_ease_rating` and `average_ease_rating` disagree.")
         if checked:
+            exact_ease = checked[0]
             resolved_ease = round(checked[0], 2)
 
     resolved_lag: float | None = None
+    exact_lag: float | None = None
     if "zero_game_lag_ratio" not in doc:
         issues.append("Feedback summary missing `zero_game_lag_ratio`.")
     elif total_ok:
@@ -1726,6 +2042,7 @@ def _inspect_pr949_feedback_summary(
             ):
                 issues.append("Feedback summary invalid `zero_game_lag_ratio`.")
             else:
+                exact_lag = float(raw_lag)
                 resolved_lag = round(float(raw_lag), 4)
 
     bp = doc.get("by_profile")
@@ -1739,27 +2056,48 @@ def _inspect_pr949_feedback_summary(
 
     schema_ok = len(issues) == 0
     if not schema_ok:
-        return False, max(total_val, 0), None, None, False, issues
+        return False, max(total_val, 0), None, None, False, False, issues
 
     if total_val == 0:
-        return True, 0, None, None, None, []
+        return True, 0, None, None, None, None, []
 
-    ease_ok = resolved_ease is not None and Fraction(str(resolved_ease)) >= Fraction(str(min_ease))
-    lag_ok = resolved_lag is not None and Fraction(str(resolved_lag)) >= Fraction(str(min_lag))
+    ease_ok = exact_ease is not None and Fraction(str(exact_ease)) >= Fraction(str(min_ease))
+    lag_ok = exact_lag is not None and Fraction(str(exact_lag)) >= Fraction(str(min_lag))
     slo_issues: list[str] = []
-    if not ease_ok:
-        slo_issues.append(
-            f"Note CES moyenne {resolved_ease}/5 < {min_ease}/5."
-            if is_fr
-            else f"CES ease rating {resolved_ease}/5 below target >= {min_ease}/5."
+    if require_ces_slo:
+        if not ease_ok:
+            slo_issues.append(
+                f"Note CES moyenne {resolved_ease}/5 < {min_ease}/5."
+                if is_fr
+                else f"CES ease rating {resolved_ease}/5 below target >= {min_ease}/5."
+            )
+        if not lag_ok:
+            slo_issues.append(
+                f"Ratio zéro-lag Gamer {resolved_lag} < {min_lag}."
+                if is_fr
+                else f"Gamer zero_game_lag_ratio {resolved_lag} below target >= {min_lag}."
+            )
+    return True, total_val, resolved_ease, resolved_lag, bool(ease_ok and lag_ok), bool(lag_ok), slo_issues
+
+
+def _inspect_pr949_feedback_summary(
+    doc: Mapping[str, Any],
+    *,
+    min_ease: float,
+    min_lag: float,
+    is_fr: bool,
+    require_ces_slo: bool = False,
+) -> tuple[bool, int, float | None, float | None, bool | None, list[str]]:
+    schema_ok, total_val, resolved_ease, resolved_lag, ces_slo_ok, _lag_ok, slo_issues = (
+        _inspect_pr949_feedback_summary_details(
+            doc,
+            min_ease=min_ease,
+            min_lag=min_lag,
+            is_fr=is_fr,
+            require_ces_slo=require_ces_slo,
         )
-    if not lag_ok:
-        slo_issues.append(
-            f"Ratio zéro-lag Gamer {resolved_lag} < {min_lag}."
-            if is_fr
-            else f"Gamer zero_game_lag_ratio {resolved_lag} below target >= {min_lag}."
-        )
-    return True, total_val, resolved_ease, resolved_lag, bool(ease_ok and lag_ok), slo_issues
+    )
+    return schema_ok, total_val, resolved_ease, resolved_lag, ces_slo_ok, slo_issues
 
 
 def _inspect_pr949_fleet(
@@ -1773,12 +2111,16 @@ def _inspect_pr949_fleet(
     count_keys = ("total_hiveminders", "live_hiveminders", "distinct_physical_gpus", "live_endpoints")
     models_ok = isinstance(doc.get("live_models"), list) and all(isinstance(m, str) for m in doc["live_models"])
     rows = doc.get("hiveminders")
-    rows_ok = isinstance(rows, list) and all(isinstance(r, Mapping) and "handle" in r and "status" in r for r in rows)
+    rows_ok = isinstance(rows, list) and all(
+        isinstance(r, Mapping) and isinstance(r.get("handle"), str) and isinstance(r.get("status"), str)
+        for r in rows
+    )
     endpoint_leaked = isinstance(rows, list) and any(
         isinstance(r, Mapping) and r.get("endpoint_url") is not None for r in rows
     )
     if (
-        doc.get("object") != FLEET_OBJECT
+        doc.get("object") not in ACCEPTED_FLEET_OBJECTS
+        or _has_forbidden_score_key(doc)
         or not all(_is_nonneg_int(doc.get(k)) for k in count_keys)
         or not models_ok
         or not rows_ok
@@ -1798,25 +2140,417 @@ def _inspect_pr949_fleet(
         return False, None, None, False, False, False, issues
 
     online_cnt = int(doc["live_hiveminders"])
+    live_rows_cnt = sum(
+        1 for r in rows if str(r.get("status") or "").strip().lower() in LIVE_PRODUCER_STATUSES
+    )
+    effective_online = max(online_cnt, live_rows_cnt) if online_cnt == 0 and rows else online_cnt
     gpu_cnt = int(doc["distinct_physical_gpus"])
-    quorum_met = online_cnt >= target_n and gpu_cnt >= 1
+    quorum_met = effective_online >= target_n and gpu_cnt >= 1
     awaiting = not quorum_met
     quorum_gate_ok = quorum_met or not require_live_quorum
     diags: list[str] = []
     if not quorum_met:
         if require_live_quorum:
             diags.append(
-                f"Quorum producteurs insuffisant ({online_cnt}/{target_n} en ligne, {gpu_cnt} GPU distincts ; `--require-live-quorum`)."
+                f"Quorum producteurs insuffisant ({effective_online}/{target_n} en ligne, {gpu_cnt} GPU distincts ; `--require-live-quorum`)."
                 if is_fr
-                else f"Live producer quorum unmet ({online_cnt}/{target_n} online, {gpu_cnt} distinct GPUs; `--require-live-quorum`)."
+                else f"Live producer quorum unmet ({effective_online}/{target_n} online, {gpu_cnt} distinct GPUs; `--require-live-quorum`)."
             )
         else:
             diags.append(
-                f"En attente quorum amis (`awaiting_producer_quorum` : {online_cnt}/{target_n} producteurs, {gpu_cnt} GPU)."
+                f"En attente quorum amis (`awaiting_producer_quorum` : {effective_online}/{target_n} producteurs, {gpu_cnt} GPU)."
                 if is_fr
-                else f"Awaiting friend producer quorum (`awaiting_producer_quorum`: {online_cnt}/{target_n} online, {gpu_cnt} GPUs)."
+                else f"Awaiting friend producer quorum (`awaiting_producer_quorum`: {effective_online}/{target_n} online, {gpu_cnt} GPUs)."
             )
-    return True, online_cnt, gpu_cnt, quorum_met, awaiting, quorum_gate_ok, diags
+    return True, effective_online, gpu_cnt, quorum_met, awaiting, quorum_gate_ok, diags
+
+
+def _inspect_pr949_arena_summary(
+    doc: Any,
+    *,
+    is_fr: bool,
+) -> tuple[bool, dict[str, Any] | None, list[str]]:
+    """Validate `/v1/hivemind/arena/summary` vote conservation, Wilson 95% lower bound, and zero `'score'` key."""
+    if not isinstance(doc, Mapping) or doc.get("object") != ARENA_SUMMARY_OBJECT:
+        return False, None, [
+            "GET /v1/hivemind/arena/summary : type `object` invalide."
+            if is_fr
+            else "GET /v1/hivemind/arena/summary schema invalid."
+        ]
+    if _has_forbidden_score_key(doc):
+        return False, None, ["GET /v1/hivemind/arena/summary contains forbidden key."]
+
+    tv = doc.get("total_votes")
+    if not _is_nonneg_int(tv):
+        return False, None, ["GET /v1/hivemind/arena/summary invalid `total_votes`."]
+    total_votes = int(tv)  # type: ignore[arg-type]
+
+    has_breakdown = any(k in doc for k in ("holiday_wins", "baseline_wins", "ties"))
+    hw_val: int | None = None
+    bw_val: int | None = None
+    ti_val: int | None = None
+    decisive: int | None = None
+    win_ratio_val: float | None = None
+
+    if has_breakdown:
+        hw, bw, ti = doc.get("holiday_wins"), doc.get("baseline_wins"), doc.get("ties")
+        if not (_is_nonneg_int(hw) and _is_nonneg_int(bw) and _is_nonneg_int(ti)):
+            return False, None, ["GET /v1/hivemind/arena/summary invalid vote bucket integers."]
+        hw_val, bw_val, ti_val = int(hw), int(bw), int(ti)  # type: ignore[arg-type]
+        if hw_val + bw_val + ti_val != total_votes:
+            return False, None, [
+                "Conservation des votes invalide sur `/v1/hivemind/arena/summary` (`holiday_wins + baseline_wins + ties != total_votes`)."
+                if is_fr
+                else "GET /v1/hivemind/arena/summary vote conservation failed (`holiday_wins + baseline_wins + ties != total_votes`)."
+            ]
+        decisive = hw_val + bw_val
+        if "decisive_votes" in doc:
+            dv = doc.get("decisive_votes")
+            if not _is_nonneg_int(dv) or int(dv) != decisive:  # type: ignore[arg-type]
+                return False, None, ["GET /v1/hivemind/arena/summary invalid `decisive_votes`."]
+        if "win_ratio" in doc:
+            raw_wr = doc.get("win_ratio")
+            if decisive == 0:
+                if raw_wr is not None:
+                    return False, None, ["GET /v1/hivemind/arena/summary `win_ratio` must be None when `decisive_votes == 0`."]
+            elif (
+                isinstance(raw_wr, bool)
+                or not isinstance(raw_wr, (int, float))
+                or not math.isfinite(float(raw_wr))
+                or not (0.0 <= float(raw_wr) <= 1.0)
+                or abs(float(raw_wr) - (hw_val / decisive)) > 1e-3
+            ):
+                return False, None, ["GET /v1/hivemind/arena/summary `win_ratio` out of bounds or inconsistent."]
+            else:
+                win_ratio_val = round(float(raw_wr), 4)
+
+    wlb_val: float | None = None
+    if "wilson_95_lower_bound" in doc:
+        raw_wlb = doc.get("wilson_95_lower_bound")
+        if (
+            isinstance(raw_wlb, bool)
+            or not isinstance(raw_wlb, (int, float))
+            or not math.isfinite(float(raw_wlb))
+            or not (0.0 <= float(raw_wlb) <= 1.0)
+        ):
+            return False, None, [
+                "Borne inférieure de Wilson 95 % hors limites [0, 1] sur `/v1/hivemind/arena/summary`."
+                if is_fr
+                else "GET /v1/hivemind/arena/summary `wilson_95_lower_bound` out of range [0, 1]."
+            ]
+        wlb_f = float(raw_wlb)
+        if has_breakdown and hw_val is not None and decisive is not None:
+            expected_wlb = _wilson_95_lower_bound(hw_val, decisive)
+            if (decisive == 0 and wlb_f != 0.0) or abs(wlb_f - expected_wlb) > 1e-3:
+                return False, None, ["GET /v1/hivemind/arena/summary `wilson_95_lower_bound` mismatch."]
+        wlb_val = round(wlb_f, 4)
+
+    if isinstance(doc.get("by_task"), Mapping):
+        for tid, row in doc["by_task"].items():
+            if not isinstance(row, Mapping):
+                return False, None, [f"GET /v1/hivemind/arena/summary `by_task[{tid}]` invalid."]
+            t_tv, t_hw, t_bw, t_ti = (
+                row.get("total_votes"),
+                row.get("holiday_wins"),
+                row.get("baseline_wins"),
+                row.get("ties"),
+            )
+            if (
+                not (_is_nonneg_int(t_tv) and _is_nonneg_int(t_hw) and _is_nonneg_int(t_bw) and _is_nonneg_int(t_ti))
+                or int(t_hw) + int(t_bw) + int(t_ti) != int(t_tv)  # type: ignore[arg-type]
+            ):
+                return False, None, [f"GET /v1/hivemind/arena/summary `by_task[{tid}]` vote conservation failed."]
+            if "wilson_95_lower_bound" in row:
+                t_wlb = row.get("wilson_95_lower_bound")
+                if (
+                    isinstance(t_wlb, bool)
+                    or not isinstance(t_wlb, (int, float))
+                    or not math.isfinite(float(t_wlb))
+                    or not (0.0 <= float(t_wlb) <= 1.0)
+                ):
+                    return False, None, [f"GET /v1/hivemind/arena/summary `by_task[{tid}]` Wilson bound invalid."]
+
+    if isinstance(doc.get("by_profile"), Mapping):
+        bp = doc["by_profile"]
+        if _is_nonneg_int(bp.get("dev")) and _is_nonneg_int(bp.get("gamer")):
+            if int(bp["dev"]) + int(bp["gamer"]) != total_votes:  # type: ignore[arg-type]
+                return False, None, ["GET /v1/hivemind/arena/summary `by_profile` conservation failed."]
+
+    sanitized: dict[str, Any] = {
+        "object": ARENA_SUMMARY_OBJECT,
+        "total_votes": total_votes,
+    }
+    if has_breakdown:
+        sanitized["decisive_votes"] = decisive
+        sanitized["holiday_wins"] = hw_val
+        sanitized["baseline_wins"] = bw_val
+        sanitized["ties"] = ti_val
+        sanitized["win_ratio"] = win_ratio_val
+    if wlb_val is not None:
+        sanitized["wilson_95_lower_bound"] = wlb_val
+    return True, sanitized, []
+
+
+def _verify_pr949_idempotency_replay(
+    clean_gw: str,
+    *,
+    expected_sha: str | None,
+    baseline_schema_ok: bool,
+    baseline_total: int,
+    baseline_by_profile: Mapping[str, Any] | None,
+    raw_http_fn: RawHttpFn,
+    http_fn: LiveHttpFn,
+    allow_test_hosts: bool,
+    min_ease: float,
+    min_lag: float,
+    is_fr: bool,
+) -> tuple[bool, str, list[int], bool, int, float | None, float | None, bool | None, list[str], int]:
+    """Dispatch deterministic `Idempotency-Key` feedback POST twice and verify exact 1-to-1 deduplication."""
+    seed = f"{clean_gw}|{expected_sha or 'live'}|{baseline_total if baseline_schema_ok else -1}"
+    idem_key = f"hivemind-noel-pr949-{hashlib.sha256(seed.encode('utf-8')).hexdigest()[:24]}"
+    idem_prefix = hashlib.sha256(idem_key.encode("utf-8")).hexdigest()[:16]
+    post_url = f"{clean_gw}/v1/hivemind/onboarding/feedback"
+    summary_url = f"{clean_gw}/v1/hivemind/onboarding/feedback/summary"
+    hdrs = {"Idempotency-Key": idem_key}
+
+    c1, b1 = _dispatch_pr949_feedback_post(
+        post_url,
+        payload=_CANARY_FEEDBACK_PAYLOAD,
+        headers=hdrs,
+        raw_http_fn=raw_http_fn,
+        http_fn=http_fn,
+        allow_test_hosts=allow_test_hosts,
+    )
+    c2, b2 = _dispatch_pr949_feedback_post(
+        post_url,
+        payload=_CANARY_FEEDBACK_PAYLOAD,
+        headers=hdrs,
+        raw_http_fn=raw_http_fn,
+        http_fn=http_fn,
+        allow_test_hosts=allow_test_hosts,
+    )
+    c_get, b_get, _, _ = _call_pr949_probe(
+        summary_url,
+        raw_http_fn=raw_http_fn,
+        http_fn=http_fn,
+        allow_test_hosts=allow_test_hosts,
+    )
+    extra_calls = 3
+
+    ok1, tot1, _, _, _, _ = (
+        _inspect_pr949_feedback_summary(b1, min_ease=min_ease, min_lag=min_lag, is_fr=is_fr, require_ces_slo=False)
+        if (c1 in (200, 201) and isinstance(b1, Mapping))
+        else (False, 0, None, None, False, [])
+    )
+    ok2, tot2, _, _, _, _ = (
+        _inspect_pr949_feedback_summary(b2, min_ease=min_ease, min_lag=min_lag, is_fr=is_fr, require_ces_slo=False)
+        if (c2 in (200, 201) and isinstance(b2, Mapping))
+        else (False, 0, None, None, False, [])
+    )
+    ok_get, tot_get, ease_get, lag_get, ces_get, _ = (
+        _inspect_pr949_feedback_summary(b_get, min_ease=min_ease, min_lag=min_lag, is_fr=is_fr, require_ces_slo=False)
+        if (c_get == 200 and isinstance(b_get, Mapping))
+        else (False, 0, None, None, False, [])
+    )
+
+    bp1 = b1.get("by_profile") if isinstance(b1, Mapping) else None
+    bp2 = b2.get("by_profile") if isinstance(b2, Mapping) else None
+    bp_get = b_get.get("by_profile") if isinstance(b_get, Mapping) else None
+
+    delta_1_ok = bool(
+        baseline_schema_ok
+        and ok1
+        and isinstance(baseline_by_profile, Mapping)
+        and isinstance(bp1, Mapping)
+        and tot1 == baseline_total + 1
+        and bp1.get("dev") == baseline_by_profile.get("dev", -1) + 1
+        and bp1.get("gamer") == baseline_by_profile.get("gamer")
+    )
+    replay_conserved = bool(
+        ok1
+        and ok2
+        and ok_get
+        and tot2 == tot1
+        and tot_get == tot1
+        and isinstance(bp1, Mapping)
+        and bp2 == dict(bp1)
+        and bp_get == dict(bp1)
+    )
+    dedup_ok = bool(delta_1_ok and replay_conserved)
+    diags: list[str] = []
+    if not dedup_ok:
+        diags.append(
+            f"Échec déduplication `Idempotency-Key` sur POST `/v1/hivemind/onboarding/feedback` "
+            f"(HTTP={c1}/{c2}/{c_get}, total={baseline_total}->{tot1}->{tot2}->{tot_get})."
+            if is_fr
+            else f"`Idempotency-Key` duplicate-replay conservation failed on POST `/v1/hivemind/onboarding/feedback` "
+            f"(HTTP={c1}/{c2}/{c_get}, totals={baseline_total}->{tot1}->{tot2}->{tot_get})."
+        )
+    return (
+        dedup_ok,
+        idem_prefix,
+        [c1, c2],
+        bool(ok_get),
+        int(tot_get if ok_get else baseline_total),
+        ease_get,
+        lag_get,
+        ces_get,
+        diags,
+        extra_calls,
+    )
+
+
+def _execute_deploy_dry_run_check(
+    deploy_script_path: Path | None,
+    *,
+    expected_sha: str | None = None,
+    environ: Mapping[str, str] | None = None,
+    runner_fn: Callable[..., tuple[int, str]] | None = None,
+    is_fr: bool = False,
+) -> tuple[bool, dict[str, Any], list[str]]:
+    """Execute list-argv `bash deploy/gcp_openrouter/deploy.sh --dry-run` (`shell=False`) and verify FinOps invariants."""
+    eff_path = deploy_script_path if deploy_script_path is not None else DEFAULT_DEPLOY_SCRIPT
+    display_path = redact_home_path(eff_path)
+    if not eff_path.is_file():
+        msg = (
+            f"Script de déploiement introuvable pour `--execute-deploy-dry-run` : `{display_path}`."
+            if is_fr
+            else f"Deploy script missing for `--execute-deploy-dry-run`: `{display_path}`."
+        )
+        return (
+            False,
+            {
+                "ok": False,
+                "deploy_script": display_path,
+                "returncode": 127,
+                "dry_run_flag_observed": False,
+                "gcloud_invoked": 0,
+                "gcloud_invoked_zero": False,
+                "finops_flags_observed": False,
+                "replica_url_gcs": False,
+                "secret_manager_mounted": False,
+                "zero_starter_grant_observed": False,
+                "build_sha": "unknown",
+                "build_sha_propagated": False,
+                "checks": {},
+                "subprocess_calls": 0,
+            },
+            [msg],
+        )
+
+    argv = ["bash", str(eff_path), "--dry-run"]
+    if Path(argv[0]).name.lower() != "bash" or any("gcloud" in str(a).lower() for a in argv):
+        raise ReadinessGateError("Deploy dry-run guard only permits `bash <deploy.sh> --dry-run`.")
+    src_env = environ if environ is not None else os.environ
+    child_env: dict[str, str] = {
+        "PATH": str(src_env.get("PATH") or "/usr/bin:/bin"),
+        "HIVEMIND_DEPLOY_DRY_RUN": "1",
+    }
+    raw_sha = expected_sha if expected_sha is not None else src_env.get("HIVEMIND_BUILD_SHA")
+    if isinstance(raw_sha, str) and raw_sha.strip():
+        child_env["HIVEMIND_BUILD_SHA"] = raw_sha.strip()
+    for cloud_var in ("GCP_PROJECT", "REGION"):
+        raw_cv = src_env.get(cloud_var)
+        if isinstance(raw_cv, str) and _SAFE_CLOUD_TOKEN_RE.fullmatch(raw_cv.strip()):
+            child_env[cloud_var] = raw_cv.strip()
+
+    try:
+        if runner_fn is not None:
+            sig = inspect.signature(runner_fn)
+            if "env" in sig.parameters:
+                rc, stdout = runner_fn(argv, 10.0, env=child_env)
+            else:
+                rc, stdout = runner_fn(argv, 10.0)
+        else:
+            proc = subprocess.run(
+                argv,
+                capture_output=True,
+                text=True,
+                errors="replace",
+                timeout=10.0,
+                check=False,
+                shell=False,
+                env=child_env,
+            )
+            rc = int(proc.returncode)
+            stdout = proc.stdout or ""
+    except (OSError, subprocess.SubprocessError) as exc:
+        rc = 127
+        stdout = type(exc).__name__
+
+    kv: dict[str, str] = {}
+    for raw_ln in str(stdout or "").splitlines():
+        ln = raw_ln.strip()
+        if "=" in ln:
+            k, v = ln.split("=", 1)
+            kv[k.strip()] = v.strip()
+
+    dry_run_flag = kv.get("HIVEMIND_CLOUD_RUN_DEPLOY_DRY_RUN") == "1"
+    gcloud_zero = kv.get("gcloud_invoked") == "0"
+    finops_line = kv.get("finops_flags", "")
+    env_vars_line = kv.get("update_env_vars", "")
+    finops_flags_ok = all(
+        tok in finops_line
+        for tok in ("--min-instances 0", "--max-instances 1", "--no-cpu-throttling", "--concurrency 80")
+    ) and not re.search(r"--min-instances(?:=|\s+)[1-9]\d*\b|--max-instances(?:=|\s+)(?:0|[2-9]|\d{2,})\b", finops_line)
+    replica_gcs_ok = kv.get("replica_url", "").startswith("gcs://") and "HIVEMIND_ROUTER_REPLICA_URL=gcs://" in env_vars_line
+    secret_ok = "HIVEMIND_ROUTER_SECRET=" in kv.get("secrets", "")
+    zero_grants_ok = "HIVEMIND_STARTER_GRANT_HMT=0" in env_vars_line and "HIVEMIND_ALLOW_BONUSES=0" in env_vars_line
+
+    raw_dry_sha = kv.get("build_sha", "")
+    sanitized_sha = _sanitize_build_sha(raw_dry_sha)
+    sha_prop_ok = bool(
+        raw_dry_sha
+        and raw_dry_sha.strip().lower() == sanitized_sha
+        and f"HIVEMIND_BUILD_SHA={raw_dry_sha}" in env_vars_line
+        and (expected_sha is None or _shas_match(sanitized_sha, expected_sha))
+    )
+
+    sanitized_stdout = re.sub(
+        r"(service_account=)[A-Za-z0-9._-]+@[A-Za-z0-9.-]+\.iam\.gserviceaccount\.com\b",
+        r"\1<gcp-service-account>",
+        stdout,
+    )
+    output_safe = len(scan_output_safety(sanitized_stdout)) == 0
+    checks = {
+        "returncode_zero": int(rc) == 0,
+        "dry_run_marker": dry_run_flag,
+        "gcloud_invoked_zero": gcloud_zero,
+        "finops_flags_present": finops_flags_ok,
+        "replica_url_gcs": replica_gcs_ok,
+        "secret_manager_mounted": secret_ok,
+        "zero_starter_grant": zero_grants_ok,
+        "build_sha_propagated": sha_prop_ok,
+        "output_safe": output_safe,
+    }
+    ok = all(checks.values())
+    issues: list[str] = []
+    if not ok:
+        issues.append(
+            f"Échec vérification `bash {display_path} --dry-run` (rc={rc}, dry_run={dry_run_flag}, gcloud_invoked=0:{gcloud_zero}, sha={sanitized_sha})."
+            if is_fr
+            else f"`bash {display_path} --dry-run` verification failed (rc={rc}, dry_run={dry_run_flag}, gcloud_invoked=0:{gcloud_zero}, sha={sanitized_sha})."
+        )
+    return (
+        ok,
+        {
+            "ok": ok,
+            "deploy_script": display_path,
+            "returncode": int(rc),
+            "dry_run_flag_observed": dry_run_flag,
+            "gcloud_invoked": 0 if gcloud_zero else 1,
+            "gcloud_invoked_zero": gcloud_zero,
+            "finops_flags_observed": finops_flags_ok,
+            "replica_url_gcs": replica_gcs_ok,
+            "secret_manager_mounted": secret_ok,
+            "zero_starter_grant_observed": zero_grants_ok,
+            "build_sha": sanitized_sha,
+            "build_sha_propagated": sha_prop_ok,
+            "checks": checks,
+            "subprocess_calls": 1,
+        },
+        issues,
+    )
 
 
 def _compliance_blocked_pr949_report(
@@ -1828,6 +2562,10 @@ def _compliance_blocked_pr949_report(
     clean_ease: float,
     clean_lag: float,
     require_live_quorum: bool,
+    require_ces_slo: bool,
+    check_arena_summary: bool,
+    verify_idempotency_replay: bool,
+    execute_deploy_dry_run: bool,
     clean_expected_sha: str | None,
 ) -> dict[str, Any]:
     guidance = _build_finops_redeploy_guidance(gateway, clean_expected_sha)
@@ -1836,7 +2574,7 @@ def _compliance_blocked_pr949_report(
         {
             "schema": SCHEMA,
             "object": RECEIPT_OBJECT,
-            "slice_id": "SLICE-SCALE-DYN-39",
+            "slice_id": "SLICE-SCALE-DYN-56",
             "campaign_id": CAMPAIGN_ID,
             "mode": "pr949_live_readiness",
             "lang": norm_lang,
@@ -1855,6 +2593,7 @@ def _compliance_blocked_pr949_report(
             "models_ok": False,
             "model_ids": [],
             "coder_model_present": False,
+            "models_coder_present": False,
             "manifest_ok": False,
             "live_build_sha": "unknown",
             "expected_build_sha": clean_expected_sha,
@@ -1870,7 +2609,9 @@ def _compliance_blocked_pr949_report(
             "total_responses": 0,
             "mean_ease_rating": None,
             "zero_game_lag_ratio": None,
+            "require_ces_slo": bool(require_ces_slo),
             "ces_slo_ok": False,
+            "zero_lag_slo_ok": False,
             "min_ease_rating": clean_ease,
             "min_zero_lag_ratio": clean_lag,
             "fleet_schema_ok": False,
@@ -1881,13 +2622,23 @@ def _compliance_blocked_pr949_report(
             "awaiting_producer_quorum": False,
             "require_live_quorum": bool(require_live_quorum),
             "raid_status_ok": False,
-            "arena_summary_ok": False,
+            "check_arena_summary": bool(check_arena_summary),
+            "arena_summary_ok": False if check_arena_summary else None,
+            "arena_summary": None,
+            "verify_idempotency_replay": bool(verify_idempotency_replay),
+            "idempotent_dedup_ok": False if verify_idempotency_replay else None,
+            "idempotency_key_sha256_prefix": None,
+            "idempotency_post_statuses": [],
+            "execute_deploy_dry_run": bool(execute_deploy_dry_run),
+            "deploy_dry_run_ok": False if execute_deploy_dry_run else None,
+            "deploy_dry_run": None,
             "http_statuses": {},
             "redeploy_required": False,
             "redeploy_command": guidance["redeploy_command"],
             "redeploy_guidance": guidance,
             "zero_inference_verified": True,
             "network_calls": 0,
+            "subprocess_calls": 0,
             "file_writes": 0,
             "financial_promise": FINANCIAL_PROMISE,
             "notice_en": COMPLIANCE_NOTICE_EN,
@@ -1907,17 +2658,30 @@ def verify_pr949_live_readiness_and_quorum(
     min_ease_rating: float = DEFAULT_MIN_EASE_RATING,
     min_zero_lag_ratio: float = DEFAULT_MIN_ZERO_LAG_RATIO,
     require_live_quorum: bool = False,
+    require_ces_slo: bool = False,
+    check_arena_summary: bool = True,
+    verify_idempotency_replay: bool = False,
+    execute_deploy_dry_run: bool = False,
+    deploy_script_path: Path | None = None,
     raw_http_fn: RawHttpFn = default_http_raw,
     http_fn: LiveHttpFn = default_live_http_request,
+    dry_run_runner_fn: Callable[..., tuple[int, str]] | None = None,
     environ: Mapping[str, str] | None = None,
     cwd: Path | None = None,
     check_git_remote: bool = True,
     lang: str = "en",
 ) -> dict[str, Any]:
-    """Zero-inference PR #949 live parity, 8+ friend-producer quorum, and CES alias readiness verifier."""
+    """Zero-inference PR #949 live parity, 8+ producer quorum, CES SLO, arena, replay, and deploy dry-run gate."""
     norm_lang = normalize_lang(lang)
     is_fr = norm_lang == "fr"
-    clean_gw = validate_gateway_url(gateway)
+    req_quorum = _validate_bool_flag(require_live_quorum, "require_live_quorum")
+    req_ces = _validate_bool_flag(require_ces_slo, "require_ces_slo")
+    chk_arena = _validate_bool_flag(check_arena_summary, "check_arena_summary")
+    chk_replay = _validate_bool_flag(verify_idempotency_replay, "verify_idempotency_replay")
+    run_dry = _validate_bool_flag(execute_deploy_dry_run, "execute_deploy_dry_run")
+    allow_test_hosts = raw_http_fn is not default_http_raw or http_fn is not default_live_http_request
+
+    clean_gw = validate_gateway_url(gateway, allow_test_hosts=allow_test_hosts)
     target_n = _validate_int_range(target_online_producers, "target_online_producers", 1, 500)
     clean_ease = _validate_float_range(min_ease_rating, "min_ease_rating", 1.0, 5.0)
     clean_lag = _validate_float_range(min_zero_lag_ratio, "min_zero_lag_ratio", 0.0, 1.0)
@@ -1941,7 +2705,11 @@ def verify_pr949_live_readiness_and_quorum(
             target_n=target_n,
             clean_ease=clean_ease,
             clean_lag=clean_lag,
-            require_live_quorum=bool(require_live_quorum),
+            require_live_quorum=req_quorum,
+            require_ces_slo=req_ces,
+            check_arena_summary=chk_arena,
+            verify_idempotency_replay=chk_replay,
+            execute_deploy_dry_run=run_dry,
             clean_expected_sha=clean_expected_sha,
         )
 
@@ -1968,6 +2736,8 @@ def verify_pr949_live_readiness_and_quorum(
     mean_ease: float | None = None
     zero_lag: float | None = None
     ces_slo_ok: bool | None = False
+    zero_lag_slo_ok: bool | None = False
+    baseline_by_profile: dict[str, Any] | None = None
     fleet_schema_ok = False
     online_producers: int | None = None
     distinct_physical_gpus: int | None = None
@@ -1975,15 +2745,19 @@ def verify_pr949_live_readiness_and_quorum(
     awaiting_producer_quorum = False
     quorum_gate_ok = False
     raid_status_ok = False
-    arena_summary_ok = False
+    arena_summary_ok: bool | None = False if chk_arena else None
+    arena_summary_doc: dict[str, Any] | None = None
     network_calls = 0
 
     for path, kind in PR949_REQUIRED_ROUTES:
+        if path == "/v1/hivemind/arena/summary" and not chk_arena:
+            continue
         network_calls += 1
         code, json_doc, text_body, hdrs = _call_pr949_probe(
             f"{clean_gw}{path}",
             raw_http_fn=raw_http_fn,
             http_fn=http_fn,
+            allow_test_hosts=allow_test_hosts,
         )
         http_statuses[path] = code
         if code != 200:
@@ -2080,14 +2854,23 @@ def verify_pr949_live_readiness_and_quorum(
                 stale_routes.add(path)
                 diagnostics.append("Feedback summary missing JSON body.")
             else:
-                feedback_schema_ok, total_responses, mean_ease, zero_lag, ces_slo_ok, fb_issues = (
-                    _inspect_pr949_feedback_summary(
-                        json_doc,
-                        min_ease=clean_ease,
-                        min_lag=clean_lag,
-                        is_fr=is_fr,
-                    )
+                (
+                    feedback_schema_ok,
+                    total_responses,
+                    mean_ease,
+                    zero_lag,
+                    ces_slo_ok,
+                    zero_lag_slo_ok,
+                    fb_issues,
+                ) = _inspect_pr949_feedback_summary_details(
+                    json_doc,
+                    min_ease=clean_ease,
+                    min_lag=clean_lag,
+                    is_fr=is_fr,
+                    require_ces_slo=req_ces and not chk_replay,
                 )
+                if isinstance(json_doc.get("by_profile"), Mapping):
+                    baseline_by_profile = dict(json_doc["by_profile"])
                 if not feedback_schema_ok:
                     stale_routes.add(path)
                 diagnostics.extend(fb_issues)
@@ -2107,7 +2890,7 @@ def verify_pr949_live_readiness_and_quorum(
                 ) = _inspect_pr949_fleet(
                     json_doc,
                     target_n=target_n,
-                    require_live_quorum=bool(require_live_quorum),
+                    require_live_quorum=req_quorum,
                     is_fr=is_fr,
                 )
                 if not fleet_schema_ok:
@@ -2130,24 +2913,77 @@ def verify_pr949_live_readiness_and_quorum(
                 stale_routes.add(path)
                 diagnostics.append("GET /v1/hivemind/raid/status schema or compliance invalid.")
         else:  # /v1/hivemind/arena/summary
-            counts_ok = False
-            if isinstance(json_doc, Mapping) and json_doc.get("object") == ARENA_SUMMARY_OBJECT:
-                tv = json_doc.get("total_votes")
-                if _is_nonneg_int(tv):
-                    if all(k in json_doc for k in ("holiday_wins", "baseline_wins", "ties")):
-                        hw, bw, ti = json_doc["holiday_wins"], json_doc["baseline_wins"], json_doc["ties"]
-                        counts_ok = (
-                            _is_nonneg_int(hw)
-                            and _is_nonneg_int(bw)
-                            and _is_nonneg_int(ti)
-                            and int(hw) + int(bw) + int(ti) == int(tv)
-                        )
-                    else:
-                        counts_ok = True
-            arena_summary_ok = counts_ok and not _has_forbidden_score_key(json_doc or {})
-            if not arena_summary_ok:
+            a_ok, a_sanitized, a_issues = _inspect_pr949_arena_summary(json_doc, is_fr=is_fr)
+            arena_summary_ok = a_ok
+            arena_summary_doc = a_sanitized
+            if not a_ok:
                 stale_routes.add(path)
-                diagnostics.append("GET /v1/hivemind/arena/summary schema or vote conservation invalid.")
+                diagnostics.extend(a_issues)
+
+    idempotent_dedup_ok: bool | None = None
+    idempotency_key_sha256_prefix: str | None = None
+    idempotency_post_statuses: list[int] = []
+    if chk_replay:
+        (
+            dedup_ok,
+            idem_prefix,
+            post_codes,
+            get_ok,
+            tot_after,
+            ease_after,
+            lag_after,
+            ces_after,
+            replay_diags,
+            extra_calls,
+        ) = _verify_pr949_idempotency_replay(
+            clean_gw,
+            expected_sha=clean_expected_sha,
+            baseline_schema_ok=feedback_schema_ok,
+            baseline_total=total_responses,
+            baseline_by_profile=baseline_by_profile,
+            raw_http_fn=raw_http_fn,
+            http_fn=http_fn,
+            allow_test_hosts=allow_test_hosts,
+            min_ease=clean_ease,
+            min_lag=clean_lag,
+            is_fr=is_fr,
+        )
+        network_calls += extra_calls
+        idempotent_dedup_ok = dedup_ok
+        idempotency_key_sha256_prefix = idem_prefix
+        idempotency_post_statuses = post_codes
+        diagnostics.extend(replay_diags)
+        if get_ok:
+            total_responses = tot_after
+            mean_ease = ease_after
+            zero_lag = lag_after
+            ces_slo_ok = ces_after
+            if tot_after == 0:
+                zero_lag_slo_ok = None
+            elif lag_after is not None:
+                zero_lag_slo_ok = Fraction(str(lag_after)) >= Fraction(str(clean_lag))
+            if req_ces and ces_slo_ok is False:
+                diagnostics.append(
+                    f"SLO CES non atteint après replay (mean_ease={mean_ease}/5, zero_lag={zero_lag})."
+                    if is_fr
+                    else f"CES SLO unmet after replay (mean_ease={mean_ease}/5, zero_lag={zero_lag})."
+                )
+
+    deploy_dry_run_ok: bool | None = None
+    deploy_dry_run_doc: dict[str, Any] | None = None
+    subprocess_calls = 0
+    if run_dry:
+        dry_ok, dry_doc, dry_issues = _execute_deploy_dry_run_check(
+            deploy_script_path,
+            expected_sha=clean_expected_sha,
+            environ=environ,
+            runner_fn=dry_run_runner_fn,
+            is_fr=is_fr,
+        )
+        deploy_dry_run_ok = dry_ok
+        deploy_dry_run_doc = dry_doc
+        subprocess_calls = int(dry_doc.get("subprocess_calls") or 0)
+        diagnostics.extend(dry_issues)
 
     html_routes_ok = bool(
         len(html_contracts) == len(LIVE_HTML_PATHS)
@@ -2161,13 +2997,14 @@ def verify_pr949_live_readiness_and_quorum(
     onboarding_feedback_deployed = bool(
         http_statuses.get("/v1/hivemind/onboarding/feedback/summary") == 200 and feedback_schema_ok
     )
+    arena_gate_ok = arena_summary_ok is True if chk_arena else True
     holiday_routes_deployed = bool(
         health_ok
         and manifest_ok
         and html_routes_ok
         and onboarding_feedback_deployed
         and raid_status_ok
-        and arena_summary_ok
+        and arena_gate_ok
     )
     missing_or_stale_routes = sorted(stale_routes | set(missing_manifest_routes))
     stale_revision_detected = bool(
@@ -2176,13 +3013,21 @@ def verify_pr949_live_readiness_and_quorum(
         or (sha_match is False)
         or not holiday_routes_deployed
     )
-    ces_gate_ok = feedback_schema_ok and (ces_slo_ok is not False)
+    ces_gate_ok = bool(
+        feedback_schema_ok
+        and ((not req_ces) or ((ces_slo_ok is not False) and (zero_lag_slo_ok is not False)))
+    )
+    replay_gate_ok = idempotent_dedup_ok is True if chk_replay else True
+    dry_run_gate_ok = deploy_dry_run_ok is True if run_dry else True
     ready = bool(
         holiday_routes_deployed
         and models_ok
         and fleet_schema_ok
         and ces_gate_ok
         and quorum_gate_ok
+        and arena_gate_ok
+        and replay_gate_ok
+        and dry_run_gate_ok
         and not stale_revision_detected
     )
     redeploy_required = bool(
@@ -2206,7 +3051,7 @@ def verify_pr949_live_readiness_and_quorum(
         {
             "schema": SCHEMA,
             "object": RECEIPT_OBJECT,
-            "slice_id": "SLICE-SCALE-DYN-39",
+            "slice_id": "SLICE-SCALE-DYN-56",
             "campaign_id": CAMPAIGN_ID,
             "mode": "pr949_live_readiness",
             "lang": norm_lang,
@@ -2225,6 +3070,7 @@ def verify_pr949_live_readiness_and_quorum(
             "models_ok": models_ok,
             "model_ids": model_ids,
             "coder_model_present": coder_present,
+            "models_coder_present": coder_present,
             "manifest_ok": manifest_ok,
             "live_build_sha": live_build_sha,
             "expected_build_sha": clean_expected_sha,
@@ -2240,7 +3086,9 @@ def verify_pr949_live_readiness_and_quorum(
             "total_responses": total_responses,
             "mean_ease_rating": mean_ease,
             "zero_game_lag_ratio": zero_lag,
+            "require_ces_slo": req_ces,
             "ces_slo_ok": ces_slo_ok,
+            "zero_lag_slo_ok": zero_lag_slo_ok,
             "min_ease_rating": clean_ease,
             "min_zero_lag_ratio": clean_lag,
             "fleet_schema_ok": fleet_schema_ok,
@@ -2249,15 +3097,25 @@ def verify_pr949_live_readiness_and_quorum(
             "target_online_producers": target_n,
             "producer_quorum_met": producer_quorum_met,
             "awaiting_producer_quorum": awaiting_producer_quorum,
-            "require_live_quorum": bool(require_live_quorum),
+            "require_live_quorum": req_quorum,
             "raid_status_ok": raid_status_ok,
+            "check_arena_summary": chk_arena,
             "arena_summary_ok": arena_summary_ok,
+            "arena_summary": arena_summary_doc,
+            "verify_idempotency_replay": chk_replay,
+            "idempotent_dedup_ok": idempotent_dedup_ok,
+            "idempotency_key_sha256_prefix": idempotency_key_sha256_prefix,
+            "idempotency_post_statuses": idempotency_post_statuses,
+            "execute_deploy_dry_run": run_dry,
+            "deploy_dry_run_ok": deploy_dry_run_ok,
+            "deploy_dry_run": deploy_dry_run_doc,
             "http_statuses": http_statuses,
             "redeploy_required": redeploy_required,
             "redeploy_command": guidance["redeploy_command"],
             "redeploy_guidance": guidance,
             "zero_inference_verified": True,
             "network_calls": network_calls,
+            "subprocess_calls": subprocess_calls,
             "file_writes": 0,
             "financial_promise": FINANCIAL_PROMISE,
             "notice_en": COMPLIANCE_NOTICE_EN,
@@ -2273,9 +3131,13 @@ def _invoke_live_http(
     live_http_fn: LiveHttpFn,
     method: str,
     url: str,
+    payload: Mapping[str, Any] | None = None,
+    headers: Mapping[str, str] | None = None,
+    *,
+    allow_test_hosts: bool = False,
 ) -> tuple[int, dict[str, Any] | str, dict[str, str]]:
     """Invoke a 2-arg or 4-arg live HTTP callable returning a 2-tuple or 3-tuple safely."""
-    _assert_read_only_zero_inference(method, url, None)
+    _assert_zero_inference_request(method, url, payload, allow_test_hosts=allow_test_hosts)
     sig = inspect.signature(live_http_fn)
     positional = [
         p
@@ -2285,9 +3147,16 @@ def _invoke_live_http(
     has_varargs = any(p.kind == inspect.Parameter.VAR_POSITIONAL for p in sig.parameters.values())
     try:
         if has_varargs or len(positional) >= 4:
-            raw = live_http_fn(method.upper(), url, None, None)
-        else:
+            raw = live_http_fn(
+                method.upper(),
+                url,
+                dict(payload) if payload is not None else None,
+                dict(headers) if headers is not None else None,
+            )
+        elif payload is None and headers is None:
             raw = live_http_fn(method.upper(), url)
+        else:
+            raise ReadinessGateError("2-arg live_http_fn cannot send POST payload or headers.")
     except (urllib.error.URLError, TimeoutError, OSError) as exc:
         return 0, {"network_error": type(exc).__name__, "detail": str(exc)[:200]}, {}
 
@@ -2337,12 +3206,18 @@ def run_live_gateway_check(
     check_git_head: bool = False,
     deploy_script_path: Path | None = None,
     live_http_fn: LiveHttpFn = default_live_http_request,
+    raw_http_fn: RawHttpFn = default_http_raw,
     runner: RunnerFn = default_subprocess_runner,
     verify_pr949_parity: bool = False,
     target_online_producers: int = DEFAULT_TARGET_ONLINE_PRODUCERS,
     min_ease_rating: float = DEFAULT_MIN_EASE_RATING,
     min_zero_lag_ratio: float = DEFAULT_MIN_ZERO_LAG_RATIO,
     require_live_quorum: bool = False,
+    require_ces_slo: bool = False,
+    check_arena_summary: bool = True,
+    verify_idempotency_replay: bool = False,
+    execute_deploy_dry_run: bool = False,
+    dry_run_runner_fn: Callable[..., tuple[int, str]] | None = None,
     environ: Mapping[str, str] | None = None,
     cwd: Path | None = None,
     check_git_remote: bool = False,
@@ -2483,7 +3358,14 @@ def run_live_gateway_check(
             min_ease_rating=min_ease_rating,
             min_zero_lag_ratio=min_zero_lag_ratio,
             require_live_quorum=require_live_quorum,
+            require_ces_slo=require_ces_slo,
+            check_arena_summary=check_arena_summary,
+            verify_idempotency_replay=verify_idempotency_replay,
+            execute_deploy_dry_run=execute_deploy_dry_run,
+            deploy_script_path=deploy_script_path,
+            raw_http_fn=raw_http_fn,
             http_fn=live_http_fn,
+            dry_run_runner_fn=dry_run_runner_fn,
             environ=environ,
             cwd=cwd,
             check_git_remote=check_git_remote,
@@ -3607,7 +4489,9 @@ def run_noel_scale_readiness_gate(
     deploy_script_path: Path | None = None,
     modules: ScaleReadinessModules | None = None,
     live_http_fn: LiveHttpFn = default_live_http_request,
+    raw_http_fn: RawHttpFn = default_http_raw,
     runner: RunnerFn = default_subprocess_runner,
+    dry_run_runner_fn: Callable[..., tuple[int, str]] | None = None,
     clock_fn: ClockFn = time.perf_counter,
     burst_http_fn: LiveHttpFn | None = None,
     static_csp_nonce: str | None = None,
@@ -3625,6 +4509,10 @@ def run_noel_scale_readiness_gate(
     min_ease_rating: float = DEFAULT_MIN_EASE_RATING,
     min_zero_lag_ratio: float = DEFAULT_MIN_ZERO_LAG_RATIO,
     require_live_quorum: bool = False,
+    require_ces_slo: bool = False,
+    check_arena_summary: bool = True,
+    verify_idempotency_replay: bool = False,
+    execute_deploy_dry_run: bool = False,
 ) -> dict[str, Any]:
     """Execute all 5 objective Noël-at-Scale Go/No-Go gates and return a SHA-256-receipted scorecard."""
     t_wall0 = float(clock_fn())
@@ -3745,12 +4633,18 @@ def run_noel_scale_readiness_gate(
             check_git_head=check_git_head,
             deploy_script_path=deploy_script_path,
             live_http_fn=live_http_fn,
+            raw_http_fn=raw_http_fn,
             runner=runner,
             verify_pr949_parity=verify_pr949_parity,
             target_online_producers=target_online_producers,
             min_ease_rating=min_ease_rating,
             min_zero_lag_ratio=min_zero_lag_ratio,
             require_live_quorum=require_live_quorum,
+            require_ces_slo=require_ces_slo,
+            check_arena_summary=check_arena_summary,
+            verify_idempotency_replay=verify_idempotency_replay,
+            execute_deploy_dry_run=execute_deploy_dry_run,
+            dry_run_runner_fn=dry_run_runner_fn,
             environ=environ,
             cwd=cwd,
             check_git_remote=check_cwd_git_remote,
@@ -3966,9 +4860,9 @@ def _render_pr949_markdown(report: Mapping[str, Any], *, fr: bool) -> str:
     ready = bool(report.get("ready"))
     compliance_txt = COMPLIANCE_NOTICE_FR if fr else COMPLIANCE_NOTICE_EN
     heading = (
-        "# Vérification Live PR #949, Quorum Producteurs & CES (`SLICE-SCALE-DYN-39`)"
+        "# Vérification Live PR #949, Quorum Producteurs & CES (`SLICE-SCALE-DYN-56`)"
         if fr
-        else "# PR #949 Live Parity, 8+ Producer Quorum & CES Readiness (`SLICE-SCALE-DYN-39`)"
+        else "# PR #949 Live Parity, 8+ Producer Quorum & CES Readiness (`SLICE-SCALE-DYN-56`)"
     )
     verdict_txt = "GO — PRÊT" if (fr and ready) else ("GO — READY" if ready else ("NO-GO — BLOCAGE" if fr else "NO-GO — HOLD"))
     lines = [
@@ -3980,9 +4874,20 @@ def _render_pr949_markdown(report: Mapping[str, Any], *, fr: bool) -> str:
         f"- **{'Passerelle' if fr else 'Gateway'}**: `{report.get('gateway')}` (`live_build_sha={report.get('live_build_sha')}`)",
         f"- **{'Routes Noël Cloud Run' if fr else 'Holiday Routes Deployed'}**: `{report.get('holiday_routes_deployed_on_cloud_run')}` (`feedback_deployed={report.get('onboarding_feedback_deployed')}`, `stale_revision={report.get('stale_revision_detected')}`)",
         f"- **{'Quorum Producteurs (8+)' if fr else 'Producer Quorum (8+)'}**: `{report.get('online_producers')}/{report.get('target_online_producers')}` (`quorum_met={report.get('producer_quorum_met')}`, `awaiting={report.get('awaiting_producer_quorum')}`, `gpus={report.get('distinct_physical_gpus')}`)",
-        f"- **CES**: `responses={report.get('total_responses')}`, `mean_ease_rating={report.get('mean_ease_rating')}`, `zero_game_lag_ratio={report.get('zero_game_lag_ratio')}` (`ces_slo_ok={report.get('ces_slo_ok')}`)",
+        f"- **CES**: `responses={report.get('total_responses')}`, `mean_ease_rating={report.get('mean_ease_rating')}`, `zero_game_lag_ratio={report.get('zero_game_lag_ratio')}` (`ces_slo_ok={report.get('ces_slo_ok')}`, `require_ces_slo={report.get('require_ces_slo')}`)",
+        f"- **{'Arène A/B & Idempotence' if fr else 'Arena Summary & Replay'}**: `arena_summary_ok={report.get('arena_summary_ok')}`, `idempotent_dedup_ok={report.get('idempotent_dedup_ok')}`, `deploy_dry_run_ok={report.get('deploy_dry_run_ok')}`",
         f"- **{'Nonces CSP Uniques' if fr else 'Unique CSP Nonces'}**: `{report.get('unique_csp_nonces_count')}/{len(LIVE_HTML_PATHS)}` (`dom_sinks={report.get('forbidden_dom_sinks_count')}`, `static_figures={report.get('static_figures_found')}`, `banners_ok={report.get('personal_pc_banners_ok')}`)",
     ]
+    arena_doc = report.get("arena_summary")
+    if isinstance(arena_doc, Mapping):
+        lines.append(
+            f"- **{'Détail Arène A/B' if fr else 'Arena Conservation'}**: `total_votes={arena_doc.get('total_votes')}`, `wilson_95_lower_bound={arena_doc.get('wilson_95_lower_bound')}`"
+        )
+    dry_doc = report.get("deploy_dry_run")
+    if isinstance(dry_doc, Mapping):
+        lines.append(
+            f"- **{'Simulation Déploiement FinOps' if fr else 'FinOps Deploy Dry-Run'}**: `{dry_doc.get('deploy_script')}` (`ok={dry_doc.get('ok')}`, `gcloud_invoked={dry_doc.get('gcloud_invoked')}`, `build_sha={dry_doc.get('build_sha')}`)"
+        )
     missing_routes = report.get("missing_or_stale_routes") or ()
     if missing_routes:
         lines.append(
@@ -4133,7 +5038,10 @@ def render_cli_report(report: Mapping[str, Any], *, lang: str | None = None) -> 
             f"mean_ease={report.get('mean_ease_rating')})",
             f"  holiday_routes={report.get('holiday_routes_deployed_on_cloud_run')} "
             f"feedback_deployed={report.get('onboarding_feedback_deployed')} "
-            f"stale_revision={report.get('stale_revision_detected')}",
+            f"stale_revision={report.get('stale_revision_detected')} "
+            f"arena_ok={report.get('arena_summary_ok')} "
+            f"idempotent_ok={report.get('idempotent_dedup_ok')} "
+            f"deploy_dry_run_ok={report.get('deploy_dry_run_ok')}",
         ]
         for diag in report.get("diagnostics") or ():
             lines.append(f"  [DIAG] {sanitize_text_for_display(str(diag))}")
@@ -4219,6 +5127,32 @@ def build_parser() -> argparse.ArgumentParser:
         help="Fail closed (exit code 2) if online_producers < target_online_producers instead of awaiting quorum.",
     )
     parser.add_argument(
+        "--require-ces-slo",
+        action="store_true",
+        help="Fail closed (exit code 2) when total_responses > 0 and CES ease or zero-lag ratio breaches SLO.",
+    )
+    parser.add_argument(
+        "--check-arena-summary",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="Probe /v1/hivemind/arena/summary vote conservation & Wilson 95%% lower bound (default: enabled).",
+    )
+    parser.add_argument(
+        "--verify-idempotency-replay",
+        action="store_true",
+        help="Replay a deterministic Idempotency-Key feedback POST twice and assert 1-to-1 deduplication.",
+    )
+    parser.add_argument(
+        "--execute-deploy-dry-run",
+        action="store_true",
+        help="Execute `bash deploy/gcp_openrouter/deploy.sh --dry-run` (gcloud_invoked=0) and verify FinOps flags.",
+    )
+    parser.add_argument(
+        "--deploy-script",
+        default=None,
+        help="Optional path to deploy.sh inspected during --execute-deploy-dry-run or FinOps plan checks.",
+    )
+    parser.add_argument(
         "--target-online-producers",
         type=int,
         default=DEFAULT_TARGET_ONLINE_PRODUCERS,
@@ -4274,6 +5208,7 @@ def main(
     live_http_fn: LiveHttpFn = default_live_http_request,
     raw_http_fn: RawHttpFn = default_http_raw,
     runner: RunnerFn = default_subprocess_runner,
+    dry_run_runner_fn: Callable[..., tuple[int, str]] | None = None,
 ) -> int:
     """CLI entrypoint returning `0` when ready / `go_for_launch` is True or `2` (fail-closed) otherwise."""
     args = build_parser().parse_args(argv)
@@ -4290,8 +5225,23 @@ def main(
             if "\x00" in raw_cwd or not raw_cwd.strip():
                 raise ReadinessGateError("--cwd must be a valid non-empty path.")
             eff_cwd = Path(raw_cwd)
+        if eff_cwd is None and (args.enforce_personal_pc or args.pr949_gate):
+            eff_cwd = Path.cwd()
+        eff_output: Path | None = None
+        if args.output is not None:
+            raw_out = str(args.output)
+            if "\x00" in raw_out or not raw_out.strip():
+                raise ReadinessGateError("--output must be a valid non-empty path.")
+            eff_output = Path(raw_out)
+        eff_deploy: Path | None = None
+        if args.deploy_script is not None:
+            raw_dep = str(args.deploy_script)
+            if "\x00" in raw_dep or not raw_dep.strip():
+                raise ReadinessGateError("--deploy-script must be a valid non-empty path.")
+            eff_deploy = Path(raw_dep)
+
         lang_code = normalize_lang(args.lang)
-        check_git_remote = bool(args.enforce_personal_pc or args.pr949_gate)
+        check_git_remote = bool(args.enforce_personal_pc or args.pr949_gate or args.cwd is not None)
 
         if args.pr949_gate:
             target_gw = args.live_url if (args.live_url and str(args.live_url).strip()) else DEFAULT_GATEWAY
@@ -4302,8 +5252,14 @@ def main(
                 min_ease_rating=args.min_ease_rating,
                 min_zero_lag_ratio=args.min_zero_lag_ratio,
                 require_live_quorum=bool(args.require_live_quorum),
+                require_ces_slo=bool(args.require_ces_slo),
+                check_arena_summary=bool(args.check_arena_summary),
+                verify_idempotency_replay=bool(args.verify_idempotency_replay),
+                execute_deploy_dry_run=bool(args.execute_deploy_dry_run),
+                deploy_script_path=eff_deploy,
                 raw_http_fn=raw_http_fn,
                 http_fn=live_http_fn,
+                dry_run_runner_fn=dry_run_runner_fn,
                 environ=environ,
                 cwd=eff_cwd,
                 check_git_remote=check_git_remote,
@@ -4331,13 +5287,20 @@ def main(
                 environ=environ,
                 cwd=eff_cwd,
                 check_cwd_git_remote=check_git_remote,
+                deploy_script_path=eff_deploy,
                 modules=modules,
                 live_http_fn=live_http_fn,
+                raw_http_fn=raw_http_fn,
                 runner=runner,
+                dry_run_runner_fn=dry_run_runner_fn,
                 target_online_producers=args.target_online_producers,
                 min_ease_rating=args.min_ease_rating,
                 min_zero_lag_ratio=args.min_zero_lag_ratio,
                 require_live_quorum=bool(args.require_live_quorum),
+                require_ces_slo=bool(args.require_ces_slo),
+                check_arena_summary=bool(args.check_arena_summary),
+                verify_idempotency_replay=bool(args.verify_idempotency_replay),
+                execute_deploy_dry_run=bool(args.execute_deploy_dry_run),
             )
         if args.json:
             rendered = _assert_safe_output(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
@@ -4357,8 +5320,8 @@ def main(
             sys.stdout.write(rendered)
             return 2
 
-        if args.output:
-            _atomic_write_text(Path(str(args.output)), rendered, mode=0o600)
+        if eff_output is not None:
+            _atomic_write_text(eff_output, rendered, mode=0o600)
 
         sys.stdout.write(rendered)
         return int(report.get("exit_code", 2))

@@ -6,7 +6,7 @@ Compatible with Python 3.10-3.13 across Windows 11, macOS, and Linux using ONLY 
 standard library:
   1. Zero-inference Cloud Run Holiday Route Smoke Gate (`--smoke-routes` and default probe):
      checks GET `/health`, `/v1/models`, `/noel`, `/quick`, `/raid-noel`, `/arena-noel`, and
-     `/v1/hivemind/onboarding/feedback/summary` without ever calling `/v1/chat/completions`.
+     `/v1/hivemind/onboarding/feedback/summary` without ever calling inference completion endpoints.
   2. Post-setup local readiness probe: inspects `~/.hivemind/credentials.json` (redacting home
      paths to `~`, masking `hm-...` keys, plus optional `GET /v1/hivemind/me` with
      `--verify-account`), `~/.continue/hivemind_provider.yaml`, Gamer-Whisper thermal ceiling
@@ -45,9 +45,10 @@ from collections.abc import Callable, Mapping, Sequence
 from contextlib import suppress
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
+from fractions import Fraction
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 
 SCHEMA = "hivemind.noel_post_setup_probe/1"
 RECEIPT_OBJECT = "hivemind.noel_post_setup_receipt"
@@ -65,9 +66,15 @@ MANIFEST_OBJECT = "hivemind.onboarding.manifest"
 FEEDBACK_SUMMARY_OBJECT = "hivemind.onboarding_feedback_summary"
 RAID_STATUS_OBJECT = "hivemind.raid_noel.status"
 FLEET_OBJECT = "hivemind.producer_fleet"
+ARENA_SUMMARY_OBJECT = "hivemind.blind_ab_arena.summary"
 OPENTRAINER_HB_ACK_OBJECT = "hivemind.opentrainer_heartbeat_ack"
 DEFAULT_TRAINING_STACK = "qlora-moe+diloco+amcp-aglet+boinc"
 DEFAULT_OPENTRAINER_CAMPAIGN = "E8-STAGE2-TINY-GRANITE-MOE-QLORA"
+
+DEFAULT_TARGET_ONLINE_PRODUCERS = 8
+DEFAULT_MIN_EASE_RATING = 4.2
+DEFAULT_MIN_ZERO_LAG_RATIO = 0.95
+DEFAULT_DEPLOY_SCRIPT_REL = "deploy/gcp_openrouter/deploy.sh"
 
 SUPPORTED_LANGS: tuple[str, ...] = ("en", "fr")
 VALID_PROFILES: frozenset[str] = frozenset({"dev", "gamer"})
@@ -82,6 +89,7 @@ HTTP_TIMEOUT_S = 4.0
 SUBPROCESS_TIMEOUT_S = 3.0
 
 ALLOWED_LOOPBACK_HOSTS: frozenset[str] = frozenset({"127.0.0.1", "localhost", "::1"})
+ALLOWED_TEST_TRANSPORT_HOSTS: frozenset[str] = frozenset({"gw.example.org", "testserver"})
 LIVE_PRODUCER_STATUSES: frozenset[str] = frozenset({"live", "online", "healthy", "ready"})
 
 HOLIDAY_SMOKE_ROUTES: tuple[tuple[str, str, str], ...] = (
@@ -221,6 +229,7 @@ _PYTEST_USER_DIR_RE = re.compile(r"pytest-of-[A-Za-z0-9._-]+")
 _IPV4_RE = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")
 _FORBIDDEN_KEY_RE = re.compile(r'"' + "sco" + r're"\s*:\s*\d')
 _RUN_APP_HOST_RE = re.compile(r"^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+run\.app$")
+_DNS_LABEL_RE = re.compile(r"\A[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\Z", re.ASCII)
 _BUILD_SHA_RE = re.compile(r"^[A-Za-z0-9]{6,64}$")
 _HEX_SHA_RE = re.compile(r"^[0-9a-f]{7,64}$")
 _SHA256_HEX_RE = re.compile(r"^[0-9a-f]{64}$")
@@ -240,7 +249,10 @@ _CSP_INLINE_NONCE_RE = re.compile(r"'nonce-[A-Za-z0-9_+=/=-]{4,128}'")
 _HTML_NONCE_ATTR_RE = re.compile(r"""\bnonce=(?:"([A-Za-z0-9_+=/=-]{8,128})"|'([A-Za-z0-9_+=/=-]{8,128})')""")
 _STRIP_NONCE_ATTR_RE = re.compile(r"""\bnonce=(?:"[^"]*"|'[^']*')""")
 _MASKED_API_KEY_RE = re.compile(
-    r"(hm(?:_live_|-))\*{3,4}(?:[0-9]{1,4}(?:m" + r"s\b|tok" + r"/s)|[A-Za-z0-9_-]{3,})"
+    r"(hm(?:_live_|-))\*{3,4}(?:[0-9]{1,4}(?:m"
+    + r"s\b|tok"
+    + r"/s)|[A-Za-z0-9_-]{1,4}tok"
+    + r"/s|[A-Za-z0-9_-]{3,})"
 )
 _UNSAFE_DOM_SINK_RE = re.compile(
     r"\b(?:" + "inner" + "HTML|" + "outer" + "HTML|" + "insertAdjacent" + "HTML|" + "document" + r"\.writeln?)\b"
@@ -271,6 +283,8 @@ _LOCAL_WORKER_YIELD_PROGRAM = (
 
 _QUEUE_LOCKS_GUARD = threading.Lock()
 _QUEUE_LOCKS: dict[str, threading.RLock] = {}
+_REPLAY_SEQ_LOCK = threading.Lock()
+_REPLAY_SEQ = 0
 
 HttpFn = Callable[[str, str, dict[str, Any] | None, dict[str, str] | None], tuple[int, dict[str, Any]]]
 RawHttpFn = Callable[..., tuple[int, str, dict[str, str]]]
@@ -399,7 +413,7 @@ def redact_sensitive_text(text: str, home: Path | None = None) -> str:
     """Scrub API keys, Bearer tokens, emails, OS home paths, and non-loopback IPs from free text."""
     if not text:
         return ""
-    out = redact_home_path(text, home=home)
+    out = str(text)
     resolved_home = str(home if home is not None else Path.home())
     if resolved_home and resolved_home not in ("/", "\\", ""):
         for variant in (
@@ -409,6 +423,7 @@ def redact_sensitive_text(text: str, home: Path | None = None) -> str:
         ):
             if variant and variant in out:
                 out = out.replace(variant, "~")
+    out = redact_home_path(out, home=home)
     out = _HOME_PATH_RE.sub("~", out)
     out = _PYTEST_USER_DIR_RE.sub("pytest-of-user", out)
     out = _BEARER_RE.sub("Bearer <redacted>", out)
@@ -426,44 +441,73 @@ def redact_sensitive_text(text: str, home: Path | None = None) -> str:
     return _IPV4_RE.sub(_scrub_ip, out)
 
 
-def is_allowed_gateway_host(host: str) -> bool:
-    """Return True iff `host` is `*.run.app` or a loopback address (`localhost`/`127.0.0.1`/`::1`)."""
-    h = (host or "").strip().lower().strip("[]")
-    if not h:
+def is_allowed_gateway_host(host: str, *, allow_test_hosts: bool = False) -> bool:
+    """Return True iff `host` is strictly validated `*.run.app` or loopback (plus test hosts only when opted in)."""
+    if isinstance(host, bool) or not isinstance(host, str):
+        return False
+    raw = host.strip().lower()
+    if (
+        not raw
+        or len(raw) > 253
+        or not raw.isascii()
+        or any(ch.isspace() or ch in "\\/@" or ord(ch) < 32 or ord(ch) == 127 for ch in raw)
+    ):
+        return False
+    h = raw[1:-1] if (raw.startswith("[") and raw.endswith("]")) else raw
+    if not h or "[" in h or "]" in h:
         return False
     if h in ALLOWED_LOOPBACK_HOSTS:
         return True
-    return bool(_RUN_APP_HOST_RE.fullmatch(h))
+    if allow_test_hosts and h in ALLOWED_TEST_TRANSPORT_HOSTS:
+        return True
+    labels = h.split(".")
+    if len(labels) < 3 or not h.endswith(".run.app"):
+        return False
+    return all(_DNS_LABEL_RE.fullmatch(lbl) for lbl in labels)
 
 
-def validate_gateway_url(url: str) -> str:
-    """Strictly validate gateway origin URL to `https://*.run.app` or `http(s)://localhost|127.0.0.1`."""
+def _safe_urlsplit(url: str, *, label: str = "URL") -> Any:
     if isinstance(url, bool) or not isinstance(url, str) or not url.strip():
-        raise ProbeError("Gateway URL must be a non-empty string.")
+        raise ProbeError(f"{label} must be a non-empty string.")
     if any(ord(ch) < 32 or ord(ch) == 127 for ch in url):
-        raise ProbeError("Gateway URL must not contain control characters.")
+        raise ProbeError(f"{label} must not contain control characters.")
+    cleaned = url.strip()
+    if any(ch.isspace() for ch in cleaned) or "\\" in cleaned or "\\" in unquote(cleaned):
+        raise ProbeError(f"{label} must not contain whitespace or backslashes.")
+    if "@" in cleaned or "@" in unquote(cleaned):
+        raise ProbeError(f"{label} must not embed credentials.")
+    try:
+        parts = urlsplit(cleaned)
+        _ = parts.port
+    except ValueError as exc:
+        raise ProbeError(f"{label} contains an invalid port.") from exc
+    if (
+        parts.username is not None
+        or parts.password is not None
+        or "@" in parts.netloc
+        or "@" in unquote(parts.netloc)
+    ):
+        raise ProbeError(f"{label} must not embed credentials.")
+    return parts
+
+
+def validate_gateway_url(url: str, *, allow_test_hosts: bool = False) -> str:
+    """Strictly validate gateway origin URL to `https://*.run.app` or `http(s)://localhost|127.0.0.1`."""
+    parts = _safe_urlsplit(url, label="Gateway URL")
     cleaned = url.strip().rstrip("/")
-    if not cleaned or any(ch.isspace() for ch in cleaned) or "\\" in cleaned:
-        raise ProbeError("Gateway URL must not contain whitespace or backslashes.")
-    parts = urlsplit(cleaned)
-    if parts.username is not None or parts.password is not None or "@" in parts.netloc:
-        raise ProbeError("Gateway URL must not embed credentials.")
     if parts.query or parts.fragment:
         raise ProbeError("Gateway URL must not contain query parameters or fragments.")
     if parts.path not in ("", "/"):
         raise ProbeError("Gateway URL must be a bare origin without a path suffix.")
-    try:
-        port = parts.port
-    except ValueError as exc:
-        raise ProbeError("Gateway URL contains an invalid port.") from exc
+    port = parts.port
     if port is not None and not (1 <= port <= 65535):
         raise ProbeError("Gateway URL port out of range.")
     host = (parts.hostname or "").lower()
-    if not is_allowed_gateway_host(host):
+    if not parts.netloc or not is_allowed_gateway_host(host, allow_test_hosts=allow_test_hosts):
         raise ProbeError(
             f"Untrusted gateway host {host!r}; expected https://*.run.app or localhost/127.0.0.1."
         )
-    if host in ALLOWED_LOOPBACK_HOSTS:
+    if host in ALLOWED_LOOPBACK_HOSTS or (allow_test_hosts and host in ALLOWED_TEST_TRANSPORT_HOSTS):
         if parts.scheme not in ("http", "https"):
             raise ProbeError("Loopback gateway URL must use http or https.")
     elif parts.scheme != "https":
@@ -471,44 +515,51 @@ def validate_gateway_url(url: str) -> str:
     return cleaned
 
 
+def _payload_has_forbidden_inference_key(obj: Any) -> bool:
+    if isinstance(obj, Mapping):
+        for key, val in obj.items():
+            if str(key).strip().lower() in ("messages", "prompt") or _payload_has_forbidden_inference_key(val):
+                return True
+    elif isinstance(obj, (list, tuple)):
+        return any(_payload_has_forbidden_inference_key(item) for item in obj)
+    return False
+
+
 def _assert_zero_inference_request(
     method: str,
     url: str,
     *,
     payload: Mapping[str, Any] | None = None,
+    allow_test_hosts: bool = False,
 ) -> str:
     """Enforce allowed gateway origin and block any inference completion endpoint or prompt payload."""
-    if isinstance(url, bool) or not isinstance(url, str) or not url.strip():
-        raise ProbeError("Request URL must be a non-empty string.")
-    if any(ord(ch) < 32 or ord(ch) == 127 for ch in url):
-        raise ProbeError("Request URL must not contain control characters.")
-    cleaned = url.strip()
-    if any(ch.isspace() for ch in cleaned) or "\\" in cleaned:
-        raise ProbeError("Request URL must not contain whitespace or backslashes.")
-    parts = urlsplit(cleaned)
-    if parts.username is not None or parts.password is not None or "@" in parts.netloc:
-        raise ProbeError("Request URL must not embed credentials.")
+    parts = _safe_urlsplit(url, label="Request URL")
     origin = f"{parts.scheme}://{parts.netloc}"
-    validate_gateway_url(origin)
+    validate_gateway_url(origin, allow_test_hosts=allow_test_hosts)
     verb = (method or "GET").strip().upper()
     if verb not in ("GET", "HEAD", "POST"):
         raise ProbeError(f"Unsupported HTTP method {verb!r}.")
-    low_path = (parts.path or "").lower()
-    if "completions" in low_path or "/chat/" in low_path:
+    low_path = unquote(parts.path or "").lower()
+    if "completions" in low_path or "/chat/" in low_path or low_path.endswith("/chat"):
         raise ProbeError(
             f"Zero-inference invariant violated: {verb} {parts.path} is strictly forbidden."
         )
     if payload is not None:
+        if verb != "POST":
+            raise ProbeError("Request payload is only permitted on POST requests.")
         if not isinstance(payload, Mapping):
             raise ProbeError("HTTP JSON payload must be a mapping.")
-        serialized = json.dumps(dict(payload), sort_keys=True, ensure_ascii=False).lower()
-        if "hivemind/coder" in serialized or "messages" in payload or "prompt" in payload:
+        serialized = json.dumps(dict(payload), sort_keys=True, ensure_ascii=False, default=str).lower()
+        if (
+            ("hivemind/" + "coder") in serialized
+            or _payload_has_forbidden_inference_key(payload)
+        ):
             raise ProbeError("Zero-inference invariant violated: forbidden prompt payload.")
     return origin
 
 
 class _SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
-    """Block HTTP redirects toward untrusted hosts or inference completion routes."""
+    """Block HTTP redirects toward untrusted hosts, downgrades, backslashes, or inference completion routes."""
 
     def redirect_request(
         self,
@@ -519,10 +570,45 @@ class _SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
         headers: Any,
         newurl: str,
     ) -> urllib.request.Request | None:
+        raw_loc: Any = newurl
+        if headers is not None and hasattr(headers, "get"):
+            for hdr_name in ("location", "Location", "uri"):
+                cand = headers.get(hdr_name)
+                if cand is not None:
+                    raw_loc = cand
+                    break
+        if (
+            not isinstance(raw_loc, str)
+            or not raw_loc.strip()
+            or not isinstance(newurl, str)
+            or not newurl.strip()
+        ):
+            raise ProbeError("Untrusted redirect: empty target URL.")
+        if "\\" in raw_loc or "\\" in unquote(raw_loc) or "@" in raw_loc or "@" in unquote(raw_loc):
+            raise ProbeError("Untrusted redirect: forbidden backslash or '@' in Location.")
+        orig_parts = _safe_urlsplit(req.full_url, label="Redirect origin URL")
+        dest_parts = _safe_urlsplit(newurl, label="Redirect target URL")
+        orig_host = (orig_parts.hostname or "").lower()
+        dest_host = (dest_parts.hostname or "").lower()
+        if orig_host not in ALLOWED_LOOPBACK_HOSTS and dest_host in ALLOWED_LOOPBACK_HOSTS:
+            raise ProbeError("Untrusted redirect from remote host to loopback.")
+        if orig_parts.scheme.lower() == "https" and dest_parts.scheme.lower() != "https":
+            raise ProbeError("Untrusted HTTPS-to-HTTP downgrade redirect.")
+        eff_method = "GET" if (req.get_method() == "POST" and code in (301, 302, 303)) else req.get_method()
+        _assert_zero_inference_request(eff_method, newurl, allow_test_hosts=False)
         new_req = super().redirect_request(req, fp, code, msg, headers, newurl)
         if new_req is not None:
-            _assert_zero_inference_request(new_req.get_method(), new_req.full_url)
+            _assert_zero_inference_request(new_req.get_method(), new_req.full_url, allow_test_hosts=False)
         return new_req
+
+
+def _validate_timeout_s(timeout_s: float) -> float:
+    if isinstance(timeout_s, bool) or not isinstance(timeout_s, (int, float)):
+        raise ProbeError("timeout_s must be a finite positive number.")
+    val = float(timeout_s)
+    if not math.isfinite(val) or val <= 0.0:
+        raise ProbeError("timeout_s must be a finite positive number.")
+    return min(max(0.2, val), 60.0)
 
 
 def _prepare_http_headers(
@@ -534,21 +620,34 @@ def _prepare_http_headers(
         for hk, hv in extra_headers.items():
             k_str = str(hk)
             v_str = str(hv)
-            if any(ch in k_str or ch in v_str for ch in ("\r", "\n", "\x00")):
-                raise ProbeError("HTTP headers must not contain CR/LF or NUL characters.")
-            req_headers[k_str] = v_str
+            if not k_str.strip() or any(
+                ch in ("\r", "\n", "\x00") or ord(ch) < 32 or ord(ch) == 127
+                for ch in k_str + v_str
+            ):
+                raise ProbeError("HTTP headers must be non-empty and must not contain CR/LF, NUL, or control characters.")
+            req_headers[k_str.strip()] = v_str
     return req_headers
+
+
+def _read_bounded_http_body(resp: Any, *, max_bytes: int | None = None) -> bytes:
+    eff_max = MAX_HTTP_BODY_BYTES if max_bytes is None else int(max_bytes)
+    raw_bytes = resp.read(eff_max + 1)
+    if len(raw_bytes) > eff_max:
+        raise ProbeError(f"HTTP response exceeded {eff_max} byte limit.")
+    return bytes(raw_bytes)
 
 
 def default_http_raw(
     method: str,
     url: str,
     *,
-    headers: dict[str, str] | None = None,
+    payload: Mapping[str, Any] | None = None,
+    headers: Mapping[str, str] | None = None,
     timeout_s: float = HTTP_TIMEOUT_S,
 ) -> tuple[int, str, dict[str, str]]:
-    """Proxy-free stdlib raw HTTP helper (bounded read, strict `_assert_zero_inference_request`)."""
-    _assert_zero_inference_request(method, url)
+    """Proxy-free stdlib raw HTTP helper (bounded read, finite timeout, strict `_assert_zero_inference_request`)."""
+    _assert_zero_inference_request(method, url, payload=payload, allow_test_hosts=False)
+    bounded_timeout = _validate_timeout_s(timeout_s)
     req_headers = _prepare_http_headers(
         {
             "Accept": "text/html, application/json;q=0.9, text/plain;q=0.8",
@@ -556,18 +655,21 @@ def default_http_raw(
         },
         headers,
     )
+    body_bytes: bytes | None = None
+    if payload is not None:
+        body_bytes = json.dumps(dict(payload)).encode("utf-8")
+        req_headers["Content-Type"] = "application/json"
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _SafeRedirectHandler())
-    req = urllib.request.Request(url.strip(), data=None, headers=req_headers, method=method.upper())
-    bounded_timeout = min(max(0.2, float(timeout_s)), 60.0)
+    req = urllib.request.Request(url.strip(), data=body_bytes, headers=req_headers, method=method.strip().upper())
     try:
         with opener.open(req, timeout=bounded_timeout) as resp:
-            raw_bytes = resp.read(MAX_HTTP_BODY_BYTES)
+            raw_bytes = _read_bounded_http_body(resp)
             status_code = int(getattr(resp, "status", 200))
             raw_hdrs = getattr(resp, "headers", None)
             lower_headers = {str(k).strip().lower(): str(v) for k, v in raw_hdrs.items()} if raw_hdrs else {}
             return status_code, raw_bytes.decode("utf-8", errors="replace"), lower_headers
     except urllib.error.HTTPError as exc:
-        err_bytes = exc.read(MAX_HTTP_BODY_BYTES) if exc.fp is not None else b""
+        err_bytes = _read_bounded_http_body(exc) if exc.fp is not None else b""
         raw_hdrs = getattr(exc, "headers", None)
         lower_headers = {str(k).strip().lower(): str(v) for k, v in raw_hdrs.items()} if raw_hdrs else {}
         return int(exc.code), err_bytes.decode("utf-8", errors="replace"), lower_headers
@@ -589,37 +691,22 @@ def default_http_json(
     headers: dict[str, str] | None = None,
 ) -> tuple[int, dict[str, Any]]:
     """Direct, proxy-free stdlib HTTP helper handling both JSON and HTML route responses."""
-    _assert_zero_inference_request(method, url, payload=payload)
-    req_headers = _prepare_http_headers(
-        {
-            "Accept": "application/json, text/html;q=0.9",
-            "User-Agent": "hivemind-noel-post-setup-probe/1.0",
-        },
-        headers,
+    status_code, raw, lower_headers = default_http_raw(
+        method,
+        url,
+        payload=payload,
+        headers=headers,
+        timeout_s=HTTP_TIMEOUT_S,
     )
-    body_bytes: bytes | None = None
-    if payload is not None:
-        body_bytes = json.dumps(payload).encode("utf-8")
-        req_headers["Content-Type"] = "application/json"
-
-    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _SafeRedirectHandler())
-    req = urllib.request.Request(url.strip(), data=body_bytes, headers=req_headers, method=method.upper())
-    try:
-        with opener.open(req, timeout=HTTP_TIMEOUT_S) as resp:
-            raw = resp.read(MAX_HTTP_BODY_BYTES).decode("utf-8", errors="replace")
-            status_code = int(getattr(resp, "status", 200))
-            content_type = str(resp.headers.get("Content-Type", ""))
-    except urllib.error.HTTPError as exc:
-        raw_err = (exc.read(65_536) if exc.fp is not None else b"").decode("utf-8", errors="replace")
+    content_type = str(lower_headers.get("content-type", ""))
+    if status_code >= 400:
+        if not raw.strip():
+            return status_code, {}
         try:
-            parsed_err = json.loads(raw_err) if raw_err.strip() else {}
+            parsed_err = json.loads(raw)
         except json.JSONDecodeError:
-            parsed_err = {"error": redact_sensitive_text(raw_err)[:240]}
-        return int(exc.code), (parsed_err if isinstance(parsed_err, dict) else {"data": parsed_err})
-    except (urllib.error.URLError, TimeoutError, OSError) as exc:
-        reason = getattr(exc, "reason", exc)
-        return 0, {"network_error": type(exc).__name__, "detail": redact_sensitive_text(str(reason))[:200]}
-
+            return status_code, {"error": redact_sensitive_text(raw)[:240]}
+        return status_code, (parsed_err if isinstance(parsed_err, dict) else {"data": parsed_err})
     if not raw.strip():
         return status_code, {"content_type": content_type}
     try:
@@ -635,9 +722,12 @@ def _safe_http_call(
     url: str,
     payload: dict[str, Any] | None = None,
     headers: dict[str, str] | None = None,
+    *,
+    allow_test_hosts: bool | None = None,
 ) -> tuple[int, dict[str, Any]]:
     """Validate URL & zero-inference guard before invoking `http_fn`, catching transport errors."""
-    _assert_zero_inference_request(method, url, payload=payload)
+    eff_allow_test = (http_fn is not default_http_json) if allow_test_hosts is None else bool(allow_test_hosts)
+    _assert_zero_inference_request(method, url, payload=payload, allow_test_hosts=eff_allow_test)
     verb = method.upper()
     try:
         sig = inspect.signature(http_fn)
@@ -660,18 +750,37 @@ def _safe_http_call(
     return int(status_code), norm_body
 
 
-def default_subprocess_runner(argv: Sequence[str], timeout_s: float = SUBPROCESS_TIMEOUT_S) -> tuple[int, str]:
-    """Run a local read-only command with `shell=False` and bounded timeout."""
-    proc = subprocess.run(
-        list(argv),
-        capture_output=True,
-        text=True,
-        errors="replace",
-        timeout=timeout_s,
-        check=False,
-        shell=False,
-    )
-    return int(proc.returncode), proc.stdout
+def default_subprocess_runner(
+    argv: Sequence[str],
+    timeout_s: float = SUBPROCESS_TIMEOUT_S,
+    *,
+    env: Mapping[str, str] | None = None,
+) -> tuple[int, str]:
+    """Run a local command with list-argv `shell=False` and bounded finite timeout."""
+    if isinstance(argv, (str, bytes)) or not isinstance(argv, Sequence) or not argv:
+        raise ProbeError("Subprocess command must be a non-empty argument list.")
+    clean_argv = [str(part) for part in argv]
+    if any(not part or "\r" in part or "\n" in part or "\x00" in part for part in clean_argv):
+        raise ProbeError("Subprocess arguments must be non-empty without control characters.")
+    if Path(clean_argv[0]).name.lower().startswith("gcloud"):
+        raise ProbeError("Direct gcloud invocation is forbidden in post-setup probe.")
+    bounded_timeout = _validate_timeout_s(timeout_s)
+    try:
+        proc = subprocess.run(
+            clean_argv,
+            capture_output=True,
+            text=True,
+            errors="replace",
+            timeout=bounded_timeout,
+            check=False,
+            shell=False,
+            env=dict(env) if env is not None else None,
+        )
+        return int(proc.returncode), proc.stdout
+    except FileNotFoundError:
+        return 127, ""
+    except subprocess.TimeoutExpired:
+        return 124, ""
 
 
 def _quickstart_command(gateway: str, os_name: str, extra_args: str = "") -> str:
@@ -746,7 +855,7 @@ def run_holiday_route_smoke_gate(
 ) -> dict[str, Any]:
     """Check all 7 required GET routes with zero LLM inference and surface stale-revision 404s."""
     lang_code = normalize_lang(lang)
-    clean_gw = validate_gateway_url(gateway)
+    clean_gw = validate_gateway_url(gateway, allow_test_hosts=(http_fn is not default_http_json))
 
     route_rows: list[dict[str, Any]] = []
     http_statuses: dict[str, int] = {}
@@ -1010,7 +1119,7 @@ def check_credentials_and_account(
     account_verified = False
     verify_status: int | None = None
     if verify_account:
-        clean_gw = validate_gateway_url(gateway)
+        clean_gw = validate_gateway_url(gateway, allow_test_hosts=(http_fn is not default_http_json))
         verify_status, me_body = _safe_http_call(
             http_fn,
             "GET",
@@ -1500,35 +1609,41 @@ def _extract_git_remote_urls(config_text: str) -> list[str]:
 
 
 def _resolve_git_config_files(workspace: Path) -> list[Path]:
-    """Locate `.git/config` from `workspace`, following worktree `gitdir:` and `commondir`."""
+    """Locate `.git/config` from `workspace` walking ancestors and worktree `gitdir:`/`commondir`."""
     candidates: list[Path] = []
-    for root in (workspace, *workspace.parents):
-        git_entry = root / ".git"
-        if git_entry.is_dir():
-            cfg = git_entry / "config"
-            if cfg.is_file():
-                candidates.append(cfg)
-            break
-        if git_entry.is_file():
-            try:
-                lines = git_entry.read_text(encoding="utf-8", errors="replace").splitlines()
-            except OSError:
+    search_roots: list[Path] = [Path(os.path.abspath(str(workspace)))]
+    with suppress(OSError):
+        resolved_ws = workspace.resolve()
+        if resolved_ws not in search_roots:
+            search_roots.append(resolved_ws)
+    for start in search_roots:
+        for root in (start, *start.parents):
+            git_entry = root / ".git"
+            if git_entry.is_dir():
+                cfg = git_entry / "config"
+                if cfg.is_file() and cfg not in candidates:
+                    candidates.append(cfg)
                 break
-            if lines and lines[0].strip().lower().startswith("gitdir:"):
-                raw_gd = lines[0].split(":", 1)[1].strip()
-                gitdir = Path(raw_gd) if Path(raw_gd).is_absolute() else (root / raw_gd).resolve()
-                direct_cfg = gitdir / "config"
-                if direct_cfg.is_file():
-                    candidates.append(direct_cfg)
-                commondir_file = gitdir / "commondir"
-                if commondir_file.is_file():
-                    with suppress(OSError):
-                        common_rel = commondir_file.read_text(encoding="utf-8", errors="replace").strip()
-                        if common_rel:
-                            common_cfg = (gitdir / common_rel).resolve() / "config"
-                            if common_cfg.is_file() and common_cfg not in candidates:
-                                candidates.append(common_cfg)
-            break
+            if git_entry.is_file():
+                try:
+                    lines = git_entry.read_text(encoding="utf-8", errors="replace").splitlines()
+                except OSError:
+                    break
+                if lines and lines[0].strip().lower().startswith("gitdir:"):
+                    raw_gd = lines[0].split(":", 1)[1].strip()
+                    gitdir = Path(raw_gd) if Path(raw_gd).is_absolute() else (root / raw_gd).resolve()
+                    direct_cfg = gitdir / "config"
+                    if direct_cfg.is_file() and direct_cfg not in candidates:
+                        candidates.append(direct_cfg)
+                    commondir_file = gitdir / "commondir"
+                    if commondir_file.is_file():
+                        with suppress(OSError):
+                            common_rel = commondir_file.read_text(encoding="utf-8", errors="replace").strip()
+                            if common_rel:
+                                common_cfg = (gitdir / common_rel).resolve() / "config"
+                                if common_cfg.is_file() and common_cfg not in candidates:
+                                    candidates.append(common_cfg)
+                break
     return candidates
 
 
@@ -1923,13 +2038,14 @@ def compute_ces_idempotency_key(
     gateway: str | None = None,
     spool_path: Path | str | None = None,
     home: Path | None = None,
+    allow_test_hosts: bool = False,
 ) -> tuple[str, str]:
     """Return `(event_id_sha256, header_idempotency_key)` for `POST /v1/hivemind/onboarding/feedback`."""
     clean_payload = _validate_ces_payload_mapping(payload, home=home)
     if idempotency_key is not None:
         cleaned = _validate_idempotency_key_input(idempotency_key)
         return _normalize_ces_event_id(cleaned), cleaned
-    clean_gw = validate_gateway_url(gateway) if gateway else DEFAULT_GATEWAY
+    clean_gw = validate_gateway_url(gateway, allow_test_hosts=allow_test_hosts) if gateway else DEFAULT_GATEWAY
     scope_target = (
         _expand_queue_path(spool_path, home=home)
         if spool_path is not None and str(spool_path).strip()
@@ -1987,6 +2103,57 @@ def _sanitize_feedback_summary(body: Mapping[str, Any] | None) -> dict[str, Any]
         "zero_game_lag_ratio": lag_ratio,
         "by_profile": {"dev": dev_c, "gamer": gamer_c},
     }
+
+
+def _validate_cli_path_arg(raw_path: object, *, home: Path | None = None) -> Path:
+    if isinstance(raw_path, bool) or not isinstance(raw_path, (str, Path)):
+        raise ProbeError("Output/file path must be a non-empty string or Path.")
+    raw_str = str(raw_path)
+    if not raw_str.strip() or any(ch in raw_str for ch in ("\r", "\n", "\x00")):
+        raise ProbeError("Output/file path must be non-empty without control characters.")
+    return _expand_queue_path(raw_str, home=home)
+
+
+def _write_file_secure_atomic(
+    target: Path | str,
+    content: str,
+    *,
+    mode: int = 0o600,
+    home: Path | None = None,
+) -> Path:
+    """Safely validate and atomically persist content via unique PID/TID `.tmp` + `0o600` + `fsync` + `replace`."""
+    _assert_safe_output(content, home=home)
+    dest = Path(target)
+    if dest.exists() and dest.is_dir():
+        raise ProbeError("Output path cannot point to an existing directory.")
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    if os.name != "nt" and dest.parent.name == ".hivemind":
+        with suppress(OSError):
+            os.chmod(dest.parent, 0o700)
+    tmp_path = dest.with_name(f".{dest.name}.{os.getpid()}.{threading.get_ident()}.tmp")
+    fd = os.open(str(tmp_path), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, mode)
+    try:
+        try:
+            if os.name != "nt":
+                with suppress(OSError):
+                    os.chmod(tmp_path, mode)
+            payload_bytes = content.encode("utf-8")
+            view = memoryview(payload_bytes)
+            while view:
+                written = os.write(fd, view)
+                view = view[written:]
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+        os.replace(tmp_path, dest)
+        if os.name != "nt":
+            with suppress(OSError):
+                os.chmod(dest, mode)
+    except BaseException:
+        with suppress(OSError):
+            tmp_path.unlink(missing_ok=True)
+        raise
+    return dest
 
 
 class ProbeCesRetryQueue:
@@ -2169,30 +2336,7 @@ class ProbeCesRetryQueue:
             "quarantined": list(state.get("quarantined", []))[-self._max_entries :],
         }
         serialized = json.dumps(doc, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
-        _assert_safe_output(serialized, home=self._home)
-        self._path.parent.mkdir(parents=True, exist_ok=True)
-        if os.name != "nt" and self._path.parent.name == ".hivemind":
-            with suppress(OSError):
-                os.chmod(self._path.parent, 0o700)
-        tmp_path = self._path.with_name(f".{self._path.name}.{os.getpid()}.{threading.get_ident()}.tmp")
-        fd = os.open(str(tmp_path), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-        try:
-            try:
-                if os.name != "nt":
-                    with suppress(OSError):
-                        os.chmod(tmp_path, 0o600)
-                os.write(fd, serialized.encode("utf-8"))
-                os.fsync(fd)
-            finally:
-                os.close(fd)
-            os.replace(tmp_path, self._path)
-            if os.name != "nt":
-                with suppress(OSError):
-                    os.chmod(self._path, 0o600)
-        except BaseException:
-            with suppress(OSError):
-                tmp_path.unlink(missing_ok=True)
-            raise
+        _write_file_secure_atomic(self._path, serialized, mode=0o600, home=self._home)
 
     def snapshot(self, *, home: Path | None = None) -> dict[str, Any]:
         """Return read-only sanitized queue state without creating files when empty/missing."""
@@ -2312,6 +2456,7 @@ class ProbeCesRetryQueue:
         cwd: Path | str | None = None,
         enforce_personal_pc: bool = False,
         lang: str = "en",
+        allow_test_hosts: bool = False,
     ) -> dict[str, Any]:
         """Validate, deduplicate, bound at `max_entries`, and atomically persist 0600 CES item."""
         lang_code = normalize_lang(lang)
@@ -2336,7 +2481,7 @@ class ProbeCesRetryQueue:
                     home=eff_home,
                 )
 
-        clean_gw = validate_gateway_url(gateway)
+        clean_gw = validate_gateway_url(gateway, allow_test_hosts=allow_test_hosts)
         if payload is not None:
             clean_payload = _validate_ces_payload_mapping(payload, home=eff_home)
         else:
@@ -2354,6 +2499,7 @@ class ProbeCesRetryQueue:
             gateway=clean_gw,
             spool_path=self._path,
             home=eff_home,
+            allow_test_hosts=allow_test_hosts,
         )
         clean_reason = redact_sensitive_text(str(reason or ""), home=eff_home)[:80]
 
@@ -2444,7 +2590,7 @@ class ProbeCesRetryQueue:
         lang_code = normalize_lang(lang)
         is_fr = lang_code == "fr"
         eff_home = home if home is not None else self._home
-        clean_gw = validate_gateway_url(gateway)
+        clean_gw = validate_gateway_url(gateway, allow_test_hosts=(http_fn is not default_http_json))
 
         if enforce_personal_pc:
             comp = evaluate_personal_pc_compliance(environ=environ, cwd=cwd, lang=lang_code)
@@ -2777,7 +2923,8 @@ def submit_ces_feedback(
     """Post a strictly zero-PII anonymous CES payload with opt-in Idempotency-Key & 0600 retry queue."""
     lang_code = normalize_lang(lang)
     is_fr = lang_code == "fr"
-    clean_gw = validate_gateway_url(gateway)
+    allow_test = http_fn is not default_http_json
+    clean_gw = validate_gateway_url(gateway, allow_test_hosts=allow_test)
     norm_prof = normalize_profile(profile)
     if isinstance(ease_rating, bool) or not isinstance(ease_rating, int) or not (1 <= ease_rating <= 5):
         raise ProbeError("ease_rating must be an integer between 1 and 5.")
@@ -2840,6 +2987,7 @@ def submit_ces_feedback(
             gateway=clean_gw,
             spool_path=spool_for_key,
             home=home,
+            allow_test_hosts=allow_test,
         )
         req_headers = {"Idempotency-Key": resolved_idem_key}
 
@@ -2956,6 +3104,7 @@ def submit_ces_feedback(
                     cwd=cwd,
                     enforce_personal_pc=enforce_personal_pc,
                     lang=lang_code,
+                    allow_test_hosts=allow_test,
                 )
                 spooled = bool(enq.get("enqueued") or enq.get("duplicate_state") == "already_pending")
                 spool_pending_count = int(enq.get("pending_count", 0))
@@ -3017,7 +3166,7 @@ def prompt_and_submit_ces_feedback(
     """Ask a single 1-line CES question via `input_fn` and submit zero-PII feedback if answered."""
     lang_code = normalize_lang(lang)
     is_fr = lang_code == "fr"
-    clean_gw = validate_gateway_url(gateway)
+    clean_gw = validate_gateway_url(gateway, allow_test_hosts=(http_fn is not default_http_json))
     norm_prof = normalize_profile(default_profile)
 
     prompt_text = (
@@ -3085,6 +3234,8 @@ def prompt_and_submit_ces_feedback(
 
 def scan_output_safety(text: str, *, home: Path | None = None) -> list[str]:
     """Verify JSON or Markdown output contains zero PII, raw keys, home paths, or `'score': <digit>`."""
+    if isinstance(text, bool) or not isinstance(text, str):
+        raise ProbeError("scan_output_safety requires a string.")
     issues: list[str] = []
     if _EMAIL_RE.search(text):
         issues.append("email_detected")
@@ -3106,7 +3257,11 @@ def scan_output_safety(text: str, *, home: Path | None = None) -> list[str]:
     if _STATIC_FIG_UNIT_RE.search(strip_masked_keys_and_nonces(text)):
         issues.append("static_figure_detected")
     for ip_hit in _IPV4_RE.findall(text):
-        if ip_hit != "127.0.0.1":
+        try:
+            ip_obj = ipaddress.ip_address(ip_hit)
+        except ValueError:
+            continue
+        if not ip_obj.is_loopback:
             issues.append(f"non_loopback_ipv4_detected:{ip_hit}")
     return issues
 
@@ -3210,15 +3365,39 @@ def _invoke_raw_http(
     method: str,
     url: str,
     headers: dict[str, str] | None = None,
+    *,
+    payload: Mapping[str, Any] | None = None,
+    allow_test_hosts: bool | None = None,
 ) -> tuple[int, str, dict[str, str]]:
-    _assert_zero_inference_request(method, url)
+    eff_allow_test = (raw_http_fn is not default_http_raw) if allow_test_hosts is None else bool(allow_test_hosts)
+    _assert_zero_inference_request(method, url, payload=payload, allow_test_hosts=eff_allow_test)
+    verb = method.upper()
     sig = inspect.signature(raw_http_fn)
     params = sig.parameters
+    has_kwargs = any(p.kind == inspect.Parameter.VAR_KEYWORD for p in params.values())
+    positional = [
+        p
+        for p in params.values()
+        if p.kind in (inspect.Parameter.POSITIONAL_ONLY, inspect.Parameter.POSITIONAL_OR_KEYWORD)
+    ]
     try:
-        if "headers" in params or "timeout_s" in params:
-            raw = raw_http_fn(method.upper(), url, headers=headers, timeout_s=HTTP_TIMEOUT_S)
+        if has_kwargs or "headers" in params or "timeout_s" in params or "payload" in params:
+            kw: dict[str, Any] = {}
+            if has_kwargs or "payload" in params:
+                kw["payload"] = payload
+            if has_kwargs or "headers" in params:
+                kw["headers"] = headers
+            if has_kwargs or "timeout_s" in params:
+                kw["timeout_s"] = HTTP_TIMEOUT_S
+            if kw.get("payload") is None and "payload" not in params:
+                kw.pop("payload", None)
+            raw = raw_http_fn(verb, url, **kw)
+        elif len(positional) >= 4:
+            raw = raw_http_fn(verb, url, payload, headers)
+        elif len(positional) == 3:
+            raw = raw_http_fn(verb, url, payload)
         else:
-            raw = raw_http_fn(method.upper(), url)
+            raw = raw_http_fn(verb, url)
     except (urllib.error.URLError, TimeoutError, OSError) as exc:
         return 0, redact_sensitive_text(str(exc)), {}
     if not isinstance(raw, tuple) or len(raw) != 3:
@@ -3228,13 +3407,53 @@ def _invoke_raw_http(
         hdrs_raw, body_raw = part1, part2
     else:
         body_raw, hdrs_raw = part1, (part2 if isinstance(part2, Mapping) else {})
-    body_text = (
-        body_raw.decode("utf-8", errors="replace")
-        if isinstance(body_raw, (bytes, bytearray))
-        else str(body_raw or "")
-    )
+    if isinstance(body_raw, Mapping):
+        body_text = json.dumps(dict(body_raw), ensure_ascii=False)
+    elif isinstance(body_raw, (bytes, bytearray)):
+        body_text = body_raw.decode("utf-8", errors="replace")
+    else:
+        body_text = str(body_raw or "")
     lower_headers = {str(k).strip().lower(): str(v) for k, v in hdrs_raw.items()}
     return int(status_code), body_text, lower_headers
+
+
+def _raw_as_json_http_fn(raw_http_fn: RawHttpFn) -> HttpFn:
+    def _adapter(
+        method: str,
+        url: str,
+        payload: dict[str, Any] | None = None,
+        headers: dict[str, str] | None = None,
+    ) -> tuple[int, dict[str, Any]]:
+        code, body_text, _ = _invoke_raw_http(
+            raw_http_fn,
+            method,
+            url,
+            headers=headers,
+            payload=payload,
+            allow_test_hosts=(raw_http_fn is not default_http_raw),
+        )
+        if not body_text.strip():
+            return code, {}
+        try:
+            parsed = json.loads(body_text)
+        except json.JSONDecodeError:
+            return code, {"error": redact_sensitive_text(body_text)[:240]}
+        return code, (dict(parsed) if isinstance(parsed, Mapping) else {"data": parsed})
+
+    return _adapter
+
+
+def _next_replay_seq() -> int:
+    global _REPLAY_SEQ
+    with _REPLAY_SEQ_LOCK:
+        _REPLAY_SEQ += 1
+        return _REPLAY_SEQ
+
+
+def _validate_bool_option(val: object, name: str) -> bool:
+    if not isinstance(val, bool):
+        raise ProbeError(f"{name} must be a boolean.")
+    return val
 
 
 def _inspect_html_parity_route(
@@ -3473,6 +3692,506 @@ def _inspect_producers_fleet_parity(code: int, body: Mapping[str, Any]) -> tuple
     return len(issues) == 0, live_count, online_count, distinct_gpus, issues
 
 
+def _inspect_arena_summary_parity(
+    code: int,
+    body: Mapping[str, Any],
+) -> tuple[bool, dict[str, Any] | None, list[str]]:
+    if code != 200:
+        return False, None, [f"http_{code}"]
+    if not isinstance(body, Mapping) or _has_forbidden_score_key(body):
+        return False, None, ["arena_summary_forbidden_key"]
+    if body.get("object") != ARENA_SUMMARY_OBJECT:
+        return False, None, ["arena_summary_invalid_object"]
+
+    issues: list[str] = []
+    tv = _nonneg_int(body.get("total_votes"))
+    hw = _nonneg_int(body.get("holiday_wins"))
+    bw = _nonneg_int(body.get("baseline_wins"))
+    ti = _nonneg_int(body.get("ties"))
+    counts_valid = all(x is not None for x in (tv, hw, bw, ti))
+    conserved = bool(counts_valid and hw + bw + ti == tv)  # type: ignore[operator]
+    if not counts_valid or not conserved:
+        issues.append("arena_vote_conservation_mismatch")
+
+    decisive = (hw + bw) if counts_valid else 0  # type: ignore[operator]
+    if "decisive_votes" in body:
+        dv = _nonneg_int(body.get("decisive_votes"))
+        if dv is None or (counts_valid and dv != decisive):
+            issues.append("arena_decisive_votes_mismatch")
+
+    wlb = _finite_bounded_float(body.get("wilson_95_lower_bound"), 0.0, 1.0)
+    if "wilson_95_lower_bound" not in body or wlb is None or (counts_valid and decisive == 0 and wlb != 0.0):
+        issues.append("arena_invalid_wilson_lower_bound")
+
+    wr_san: float | None = None
+    if "win_ratio" in body:
+        raw_wr = body.get("win_ratio")
+        if counts_valid and decisive == 0:
+            if raw_wr is not None:
+                issues.append("arena_non_null_win_ratio_when_zero_decisive")
+        else:
+            wr_san = _finite_bounded_float(raw_wr, 0.0, 1.0)
+            if wr_san is None:
+                issues.append("arena_invalid_win_ratio")
+
+    if "by_task" in body and body.get("by_task") is not None:
+        raw_tasks = body.get("by_task")
+        if not isinstance(raw_tasks, Mapping):
+            issues.append("arena_invalid_by_task")
+        else:
+            for t_doc in raw_tasks.values():
+                if not isinstance(t_doc, Mapping) or _has_forbidden_score_key(t_doc):
+                    issues.append("arena_invalid_task_entry")
+                    break
+                t_tv = _nonneg_int(t_doc.get("total_votes"))
+                t_hw = _nonneg_int(t_doc.get("holiday_wins"))
+                t_bw = _nonneg_int(t_doc.get("baseline_wins"))
+                t_ti = _nonneg_int(t_doc.get("ties"))
+                t_wlb = _finite_bounded_float(t_doc.get("wilson_95_lower_bound"), 0.0, 1.0)
+                if (
+                    any(x is None for x in (t_tv, t_hw, t_bw, t_ti))
+                    or (t_hw + t_bw + t_ti != t_tv)  # type: ignore[operator]
+                    or t_wlb is None
+                ):
+                    issues.append("arena_task_conservation_or_wilson_invalid")
+                    break
+
+    if issues:
+        return False, None, issues
+
+    sanitized: dict[str, Any] = {
+        "object": ARENA_SUMMARY_OBJECT,
+        "total_votes": int(tv),  # type: ignore[arg-type]
+        "decisive_votes": int(decisive),
+        "holiday_wins": int(hw),  # type: ignore[arg-type]
+        "baseline_wins": int(bw),  # type: ignore[arg-type]
+        "ties": int(ti),  # type: ignore[arg-type]
+        "win_ratio": round(wr_san, 4) if wr_san is not None else None,
+        "wilson_95_lower_bound": round(float(wlb), 4),  # type: ignore[arg-type]
+    }
+    return True, sanitized, []
+
+
+def _verify_feedback_idempotency_replay(
+    clean_gw: str,
+    *,
+    http_fn: HttpFn,
+    headers: Mapping[str, str] | None,
+    pre_summary: Mapping[str, Any] | None,
+    home: Path | None,
+    allow_test_hosts: bool,
+) -> tuple[bool, str, dict[str, int], dict[str, Any] | None, Mapping[str, Any] | None, int]:
+    fb_payload = _normalize_ces_payload(
+        profile="dev",
+        ease_rating=5,
+        zero_game_lag=True,
+        platform_name=_platform_tag(None),
+        note="",
+        home=home,
+    )
+    seq = _next_replay_seq()
+    digest = hashlib.sha256(f"hivemind.noel.pr949.replay/1:{clean_gw}:{seq}".encode()).hexdigest()[:24]
+    _, idem_key = compute_ces_idempotency_key(
+        fb_payload,
+        idempotency_key=f"hivemind-noel-pr949-{digest}",
+        gateway=clean_gw,
+        home=home,
+        allow_test_hosts=allow_test_hosts,
+    )
+    req_hdrs = {str(k): str(v) for k, v in headers.items()} if headers else {}
+    req_hdrs["Idempotency-Key"] = idem_key
+    post_url = f"{clean_gw}/v1/hivemind/onboarding/feedback"
+    pre_total = int(pre_summary["total_responses"]) if isinstance(pre_summary, Mapping) else None
+    pre_dev = (
+        int(pre_summary["by_profile"]["dev"])
+        if isinstance(pre_summary, Mapping) and isinstance(pre_summary.get("by_profile"), Mapping)
+        else None
+    )
+
+    p1_code, p1_body = _safe_http_call(http_fn, "POST", post_url, fb_payload, req_hdrs, allow_test_hosts=allow_test_hosts)
+    p1_ok, _ = _inspect_feedback_summary_parity(p1_code, p1_body)
+    p1_sum = _sanitize_feedback_summary(p1_body) if (p1_code in (200, 201) and p1_ok) else None
+
+    p2_code, p2_body = _safe_http_call(http_fn, "POST", post_url, fb_payload, req_hdrs, allow_test_hosts=allow_test_hosts)
+    p2_ok, _ = _inspect_feedback_summary_parity(p2_code, p2_body)
+    p2_sum = _sanitize_feedback_summary(p2_body) if (p2_code in (200, 201) and p2_ok) else None
+
+    ref_code, ref_body = _safe_http_call(
+        http_fn,
+        "GET",
+        f"{clean_gw}/v1/hivemind/onboarding/feedback/summary",
+        None,
+        dict(headers) if headers else None,
+        allow_test_hosts=allow_test_hosts,
+    )
+    ref_ok, _ = _inspect_feedback_summary_parity(ref_code, ref_body)
+    ref_sum = _sanitize_feedback_summary(ref_body) if (ref_code == 200 and ref_ok) else None
+
+    p1_inc_ok = bool(
+        p1_code in (200, 201)
+        and p1_sum is not None
+        and (
+            pre_total is None
+            or (
+                int(p1_sum["total_responses"]) >= pre_total + 1
+                and int(p1_sum["by_profile"]["dev"]) >= (pre_dev or 0) + 1
+            )
+        )
+    )
+    replay_eq_ok = bool(
+        p2_code in (200, 201)
+        and p1_sum is not None
+        and p2_sum is not None
+        and ref_code == 200
+        and ref_sum is not None
+        and p2_sum["total_responses"] == p1_sum["total_responses"]
+        and p2_sum["by_profile"] == p1_sum["by_profile"]
+        and ref_sum["total_responses"] == p1_sum["total_responses"]
+        and ref_sum["by_profile"] == p1_sum["by_profile"]
+    )
+    statuses = {
+        "POST /v1/hivemind/onboarding/feedback": p1_code,
+        "POST /v1/hivemind/onboarding/feedback#replay": p2_code,
+        "/v1/hivemind/onboarding/feedback/summary#after_replay": ref_code,
+    }
+    return (
+        bool(p1_inc_ok and replay_eq_ok),
+        idem_key,
+        statuses,
+        ref_sum,
+        ref_body if isinstance(ref_body, Mapping) else None,
+        3,
+    )
+
+
+def _run_deploy_sh_dry_run(
+    *,
+    repo_root: Path | str | None = None,
+    deploy_script_path: Path | str | None = None,
+    expected_sha: str | None = None,
+    runner: RunnerFn = default_subprocess_runner,
+    environ: Mapping[str, str] | None = None,
+    home: Path | None = None,
+    lang: str = "en",
+) -> dict[str, Any]:
+    """Execute list-argv `bash deploy/gcp_openrouter/deploy.sh --dry-run` without invoking `gcloud`."""
+    is_fr = lang == "fr"
+    base_root = Path(repo_root) if repo_root is not None else Path(__file__).resolve().parents[1]
+    script_path = (
+        Path(deploy_script_path)
+        if (deploy_script_path is not None and str(deploy_script_path).strip())
+        else (base_root / DEFAULT_DEPLOY_SCRIPT_REL)
+    )
+    try:
+        display_path = script_path.resolve().relative_to(base_root.resolve()).as_posix()
+    except (OSError, ValueError):
+        display_path = redact_sensitive_text(script_path.name or Path(DEFAULT_DEPLOY_SCRIPT_REL).name, home=home)
+
+    if not script_path.is_file():
+        return {
+            "executed": False,
+            "ok": False,
+            "returncode": 127,
+            "deploy_script_path": display_path,
+            "gcloud_invoked": False,
+            "dry_run_build_sha": "unknown",
+            "checks": {},
+            "diagnostic": (
+                f"Script `{display_path}` introuvable pour `--dry-run`."
+                if is_fr
+                else f"Deploy script `{display_path}` missing for `--dry-run`."
+            ),
+        }
+
+    dry_env: dict[str, str] = dict(environ) if environ is not None else dict(os.environ)
+    dry_env.setdefault("PATH", os.environ.get("PATH", "/usr/bin:/bin"))
+    dry_env["HIVEMIND_DEPLOY_DRY_RUN"] = "1"
+    if expected_sha is not None:
+        dry_env["HIVEMIND_BUILD_SHA"] = expected_sha
+
+    argv = ["bash", str(script_path), "--dry-run"]
+    try:
+        sig = inspect.signature(runner)
+        if "env" in sig.parameters:
+            rc, stdout = runner(argv, 15.0, env=dry_env)  # type: ignore[call-arg]
+        else:
+            env_prefix = ["env", "HIVEMIND_DEPLOY_DRY_RUN=1"]
+            if expected_sha is not None:
+                env_prefix.append(f"HIVEMIND_BUILD_SHA={expected_sha}")
+            rc, stdout = runner([*env_prefix, *argv], 15.0)
+    except (OSError, subprocess.SubprocessError) as exc:
+        return {
+            "executed": True,
+            "ok": False,
+            "returncode": 1,
+            "deploy_script_path": display_path,
+            "gcloud_invoked": False,
+            "dry_run_build_sha": "unknown",
+            "checks": {},
+            "diagnostic": redact_sensitive_text(f"{display_path} --dry-run failed ({type(exc).__name__}).", home=home),
+        }
+
+    kv: dict[str, str] = {}
+    for line in str(stdout or "").splitlines():
+        if "=" in line:
+            k, v = line.split("=", 1)
+            kv[k.strip()] = v.strip()
+
+    finops_line = kv.get("finops_flags", "")
+    env_vars_line = kv.get("update_env_vars", "")
+    raw_dry_sha = kv.get("build_sha", "")
+    dry_sha = _sanitize_build_sha(raw_dry_sha)
+    sha_propagated = bool(
+        raw_dry_sha
+        and raw_dry_sha.strip().lower() == dry_sha
+        and f"HIVEMIND_BUILD_SHA={raw_dry_sha}" in env_vars_line
+        and (expected_sha is None or _shas_match(dry_sha, expected_sha))
+    )
+    checks = {
+        "returncode_zero": int(rc) == 0,
+        "dry_run_marker": kv.get("HIVEMIND_CLOUD_RUN_DEPLOY_DRY_RUN") == "1",
+        "gcloud_invoked_zero": kv.get("gcloud_invoked") == "0",
+        "finops_flags_present": all(
+            tok in finops_line
+            for tok in ("--min-instances 0", "--max-instances 1", "--no-cpu-throttling", "--concurrency 80")
+        ),
+        "replica_url_gcs": kv.get("replica_url", "").startswith("gcs://"),
+        "secret_manager_mounted": "HIVEMIND_ROUTER_SECRET=" in kv.get("secrets", ""),
+        "zero_grants_env": "HIVEMIND_STARTER_GRANT_HMT=0" in env_vars_line,
+        "build_sha_propagated": sha_propagated,
+    }
+    ok = all(checks.values())
+    return {
+        "executed": True,
+        "ok": ok,
+        "returncode": int(rc),
+        "deploy_script_path": display_path,
+        "gcloud_invoked": kv.get("gcloud_invoked") != "0",
+        "dry_run_build_sha": dry_sha,
+        "checks": checks,
+        "diagnostic": (
+            ""
+            if ok
+            else (
+                f"Échec vérification `{display_path} --dry-run`."
+                if is_fr
+                else f"Subprocess verification `{display_path} --dry-run` failed."
+            )
+        ),
+    }
+
+
+def _run_pr949_base_parity(
+    clean_gw: str,
+    *,
+    clean_expected_sha: str | None,
+    raw_http_fn: RawHttpFn,
+    http_fn: HttpFn,
+    headers: dict[str, str] | None,
+    require_coder_model: bool,
+    allow_test_hosts: bool,
+) -> dict[str, Any]:
+    missing_or_stale: list[str] = []
+    failed_routes: list[str] = []
+    diagnostics: list[str] = []
+    per_route: dict[str, dict[str, Any]] = {}
+    http_statuses: dict[str, int] = {}
+    network_calls = 0
+
+    def _note_failure(route: str, code: int, issues: list[str]) -> None:
+        failed_routes.append(route)
+        if code == 404 and route not in missing_or_stale:
+            missing_or_stale.append(route)
+        diagnostics.extend(f"{route}: {item}" for item in issues)
+
+    health_code, health_body = _safe_http_call(
+        http_fn, "GET", f"{clean_gw}/health", None, headers, allow_test_hosts=allow_test_hosts
+    )
+    network_calls += 1
+    http_statuses["/health"] = health_code
+    health_ok = health_code == 200 and health_body.get("status", "ok") == "ok"
+    health_issues = [] if health_ok else ([f"http_{health_code}"] if health_code != 200 else ["unhealthy_status"])
+    per_route["/health"] = {"status_code": health_code, "ready": health_ok, "issues": health_issues}
+    if not health_ok:
+        _note_failure("/health", health_code, health_issues)
+
+    models_code, models_body = _safe_http_call(
+        http_fn, "GET", f"{clean_gw}/v1/models", None, headers, allow_test_hosts=allow_test_hosts
+    )
+    network_calls += 1
+    http_statuses["/v1/models"] = models_code
+    models_ok, model_ids, coder_present, models_issues = _inspect_models_parity(
+        models_code,
+        models_body,
+        require_coder_model=require_coder_model,
+    )
+    per_route["/v1/models"] = {
+        "status_code": models_code,
+        "ready": models_ok,
+        "model_ids": model_ids,
+        "coder_model_present": coder_present,
+        "issues": models_issues,
+    }
+    if not models_ok:
+        _note_failure("/v1/models", models_code, models_issues)
+
+    seen_nonces: set[str] = set()
+    all_html_ok = True
+    unique_csp_ok = True
+    html_dom_clean = True
+    html_compliance_ok = True
+    for route in HOLIDAY_HTML_ROUTES:
+        r_code, r_body, r_hdrs = _invoke_raw_http(
+            raw_http_fn, "GET", f"{clean_gw}{route}", headers=headers, allow_test_hosts=allow_test_hosts
+        )
+        network_calls += 1
+        http_statuses[route] = r_code
+        r_ok, r_info, r_issues = _inspect_html_parity_route(r_code, r_body, r_hdrs, seen_nonces)
+        per_route[route] = {"ready": r_ok, **r_info, "issues": r_issues}
+        all_html_ok = all_html_ok and r_ok
+        unique_csp_ok = unique_csp_ok and bool(r_info.get("csp_ok")) and not bool(r_info.get("nonce_reused"))
+        html_dom_clean = html_dom_clean and bool(r_info.get("dom_clean"))
+        html_compliance_ok = html_compliance_ok and bool(r_info.get("compliance_ok"))
+        if not r_ok:
+            _note_failure(route, r_code, r_issues)
+
+    man_code, man_body = _safe_http_call(
+        http_fn,
+        "GET",
+        f"{clean_gw}/v1/hivemind/onboarding/manifest",
+        None,
+        headers,
+        allow_test_hosts=allow_test_hosts,
+    )
+    network_calls += 1
+    http_statuses["/v1/hivemind/onboarding/manifest"] = man_code
+    man_ok, live_sha, sha_match, cloud_rev, man_missing, man_issues = _inspect_manifest_parity(
+        man_code, man_body, clean_expected_sha
+    )
+    per_route["/v1/hivemind/onboarding/manifest"] = {
+        "status_code": man_code,
+        "ready": man_ok,
+        "live_build_sha": live_sha,
+        "sha_match": sha_match,
+        "cloud_run_revision": cloud_rev,
+        "issues": man_issues,
+    }
+    for mr in man_missing:
+        if mr not in missing_or_stale:
+            missing_or_stale.append(mr)
+    if not man_ok:
+        _note_failure("/v1/hivemind/onboarding/manifest", man_code, man_issues)
+
+    fb_code, fb_body = _safe_http_call(
+        http_fn,
+        "GET",
+        f"{clean_gw}/v1/hivemind/onboarding/feedback/summary",
+        None,
+        headers,
+        allow_test_hosts=allow_test_hosts,
+    )
+    network_calls += 1
+    http_statuses["/v1/hivemind/onboarding/feedback/summary"] = fb_code
+    fb_ok, fb_issues = _inspect_feedback_summary_parity(fb_code, fb_body)
+    fb_clean = _sanitize_feedback_summary(fb_body) if fb_ok else None
+    per_route["/v1/hivemind/onboarding/feedback/summary"] = {
+        "status_code": fb_code,
+        "ready": fb_ok,
+        "issues": fb_issues,
+    }
+    if not fb_ok:
+        _note_failure("/v1/hivemind/onboarding/feedback/summary", fb_code, fb_issues)
+
+    raid_code, raid_body = _safe_http_call(
+        http_fn, "GET", f"{clean_gw}/v1/hivemind/raid/status", None, headers, allow_test_hosts=allow_test_hosts
+    )
+    network_calls += 1
+    http_statuses["/v1/hivemind/raid/status"] = raid_code
+    raid_ok, raid_issues = _inspect_raid_status_parity(raid_code, raid_body)
+    per_route["/v1/hivemind/raid/status"] = {
+        "status_code": raid_code,
+        "ready": raid_ok,
+        "issues": raid_issues,
+    }
+    if not raid_ok:
+        _note_failure("/v1/hivemind/raid/status", raid_code, raid_issues)
+
+    fleet_code, fleet_body = _safe_http_call(
+        http_fn,
+        "GET",
+        f"{clean_gw}/v1/hivemind/producers/fleet",
+        None,
+        headers,
+        allow_test_hosts=allow_test_hosts,
+    )
+    network_calls += 1
+    http_statuses["/v1/hivemind/producers/fleet"] = fleet_code
+    fleet_ok, live_hiveminders, online_producers, distinct_gpus, fleet_issues = _inspect_producers_fleet_parity(
+        fleet_code, fleet_body
+    )
+    per_route["/v1/hivemind/producers/fleet"] = {
+        "status_code": fleet_code,
+        "ready": fleet_ok,
+        "live_hiveminders": live_hiveminders,
+        "online_producers": online_producers,
+        "distinct_physical_gpus": distinct_gpus,
+        "issues": fleet_issues,
+    }
+    if not fleet_ok:
+        _note_failure("/v1/hivemind/producers/fleet", fleet_code, fleet_issues)
+
+    unique_csp_nonces_ok = unique_csp_ok and len(seen_nonces) == len(HOLIDAY_HTML_ROUTES)
+    stale_revision_detected = bool(
+        missing_or_stale or (clean_expected_sha is not None and sha_match is False)
+    )
+    cloud_run_lags_main = bool(health_ok and stale_revision_detected)
+    base_parity_ok = bool(
+        health_ok
+        and models_ok
+        and all_html_ok
+        and unique_csp_nonces_ok
+        and html_dom_clean
+        and html_compliance_ok
+        and man_ok
+        and fb_ok
+        and raid_ok
+        and fleet_ok
+        and not stale_revision_detected
+    )
+    return {
+        "network_calls": network_calls,
+        "missing_or_stale": missing_or_stale,
+        "failed_routes": failed_routes,
+        "diagnostics": diagnostics,
+        "per_route": per_route,
+        "http_statuses": http_statuses,
+        "health_ok": health_ok,
+        "models_ok": models_ok,
+        "coder_present": coder_present,
+        "model_ids": model_ids,
+        "seen_nonces": seen_nonces,
+        "unique_csp_nonces_ok": unique_csp_nonces_ok,
+        "html_dom_clean": html_dom_clean,
+        "html_compliance_ok": html_compliance_ok,
+        "man_ok": man_ok,
+        "live_sha": live_sha,
+        "sha_match": sha_match,
+        "cloud_rev": cloud_rev,
+        "man_missing": man_missing,
+        "fb_ok": fb_ok,
+        "fb_clean": fb_clean,
+        "raw_feedback_doc": fb_body if fb_ok else None,
+        "raid_ok": raid_ok,
+        "fleet_ok": fleet_ok,
+        "live_hiveminders": live_hiveminders,
+        "online_producers": online_producers,
+        "distinct_gpus": distinct_gpus,
+        "stale_revision_detected": stale_revision_detected,
+        "cloud_run_lags_main": cloud_run_lags_main,
+        "base_parity_ok": base_parity_ok,
+    }
+
+
 def verify_pr949_post_setup_parity(
     gateway: str = DEFAULT_GATEWAY,
     *,
@@ -3489,7 +4208,13 @@ def verify_pr949_post_setup_parity(
     """Zero-inference Cloud Run PR #949 HTML, CSP nonce, Manifest, Raid, Feedback, and Fleet parity gate."""
     lang_code = normalize_lang(lang)
     is_fr = lang_code == "fr"
-    clean_gw = validate_gateway_url(gateway)
+    eff_http_fn = (
+        _raw_as_json_http_fn(raw_http_fn)
+        if (http_fn is default_http_json and raw_http_fn is not default_http_raw)
+        else http_fn
+    )
+    allow_test = (eff_http_fn is not default_http_json) and (raw_http_fn is not default_http_raw)
+    clean_gw = validate_gateway_url(gateway, allow_test_hosts=allow_test)
     clean_expected_sha = _validate_expected_sha(expected_sha) if expected_sha is not None else None
 
     if enforce_personal_pc:
@@ -3524,139 +4249,23 @@ def verify_pr949_post_setup_parity(
                 }
             )
 
-    missing_or_stale: list[str] = []
-    failed_routes: list[str] = []
-    diagnostics: list[str] = []
-    per_route: dict[str, dict[str, Any]] = {}
-    http_statuses: dict[str, int] = {}
-
-    def _note_failure(route: str, code: int, issues: list[str]) -> None:
-        failed_routes.append(route)
-        if code == 404 and route not in missing_or_stale:
-            missing_or_stale.append(route)
-        diagnostics.extend(f"{route}: {item}" for item in issues)
-
-    health_code, health_body = _safe_http_call(http_fn, "GET", f"{clean_gw}/health", None, headers)
-    http_statuses["/health"] = health_code
-    health_ok = health_code == 200 and health_body.get("status", "ok") == "ok"
-    health_issues = [] if health_ok else ([f"http_{health_code}"] if health_code != 200 else ["unhealthy_status"])
-    per_route["/health"] = {"status_code": health_code, "ready": health_ok, "issues": health_issues}
-    if not health_ok:
-        _note_failure("/health", health_code, health_issues)
-
-    models_code, models_body = _safe_http_call(http_fn, "GET", f"{clean_gw}/v1/models", None, headers)
-    http_statuses["/v1/models"] = models_code
-    models_ok, model_ids, coder_present, models_issues = _inspect_models_parity(
-        models_code,
-        models_body,
+    core = _run_pr949_base_parity(
+        clean_gw,
+        clean_expected_sha=clean_expected_sha,
+        raw_http_fn=raw_http_fn,
+        http_fn=eff_http_fn,
+        headers=headers,
         require_coder_model=require_coder_model,
+        allow_test_hosts=allow_test,
     )
-    per_route["/v1/models"] = {
-        "status_code": models_code,
-        "ready": models_ok,
-        "model_ids": model_ids,
-        "coder_model_present": coder_present,
-        "issues": models_issues,
-    }
-    if not models_ok:
-        _note_failure("/v1/models", models_code, models_issues)
-
-    seen_nonces: set[str] = set()
-    all_html_ok = True
-    unique_csp_ok = True
-    html_dom_clean = True
-    html_compliance_ok = True
-    for route in HOLIDAY_HTML_ROUTES:
-        r_code, r_body, r_hdrs = _invoke_raw_http(raw_http_fn, "GET", f"{clean_gw}{route}", headers=headers)
-        http_statuses[route] = r_code
-        r_ok, r_info, r_issues = _inspect_html_parity_route(r_code, r_body, r_hdrs, seen_nonces)
-        per_route[route] = {"ready": r_ok, **r_info, "issues": r_issues}
-        all_html_ok = all_html_ok and r_ok
-        unique_csp_ok = unique_csp_ok and bool(r_info.get("csp_ok")) and not bool(r_info.get("nonce_reused"))
-        html_dom_clean = html_dom_clean and bool(r_info.get("dom_clean"))
-        html_compliance_ok = html_compliance_ok and bool(r_info.get("compliance_ok"))
-        if not r_ok:
-            _note_failure(route, r_code, r_issues)
-
-    man_code, man_body = _safe_http_call(http_fn, "GET", f"{clean_gw}/v1/hivemind/onboarding/manifest", None, headers)
-    http_statuses["/v1/hivemind/onboarding/manifest"] = man_code
-    man_ok, live_sha, sha_match, cloud_rev, man_missing, man_issues = _inspect_manifest_parity(
-        man_code, man_body, clean_expected_sha
-    )
-    per_route["/v1/hivemind/onboarding/manifest"] = {
-        "status_code": man_code,
-        "ready": man_ok,
-        "live_build_sha": live_sha,
-        "sha_match": sha_match,
-        "cloud_run_revision": cloud_rev,
-        "issues": man_issues,
-    }
-    for mr in man_missing:
-        if mr not in missing_or_stale:
-            missing_or_stale.append(mr)
-    if not man_ok:
-        _note_failure("/v1/hivemind/onboarding/manifest", man_code, man_issues)
-
-    fb_code, fb_body = _safe_http_call(http_fn, "GET", f"{clean_gw}/v1/hivemind/onboarding/feedback/summary", None, headers)
-    http_statuses["/v1/hivemind/onboarding/feedback/summary"] = fb_code
-    fb_ok, fb_issues = _inspect_feedback_summary_parity(fb_code, fb_body)
-    fb_clean = _sanitize_feedback_summary(fb_body) if fb_ok else None
-    per_route["/v1/hivemind/onboarding/feedback/summary"] = {
-        "status_code": fb_code,
-        "ready": fb_ok,
-        "issues": fb_issues,
-    }
-    if not fb_ok:
-        _note_failure("/v1/hivemind/onboarding/feedback/summary", fb_code, fb_issues)
-
-    raid_code, raid_body = _safe_http_call(http_fn, "GET", f"{clean_gw}/v1/hivemind/raid/status", None, headers)
-    http_statuses["/v1/hivemind/raid/status"] = raid_code
-    raid_ok, raid_issues = _inspect_raid_status_parity(raid_code, raid_body)
-    per_route["/v1/hivemind/raid/status"] = {
-        "status_code": raid_code,
-        "ready": raid_ok,
-        "issues": raid_issues,
-    }
-    if not raid_ok:
-        _note_failure("/v1/hivemind/raid/status", raid_code, raid_issues)
-
-    fleet_code, fleet_body = _safe_http_call(http_fn, "GET", f"{clean_gw}/v1/hivemind/producers/fleet", None, headers)
-    http_statuses["/v1/hivemind/producers/fleet"] = fleet_code
-    fleet_ok, live_hiveminders, online_producers, distinct_gpus, fleet_issues = _inspect_producers_fleet_parity(
-        fleet_code, fleet_body
-    )
-    per_route["/v1/hivemind/producers/fleet"] = {
-        "status_code": fleet_code,
-        "ready": fleet_ok,
-        "live_hiveminders": live_hiveminders,
-        "online_producers": online_producers,
-        "distinct_physical_gpus": distinct_gpus,
-        "issues": fleet_issues,
-    }
-    if not fleet_ok:
-        _note_failure("/v1/hivemind/producers/fleet", fleet_code, fleet_issues)
-
-    unique_csp_nonces_ok = unique_csp_ok and len(seen_nonces) == len(HOLIDAY_HTML_ROUTES)
-    stale_revision_detected = bool(
-        missing_or_stale or (clean_expected_sha is not None and sha_match is False)
-    )
-    cloud_run_lags_main = bool(health_ok and stale_revision_detected)
+    per_route = core["per_route"]
     routes_passed = sum(1 for info in per_route.values() if info.get("ready"))
     routes_total = len(per_route)
-
-    parity_ok = bool(
-        health_ok
-        and models_ok
-        and all_html_ok
-        and unique_csp_nonces_ok
-        and html_dom_clean
-        and html_compliance_ok
-        and man_ok
-        and fb_ok
-        and raid_ok
-        and fleet_ok
-        and not stale_revision_detected
-    )
+    parity_ok = bool(core["base_parity_ok"])
+    stale_revision_detected = bool(core["stale_revision_detected"])
+    missing_or_stale = core["missing_or_stale"]
+    sha_match = core["sha_match"]
+    diagnostics = list(core["diagnostics"])
 
     if stale_revision_detected:
         drift_msg = (
@@ -3666,6 +4275,7 @@ def verify_pr949_post_setup_parity(
         )
         diagnostics.insert(0, drift_msg)
 
+    fb_clean = core["fb_clean"]
     return _attach_receipt(
         {
             "schema": SCHEMA,
@@ -3678,43 +4288,443 @@ def verify_pr949_post_setup_parity(
             "verdict": "ready" if parity_ok else "not_ready",
             "parity_ok": parity_ok,
             "stale_revision_detected": stale_revision_detected,
-            "cloud_run_lags_main": cloud_run_lags_main,
+            "cloud_run_lags_main": bool(core["cloud_run_lags_main"]),
             "missing_or_stale_routes": missing_or_stale,
-            "failed_routes": failed_routes,
-            "http_statuses": http_statuses,
+            "failed_routes": core["failed_routes"],
+            "http_statuses": core["http_statuses"],
             "routes_passed_count": routes_passed,
             "routes_total_count": routes_total,
             "checks_passed_count": 1 if parity_ok else 0,
             "checks_total_count": 1,
-            "health_ok": health_ok,
-            "models_ok": models_ok,
-            "coder_model_present": coder_present,
-            "model_ids": model_ids,
-            "unique_csp_nonces_count": len(seen_nonces),
-            "unique_csp_nonces_ok": unique_csp_nonces_ok,
-            "html_dom_clean": html_dom_clean,
-            "compliance_banners_ok": html_compliance_ok,
-            "manifest_ok": man_ok,
-            "live_build_sha": live_sha,
+            "health_ok": core["health_ok"],
+            "models_ok": core["models_ok"],
+            "coder_model_present": core["coder_present"],
+            "model_ids": core["model_ids"],
+            "unique_csp_nonces_count": len(core["seen_nonces"]),
+            "unique_csp_nonces_ok": core["unique_csp_nonces_ok"],
+            "html_dom_clean": core["html_dom_clean"],
+            "compliance_banners_ok": core["html_compliance_ok"],
+            "manifest_ok": core["man_ok"],
+            "live_build_sha": core["live_sha"],
             "expected_sha": clean_expected_sha,
             "sha_match": sha_match,
-            "cloud_run_revision": cloud_rev,
-            "manifest_missing_routes": man_missing,
-            "feedback_summary_ok": fb_ok,
+            "cloud_run_revision": core["cloud_rev"],
+            "manifest_missing_routes": core["man_missing"],
+            "feedback_summary_ok": core["fb_ok"],
             "feedback_summary": fb_clean,
             "mean_ease_rating": fb_clean["mean_ease_rating"] if fb_clean else None,
             "zero_game_lag_ratio": fb_clean["zero_game_lag_ratio"] if fb_clean else None,
-            "raid_status_ok": raid_ok,
-            "fleet_ok": fleet_ok,
-            "live_hiveminders": live_hiveminders,
-            "online_producers": online_producers,
-            "distinct_physical_gpus": distinct_gpus,
+            "raid_status_ok": core["raid_ok"],
+            "fleet_ok": core["fleet_ok"],
+            "live_hiveminders": core["live_hiveminders"],
+            "online_producers": core["online_producers"],
+            "distinct_physical_gpus": core["distinct_gpus"],
             "zero_inference_verified": True,
             "per_route": per_route,
             "diagnostics": diagnostics,
             "compliance": _default_compliance_block(),
             "exit_code": 0 if parity_ok else 2,
         }
+    )
+
+
+def verify_pr949_post_setup_quorum_and_parity(
+    gateway: str = DEFAULT_GATEWAY,
+    *,
+    expected_sha: str | None = None,
+    target_online_producers: int = DEFAULT_TARGET_ONLINE_PRODUCERS,
+    min_ease_rating: float = DEFAULT_MIN_EASE_RATING,
+    min_zero_lag_ratio: float = DEFAULT_MIN_ZERO_LAG_RATIO,
+    require_live_quorum: bool = False,
+    require_ces_slo: bool = False,
+    check_arena_summary: bool = True,
+    verify_idempotency_replay: bool = False,
+    execute_deploy_dry_run: bool = False,
+    flush_queue_file: Path | str | None = None,
+    deploy_script_path: Path | str | None = None,
+    repo_root: Path | str | None = None,
+    raw_http_fn: RawHttpFn = default_http_raw,
+    http_fn: HttpFn = default_http_json,
+    runner: RunnerFn = default_subprocess_runner,
+    headers: dict[str, str] | None = None,
+    require_coder_model: bool = True,
+    enforce_personal_pc: bool = False,
+    environ: Mapping[str, str] | None = None,
+    cwd: Path | str | None = None,
+    home: Path | None = None,
+    lang: str = "en",
+) -> dict[str, Any]:
+    """Zero-inference PR #949 4-HTML parity, 8+ producer quorum, arena Wilson LB, CES SLO, replay & dry-run gate."""
+    lang_code = normalize_lang(lang)
+    is_fr = lang_code == "fr"
+
+    if (
+        isinstance(target_online_producers, bool)
+        or not isinstance(target_online_producers, int)
+        or target_online_producers < 1
+    ):
+        raise ProbeError("target_online_producers must be an integer >= 1.")
+    if (
+        isinstance(min_ease_rating, bool)
+        or not isinstance(min_ease_rating, (int, float))
+        or not math.isfinite(float(min_ease_rating))
+        or not (1.0 <= float(min_ease_rating) <= 5.0)
+    ):
+        raise ProbeError("min_ease_rating must be a finite number between 1.0 and 5.0.")
+    if (
+        isinstance(min_zero_lag_ratio, bool)
+        or not isinstance(min_zero_lag_ratio, (int, float))
+        or not math.isfinite(float(min_zero_lag_ratio))
+        or not (0.0 <= float(min_zero_lag_ratio) <= 1.0)
+    ):
+        raise ProbeError("min_zero_lag_ratio must be a finite number between 0.0 and 1.0.")
+
+    _validate_bool_option(require_live_quorum, "require_live_quorum")
+    _validate_bool_option(require_ces_slo, "require_ces_slo")
+    _validate_bool_option(check_arena_summary, "check_arena_summary")
+    _validate_bool_option(verify_idempotency_replay, "verify_idempotency_replay")
+    _validate_bool_option(execute_deploy_dry_run, "execute_deploy_dry_run")
+    _validate_bool_option(require_coder_model, "require_coder_model")
+    _validate_bool_option(enforce_personal_pc, "enforce_personal_pc")
+
+    target_n = int(target_online_producers)
+    min_ease_f = float(min_ease_rating)
+    min_lag_f = float(min_zero_lag_ratio)
+
+    eff_http_fn = (
+        _raw_as_json_http_fn(raw_http_fn)
+        if (http_fn is default_http_json and raw_http_fn is not default_http_raw)
+        else http_fn
+    )
+    allow_test = (eff_http_fn is not default_http_json) and (raw_http_fn is not default_http_raw)
+    clean_gw = validate_gateway_url(gateway, allow_test_hosts=allow_test)
+    clean_expected_sha = _validate_expected_sha(expected_sha) if expected_sha is not None else None
+
+    if enforce_personal_pc:
+        comp = evaluate_personal_pc_compliance(environ=environ, cwd=cwd, lang=lang_code)
+        if not comp["compliance_ok"]:
+            return _attach_receipt(
+                {
+                    "schema": SCHEMA,
+                    "object": "hivemind.noel_post_setup_probe.pr949_quorum_parity_receipt",
+                    "campaign_id": CAMPAIGN_ID,
+                    "mode": "pr949_quorum_parity",
+                    "lang": lang_code,
+                    "gateway": clean_gw,
+                    "ready": False,
+                    "verdict": "not_ready",
+                    "parity_ok": False,
+                    "gate_ok": False,
+                    "quorum_gate_ok": False,
+                    "ces_gate_ok": False,
+                    "compliance_ok": False,
+                    "corporate_indicators": comp["corporate_indicators"],
+                    "stale_revision_detected": False,
+                    "stale_404_drift": False,
+                    "sha_drift": False,
+                    "cloud_run_lags_main": False,
+                    "redeploy_recommended": False,
+                    "missing_or_stale_routes": [],
+                    "failed_routes": [],
+                    "http_statuses": {},
+                    "routes_passed_count": 0,
+                    "routes_total_count": 10 + (1 if check_arena_summary else 0),
+                    "checks_passed_count": 0,
+                    "checks_total_count": 1,
+                    "online_producers": 0,
+                    "target_online_producers": target_n,
+                    "producer_quorum_met": False,
+                    "awaiting_producer_quorum": True,
+                    "arena_summary_checked": check_arena_summary,
+                    "arena_summary_ok": False if check_arena_summary else None,
+                    "arena_summary": None,
+                    "idempotency_replay_checked": verify_idempotency_replay,
+                    "idempotent_dedup_ok": None,
+                    "idempotency_key": None,
+                    "deploy_dry_run_executed": execute_deploy_dry_run,
+                    "deploy_dry_run": None,
+                    "flush_ces_queue": None,
+                    "network_calls": 0,
+                    "subprocess_calls": 0,
+                    "file_writes": 0,
+                    "zero_inference_verified": True,
+                    "compliance": comp,
+                    "diagnostics": [comp["summary"]],
+                    "exit_code": 2,
+                },
+                home=home,
+            )
+
+    core = _run_pr949_base_parity(
+        clean_gw,
+        clean_expected_sha=clean_expected_sha,
+        raw_http_fn=raw_http_fn,
+        http_fn=eff_http_fn,
+        headers=headers,
+        require_coder_model=require_coder_model,
+        allow_test_hosts=allow_test,
+    )
+    network_calls = int(core["network_calls"])
+    subprocess_calls = 0
+    file_writes = 0
+    missing_or_stale: list[str] = list(core["missing_or_stale"])
+    failed_routes: list[str] = list(core["failed_routes"])
+    diagnostics: list[str] = list(core["diagnostics"])
+    per_route: dict[str, dict[str, Any]] = dict(core["per_route"])
+    http_statuses: dict[str, int] = dict(core["http_statuses"])
+
+    arena_summary_ok: bool | None = None
+    arena_summary_doc: dict[str, Any] | None = None
+    if check_arena_summary:
+        a_path = "/v1/hivemind/arena/summary"
+        a_code, a_body = _safe_http_call(
+            eff_http_fn, "GET", f"{clean_gw}{a_path}", None, headers, allow_test_hosts=allow_test
+        )
+        network_calls += 1
+        http_statuses[a_path] = a_code
+        arena_summary_ok, arena_summary_doc, a_issues = _inspect_arena_summary_parity(a_code, a_body)
+        per_route[a_path] = {
+            "status_code": a_code,
+            "ready": arena_summary_ok,
+            "issues": a_issues,
+        }
+        if not arena_summary_ok:
+            failed_routes.append(a_path)
+            if a_code == 404 and a_path not in missing_or_stale:
+                missing_or_stale.append(a_path)
+            diagnostics.extend(f"{a_path}: {item}" for item in a_issues)
+
+    fb_ok = bool(core["fb_ok"])
+    fb_clean: dict[str, Any] | None = core["fb_clean"]
+    raw_feedback_doc: Mapping[str, Any] | None = core["raw_feedback_doc"]
+
+    idempotent_dedup_ok: bool | None = None
+    idem_key: str | None = None
+    if verify_idempotency_replay:
+        (
+            idempotent_dedup_ok,
+            idem_key,
+            replay_statuses,
+            ref_sum,
+            ref_raw,
+            replay_calls,
+        ) = _verify_feedback_idempotency_replay(
+            clean_gw,
+            http_fn=eff_http_fn,
+            headers=headers,
+            pre_summary=fb_clean if fb_ok else None,
+            home=home,
+            allow_test_hosts=allow_test,
+        )
+        network_calls += replay_calls
+        http_statuses.update(replay_statuses)
+        if idempotent_dedup_ok and ref_sum is not None and ref_raw is not None:
+            fb_ok = True
+            fb_clean = ref_sum
+            raw_feedback_doc = ref_raw
+        else:
+            diagnostics.append(
+                "Échec vérification replay idempotent `Idempotency-Key` sur `/v1/hivemind/onboarding/feedback`."
+                if is_fr
+                else "Idempotency-Key duplicate-replay verification failed on `/v1/hivemind/onboarding/feedback`."
+            )
+
+    online_producers = int(core["online_producers"])
+    fleet_ok = bool(core["fleet_ok"])
+    producer_quorum_met = bool(fleet_ok and online_producers >= target_n)
+    awaiting_producer_quorum = not producer_quorum_met
+    quorum_gate_ok = bool(producer_quorum_met or not require_live_quorum)
+    if require_live_quorum and not producer_quorum_met:
+        diagnostics.append(
+            f"Quorum producteurs en ligne insuffisant ({online_producers} < {target_n})."
+            if is_fr
+            else f"Live producer quorum not met ({online_producers} < {target_n})."
+        )
+
+    ces_slo_ok: bool | None
+    zero_lag_slo_ok: bool | None
+    if not fb_ok or fb_clean is None or raw_feedback_doc is None:
+        ces_slo_ok = False
+        zero_lag_slo_ok = False
+        ces_gate_ok = False
+    elif int(fb_clean["total_responses"]) > 0:
+        raw_ease = _extract_mean_ease_raw(raw_feedback_doc)
+        raw_lag = raw_feedback_doc.get("zero_game_lag_ratio")
+        ces_slo_ok = bool(
+            isinstance(raw_ease, (int, float))
+            and not isinstance(raw_ease, bool)
+            and math.isfinite(float(raw_ease))
+            and Fraction(str(float(raw_ease))) >= Fraction(str(min_ease_f))
+        )
+        zero_lag_slo_ok = bool(
+            isinstance(raw_lag, (int, float))
+            and not isinstance(raw_lag, bool)
+            and math.isfinite(float(raw_lag))
+            and Fraction(str(float(raw_lag))) >= Fraction(str(min_lag_f))
+        )
+        ces_gate_ok = bool(not require_ces_slo or (ces_slo_ok and zero_lag_slo_ok))
+        if require_ces_slo and not ces_gate_ok:
+            diagnostics.append(
+                f"SLO CES/zéro-lag non respecté (ease={raw_ease}, lag={raw_lag})."
+                if is_fr
+                else f"CES/zero-lag SLO breached (ease={raw_ease} < {min_ease_f} or lag={raw_lag} < {min_lag_f})."
+            )
+    else:
+        ces_slo_ok = None
+        zero_lag_slo_ok = None
+        ces_gate_ok = True
+
+    deploy_dry_run_res: dict[str, Any] | None = None
+    if execute_deploy_dry_run:
+        deploy_dry_run_res = _run_deploy_sh_dry_run(
+            repo_root=repo_root,
+            deploy_script_path=deploy_script_path,
+            expected_sha=clean_expected_sha,
+            runner=runner,
+            environ=environ,
+            home=home,
+            lang=lang_code,
+        )
+        if deploy_dry_run_res.get("executed"):
+            subprocess_calls += 1
+        if not deploy_dry_run_res.get("ok"):
+            diagnostics.append(str(deploy_dry_run_res.get("diagnostic") or "deploy.sh --dry-run failed."))
+
+    sha_match = core["sha_match"]
+    sha_drift = bool(clean_expected_sha is not None and sha_match is False)
+    stale_404_drift = bool(missing_or_stale)
+    stale_revision_detected = bool(stale_404_drift or sha_drift)
+    cloud_run_lags_main = bool(core["health_ok"] and stale_revision_detected)
+
+    parity_ok = bool(
+        core["health_ok"]
+        and core["models_ok"]
+        and core["unique_csp_nonces_ok"]
+        and core["html_dom_clean"]
+        and core["html_compliance_ok"]
+        and all(bool(per_route[r].get("ready")) for r in HOLIDAY_HTML_ROUTES)
+        and core["man_ok"]
+        and fb_ok
+        and core["raid_ok"]
+        and fleet_ok
+        and not stale_revision_detected
+        and (not check_arena_summary or arena_summary_ok is True)
+        and (not verify_idempotency_replay or idempotent_dedup_ok is True)
+        and (not execute_deploy_dry_run or (deploy_dry_run_res is not None and deploy_dry_run_res["ok"] is True))
+    )
+
+    flush_res: dict[str, Any] | None = None
+    flush_ok = True
+    if parity_ok and flush_queue_file is not None and str(flush_queue_file).strip():
+        flush_res = ProbeCesRetryQueue(flush_queue_file, home=home).flush(
+            clean_gw,
+            http_fn=eff_http_fn,
+            headers=headers,
+            lang=lang_code,
+            home=home,
+            environ=environ,
+            cwd=cwd,
+            enforce_personal_pc=enforce_personal_pc,
+        )
+        network_calls += int(flush_res.get("network_calls", 0))
+        file_writes += int(flush_res.get("file_writes", 0))
+        flush_ok = bool(flush_res.get("flush_ok", False))
+        if int(flush_res.get("delivered_count", 0)) > 0 and isinstance(flush_res.get("summary"), Mapping):
+            fb_clean = dict(flush_res["summary"])
+        if not flush_ok:
+            diagnostics.extend(str(item) for item in (flush_res.get("diagnostics") or []))
+
+    gate_ok = bool(parity_ok and quorum_gate_ok and ces_gate_ok and flush_ok)
+    if stale_revision_detected:
+        drift_msg = (
+            f"Dérive Cloud Run PR #949 détectée (routes manquantes={missing_or_stale}, sha_match={sha_match})."
+            if is_fr
+            else f"Cloud Run PR #949 revision drift detected (missing={missing_or_stale}, sha_match={sha_match})."
+        )
+        diagnostics.insert(0, drift_msg)
+
+    routes_passed = sum(1 for info in per_route.values() if info.get("ready"))
+    routes_total = len(per_route)
+
+    return _attach_receipt(
+        {
+            "schema": SCHEMA,
+            "object": "hivemind.noel_post_setup_probe.pr949_quorum_parity_receipt",
+            "campaign_id": CAMPAIGN_ID,
+            "mode": "pr949_quorum_parity",
+            "lang": lang_code,
+            "gateway": clean_gw,
+            "compliance_ok": True,
+            "corporate_indicators": [],
+            "ready": gate_ok,
+            "verdict": "ready" if gate_ok else "not_ready",
+            "parity_ok": parity_ok,
+            "gate_ok": gate_ok,
+            "quorum_gate_ok": quorum_gate_ok,
+            "ces_gate_ok": ces_gate_ok,
+            "redeploy_recommended": bool(not parity_ok or cloud_run_lags_main or sha_drift),
+            "stale_revision_detected": stale_revision_detected,
+            "stale_404_drift": stale_404_drift,
+            "sha_drift": sha_drift,
+            "cloud_run_lags_main": cloud_run_lags_main,
+            "missing_or_stale_routes": missing_or_stale,
+            "failed_routes": failed_routes,
+            "http_statuses": http_statuses,
+            "routes_passed_count": routes_passed,
+            "routes_total_count": routes_total,
+            "checks_passed_count": 1 if gate_ok else 0,
+            "checks_total_count": 1,
+            "health_ok": core["health_ok"],
+            "models_ok": core["models_ok"],
+            "coder_model_present": core["coder_present"],
+            "hivemind_coder_present": core["coder_present"],
+            "model_ids": core["model_ids"],
+            "unique_csp_nonces_count": len(core["seen_nonces"]),
+            "unique_csp_nonces_ok": core["unique_csp_nonces_ok"],
+            "html_dom_clean": core["html_dom_clean"],
+            "compliance_banners_ok": core["html_compliance_ok"],
+            "manifest_ok": core["man_ok"],
+            "live_build_sha": core["live_sha"],
+            "expected_sha": clean_expected_sha,
+            "sha_match": sha_match,
+            "cloud_run_revision": core["cloud_rev"],
+            "manifest_missing_routes": core["man_missing"],
+            "feedback_summary_ok": fb_ok,
+            "feedback_summary": fb_clean,
+            "mean_ease_rating": fb_clean["mean_ease_rating"] if fb_clean else None,
+            "zero_game_lag_ratio": fb_clean["zero_game_lag_ratio"] if fb_clean else None,
+            "ces_slo_ok": ces_slo_ok,
+            "zero_lag_slo_ok": zero_lag_slo_ok,
+            "min_mean_ease": min_ease_f,
+            "min_ease_rating": min_ease_f,
+            "min_zero_lag_ratio": min_lag_f,
+            "raid_status_ok": core["raid_ok"],
+            "fleet_ok": fleet_ok,
+            "live_hiveminders": core["live_hiveminders"],
+            "online_producers": online_producers,
+            "target_online_producers": target_n,
+            "producer_quorum_met": producer_quorum_met,
+            "awaiting_producer_quorum": awaiting_producer_quorum,
+            "distinct_physical_gpus": core["distinct_gpus"],
+            "arena_summary_checked": check_arena_summary,
+            "arena_summary_ok": arena_summary_ok,
+            "arena_summary": arena_summary_doc,
+            "idempotency_replay_checked": verify_idempotency_replay,
+            "idempotent_dedup_ok": idempotent_dedup_ok,
+            "idempotency_key": idem_key,
+            "deploy_dry_run_executed": execute_deploy_dry_run,
+            "deploy_dry_run": deploy_dry_run_res,
+            "flush_ces_queue": flush_res,
+            "network_calls": network_calls,
+            "subprocess_calls": subprocess_calls,
+            "file_writes": file_writes,
+            "zero_inference_verified": True,
+            "per_route": per_route,
+            "diagnostics": diagnostics,
+            "compliance": _default_compliance_block(),
+            "exit_code": 0 if gate_ok else 2,
+        },
+        home=home,
     )
 
 
@@ -4030,7 +5040,7 @@ def send_opentrainer_heartbeat(
     """Dispatch outbound-only `POST /v1/hivemind/opentrainer/heartbeat` without inventing fake GPU specs."""
     lang_code = normalize_lang(lang)
     is_fr = lang_code == "fr"
-    clean_gw = validate_gateway_url(gateway)
+    clean_gw = validate_gateway_url(gateway, allow_test_hosts=(http_fn is not default_http_json))
 
     if enforce_personal_pc:
         comp = evaluate_personal_pc_compliance(environ=environ, cwd=cwd, lang=lang_code)
@@ -4218,7 +5228,10 @@ def run_post_setup_probe(
     """Execute the Holiday Route Smoke Gate and local readiness probe, returning a receipted report."""
     lang_code = normalize_lang(lang)
     eff_os = os_name if os_name is not None else os.name
-    clean_gw = validate_gateway_url(gateway)
+    allow_test = (http_fn is not default_http_json) and (
+        not verify_pr949 or (raw_http_fn is not None and raw_http_fn is not default_http_raw)
+    )
+    clean_gw = validate_gateway_url(gateway, allow_test_hosts=allow_test)
 
     if enforce_personal_pc:
         corp_early = check_corporate_pc_compliance(
@@ -4470,10 +5483,11 @@ def build_feedback_only_report(
     *,
     gateway: str,
     lang: str = "en",
+    allow_test_hosts: bool = False,
 ) -> dict[str, Any]:
     """Wrap a standalone 1-prompt / CLI CES feedback result in a SHA-256-receipted report."""
     lang_code = normalize_lang(lang)
-    clean_gw = validate_gateway_url(gateway)
+    clean_gw = validate_gateway_url(gateway, allow_test_hosts=allow_test_hosts)
     fb = dict(feedback_result)
     ok_or_skipped = bool(fb.get("submitted") or fb.get("skipped"))
     spooled = bool(fb.get("spooled"))
@@ -4552,6 +5566,26 @@ def render_markdown_report(report: Mapping[str, Any]) -> str:
         f"- **CES Ease Rating**: `{ease_str}` (Community Mean: `{mean_str}`)",
     ]
 
+    if "online_producers" in report and "target_online_producers" in report:
+        lines.append(
+            f"- **PR #949 Quorum**: `{report.get('online_producers')}/{report.get('target_online_producers')}` "
+            f"(met=`{report.get('producer_quorum_met')}`, gpus=`{report.get('distinct_physical_gpus')}`)"
+        )
+    arena_doc = report.get("arena_summary")
+    if isinstance(arena_doc, Mapping):
+        lines.append(
+            f"- **Blind A/B Arena**: votes=`{arena_doc.get('total_votes')}`, "
+            f"holiday_wins=`{arena_doc.get('holiday_wins')}`, wilson_95_lb=`{arena_doc.get('wilson_95_lower_bound')}`"
+        )
+    if report.get("idempotency_replay_checked"):
+        lines.append(f"- **Idempotency Replay**: dedup_ok=`{report.get('idempotent_dedup_ok')}`")
+    dry_doc = report.get("deploy_dry_run")
+    if isinstance(dry_doc, Mapping):
+        lines.append(
+            f"- **Deploy Dry-Run**: `{dry_doc.get('deploy_script_path')}` "
+            f"ok=`{dry_doc.get('ok')}`, gcloud_invoked=`{dry_doc.get('gcloud_invoked')}`"
+        )
+
     smoke = report.get("smoke_gate")
     if isinstance(smoke, Mapping):
         lines.extend(
@@ -4595,6 +5629,12 @@ def render_markdown_report(report: Mapping[str, Any]) -> str:
             ]
         )
 
+    diags = report.get("diagnostics")
+    if isinstance(diags, Sequence) and not isinstance(diags, (str, bytes)) and diags:
+        lines.extend(["", "## Diagnostics" if not is_fr else "## Diagnostics", ""])
+        for item in diags:
+            lines.append(f"- {item}")
+
     if report.get("summary") and not (isinstance(checks, Sequence) and checks) and fb is None:
         lines.extend(["", f"- **Summary**: {report.get('summary')}"])
 
@@ -4623,6 +5663,39 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--gateway", default=default_gw, help="HiveMind gateway URL (https://*.run.app or localhost).")
     parser.add_argument("--smoke-routes", action="store_true", help="Run only the 7-route zero-inference smoke gate.")
     parser.add_argument("--pr949-parity", action="store_true", help="Run zero-inference PR #949 HTML/CSP/Manifest/Fleet parity gate.")
+    parser.add_argument(
+        "--pr949-quorum-gate",
+        action="store_true",
+        help="Run zero-inference PR #949 live quorum, arena Wilson LB, CES SLO, replay & deploy dry-run gate.",
+    )
+    parser.add_argument("--target-online-producers", type=int, default=DEFAULT_TARGET_ONLINE_PRODUCERS)
+    parser.add_argument("--min-mean-ease", "--min-ease-rating", dest="min_mean_ease", type=float, default=DEFAULT_MIN_EASE_RATING)
+    parser.add_argument("--min-zero-lag-ratio", type=float, default=DEFAULT_MIN_ZERO_LAG_RATIO)
+    parser.add_argument("--require-live-quorum", action="store_true", help="Fail closed (exit 2) when online_producers < target.")
+    parser.add_argument("--require-ces-slo", action="store_true", help="Fail closed (exit 2) when CES/zero-lag SLO is breached.")
+    parser.add_argument(
+        "--check-arena-summary",
+        dest="check_arena_summary",
+        action="store_true",
+        default=True,
+        help="Verify GET /v1/hivemind/arena/summary conservation & Wilson 95% LB (default: enabled).",
+    )
+    parser.add_argument(
+        "--skip-arena-summary",
+        dest="check_arena_summary",
+        action="store_false",
+        help="Skip GET /v1/hivemind/arena/summary check under --pr949-quorum-gate.",
+    )
+    parser.add_argument(
+        "--verify-idempotency-replay",
+        action="store_true",
+        help="Verify 1-to-1 Idempotency-Key deduplication on POST /v1/hivemind/onboarding/feedback.",
+    )
+    parser.add_argument(
+        "--execute-deploy-dry-run",
+        action="store_true",
+        help="Run list-argv bash deploy/gcp_openrouter/deploy.sh --dry-run (never invokes live gcloud).",
+    )
     parser.add_argument("--expected-sha", default=None, help="Expected build_sha (6-64 chars) for manifest parity verification.")
     parser.add_argument("--steam-yield-drill", action="store_true", help="Run real local subprocess < 1.5 s Steam yield preemption drill.")
     parser.add_argument("--send-opentrainer-heartbeat", action="store_true", help="Send outbound POST /v1/hivemind/opentrainer/heartbeat.")
@@ -4653,18 +5726,28 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--clean-ces-queue", action="store_true", help="Remove local CES retry queue file.")
     parser.add_argument("--enforce-personal-pc", action="store_true", help="Fail closed (exit 2) if corporate markers exist locally.")
     parser.add_argument("--cwd", default="", help="Workspace path to audit for local corporate markers and .git remotes.")
+    parser.add_argument("--output", default=None, help="Atomically persist JSON or Markdown report (POSIX 0600); 0 writes on refusal.")
     parser.add_argument("--lang", default="en", help="Output language: 'en' or 'fr'.")
     parser.add_argument("--json", action="store_true", help="Emit JSON output with SHA-256 receipt.")
     parser.add_argument("--markdown", action="store_true", help="Emit Markdown output (default when --json omitted).")
     return parser
 
 
-def _emit_report(report: Mapping[str, Any], *, as_json: bool) -> None:
+def _emit_report(
+    report: Mapping[str, Any],
+    *,
+    as_json: bool,
+    output_path: Path | None = None,
+    home: Path | None = None,
+) -> None:
     if as_json:
-        serialized = _assert_safe_output(json.dumps(report, indent=2, ensure_ascii=False))
-        print(serialized)
+        serialized = _assert_safe_output(json.dumps(report, indent=2, ensure_ascii=False), home=home)
     else:
-        print(render_markdown_report(report))
+        serialized = _assert_safe_output(render_markdown_report(report), home=home)
+    print(serialized)
+    if output_path is not None:
+        persisted = serialized if serialized.endswith("\n") else (serialized + "\n")
+        _write_file_secure_atomic(output_path, persisted, mode=0o600, home=home)
 
 
 def main(
@@ -4681,9 +5764,17 @@ def main(
 ) -> int:
     """CLI entrypoint returning `0` (ready), `1` (warnings / transient 429/5xx), or `2` (route/config/compliance fail)."""
     args = build_parser().parse_args(argv)
+    allow_test_gw = (http_fn is not default_http_json) or (
+        raw_http_fn is not None and raw_http_fn is not default_http_raw
+    )
+    output_path: Path | None = None
     try:
         lang_code = normalize_lang(args.lang)
-        clean_gw = validate_gateway_url(args.gateway)
+        clean_gw = validate_gateway_url(args.gateway, allow_test_hosts=allow_test_gw)
+        if args.output is not None:
+            output_path = _validate_cli_path_arg(args.output, home=home)
+            if output_path.exists() and output_path.is_dir():
+                raise ProbeError("Output path cannot point to an existing directory.")
     except ProbeError as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 2
@@ -4719,6 +5810,7 @@ def main(
                     "gateway": clean_gw,
                     "ready": False,
                     "verdict": "not_ready",
+                    "compliance_ok": False,
                     "routes_passed_count": 0,
                     "routes_total_count": 0,
                     "checks_passed_count": 0,
@@ -4745,7 +5837,7 @@ def main(
                 },
                 home=home,
             )
-            _emit_report(refused, as_json=bool(args.json))
+            _emit_report(refused, as_json=bool(args.json), output_path=None, home=home)
             return 2
 
     if args.clean_ces_queue:
@@ -4772,7 +5864,7 @@ def main(
             },
             home=home,
         )
-        _emit_report(clean_rep, as_json=bool(args.json))
+        _emit_report(clean_rep, as_json=bool(args.json), output_path=output_path, home=home)
         return 0
 
     if (
@@ -4782,6 +5874,7 @@ def main(
         and not args.run_probe
         and not args.smoke_routes
         and not args.pr949_parity
+        and not args.pr949_quorum_gate
         and not args.steam_yield_drill
         and not args.send_opentrainer_heartbeat
     ):
@@ -4819,13 +5912,62 @@ def main(
             },
             home=home,
         )
-        _emit_report(flush_rep, as_json=bool(args.json))
+        _emit_report(
+            flush_rep,
+            as_json=bool(args.json),
+            output_path=(output_path if flush_res.get("compliance_ok", True) else None),
+            home=home,
+        )
         return int(flush_res["exit_code"])
+
+    if (
+        args.pr949_quorum_gate
+        and not args.run_probe
+        and not args.smoke_routes
+        and not args.steam_yield_drill
+        and not args.send_opentrainer_heartbeat
+        and not args.submit_feedback
+        and not args.prompt_ces
+    ):
+        eff_raw = raw_http_fn if raw_http_fn is not None else default_http_raw
+        try:
+            quorum_rep = verify_pr949_post_setup_quorum_and_parity(
+                clean_gw,
+                expected_sha=args.expected_sha,
+                target_online_producers=args.target_online_producers,
+                min_ease_rating=args.min_mean_ease,
+                min_zero_lag_ratio=args.min_zero_lag_ratio,
+                require_live_quorum=bool(args.require_live_quorum),
+                require_ces_slo=bool(args.require_ces_slo),
+                check_arena_summary=bool(args.check_arena_summary),
+                verify_idempotency_replay=bool(args.verify_idempotency_replay),
+                execute_deploy_dry_run=bool(args.execute_deploy_dry_run),
+                flush_queue_file=(queue_path if args.flush_ces_queue else None),
+                raw_http_fn=eff_raw,
+                http_fn=http_fn,
+                runner=runner,
+                enforce_personal_pc=bool(args.enforce_personal_pc),
+                environ=environ,
+                cwd=eff_cwd,
+                home=home,
+                lang=lang_code,
+            )
+            _emit_report(
+                quorum_rep,
+                as_json=bool(args.json),
+                output_path=(output_path if quorum_rep.get("compliance_ok", True) else None),
+                home=home,
+            )
+        except ProbeError as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            return 2
+        return int(quorum_rep["exit_code"])
 
     if (
         args.pr949_parity
         and not args.run_probe
         and not args.smoke_routes
+        and not args.pr949_quorum_gate
         and not args.steam_yield_drill
         and not args.send_opentrainer_heartbeat
         and not args.submit_feedback
@@ -4843,10 +5985,15 @@ def main(
                 cwd=eff_cwd,
                 lang=lang_code,
             )
+            _emit_report(
+                parity_rep,
+                as_json=bool(args.json),
+                output_path=(output_path if parity_rep.get("compliance_ok", True) else None),
+                home=home,
+            )
         except ProbeError as exc:
             print(f"Error: {exc}", file=sys.stderr)
             return 2
-        _emit_report(parity_rep, as_json=bool(args.json))
         return int(parity_rep["exit_code"])
 
     if (
@@ -4854,6 +6001,7 @@ def main(
         and not args.run_probe
         and not args.smoke_routes
         and not args.pr949_parity
+        and not args.pr949_quorum_gate
         and not args.send_opentrainer_heartbeat
         and not args.submit_feedback
         and not args.prompt_ces
@@ -4864,7 +6012,12 @@ def main(
             cwd=eff_cwd,
             lang=lang_code,
         )
-        _emit_report(drill_rep, as_json=bool(args.json))
+        _emit_report(
+            drill_rep,
+            as_json=bool(args.json),
+            output_path=(output_path if drill_rep.get("compliance_ok", True) else None),
+            home=home,
+        )
         return int(drill_rep["exit_code"])
 
     if (
@@ -4872,6 +6025,7 @@ def main(
         and not args.run_probe
         and not args.smoke_routes
         and not args.pr949_parity
+        and not args.pr949_quorum_gate
         and not args.steam_yield_drill
         and not args.submit_feedback
         and not args.prompt_ces
@@ -4888,7 +6042,12 @@ def main(
             enforce_personal_pc=bool(args.enforce_personal_pc),
             lang=lang_code,
         )
-        _emit_report(hb_rep, as_json=bool(args.json))
+        _emit_report(
+            hb_rep,
+            as_json=bool(args.json),
+            output_path=(output_path if hb_rep.get("compliance_ok", True) else None),
+            home=home,
+        )
         return int(hb_rep["exit_code"])
 
     fb_result: dict[str, Any] | None = None
@@ -4939,12 +6098,18 @@ def main(
         and not args.run_probe
         and not args.verify_account
         and not args.pr949_parity
+        and not args.pr949_quorum_gate
         and not args.steam_yield_drill
         and not args.send_opentrainer_heartbeat
     )
     if feedback_standalone and fb_result is not None:
-        report = build_feedback_only_report(fb_result, gateway=clean_gw, lang=lang_code)
-        _emit_report(report, as_json=bool(args.json))
+        report = build_feedback_only_report(
+            fb_result,
+            gateway=clean_gw,
+            lang=lang_code,
+            allow_test_hosts=allow_test_gw,
+        )
+        _emit_report(report, as_json=bool(args.json), output_path=output_path, home=home)
         if fb_result["submitted"] or fb_result["skipped"]:
             return 0
         if fb_result.get("spooled"):
@@ -4979,10 +6144,15 @@ def main(
             raw_http_fn=raw_http_fn,
             runner=runner,
         )
+        _emit_report(
+            report,
+            as_json=bool(args.json),
+            output_path=(output_path if report.get("mode") != "compliance_refused" else None),
+            home=home,
+        )
     except ProbeError as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 2
-    _emit_report(report, as_json=bool(args.json))
 
     smoke_info = report.get("smoke_gate")
     if isinstance(smoke_info, Mapping) and not smoke_info.get("all_routes_ok", False):

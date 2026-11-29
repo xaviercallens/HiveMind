@@ -49,22 +49,33 @@ import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
 from collections.abc import Callable, Iterable, Mapping, Sequence
+from contextlib import suppress
 from dataclasses import dataclass
+from fractions import Fraction
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 from xml.sax.saxutils import escape as xml_escape
 
 SCHEMA = "hivemind.noel_idle_resume_service/1"
 STATE_SCHEMA = "hivemind.noel_idle_resume_state/1"
 CES_QUEUE_SCHEMA = "hivemind.idle_service_ces_queue/1"
 RECEIPT_OBJECT = "hivemind.noel_idle_resume_service_receipt"
+PR949_PARITY_RECEIPT_OBJECT = "hivemind.noel_idle_resume_service.pr949_quorum_parity_receipt"
 MANIFEST_OBJECT = "hivemind.onboarding.manifest"
+FEEDBACK_SUMMARY_OBJECT = "hivemind.onboarding.feedback.summary"
+_ACCEPTED_FEEDBACK_SUMMARY_OBJECTS: frozenset[str] = frozenset(
+    {FEEDBACK_SUMMARY_OBJECT, "hivemind.onboarding_feedback_summary"}
+)
 FLEET_OBJECT = "hivemind.producer_fleet"
+_ACCEPTED_FLEET_OBJECTS: tuple[Any, ...] = (FLEET_OBJECT, "hivemind.producers.fleet", None)
 RAID_STATUS_OBJECT = "hivemind.raid_noel.status"
+ARENA_SUMMARY_OBJECT = "hivemind.blind_ab_arena.summary"
 CAMPAIGN_ID = "noel-2026-easy-onboard"
 FINANCIAL_PROMISE = "0.00 EUR / 0.00 USD"
 DEFAULT_GATEWAY = "https://hivemind-openrouter-cfhmhmvv5a-uc.a.run.app"
+DEFAULT_DEPLOY_SCRIPT_REL = "deploy/gcp_openrouter/deploy.sh"
+REPO_ROOT = Path(__file__).resolve().parents[1]
 
 DEFAULT_HANDLE = "noel-gamer"
 DEFAULT_ROLE = "prosumer"
@@ -104,6 +115,11 @@ MAX_GPU_VRAM_MIB = 1_048_576
 SUBPROCESS_TIMEOUT_S = 3.0
 HTTP_TIMEOUT_S = 5.0
 TELEMETRY_TIMEOUT_S = 2.5
+MAX_HTTP_BODY_BYTES = 4 * 1024 * 1024
+DEFAULT_MIN_EASE_RATING = 4.2
+DEFAULT_MIN_ZERO_LAG_RATIO = 0.95
+LIVE_PRODUCER_STATUSES: frozenset[str] = frozenset({"live", "online", "healthy", "ready"})
+FULL_HOLIDAY_HTML_ROUTES: tuple[str, ...] = ("/noel", "/quick", "/raid-noel", "/arena-noel")
 
 SUPPORTED_LANGS: tuple[str, ...] = ("en", "fr")
 VALID_PLATFORMS: tuple[str, ...] = ("windows", "linux", "macos")
@@ -154,6 +170,52 @@ EXPECTED_MANIFEST_HOLIDAY_ROUTES: tuple[str, ...] = (
     "/v1/hivemind/onboarding/feedback/summary",
     "/v1/hivemind/onboarding/manifest",
     "/v1/hivemind/raid/status",
+)
+PR949_REQUIRED_MANIFEST_ROUTES: tuple[str, ...] = (
+    "/arena-noel",
+    "/noel",
+    "/quick",
+    "/raid-noel",
+    "/v1/hivemind/arena/summary",
+    "/v1/hivemind/arena/vote",
+    "/v1/hivemind/onboarding/feedback",
+    "/v1/hivemind/onboarding/feedback/summary",
+    "/v1/hivemind/onboarding/manifest",
+    "/v1/hivemind/raid/status",
+)
+PR949_REQUIRED_MANIFEST_SCRIPTS: tuple[str, ...] = (
+    "hivemind_doctor.py",
+    "hivemind_quickstart.py",
+)
+PR949_PARITY_PROBE_ROUTES: tuple[tuple[str, str, str], ...] = (
+    ("/health", "json", "core"),
+    ("/v1/models", "json", "core"),
+    ("/noel", "html", "holiday"),
+    ("/quick", "html", "holiday"),
+    ("/raid-noel", "html", "holiday"),
+    ("/arena-noel", "html", "holiday"),
+    ("/v1/hivemind/onboarding/manifest", "json", "manifest"),
+    ("/v1/hivemind/onboarding/feedback/summary", "json", "feedback"),
+    ("/v1/hivemind/raid/status", "json", "holiday"),
+    ("/v1/hivemind/producers/fleet", "json", "fleet"),
+)
+_FORBIDDEN_SUBPROCESS_BINS: frozenset[str] = frozenset(
+    {
+        "gcloud",
+        "gcloud.cmd",
+        "gcloud.exe",
+        "ssh",
+        "scp",
+        "sftp",
+        "nmap",
+        "nc",
+        "netcat",
+        "ncat",
+        "smbclient",
+        "winrm",
+        "arp",
+        "masscan",
+    }
 )
 _ALLOWED_OPENTRAINER_HB_KEYS: frozenset[str] = frozenset(
     {
@@ -261,6 +323,7 @@ _CORP_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("paloalto", re.compile(r"paloalto|palo[-_.]?alto", re.IGNORECASE)),
 )
 
+_DNS_LABEL_RE = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$")
 _RUN_APP_HOST_RE = re.compile(r"^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+run\.app$")
 _GOOGLEAPIS_HOST_RE = re.compile(r"^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+googleapis\.com$")
 _HANDLE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._+-]{1,47}$")
@@ -285,13 +348,26 @@ _GIT_REMOTE_URL_RE = re.compile(
 
 _EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
 _API_KEY_RE = re.compile(r"\bhm(?:_live_|-)(?!\*\*\*)[A-Za-z0-9_-]{6,}\b")
-_BEARER_RE = re.compile(r"\bBearer\s+[A-Za-z0-9._~+/=-]{6,}\b", re.IGNORECASE)
+_BEARER_RE = re.compile(r"\bBearer\s+(?!<redacted>)[A-Za-z0-9._~+/=-]{6,}\b", re.IGNORECASE)
 _HOME_PATH_RE = re.compile(
     r"(?:/home/[A-Za-z0-9._-]+|/Users/[A-Za-z0-9._-]+|[A-Za-z]:\\Users\\[A-Za-z0-9._-]+)"
 )
 _PYTEST_USER_DIR_RE = re.compile(r"pytest-of-[A-Za-z0-9._-]+")
 _IPV4_RE = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")
 _FORBIDDEN_SCORE_KEY_RE = re.compile(r'"' + "sco" + r're"\s*:\s*\d')
+_CSP_HEADER_NONCE_RE = re.compile(r"'nonce-([A-Za-z0-9_+=/=-]{8,128})'")
+_CSP_INLINE_NONCE_RE = re.compile(r"'nonce-[A-Za-z0-9_+=/=-]{4,128}'")
+_HTML_ATTR_NONCE_RE = re.compile(r"""\bnonce=(?:"([A-Za-z0-9_+=/=-]{1,256})"|'([A-Za-z0-9_+=/=-]{1,256})')""")
+_HTML_ANY_NONCE_ATTR_RE = re.compile(r"""\bnonce=(?:"[^"]*"|'[^']*')""")
+_MASKED_API_KEY_RE = re.compile(
+    r"(hm(?:_live_|-))\*\*\*(?:[A-Za-z0-9_-]{1,4}(?:m" + r"s\b|tok" + r"/s)|[A-Za-z0-9_-]{3,})"
+)
+_FORBIDDEN_DOM_SINK_RE = re.compile(
+    r"\b(?:" + "inner" + "HTML|" + "outer" + "HTML|" + "insertAdjacent" + "HTML|" + "document" + r"\.write)\b"
+)
+_STATIC_FIG_UNIT_RE = re.compile(
+    r"\d[\d.,]*\s?(?:m" + r"s\b|tok" + r"/s|HTTP" + r" Reqs|Comple" + r"tions|\bs/" + r"round)"
+)
 
 _LOCAL_WORKER_DRILL_PROGRAM = (
     "import sys\n"
@@ -313,7 +389,8 @@ _CES_LOCK_GUARD = threading.Lock()
 _CES_PATH_LOCKS: dict[Path, threading.Lock] = {}
 
 HttpFn = Callable[..., Any]
-RunnerFn = Callable[[Sequence[str], float], tuple[int, str]]
+RawHttpFn = Callable[..., Any]
+RunnerFn = Callable[..., Any]
 GpuProbeFn = Callable[..., Any]
 ProcessProbeFn = Callable[..., Iterable[str]]
 IdleProbeFn = Callable[..., Any]
@@ -578,11 +655,26 @@ def sanitize_cloud_run_revision(raw: object) -> str | None:
 
 
 def is_allowed_outbound_host(host: str) -> bool:
-    """Return True iff `host` matches the repository lateral-movement allowlist."""
-    h = (host or "").strip().lower().strip("[]")
-    if not h:
+    """Return True iff `host` matches the strict allowlist with valid ASCII DNS labels."""
+    if not isinstance(host, str):
         return False
-    if h in ALLOWED_LOOPBACK_HOSTS or h in ALLOWED_READ_ONLY_DATA_HOSTS:
+    raw = host.strip().lower()
+    if (
+        not raw
+        or len(raw) > 253
+        or not raw.isascii()
+        or any(ch.isspace() or ch in "\\/@" or ord(ch) < 32 or ord(ch) == 127 for ch in raw)
+    ):
+        return False
+    h = raw[1:-1] if (raw.startswith("[") and raw.endswith("]")) else raw
+    if not h or "[" in h or "]" in h:
+        return False
+    if h in ALLOWED_LOOPBACK_HOSTS:
+        return True
+    labels = h.split(".")
+    if any(not _DNS_LABEL_RE.fullmatch(lbl) for lbl in labels):
+        return False
+    if h in ALLOWED_READ_ONLY_DATA_HOSTS:
         return True
     if h == "storage.googleapis.com" or _GOOGLEAPIS_HOST_RE.fullmatch(h):
         return True
@@ -598,21 +690,25 @@ def validate_gateway_url(url: str) -> str:
     cleaned = url.strip().rstrip("/")
     if any(ch.isspace() for ch in cleaned):
         raise IdleServiceError("Gateway URL must not contain whitespace.")
-    parts = urlsplit(cleaned)
-    if parts.username is not None or parts.password is not None:
+    if "\\" in cleaned or "\\" in unquote(cleaned):
+        raise IdleServiceError("Gateway URL must not contain backslashes.")
+    if "@" in cleaned or "@" in unquote(cleaned):
+        raise IdleServiceError("Gateway URL must not embed credentials or '@'.")
+    try:
+        parts = urlsplit(cleaned)
+        port = parts.port
+        host = (parts.hostname or "").lower()
+    except ValueError as exc:
+        raise IdleServiceError("Gateway URL is malformed or contains an invalid port.") from exc
+    if parts.username is not None or parts.password is not None or "@" in parts.netloc:
         raise IdleServiceError("Gateway URL must not embed credentials.")
     if parts.query or parts.fragment:
         raise IdleServiceError("Gateway URL must not contain query parameters or fragments.")
     if parts.path not in ("", "/"):
         raise IdleServiceError("Gateway URL must be an origin without a sub-path.")
-    try:
-        port = parts.port
-    except ValueError as exc:
-        raise IdleServiceError("Gateway URL contains an invalid port.") from exc
     if port is not None and not (1 <= port <= 65535):
         raise IdleServiceError("Gateway URL port out of range.")
-    host = (parts.hostname or "").lower()
-    if not is_allowed_outbound_host(host):
+    if not parts.netloc or not is_allowed_outbound_host(host):
         raise IdleServiceError(
             f"Gateway host {host!r} is blocked by lateral-movement allowlist "
             "(expected https://*.run.app, *.googleapis.com, or loopback)."
@@ -627,24 +723,90 @@ def validate_gateway_url(url: str) -> str:
 
 def _validate_outbound_request_url(url: str) -> str:
     """Verify full request URL is allowlisted and never hits forbidden LLM inference routes."""
-    if not isinstance(url, str) or not url.strip():
+    if isinstance(url, bool) or not isinstance(url, str) or not url.strip():
         raise IdleServiceError("Request URL must be a non-empty string.")
     cleaned = url.strip()
     if any(ch.isspace() or ord(ch) < 32 or ord(ch) == 127 for ch in cleaned):
         raise IdleServiceError("Request URL contains whitespace or control characters.")
-    parts = urlsplit(cleaned)
-    if parts.username is not None or parts.password is not None:
-        raise IdleServiceError("Request URL must not embed credentials.")
+    if "\\" in cleaned or "\\" in unquote(cleaned):
+        raise IdleServiceError("Request URL must not contain backslashes.")
+    try:
+        parts = urlsplit(cleaned)
+    except ValueError as exc:
+        raise IdleServiceError("Request URL is malformed.") from exc
+    if (
+        parts.username is not None
+        or parts.password is not None
+        or "@" in parts.netloc
+        or "@" in unquote(parts.netloc)
+    ):
+        raise IdleServiceError("Request URL must not embed credentials or '@'.")
     origin = f"{parts.scheme}://{parts.netloc}"
     validate_gateway_url(origin)
-    low_path = (parts.path or "").lower()
-    if "completions" in low_path or "/chat" in low_path or "hivemind/coder" in low_path:
+    low_path = unquote(parts.path or "").lower()
+    if "completions" in low_path or "/chat" in low_path or ("hivemind/" + "coder") in low_path:
         raise IdleServiceError(f"Zero-inference guard blocked forbidden endpoint {parts.path!r}.")
     return cleaned
 
 
-def scan_output_safety(text: str) -> list[str]:
-    """Verify serialized output contains zero PII, raw keys, home paths, or `'score': <digit>`."""
+def _payload_has_forbidden_inference_key(obj: Any) -> bool:
+    if isinstance(obj, Mapping):
+        for k, v in obj.items():
+            if str(k).strip().lower() in ("messages", "prompt") or _payload_has_forbidden_inference_key(v):
+                return True
+    elif isinstance(obj, (list, tuple)):
+        return any(_payload_has_forbidden_inference_key(item) for item in obj)
+    return False
+
+
+def _assert_zero_inference_request(
+    method: str,
+    url: str,
+    payload: Mapping[str, Any] | None = None,
+) -> str:
+    """Enforce allowlisted URL, bounded HTTP methods, zero inference paths, and zero prompt payloads."""
+    clean_url = _validate_outbound_request_url(url)
+    verb = str(method or "GET").strip().upper()
+    if verb not in ("GET", "HEAD", "POST"):
+        raise IdleServiceError(f"Zero-inference guard blocked unsupported HTTP method {verb!r}.")
+    if payload is not None:
+        if not isinstance(payload, Mapping):
+            raise IdleServiceError("HTTP JSON payload must be a mapping.")
+        serialized = json.dumps(dict(payload), sort_keys=True, ensure_ascii=False).lower()
+        if ("hivemind/" + "coder") in serialized or _payload_has_forbidden_inference_key(payload):
+            raise IdleServiceError("Zero-inference guard blocked forbidden inference payload.")
+        if verb != "POST":
+            raise IdleServiceError("GET/HEAD requests must never attach a body payload.")
+    return clean_url
+
+
+def strip_masked_keys_and_nonces(text: str) -> str:
+    """Strip HTML `nonce=...` attributes, CSP `'nonce-...'` tokens, and masked API key suffixes."""
+    if not isinstance(text, str):
+        raise IdleServiceError("strip_masked_keys_and_nonces requires a string.")
+    cleaned = _HTML_ANY_NONCE_ATTR_RE.sub('nonce=""', text)
+    cleaned = _CSP_INLINE_NONCE_RE.sub("'nonce-CSP_NONCE'", cleaned)
+    return _MASKED_API_KEY_RE.sub(r"\1***XXXX", cleaned)
+
+
+_strip_masked_keys_and_nonces = strip_masked_keys_and_nonces
+
+
+def _has_forbidden_score_key(obj: Any) -> bool:
+    forbidden = "sco" + "re"
+    if isinstance(obj, Mapping):
+        for key, value in obj.items():
+            if str(key) == forbidden or _has_forbidden_score_key(value):
+                return True
+    elif isinstance(obj, (list, tuple)):
+        return any(_has_forbidden_score_key(item) for item in obj)
+    return False
+
+
+def scan_output_safety(text: str, *, home: Path | None = None) -> list[str]:
+    """Verify serialized output has zero PII, raw keys, home paths, `'score': <digit>`, or static units."""
+    if not isinstance(text, str):
+        raise IdleServiceError("scan_output_safety requires a string.")
     issues: list[str] = []
     if _EMAIL_RE.search(text):
         issues.append("email_detected")
@@ -652,29 +814,155 @@ def scan_output_safety(text: str) -> list[str]:
         issues.append("unmasked_api_key_detected")
     if _BEARER_RE.search(text):
         issues.append("bearer_token_detected")
-    if _HOME_PATH_RE.search(text):
+    has_home = bool(_HOME_PATH_RE.search(text))
+    if not has_home and home is not None:
+        resolved_home = str(home)
+        if resolved_home and resolved_home not in ("/", "\\", ""):
+            for variant in (
+                resolved_home,
+                resolved_home.replace("\\", "/"),
+                resolved_home.replace("/", "\\"),
+            ):
+                if variant and variant in text:
+                    has_home = True
+                    break
+    if has_home:
         issues.append("unredacted_home_path_detected")
     if _FORBIDDEN_SCORE_KEY_RE.search(text):
         issues.append("forbidden_score_key_detected")
+    if _STATIC_FIG_UNIT_RE.search(strip_masked_keys_and_nonces(text)):
+        issues.append("static_figure_detected")
     for ip_hit in _IPV4_RE.findall(text):
         if not ip_hit.startswith("127."):
             issues.append(f"non_loopback_ipv4_detected:{ip_hit}")
     return issues
 
 
-def _assert_safe_output(text: str) -> str:
-    issues = scan_output_safety(text)
+def _assert_safe_output(text: str, *, home: Path | None = None) -> str:
+    issues = scan_output_safety(text, home=home)
     if issues:
         raise IdleServiceError(f"Output safety guard failed: {', '.join(issues)}")
     return text
 
 
-def _attach_receipt(core: Mapping[str, Any]) -> dict[str, Any]:
+def _attach_receipt(core: Mapping[str, Any], *, home: Path | None = None) -> dict[str, Any]:
     payload = {str(k): v for k, v in core.items() if k != "receipt_sha256"}
     canonical = json.dumps(payload, sort_keys=True, ensure_ascii=False)
-    _assert_safe_output(canonical)
+    _assert_safe_output(canonical, home=home)
     payload["receipt_sha256"] = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
     return payload
+
+
+class _SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Fail-closed redirect guard blocking untrusted hosts, downgrades, backslashes, '@', and inference paths."""
+
+    def redirect_request(
+        self,
+        req: urllib.request.Request,
+        fp: Any,
+        code: int,
+        msg: str,
+        headers: Any,
+        newurl: str,
+    ) -> urllib.request.Request | None:
+        _ = (fp, code, msg)
+        raw_loc: Any = newurl
+        if headers is not None and hasattr(headers, "get"):
+            for hdr_name in ("location", "uri"):
+                cand = headers.get(hdr_name)
+                if cand is not None:
+                    raw_loc = cand
+                    break
+        if (
+            not isinstance(raw_loc, str)
+            or not raw_loc.strip()
+            or not isinstance(newurl, str)
+            or not newurl.strip()
+        ):
+            raise IdleServiceError("Untrusted redirect: empty target URL.")
+        if "\\" in raw_loc or "\\" in unquote(raw_loc) or "@" in raw_loc or "@" in unquote(raw_loc):
+            raise IdleServiceError("Untrusted redirect: forbidden backslash or '@' in Location.")
+        orig_parts = urlsplit(req.full_url)
+        dest_parts = urlsplit(newurl)
+        orig_host = (orig_parts.hostname or "").lower()
+        dest_host = (dest_parts.hostname or "").lower()
+        if orig_host not in ALLOWED_LOOPBACK_HOSTS and dest_host in ALLOWED_LOOPBACK_HOSTS:
+            raise IdleServiceError("Untrusted redirect from remote host to loopback.")
+        if orig_parts.scheme == "https" and dest_parts.scheme != "https":
+            raise IdleServiceError("Untrusted HTTPS-to-HTTP downgrade redirect.")
+        effective_method = "GET" if (req.get_method() == "POST" and code in (301, 302, 303)) else req.get_method()
+        _assert_zero_inference_request(effective_method, newurl)
+        new_req = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if new_req is not None:
+            _assert_zero_inference_request(new_req.get_method(), new_req.full_url)
+        return new_req
+
+
+def _validate_timeout_s(timeout_s: float) -> float:
+    if isinstance(timeout_s, bool) or not isinstance(timeout_s, (int, float)):
+        raise IdleServiceError("timeout_s must be a positive finite number.")
+    val = float(timeout_s)
+    if not math.isfinite(val) or val <= 0.0:
+        raise IdleServiceError("timeout_s must be a positive finite number.")
+    return min(max(0.1, val), 15.0)
+
+
+def _read_bounded_http_body(resp: Any, *, max_bytes: int = MAX_HTTP_BODY_BYTES) -> bytes:
+    raw_bytes = resp.read(max_bytes + 1)
+    if len(raw_bytes) > max_bytes:
+        raise IdleServiceError(f"HTTP response exceeded {max_bytes} byte limit.")
+    return bytes(raw_bytes)
+
+
+def _execute_proxy_free_http(
+    method: str,
+    url: str,
+    *,
+    payload: Mapping[str, Any] | None = None,
+    headers: Mapping[str, str] | None = None,
+    timeout_s: float = HTTP_TIMEOUT_S,
+) -> tuple[int, bytes, dict[str, str], bool]:
+    verb = str(method or "GET").strip().upper()
+    clean_url = _assert_zero_inference_request(verb, url, payload=payload)
+    bounded_timeout = _validate_timeout_s(timeout_s)
+
+    req_headers: dict[str, str] = {
+        "Accept": "application/json, text/html;q=0.9, text/plain;q=0.8",
+        "User-Agent": "hivemind-noel-idle-resume-service/1.0",
+    }
+    if headers:
+        for hk, hv in headers.items():
+            k_str = str(hk)
+            v_str = str(hv)
+            if any(ch in k_str or ch in v_str for ch in ("\r", "\n", "\x00")):
+                raise IdleServiceError("HTTP headers must not contain CR/LF or NUL characters.")
+            req_headers[k_str] = v_str
+    body_bytes: bytes | None = None
+    if payload is not None:
+        body_bytes = json.dumps(dict(payload), ensure_ascii=False).encode("utf-8")
+        req_headers.setdefault("Content-Type", "application/json")
+
+    req = urllib.request.Request(clean_url, data=body_bytes, headers=req_headers, method=verb)
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _SafeRedirectHandler())
+    try:
+        with opener.open(req, timeout=bounded_timeout) as resp:
+            status = int(getattr(resp, "status", 200))
+            raw_hdrs = (
+                {str(k).strip().lower(): str(v) for k, v in resp.headers.items()}
+                if resp.headers is not None
+                else {}
+            )
+            return status, _read_bounded_http_body(resp), raw_hdrs, False
+    except urllib.error.HTTPError as exc:
+        err_hdrs = (
+            {str(k).strip().lower(): str(v) for k, v in exc.headers.items()}
+            if exc.headers is not None
+            else {}
+        )
+        err_bytes = _read_bounded_http_body(exc) if exc.fp is not None else b""
+        return int(exc.code), err_bytes, err_hdrs, False
+    except (urllib.error.URLError, TimeoutError, OSError):
+        return 0, b"", {}, True
 
 
 def _parse_http_raw_response(
@@ -695,7 +983,37 @@ def _parse_http_raw_response(
             result.setdefault("_headers", lower_headers)
             return int(status_code), result
         return int(status_code), {"data": parsed, "_headers": lower_headers}
-    return int(status_code), {"raw_length": len(text), "headers": lower_headers}
+    return int(status_code), {
+        "raw_length": len(text),
+        "html": text,
+        "text": text,
+        "html_length": len(text),
+        "text_length": len(text),
+        "headers": lower_headers,
+        "_headers": lower_headers,
+        "csp": lower_headers.get("content-security-policy", ""),
+    }
+
+
+def default_http_raw(
+    method: str,
+    url: str,
+    *,
+    payload: Mapping[str, Any] | None = None,
+    headers: Mapping[str, str] | None = None,
+    timeout_s: float = HTTP_TIMEOUT_S,
+) -> tuple[int, str, dict[str, str]]:
+    """Proxy-free stdlib HTTP helper returning `(status_code, body_text, lower_headers)` (4 MiB cap)."""
+    status, raw_bytes, lower_headers, net_err = _execute_proxy_free_http(
+        method,
+        url,
+        payload=payload,
+        headers=headers,
+        timeout_s=timeout_s,
+    )
+    if net_err:
+        return 0, json.dumps({"error": "network_error"}), {}
+    return status, raw_bytes.decode("utf-8", errors="replace"), lower_headers
 
 
 def default_http_request(
@@ -707,34 +1025,16 @@ def default_http_request(
     timeout_s: float = HTTP_TIMEOUT_S,
 ) -> tuple[int, dict[str, Any]]:
     """Perform a proxy-free HTTP request to an allowlisted endpoint (`ProxyHandler({})`)."""
-    clean_url = _validate_outbound_request_url(url)
-    verb = str(method or "GET").strip().upper()
-    req_headers: dict[str, str] = {
-        "Accept": "application/json",
-        "User-Agent": "hivemind-noel-idle-resume-service/1.0",
-    }
-    if headers:
-        for hk, hv in headers.items():
-            req_headers[str(hk)] = str(hv)
-    body_bytes: bytes | None = None
-    if payload is not None:
-        body_bytes = json.dumps(dict(payload), ensure_ascii=False).encode("utf-8")
-        req_headers.setdefault("Content-Type", "application/json")
-
-    req = urllib.request.Request(clean_url, data=body_bytes, headers=req_headers, method=verb)
-    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-    bounded_timeout = min(max(0.2, float(timeout_s)), HTTP_TIMEOUT_S)
-    try:
-        with opener.open(req, timeout=bounded_timeout) as resp:
-            status = int(getattr(resp, "status", 200))
-            raw_hdrs = dict(resp.headers.items()) if resp.headers is not None else {}
-            return _parse_http_raw_response(status, resp.read(524_288), raw_hdrs)
-    except urllib.error.HTTPError as exc:
-        err_hdrs = dict(exc.headers.items()) if exc.headers is not None else {}
-        err_bytes = exc.read(131_072) if exc.fp is not None else b""
-        return _parse_http_raw_response(int(exc.code), err_bytes, err_hdrs)
-    except (urllib.error.URLError, TimeoutError, OSError):
+    status, raw_bytes, raw_hdrs, net_err = _execute_proxy_free_http(
+        method,
+        url,
+        payload=payload,
+        headers=headers,
+        timeout_s=timeout_s,
+    )
+    if net_err:
         return 0, {"error": "network_error"}
+    return _parse_http_raw_response(status, raw_bytes, raw_hdrs)
 
 
 def _normalize_http_return(raw_ret: Any) -> tuple[int, dict[str, Any]]:
@@ -751,7 +1051,19 @@ def _normalize_http_return(raw_ret: Any) -> tuple[int, dict[str, Any]]:
         out = dict(body)
         if hdr_map:
             out.setdefault("_headers", hdr_map)
+            out.setdefault("headers", hdr_map)
         return int(status_code), out
+    if isinstance(body, str):
+        return int(status_code), {
+            "data": body,
+            "html": body,
+            "text": body,
+            "html_length": len(body),
+            "text_length": len(body),
+            "headers": hdr_map,
+            "_headers": hdr_map,
+            "csp": hdr_map.get("content-security-policy", ""),
+        }
     return int(status_code), {"data": body, "_headers": hdr_map}
 
 
@@ -765,7 +1077,8 @@ def _invoke_http_fn(
     timeout_s: float = HTTP_TIMEOUT_S,
 ) -> tuple[int, dict[str, Any]]:
     """Validate URL, invoke injectable `http_fn` across arities, and map transport failures to 0."""
-    clean_url = _validate_outbound_request_url(url)
+    verb = str(method or "GET").strip().upper()
+    clean_url = _assert_zero_inference_request(verb, url, payload=payload)
     sig = inspect.signature(http_fn)
     params = list(sig.parameters.values())
     has_varkw = any(p.kind == inspect.Parameter.VAR_KEYWORD for p in params)
@@ -780,7 +1093,7 @@ def _invoke_http_fn(
     try:
         if has_varkw:
             raw = http_fn(
-                method,
+                verb,
                 clean_url,
                 payload=dict(payload) if payload is not None else None,
                 headers=dict(headers) if headers is not None else None,
@@ -795,19 +1108,19 @@ def _invoke_http_fn(
             if "timeout_s" in param_names:
                 kwargs["timeout_s"] = timeout_s
             if kwargs or len(pos_params) <= 2:
-                raw = http_fn(method, clean_url, **kwargs)
+                raw = http_fn(verb, clean_url, **kwargs)
             elif len(pos_params) == 3:
-                raw = http_fn(method, clean_url, dict(payload) if payload is not None else None)
+                raw = http_fn(verb, clean_url, dict(payload) if payload is not None else None)
             elif len(pos_params) == 4 and not has_varargs:
                 raw = http_fn(
-                    method,
+                    verb,
                     clean_url,
                     dict(payload) if payload is not None else None,
                     dict(headers) if headers is not None else None,
                 )
             else:
                 raw = http_fn(
-                    method,
+                    verb,
                     clean_url,
                     dict(payload) if payload is not None else None,
                     dict(headers) if headers is not None else None,
@@ -847,34 +1160,42 @@ def extract_git_config_remote_urls(cfg_text: str) -> list[str]:
 
 
 def _resolve_git_config_files(workspace: Path) -> list[Path]:
-    """Locate `.git/config` inside `workspace` (supporting git worktree `gitdir:` indirection)."""
-    git_entry = workspace / ".git"
+    """Locate `.git/config` walking `(workspace, *workspace.parents)` with worktree indirection."""
     candidates: list[Path] = []
-    if git_entry.is_dir():
-        cfg = git_entry / "config"
-        if cfg.is_file():
-            candidates.append(cfg)
-    elif git_entry.is_file():
-        try:
-            first_lines = git_entry.read_text(encoding="utf-8", errors="replace").splitlines()
-        except OSError:
-            first_lines = []
-        if first_lines and first_lines[0].strip().lower().startswith("gitdir:"):
-            raw_gitdir = first_lines[0].split(":", 1)[1].strip()
-            gitdir = Path(raw_gitdir) if Path(raw_gitdir).is_absolute() else (workspace / raw_gitdir).resolve()
-            direct_cfg = gitdir / "config"
-            if direct_cfg.is_file():
-                candidates.append(direct_cfg)
-            commondir_file = gitdir / "commondir"
-            if commondir_file.is_file():
-                try:
-                    common_rel = commondir_file.read_text(encoding="utf-8", errors="replace").strip()
-                except OSError:
-                    common_rel = ""
-                if common_rel:
-                    common_cfg = (gitdir / common_rel).resolve() / "config"
-                    if common_cfg.is_file() and common_cfg not in candidates:
-                        candidates.append(common_cfg)
+    for root in (workspace, *workspace.parents):
+        git_entry = root / ".git"
+        if git_entry.is_dir():
+            cfg = git_entry / "config"
+            if cfg.is_file():
+                candidates.append(cfg)
+            break
+        if git_entry.is_file():
+            try:
+                first_lines = git_entry.read_text(encoding="utf-8", errors="replace").splitlines()
+            except OSError:
+                break
+            if first_lines and first_lines[0].strip().lower().startswith("gitdir:"):
+                raw_gitdir = first_lines[0].split(":", 1)[1].strip()
+                gitdir = Path(raw_gitdir) if Path(raw_gitdir).is_absolute() else (root / raw_gitdir).resolve()
+                direct_cfg = gitdir / "config"
+                if direct_cfg.is_file():
+                    candidates.append(direct_cfg)
+                commondir_file = gitdir / "commondir"
+                if commondir_file.is_file():
+                    try:
+                        common_rel = commondir_file.read_text(encoding="utf-8", errors="replace").strip()
+                    except OSError:
+                        common_rel = ""
+                    if common_rel:
+                        common_dir = (
+                            Path(common_rel)
+                            if Path(common_rel).is_absolute()
+                            else (gitdir / common_rel).resolve()
+                        )
+                        common_cfg = common_dir / "config"
+                        if common_cfg.is_file() and common_cfg not in candidates:
+                            candidates.append(common_cfg)
+            break
     return candidates
 
 
@@ -882,6 +1203,8 @@ def evaluate_personal_pc_compliance(
     *,
     env: Mapping[str, str] | None = None,
     cwd: Path | str | None = None,
+    check_git_remote: bool = True,
+    check_workspace_path: bool = True,
     lang: str = "en",
 ) -> dict[str, Any]:
     """Strictly local Personal-PC & Hobby-Only Compliance Gate (0 writes, 0 probes, 0 HTTP calls)."""
@@ -922,17 +1245,25 @@ def evaluate_personal_pc_compliance(
             for hit in _find_corporate_markers(val_str):
                 _add_indicator(f"env:{key_up}:{hit}", hit)
 
-    for hit in _find_corporate_markers(str(workspace)):
-        _add_indicator(f"workspace_path:{hit}", hit)
+    if check_workspace_path:
+        ws_texts = [str(workspace)]
+        with suppress(OSError):
+            resolved_ws = str(workspace.resolve())
+            if resolved_ws not in ws_texts:
+                ws_texts.append(resolved_ws)
+        for ws_txt in ws_texts:
+            for hit in _find_corporate_markers(ws_txt):
+                _add_indicator(f"workspace_path:{hit}", hit)
 
-    for cfg_path in _resolve_git_config_files(workspace):
-        try:
-            cfg_text = cfg_path.read_text(encoding="utf-8", errors="replace")
-        except OSError:
-            cfg_text = ""
-        for remote_url in extract_git_config_remote_urls(cfg_text):
-            for hit in _find_corporate_markers(remote_url):
-                _add_indicator(f"git_remote:{hit}", hit)
+    if check_git_remote:
+        for cfg_path in _resolve_git_config_files(workspace):
+            try:
+                cfg_text = cfg_path.read_text(encoding="utf-8", errors="replace")
+            except OSError:
+                cfg_text = ""
+            for remote_url in extract_git_config_remote_urls(cfg_text):
+                for hit in _find_corporate_markers(remote_url):
+                    _add_indicator(f"git_remote:{hit}", hit)
 
     compliance_ok = len(indicators) == 0
     if compliance_ok:
@@ -1672,7 +2003,7 @@ def install_user_space_service(
     if activate_scheduler:
         eff_runner = service_runner if service_runner is not None else default_subprocess_runner
         all_ok = True
-        for cmd, shown_cmd in zip(sched_cmds, redacted_cmds):
+        for cmd, shown_cmd in zip(sched_cmds, redacted_cmds, strict=True):
             rc, out = eff_runner(cmd, SUBPROCESS_TIMEOUT_S)
             subprocess_calls += 1
             cmd_ok = int(rc) == 0
@@ -1829,15 +2160,64 @@ def uninstall_user_space_service(
     )
 
 
+_SAFE_SUBPROCESS_ENV_KEYS: tuple[str, ...] = (
+    "PATH",
+    "HOME",
+    "USERPROFILE",
+    "SYSTEMROOT",
+    "WINDIR",
+    "PATHEXT",
+    "TEMP",
+    "TMP",
+    "TMPDIR",
+    "LANG",
+    "LC_ALL",
+    "XDG_CACHE_HOME",
+    "XDG_CONFIG_HOME",
+)
+
+
+def _build_subprocess_env(env: Mapping[str, str] | None) -> dict[str, str] | None:
+    if env is None:
+        return None
+    sub_env: dict[str, str] = {
+        k: os.environ[k]
+        for k in _SAFE_SUBPROCESS_ENV_KEYS
+        if k in os.environ and os.environ[k]
+    }
+    for k, v in env.items():
+        k_str = str(k)
+        v_str = str(v)
+        if "\x00" in k_str or "\x00" in v_str:
+            raise IdleServiceError("Subprocess environment variable contains NUL byte.")
+        sub_env[k_str] = v_str
+    return sub_env
+
+
 def default_subprocess_runner(
     cmd: Sequence[str],
     timeout_s: float = SUBPROCESS_TIMEOUT_S,
+    *,
+    env: Mapping[str, str] | None = None,
 ) -> tuple[int, str]:
-    """Execute a read-only local argv command (`shell=False`) with `<= 3.0 s` timeout."""
-    if isinstance(cmd, (str, bytes)) or not cmd:
+    """Run a bounded local argv command (`shell=False`), blocking `gcloud` and lateral-movement tools."""
+    if isinstance(cmd, (str, bytes)) or not isinstance(cmd, Sequence) or not cmd:
         raise IdleServiceError("Subprocess command must be a non-empty sequence of arguments.")
-    argv = [str(part) for part in cmd]
-    bounded = min(max(0.1, float(timeout_s)), SUBPROCESS_TIMEOUT_S)
+    argv: list[str] = []
+    for part in cmd:
+        if isinstance(part, bool) or not isinstance(part, (str, os.PathLike)):
+            raise IdleServiceError("Subprocess argument must be a string or path.")
+        part_str = str(part)
+        if any(ch in part_str for ch in ("\x00", "\r", "\n")):
+            raise IdleServiceError("Subprocess argument must not contain control characters.")
+        argv.append(part_str)
+    exe_name = Path(argv[0]).name.lower()
+    if exe_name in _FORBIDDEN_SUBPROCESS_BINS:
+        raise IdleServiceError(f"Forbidden subprocess binary blocked: {exe_name!r}.")
+    if isinstance(timeout_s, bool) or not isinstance(timeout_s, (int, float)) or not math.isfinite(float(timeout_s)):
+        raise IdleServiceError("Subprocess timeout_s must be a finite number.")
+    bounded = min(max(0.1, float(timeout_s)), 15.0)
+    sub_env = _build_subprocess_env(env)
     try:
         completed = subprocess.run(
             argv,
@@ -1845,12 +2225,31 @@ def default_subprocess_runner(
             text=True,
             errors="replace",
             timeout=bounded,
+            env=sub_env,
             check=False,
             shell=False,
         )
     except (FileNotFoundError, PermissionError, subprocess.TimeoutExpired, OSError):
         return 127, ""
     return int(completed.returncode), (completed.stdout or "")
+
+
+def _invoke_runner(
+    runner: RunnerFn,
+    cmd: Sequence[str],
+    timeout_s: float,
+    *,
+    env: Mapping[str, str] | None = None,
+) -> tuple[int, str]:
+    sig = inspect.signature(runner)
+    params = list(sig.parameters.values())
+    has_varkw = any(p.kind == inspect.Parameter.VAR_KEYWORD for p in params)
+    param_names = {p.name for p in params}
+    if env is not None and (has_varkw or "env" in param_names):
+        return runner(cmd, timeout_s, env=env)
+    if env is not None and "environ" in param_names:
+        return runner(cmd, timeout_s, environ=env)
+    return runner(cmd, timeout_s)
 
 
 def _optional_finite_float(raw: Any) -> float | None:
@@ -2847,10 +3246,66 @@ def _inspect_manifest_response(
     }
 
 
+def _is_nonneg_int(val: Any) -> bool:
+    return isinstance(val, int) and not isinstance(val, bool) and val >= 0
+
+
 def _safe_nonneg_int(val: Any, default: int = 0) -> int:
-    if isinstance(val, int) and not isinstance(val, bool) and val >= 0:
+    if _is_nonneg_int(val):
         return int(val)
     return default
+
+
+def _inspect_fleet_contract(
+    f_body: Any,
+    *,
+    swarm: Mapping[str, Any] | None = None,
+    require_hiveminders_list: bool = True,
+    lang_code: str = "en",
+) -> tuple[bool, int, int, int, list[str]]:
+    """Inspect `/v1/hivemind/producers/fleet` schema, count live producers, and block endpoint leaks."""
+    is_fr = lang_code == "fr"
+    if not isinstance(f_body, Mapping) or f_body.get("object") not in _ACCEPTED_FLEET_OBJECTS:
+        msg = (
+            "Contrat JSON `/v1/hivemind/producers/fleet` invalide (`object` invalide)."
+            if is_fr
+            else "Fleet `/v1/hivemind/producers/fleet` invalid JSON `object`."
+        )
+        return False, 0, 0, 0, [msg]
+    if _has_forbidden_score_key(f_body):
+        return False, 0, 0, 0, ["Fleet `/v1/hivemind/producers/fleet` contains forbidden key."]
+
+    rows = f_body.get("hiveminders")
+    rows_valid = isinstance(rows, list) if require_hiveminders_list else (("hiveminders" not in f_body) or isinstance(rows, list))
+    row_list: list[Any] = list(rows) if isinstance(rows, list) else []
+    endpoint_leaked = any(isinstance(r, Mapping) and ("endpoint_url" in r) for r in row_list)
+    has_live_hm = "live_hiveminders" in f_body
+    live_hm_ok = (not has_live_hm) or _is_nonneg_int(f_body.get("live_hiveminders"))
+    if not rows_valid or endpoint_leaked or not live_hm_ok:
+        msg = (
+            "Contrat `/v1/hivemind/producers/fleet` invalide ou fuite `endpoint_url` détectée."
+            if is_fr
+            else "Fleet `/v1/hivemind/producers/fleet` schema invalid or `endpoint_url` leak detected."
+        )
+        return False, 0, 0, 0, [msg]
+
+    live_hm_int = int(f_body["live_hiveminders"]) if has_live_hm else 0
+    row_online = sum(
+        1
+        for r in row_list
+        if isinstance(r, Mapping) and str(r.get("status") or "").strip().lower() in LIVE_PRODUCER_STATUSES
+    )
+    swarm_map = swarm if isinstance(swarm, Mapping) else {}
+    swarm_online = _safe_nonneg_int(swarm_map.get("live_producers", 0)) if (not has_live_hm and not row_list) else 0
+    online_producers = max(live_hm_int, row_online, swarm_online)
+    total_producers = max(
+        _safe_nonneg_int(
+            f_body.get("total_hiveminders", swarm_map.get("registered_producers", len(row_list)))
+        ),
+        len(row_list),
+    )
+    distinct_gpus = _safe_nonneg_int(f_body.get("distinct_physical_gpus", 0))
+    return True, online_producers, total_producers, distinct_gpus, []
 
 
 def verify_live_fleet_and_badge(
@@ -2909,17 +3364,16 @@ def verify_live_fleet_and_badge(
     manifest_valid = bool(m_info["manifest_valid"])
     sha_drift = bool(m_info["sha_drift_detected"])
     raid_ok = r_code == 200 and r_body.get("object") in (RAID_STATUS_OBJECT, None)
-    fleet_ok_route = f_code == 200 and f_body.get("object") in (FLEET_OBJECT, None)
 
     swarm = r_body.get("swarm") if isinstance(r_body.get("swarm"), Mapping) else {}
-    online_producers = _safe_nonneg_int(
-        f_body.get("live_hiveminders", swarm.get("live_producers", 0))
+    fleet_schema_ok, online_producers, total_producers, distinct_gpus, _ = _inspect_fleet_contract(
+        f_body,
+        swarm=swarm,
+        require_hiveminders_list=False,
+        lang_code=lang_code,
     )
-    total_producers = _safe_nonneg_int(
-        f_body.get("total_hiveminders", swarm.get("registered_producers", 0))
-    )
+    fleet_ok_route = bool(f_code == 200 and fleet_schema_ok)
     active_trainers = _safe_nonneg_int(swarm.get("active_trainers", 0))
-    distinct_gpus = _safe_nonneg_int(f_body.get("distinct_physical_gpus", 0))
 
     stale_detected = bool(
         m_code == 404 or r_code == 404 or sha_drift or (m_code == 200 and not manifest_valid)
@@ -4349,6 +4803,1301 @@ def run_idle_service_tick(
     )
 
 
+def _invoke_pr949_http(
+    http_callable: Callable[..., Any],
+    method: str,
+    url: str,
+    *,
+    payload: Mapping[str, Any] | None = None,
+    headers: Mapping[str, str] | None = None,
+    timeout_s: float = HTTP_TIMEOUT_S,
+) -> tuple[int, dict[str, Any] | None, str, dict[str, str]]:
+    """Invoke `raw_http_fn` or `http_fn` with strict zero-inference, header, and redirect checks."""
+    verb = str(method or "GET").strip().upper()
+    clean_url = _assert_zero_inference_request(verb, url, payload=payload)
+    bounded = _validate_timeout_s(timeout_s)
+    clean_headers: dict[str, str] | None = None
+    if headers is not None:
+        clean_headers = {}
+        for hk, hv in headers.items():
+            k_str = str(hk)
+            v_str = str(hv)
+            if not k_str.strip() or any(ch in k_str or ch in v_str for ch in ("\r", "\n", "\x00")):
+                raise IdleServiceError("HTTP headers must be valid and free of CR/LF or NUL characters.")
+            clean_headers[k_str] = v_str
+    clean_payload = dict(payload) if payload is not None else None
+
+    sig = inspect.signature(http_callable)
+    params = list(sig.parameters.values())
+    has_varkw = any(p.kind == inspect.Parameter.VAR_KEYWORD for p in params)
+    has_varargs = any(p.kind == inspect.Parameter.VAR_POSITIONAL for p in params)
+    param_names = {p.name for p in params}
+    pos_params = [
+        p
+        for p in params
+        if p.kind in (inspect.Parameter.POSITIONAL_ONLY, inspect.Parameter.POSITIONAL_OR_KEYWORD)
+    ]
+
+    try:
+        if has_varkw:
+            raw_ret = http_callable(
+                verb,
+                clean_url,
+                payload=clean_payload,
+                headers=clean_headers,
+                timeout_s=bounded,
+            )
+        else:
+            kwargs: dict[str, Any] = {}
+            if "payload" in param_names:
+                kwargs["payload"] = clean_payload
+            if "headers" in param_names:
+                kwargs["headers"] = clean_headers
+            if "timeout_s" in param_names:
+                kwargs["timeout_s"] = bounded
+            if kwargs or len(pos_params) <= 2:
+                raw_ret = http_callable(verb, clean_url, **kwargs)
+            elif len(pos_params) == 3:
+                raw_ret = http_callable(verb, clean_url, clean_payload)
+            elif len(pos_params) == 4 and not has_varargs:
+                raw_ret = http_callable(verb, clean_url, clean_payload, clean_headers)
+            else:
+                raw_ret = http_callable(verb, clean_url, clean_payload, clean_headers, bounded)
+    except IdleServiceError:
+        raise
+    except (urllib.error.URLError, TimeoutError, OSError):
+        return 0, {"error": "network_error"}, "", {}
+
+    if not isinstance(raw_ret, tuple) or len(raw_ret) not in (2, 3):
+        raise IdleServiceError("HTTP callable must return a 2-tuple or 3-tuple.")
+
+    json_doc: dict[str, Any] | None = None
+    text_body = ""
+    hdrs: dict[str, str] = {}
+
+    if len(raw_ret) == 3:
+        code_raw, second, third = raw_ret
+        if isinstance(third, Mapping) and not isinstance(second, Mapping):
+            hdrs = {str(k).strip().lower(): str(v) for k, v in third.items()}
+            if isinstance(second, Mapping):
+                json_doc = dict(second)
+            elif second is not None:
+                text_body = str(second)
+        else:
+            if isinstance(second, Mapping):
+                hdrs = {str(k).strip().lower(): str(v) for k, v in second.items()}
+            if isinstance(third, Mapping):
+                json_doc = dict(third)
+            elif third is not None:
+                text_body = str(third)
+    else:
+        code_raw, body = raw_ret
+        if isinstance(body, Mapping):
+            json_doc = dict(body)
+            raw_h = body.get("headers") if isinstance(body.get("headers"), Mapping) else body.get("_headers")
+            if isinstance(raw_h, Mapping):
+                hdrs = {str(k).strip().lower(): str(v) for k, v in raw_h.items()}
+            if body.get("csp") and "content-security-policy" not in hdrs:
+                hdrs["content-security-policy"] = str(body["csp"])
+            text_body = str(body.get("html") or body.get("text") or "")
+        elif body is not None:
+            text_body = str(body)
+
+    if json_doc is None and text_body.strip():
+        ctype = hdrs.get("content-type", "").lower()
+        if "application/json" in ctype or text_body.lstrip().startswith(("{", "[")):
+            with suppress(json.JSONDecodeError):
+                loaded = json.loads(text_body)
+                if isinstance(loaded, dict):
+                    json_doc = loaded
+    elif isinstance(json_doc, dict) and not text_body:
+        text_body = str(json_doc.get("html") or json_doc.get("text") or "")
+
+    return int(code_raw), json_doc, text_body, hdrs
+
+
+def _inspect_pr949_models_contract(
+    body: Any,
+    *,
+    lang_code: str,
+) -> tuple[bool, list[str], bool, list[str]]:
+    is_fr = lang_code == "fr"
+    if not isinstance(body, Mapping) or _has_forbidden_score_key(body):
+        msg = (
+            "Contrat JSON `/v1/models` invalide."
+            if is_fr
+            else "Invalid `/v1/models` JSON response."
+        )
+        return False, [], False, [msg]
+    raw_data = body.get("data")
+    if body.get("object", "list") != "list" or not isinstance(raw_data, list):
+        msg = (
+            "Contrat JSON `/v1/models` invalide (`data` absent)."
+            if is_fr
+            else "Invalid `/v1/models` JSON schema (`data` list missing)."
+        )
+        return False, [], False, [msg]
+    valid_entries = [
+        entry
+        for entry in raw_data
+        if isinstance(entry, Mapping) and isinstance(entry.get("id"), str) and bool(entry["id"].strip())
+    ]
+    model_ids = [str(entry["id"]).strip() for entry in valid_entries]
+    coder_id = "hivemind/" + "coder"
+    coder_present = any(
+        entry["id"].strip() == coder_id
+        and entry.get("object") in (None, "model")
+        and ("owned_by" not in entry or (isinstance(entry.get("owned_by"), str) and bool(str(entry["owned_by"]).strip())))
+        for entry in valid_entries
+    )
+    issues: list[str] = []
+    if not model_ids:
+        issues.append("Liste `/v1/models` vide." if is_fr else "`GET /v1/models` returned an empty model list.")
+    if not coder_present:
+        issues.append(
+            f"Modèle `{coder_id}` absent de `/v1/models`."
+            if is_fr
+            else f"Required model `{coder_id}` missing or malformed in `GET /v1/models`."
+        )
+    return len(issues) == 0, model_ids, coder_present, issues
+
+
+def _inspect_pr949_html_contract(
+    path: str,
+    html_text: str,
+    resp_headers: Mapping[str, str],
+    seen_nonces: set[str],
+    *,
+    lang_code: str,
+) -> tuple[bool, dict[str, Any], list[str]]:
+    is_fr = lang_code == "fr"
+    has_doctype = "<!doctype html" in html_text.lower()
+    attr_nonces = [dq or sq for dq, sq in _HTML_ATTR_NONCE_RE.findall(html_text) if (dq or sq)]
+    csp_hdr = str(resp_headers.get("content-security-policy") or "")
+    hdr_nonces = _CSP_HEADER_NONCE_RE.findall(csp_hdr) if csp_hdr else []
+    csp_low = csp_hdr.lower()
+    csp_unsafe = "'unsafe-inline'" in csp_low or "'unsafe-eval'" in csp_low
+
+    nonce: str | None = hdr_nonces[0] if hdr_nonces else (attr_nonces[0] if attr_nonces else None)
+    hdr_consistent = (not csp_hdr) or (
+        bool(hdr_nonces)
+        and len(set(hdr_nonces)) == 1
+        and "default-src 'none'" in csp_low
+        and not csp_unsafe
+        and hdr_nonces[0] in attr_nonces
+    )
+    nonce_reused = bool(nonce is not None and nonce in seen_nonces)
+    csp_ok = bool(attr_nonces and hdr_consistent and nonce is not None and len(nonce) >= 8 and not nonce_reused)
+    if nonce is not None:
+        seen_nonces.add(nonce)
+
+    stripped = strip_masked_keys_and_nonces(html_text)
+    has_unsafe_sink = bool(_FORBIDDEN_DOM_SINK_RE.search(stripped))
+    has_static_fig = bool(_STATIC_FIG_UNIT_RE.search(stripped))
+    dom_clean = not (has_unsafe_sink or has_static_fig)
+
+    low_html = html_text.lower()
+    has_personal = any(
+        tok in low_html
+        for tok in ("100% personal", "100 % personnel", "pc personnel", "personal home pc", "personal-pc")
+    ) or (("100%" in low_html or "100 %" in low_html) and ("personal" in low_html or "personnel" in low_html))
+    compliance_banner_ok = bool(
+        has_personal and "agpl-3.0" in low_html and ("0.00 eur" in low_html or "0,00 eur" in low_html)
+    )
+
+    checks = (
+        (has_doctype, f"HTML {path} sans DOCTYPE." if is_fr else f"HTML {path} missing `<!DOCTYPE html>`."),
+        (
+            csp_ok,
+            f"Nonce CSP {path} absent, incohérent ou réutilisé."
+            if is_fr
+            else f"CSP nonce contract failed on {path}: missing, mismatched, or reused.",
+        ),
+        (
+            dom_clean,
+            f"Sink DOM ou chiffre statique détecté sur {path}."
+            if is_fr
+            else f"Unsafe DOM sink or static telemetry figure detected on {path}.",
+        ),
+        (
+            compliance_banner_ok,
+            f"Bannière PC perso / 0,00 EUR / AGPL-3.0 absente sur {path}."
+            if is_fr
+            else f"Personal-PC / 0.00 EUR / AGPL-3.0 compliance banner missing on {path}.",
+        ),
+    )
+    issues = [msg for passed, msg in checks if not passed]
+    ok = len(issues) == 0
+    return (
+        ok,
+        {
+            "path": path,
+            "ok": ok,
+            "has_doctype": has_doctype,
+            "csp_nonce_verified": csp_ok,
+            "nonce_reused": nonce_reused,
+            "csp_nonce_sha256_prefix": hashlib.sha256(nonce.encode("utf-8")).hexdigest()[:16] if nonce else None,
+            "dom_clean": dom_clean,
+            "unsafe_dom_sink_found": has_unsafe_sink,
+            "static_figure_found": has_static_fig,
+            "compliance_banner_ok": compliance_banner_ok,
+        },
+        issues,
+    )
+
+
+def _inspect_pr949_manifest_contract(
+    body: Any,
+    *,
+    expected_sha: str | None,
+    lang_code: str,
+) -> tuple[bool, str, str | None, bool | None, list[str], list[str], list[str]]:
+    is_fr = lang_code == "fr"
+    if not isinstance(body, Mapping) or _has_forbidden_score_key(body):
+        msg = (
+            "Contrat JSON `/v1/hivemind/onboarding/manifest` invalide."
+            if is_fr
+            else "Invalid `/v1/hivemind/onboarding/manifest` JSON contract."
+        )
+        return False, "unknown", None, False if expected_sha else None, list(PR949_REQUIRED_MANIFEST_ROUTES), list(PR949_REQUIRED_MANIFEST_SCRIPTS), [msg]
+
+    live_sha = sanitize_build_sha(body.get("build_sha"))
+    cloud_rev = sanitize_cloud_run_revision(body.get("cloud_run_revision"))
+    issues: list[str] = []
+    if (
+        body.get("object") != MANIFEST_OBJECT
+        or body.get("campaign_id") != CAMPAIGN_ID
+        or body.get("status") != "ok"
+        or ("build_sha" in body and not isinstance(body.get("build_sha"), str))
+        or body.get("personal_pc_only") is not True
+        or body.get("financial_promise") != FINANCIAL_PROMISE
+    ):
+        issues.append(
+            "Métadonnées `/v1/hivemind/onboarding/manifest` incomplètes ou non conformes."
+            if is_fr
+            else "Manifest `/v1/hivemind/onboarding/manifest` metadata incomplete or non-compliant."
+        )
+
+    raw_routes = body.get("holiday_routes")
+    missing_routes = (
+        [r for r in PR949_REQUIRED_MANIFEST_ROUTES if r not in raw_routes]
+        if isinstance(raw_routes, list) and all(isinstance(r, str) for r in raw_routes)
+        else list(PR949_REQUIRED_MANIFEST_ROUTES)
+    )
+    if missing_routes:
+        joined = ", ".join(missing_routes)
+        issues.append(
+            f"Routes PR #949 absentes du manifeste : {joined}."
+            if is_fr
+            else f"Manifest `holiday_routes` missing PR #949 routes: {joined}."
+        )
+
+    raw_scripts = body.get("downloadable_scripts")
+    missing_scripts = (
+        [s for s in PR949_REQUIRED_MANIFEST_SCRIPTS if s not in raw_scripts]
+        if isinstance(raw_scripts, list) and all(isinstance(s, str) for s in raw_scripts)
+        else list(PR949_REQUIRED_MANIFEST_SCRIPTS)
+    )
+    if missing_scripts:
+        joined_s = ", ".join(missing_scripts)
+        issues.append(
+            f"Scripts absents du manifeste : {joined_s}."
+            if is_fr
+            else f"Manifest `downloadable_scripts` missing required scripts: {joined_s}."
+        )
+
+    sha_match: bool | None = shas_match(live_sha, expected_sha) if expected_sha is not None else None
+    return len(issues) == 0, live_sha, cloud_rev, sha_match, missing_routes, missing_scripts, issues
+
+
+def _inspect_pr949_feedback_summary_contract(
+    body: Any,
+    *,
+    lang_code: str,
+) -> tuple[bool, dict[str, Any], list[str]]:
+    is_fr = lang_code == "fr"
+    if (
+        not isinstance(body, Mapping)
+        or _has_forbidden_score_key(body)
+        or body.get("object", FEEDBACK_SUMMARY_OBJECT) not in _ACCEPTED_FEEDBACK_SUMMARY_OBJECTS
+    ):
+        msg = (
+            "Schéma `/v1/hivemind/onboarding/feedback/summary` invalide."
+            if is_fr
+            else "Invalid `/v1/hivemind/onboarding/feedback/summary` JSON object."
+        )
+        return False, {"schema_valid": False, "total_responses": None, "mean_ease_rating": None, "average_ease_rating": None, "zero_game_lag_ratio": None, "by_profile": None}, [msg]
+
+    raw_total = body.get("total_responses")
+    total_ok = _is_nonneg_int(raw_total)
+    total_val = int(raw_total) if total_ok else -1
+
+    has_ease_key = "mean_ease_rating" in body or "average_ease_rating" in body
+    raw_ease = body.get("mean_ease_rating") if body.get("mean_ease_rating") is not None else body.get("average_ease_rating")
+    if not has_ease_key and total_val == 0:
+        ease_ok = False
+    else:
+        ease_ok = bool(
+            has_ease_key
+            and total_ok
+            and (
+                (total_val == 0 and raw_ease is None)
+                or (
+                    total_val > 0
+                    and not isinstance(raw_ease, bool)
+                    and isinstance(raw_ease, (int, float))
+                    and math.isfinite(float(raw_ease))
+                    and 1.0 <= float(raw_ease) <= 5.0
+                )
+            )
+        )
+    ease_val = round(float(raw_ease), 2) if (ease_ok and raw_ease is not None) else None
+
+    raw_lag = body.get("zero_game_lag_ratio")
+    lag_ok = bool(
+        "zero_game_lag_ratio" in body
+        and total_ok
+        and (
+            (total_val == 0 and raw_lag is None)
+            or (
+                total_val > 0
+                and not isinstance(raw_lag, bool)
+                and isinstance(raw_lag, (int, float))
+                and math.isfinite(float(raw_lag))
+                and 0.0 <= float(raw_lag) <= 1.0
+            )
+        )
+    )
+    lag_val = round(float(raw_lag), 4) if (lag_ok and raw_lag is not None) else None
+
+    raw_prof = body.get("by_profile")
+    d_raw = raw_prof.get("dev") if isinstance(raw_prof, Mapping) else None
+    g_raw = raw_prof.get("gamer") if isinstance(raw_prof, Mapping) else None
+    prof_ok = bool(
+        isinstance(raw_prof, Mapping)
+        and _is_nonneg_int(d_raw)
+        and _is_nonneg_int(g_raw)
+        and total_ok
+        and int(d_raw) + int(g_raw) == total_val  # type: ignore[arg-type]
+    )
+
+    schema_ok = bool(total_ok and ease_ok and lag_ok and prof_ok)
+    issues = (
+        []
+        if schema_ok
+        else [
+            "Schéma `/v1/hivemind/onboarding/feedback/summary` invalide."
+            if is_fr
+            else "Invalid `/v1/hivemind/onboarding/feedback/summary` JSON schema."
+        ]
+    )
+    return (
+        schema_ok,
+        {
+            "schema_valid": schema_ok,
+            "total_responses": total_val if total_ok else None,
+            "mean_ease_rating": ease_val,
+            "average_ease_rating": ease_val,
+            "zero_game_lag_ratio": lag_val,
+            "by_profile": {"dev": int(d_raw), "gamer": int(g_raw)} if prof_ok else None,  # type: ignore[arg-type]
+        },
+        issues,
+    )
+
+
+def _inspect_pr949_arena_summary_contract(
+    body: Any,
+    *,
+    lang_code: str,
+) -> tuple[bool, dict[str, Any], list[str]]:
+    is_fr = lang_code == "fr"
+    if not isinstance(body, Mapping) or body.get("object") != ARENA_SUMMARY_OBJECT:
+        msg = (
+            "Contrat `/v1/hivemind/arena/summary` invalide (`object` attendu)."
+            if is_fr
+            else "Arena summary `/v1/hivemind/arena/summary` invalid `object` metadata."
+        )
+        return False, {}, [msg]
+    if _has_forbidden_score_key(body):
+        return False, {}, ["Arena summary `/v1/hivemind/arena/summary` contains forbidden key."]
+
+    tv = body.get("total_votes")
+    hw = body.get("holiday_wins")
+    bw = body.get("baseline_wins")
+    ti = body.get("ties")
+    counts_ok = all(_is_nonneg_int(x) for x in (tv, hw, bw, ti))
+    conserved = bool(counts_ok and int(hw) + int(bw) + int(ti) == int(tv))  # type: ignore[arg-type]
+
+    dec_ok = True
+    if "decisive_votes" in body:
+        dv = body.get("decisive_votes")
+        dec_ok = bool(counts_ok and _is_nonneg_int(dv) and int(dv) == int(hw) + int(bw))  # type: ignore[arg-type]
+
+    raw_wlb = body.get("wilson_95_lower_bound")
+    wlb_ok = bool(
+        "wilson_95_lower_bound" in body
+        and not isinstance(raw_wlb, bool)
+        and isinstance(raw_wlb, (int, float))
+        and math.isfinite(float(raw_wlb))
+        and 0.0 <= float(raw_wlb) <= 1.0
+    )
+    decisive = (int(hw) + int(bw)) if counts_ok else 0  # type: ignore[arg-type]
+    if wlb_ok and counts_ok and decisive == 0 and float(raw_wlb) != 0.0:
+        wlb_ok = False
+
+    win_ratio_ok = True
+    if "win_ratio" in body:
+        raw_wr = body.get("win_ratio")
+        if counts_ok and decisive == 0:
+            win_ratio_ok = raw_wr is None
+        else:
+            win_ratio_ok = bool(
+                not isinstance(raw_wr, bool)
+                and isinstance(raw_wr, (int, float))
+                and math.isfinite(float(raw_wr))
+                and 0.0 <= float(raw_wr) <= 1.0
+            )
+
+    by_task_ok = True
+    raw_tasks = body.get("by_task")
+    if isinstance(raw_tasks, Mapping):
+        for t_doc in raw_tasks.values():
+            if not isinstance(t_doc, Mapping):
+                by_task_ok = False
+                break
+            t_tv = t_doc.get("total_votes")
+            t_hw = t_doc.get("holiday_wins")
+            t_bw = t_doc.get("baseline_wins")
+            t_ti = t_doc.get("ties")
+            t_wlb = t_doc.get("wilson_95_lower_bound")
+            if (
+                not all(_is_nonneg_int(x) for x in (t_tv, t_hw, t_bw, t_ti))
+                or int(t_hw) + int(t_bw) + int(t_ti) != int(t_tv)  # type: ignore[arg-type]
+                or "wilson_95_lower_bound" not in t_doc
+                or isinstance(t_wlb, bool)
+                or not isinstance(t_wlb, (int, float))
+                or not math.isfinite(float(t_wlb))
+                or not (0.0 <= float(t_wlb) <= 1.0)
+            ):
+                by_task_ok = False
+                break
+
+    ok = bool(counts_ok and conserved and dec_ok and wlb_ok and win_ratio_ok and by_task_ok)
+    issues = (
+        []
+        if ok
+        else [
+            "Conservation votes ou borne Wilson 95 % invalide sur `/v1/hivemind/arena/summary`."
+            if is_fr
+            else "Vote conservation (`holiday_wins + baseline_wins + ties == total_votes`) or Wilson 95% LB invalid on `/v1/hivemind/arena/summary`."
+        ]
+    )
+    summary_doc = (
+        {
+            "object": ARENA_SUMMARY_OBJECT,
+            "total_votes": int(tv),  # type: ignore[arg-type]
+            "decisive_votes": decisive,
+            "holiday_wins": int(hw),  # type: ignore[arg-type]
+            "baseline_wins": int(bw),  # type: ignore[arg-type]
+            "ties": int(ti),  # type: ignore[arg-type]
+            "win_ratio": (
+                round(float(body["win_ratio"]), 4)
+                if isinstance(body.get("win_ratio"), (int, float)) and not isinstance(body.get("win_ratio"), bool)
+                else None
+            ),
+            "wilson_95_lower_bound": round(float(raw_wlb), 4),
+        }
+        if ok
+        else {}
+    )
+    return ok, summary_doc, issues
+
+
+def run_deploy_sh_dry_run(
+    deploy_script_path: Path | str | None = None,
+    *,
+    repo_root: Path | str | None = None,
+    expected_sha: str | None = None,
+    runner: RunnerFn = default_subprocess_runner,
+    env: Mapping[str, str] | None = None,
+    home: Path | None = None,
+    lang: str = "en",
+) -> dict[str, Any]:
+    """Execute opt-in list-argv `bash deploy/gcp_openrouter/deploy.sh --dry-run` (0 cloud mutations)."""
+    lang_code = normalize_lang(lang)
+    is_fr = lang_code == "fr"
+    eff_root = Path(repo_root) if repo_root is not None else REPO_ROOT
+    script_path = Path(deploy_script_path) if deploy_script_path is not None else (eff_root / DEFAULT_DEPLOY_SCRIPT_REL)
+    if script_path.resolve() == (eff_root / DEFAULT_DEPLOY_SCRIPT_REL).resolve():
+        display_path = DEFAULT_DEPLOY_SCRIPT_REL
+    else:
+        display_path = sanitize_text_for_display(redact_home_path(script_path, home=home), home=home)
+
+    if not script_path.is_file():
+        return {
+            "executed": False,
+            "ok": False,
+            "returncode": 127,
+            "deploy_script_path": display_path,
+            "gcloud_invoked": False,
+            "dry_run_build_sha": "unknown",
+            "checks": {},
+            "diagnostic": (
+                f"Script `{display_path}` introuvable pour `--dry-run`."
+                if is_fr
+                else f"Deploy script `{display_path}` not found for `--dry-run`."
+            ),
+        }
+
+    resolved_sha = (
+        validate_expected_sha(expected_sha)
+        if (expected_sha is not None and str(expected_sha).strip())
+        else None
+    )
+    dry_env: dict[str, str] = dict(env) if env is not None else {}
+    dry_env["HIVEMIND_DEPLOY_DRY_RUN"] = "1"
+    if resolved_sha is not None:
+        dry_env["HIVEMIND_BUILD_SHA"] = resolved_sha
+
+    argv = ["bash", str(script_path), "--dry-run"]
+    try:
+        rc, out = _invoke_runner(runner, argv, 10.0, env=dry_env)
+    except (OSError, subprocess.SubprocessError, IdleServiceError) as exc:
+        return {
+            "executed": False,
+            "ok": False,
+            "returncode": 127,
+            "deploy_script_path": display_path,
+            "gcloud_invoked": False,
+            "dry_run_build_sha": "unknown",
+            "checks": {},
+            "diagnostic": f"deploy.sh --dry-run error: {type(exc).__name__}",
+        }
+
+    kv: dict[str, str] = {}
+    for line in out.splitlines():
+        if "=" in line:
+            k, v = line.split("=", 1)
+            kv[k.strip()] = v.strip()
+
+    finops_line = kv.get("finops_flags", "")
+    env_vars_line = kv.get("update_env_vars", "")
+    raw_dry_sha = kv.get("build_sha", "")
+    dry_sha = sanitize_build_sha(raw_dry_sha)
+    sha_propagated = bool(
+        raw_dry_sha
+        and raw_dry_sha == dry_sha
+        and f"HIVEMIND_BUILD_SHA={raw_dry_sha}" in env_vars_line
+        and (resolved_sha is None or shas_match(dry_sha, resolved_sha))
+    )
+    checks = {
+        "returncode_zero": int(rc) == 0,
+        "dry_run_marker": kv.get("HIVEMIND_CLOUD_RUN_DEPLOY_DRY_RUN") == "1",
+        "gcloud_invoked_zero": kv.get("gcloud_invoked") == "0",
+        "finops_flags_present": all(
+            tok in finops_line
+            for tok in ("--min-instances 0", "--max-instances 1", "--no-cpu-throttling", "--concurrency 80")
+        ),
+        "replica_url_gcs": kv.get("replica_url", "").startswith("gcs://"),
+        "secret_manager_mounted": "HIVEMIND_ROUTER_SECRET=" in kv.get("secrets", ""),
+        "zero_grants_env": "HIVEMIND_STARTER_GRANT_HMT=0" in env_vars_line,
+        "build_sha_propagated": sha_propagated,
+    }
+    ok = all(checks.values())
+    return {
+        "executed": True,
+        "ok": ok,
+        "returncode": int(rc),
+        "deploy_script_path": display_path,
+        "gcloud_invoked": kv.get("gcloud_invoked") != "0",
+        "dry_run_build_sha": dry_sha,
+        "checks": checks,
+        "diagnostic": (
+            ""
+            if ok
+            else (
+                f"Échec vérification `{display_path} --dry-run`."
+                if is_fr
+                else f"Subprocess verification `{display_path} --dry-run` failed."
+            )
+        ),
+    }
+
+
+def _validate_pr949_options(
+    *,
+    target_online_producers: int,
+    min_ease_rating: float,
+    min_zero_lag_ratio: float,
+    require_live_quorum: bool,
+    require_ces_slo: bool,
+    check_arena_summary: bool,
+    verify_idempotency_replay: bool,
+    execute_deploy_dry_run: bool,
+) -> tuple[int, float, float]:
+    if isinstance(target_online_producers, bool) or not isinstance(target_online_producers, int) or not (1 <= target_online_producers <= 500):
+        raise IdleServiceError("target_online_producers must be an integer between 1 and 500.")
+    if (
+        isinstance(min_ease_rating, bool)
+        or not isinstance(min_ease_rating, (int, float))
+        or not math.isfinite(float(min_ease_rating))
+        or not (1.0 <= float(min_ease_rating) <= 5.0)
+    ):
+        raise IdleServiceError("min_ease_rating must be a finite number between 1.0 and 5.0.")
+    if (
+        isinstance(min_zero_lag_ratio, bool)
+        or not isinstance(min_zero_lag_ratio, (int, float))
+        or not math.isfinite(float(min_zero_lag_ratio))
+        or not (0.0 <= float(min_zero_lag_ratio) <= 1.0)
+    ):
+        raise IdleServiceError("min_zero_lag_ratio must be a finite number between 0.0 and 1.0.")
+    for flag in (require_live_quorum, require_ces_slo, check_arena_summary, verify_idempotency_replay, execute_deploy_dry_run):
+        if not isinstance(flag, bool):
+            raise IdleServiceError("PR #949 gate flags must be booleans.")
+    return int(target_online_producers), float(min_ease_rating), float(min_zero_lag_ratio)
+
+
+def verify_pr949_idle_service_quorum_and_parity(
+    gateway: str = DEFAULT_GATEWAY,
+    *,
+    expected_sha: str | None = None,
+    target_online_producers: int = DEFAULT_TARGET_ONLINE_PRODUCERS,
+    min_ease_rating: float = DEFAULT_MIN_EASE_RATING,
+    min_zero_lag_ratio: float = DEFAULT_MIN_ZERO_LAG_RATIO,
+    require_live_quorum: bool = False,
+    require_ces_slo: bool = False,
+    check_arena_summary: bool = True,
+    verify_idempotency_replay: bool = False,
+    execute_deploy_dry_run: bool = False,
+    flush_ces_queue_file: Path | str | None = None,
+    deploy_script_path: Path | str | None = None,
+    repo_root: Path | str | None = None,
+    raw_http_fn: RawHttpFn = default_http_raw,
+    http_fn: HttpFn = default_http_request,
+    runner: RunnerFn = default_subprocess_runner,
+    env: Mapping[str, str] | None = None,
+    cwd: Path | str | None = None,
+    home: Path | None = None,
+    lang: str = "en",
+) -> dict[str, Any]:
+    """Zero-inference PR #949 4-HTML parity, models, 8+ quorum, arena summary, replay & dry-run gate."""
+    lang_code = normalize_lang(lang)
+    is_fr = lang_code == "fr"
+    clean_gw = validate_gateway_url(gateway)
+    clean_expected_sha = (
+        validate_expected_sha(expected_sha)
+        if (expected_sha is not None and str(expected_sha).strip())
+        else None
+    )
+    target_n, min_ease_f, min_lag_f = _validate_pr949_options(
+        target_online_producers=target_online_producers,
+        min_ease_rating=min_ease_rating,
+        min_zero_lag_ratio=min_zero_lag_ratio,
+        require_live_quorum=require_live_quorum,
+        require_ces_slo=require_ces_slo,
+        check_arena_summary=check_arena_summary,
+        verify_idempotency_replay=verify_idempotency_replay,
+        execute_deploy_dry_run=execute_deploy_dry_run,
+    )
+    resolved_home = _resolve_home_dir(home=home, env=env)
+    comp_doc = evaluate_personal_pc_compliance(env=env, cwd=cwd, lang=lang_code)
+    if not comp_doc["compliance_ok"]:
+        return _attach_receipt(
+            {
+                "schema": SCHEMA,
+                "object": PR949_PARITY_RECEIPT_OBJECT,
+                "campaign_id": CAMPAIGN_ID,
+                "mode": "pr949_quorum_parity",
+                "ok": False,
+                "ready": False,
+                "lang": lang_code,
+                "gateway": clean_gw,
+                "compliance_ok": False,
+                "compliance": comp_doc,
+                "parity_ok": False,
+                "gate_ok": False,
+                "quorum_gate_ok": False,
+                "ces_gate_ok": False,
+                "verdict": "blocked_corporate_environment",
+                "routes_passed_count": 0,
+                "routes_total_count": len(PR949_PARITY_PROBE_ROUTES) + (1 if check_arena_summary else 0),
+                "http_statuses": {},
+                "missing_routes": [],
+                "failed_routes": [],
+                "stale_404_drift": False,
+                "redeploy_recommended": False,
+                "models_ok": False,
+                "live_model_ids": [],
+                "hivemind_coder_present": False,
+                "html_contract_ok": False,
+                "unique_csp_nonces_count": 0,
+                "unique_csp_nonces_ok": False,
+                "html_dom_clean": False,
+                "compliance_banners_ok": False,
+                "html_contracts": {},
+                "manifest_valid": False,
+                "live_build_sha": "unknown",
+                "expected_sha": clean_expected_sha,
+                "sha_match": False if clean_expected_sha is not None else None,
+                "sha_drift": False,
+                "cloud_run_revision": None,
+                "manifest_missing_routes": [],
+                "manifest_missing_scripts": [],
+                "feedback_summary_ok": False,
+                "feedback_summary": None,
+                "ces_slo_ok": False,
+                "zero_lag_slo_ok": False,
+                "min_ease_rating": min_ease_f,
+                "min_zero_lag_ratio": min_lag_f,
+                "raid_status_ok": False,
+                "active_trainers": 0,
+                "fleet_ok": False,
+                "online_producers": 0,
+                "total_producers": 0,
+                "target_online_producers": target_n,
+                "producer_quorum_met": False,
+                "awaiting_producer_quorum": True,
+                "distinct_physical_gpus": 0,
+                "arena_summary_checked": bool(check_arena_summary),
+                "arena_summary_ok": False if check_arena_summary else None,
+                "arena_summary": None,
+                "idempotency_replay_checked": bool(verify_idempotency_replay),
+                "idempotent_dedup_ok": None,
+                "idempotency_key": None,
+                "deploy_dry_run_executed": bool(execute_deploy_dry_run),
+                "deploy_dry_run": None,
+                "ces_flush_executed": False,
+                "ces_flush": None,
+                "routes": [],
+                "network_calls": 0,
+                "subprocess_calls": 0,
+                "file_writes": 0,
+                "zero_inference_verified": True,
+                "diagnostics": [comp_doc["summary"]],
+                "compliance_notice": COMPLIANCE_NOTICE_BILINGUAL,
+                "exit_code": 2,
+                "summary": comp_doc["summary"],
+            },
+            home=resolved_home,
+        )
+
+    eff_html_fn: Callable[..., Any] = (
+        raw_http_fn
+        if raw_http_fn is not default_http_raw
+        else (http_fn if http_fn is not default_http_request else default_http_raw)
+    )
+    eff_json_fn: Callable[..., Any] = (
+        http_fn
+        if http_fn is not default_http_request
+        else (raw_http_fn if raw_http_fn is not default_http_raw else default_http_raw)
+    )
+
+    route_rows: list[dict[str, Any]] = []
+    http_statuses: dict[str, int] = {}
+    missing_routes: list[str] = []
+    failed_routes: list[str] = []
+    diagnostics: list[str] = []
+    seen_nonces: set[str] = set()
+    html_contracts: dict[str, dict[str, Any]] = {}
+    html_all_ok = True
+    html_dom_clean = True
+    compliance_banners_ok = True
+
+    models_ok = False
+    model_ids: list[str] = []
+    coder_present = False
+    manifest_valid = False
+    live_build_sha = "unknown"
+    cloud_run_revision: str | None = None
+    sha_match: bool | None = False if clean_expected_sha is not None else None
+    manifest_missing_routes: list[str] = []
+    manifest_missing_scripts: list[str] = []
+    feedback_summary_ok = False
+    feedback_summary: dict[str, Any] | None = None
+    raid_status_ok = False
+    active_trainers = 0
+    fleet_ok = False
+    online_producers = 0
+    total_producers = 0
+    distinct_gpus = 0
+    network_calls = 0
+    subprocess_calls = 0
+    file_writes = 0
+
+    for path, kind, group in PR949_PARITY_PROBE_ROUTES:
+        target_callable = eff_html_fn if kind == "html" else eff_json_fn
+        code, json_doc, text_body, resp_headers = _invoke_pr949_http(
+            target_callable,
+            "GET",
+            f"{clean_gw}{path}",
+            timeout_s=HTTP_TIMEOUT_S,
+        )
+        network_calls += 1
+        http_statuses[path] = code
+        ok = code == 200
+        issues: list[str] = []
+
+        if not ok:
+            if code == 404:
+                missing_routes.append(path)
+            issues.append(
+                f"GET {path} -> HTTP {code} (attendu 200)."
+                if is_fr
+                else f"GET {path} -> HTTP {code} (expected 200)."
+            )
+            if kind == "html":
+                html_all_ok = False
+                compliance_banners_ok = False
+        elif path == "/health":
+            if not isinstance(json_doc, Mapping) or json_doc.get("status") != "ok" or _has_forbidden_score_key(json_doc):
+                ok = False
+                issues.append("GET /health invalide (`status != 'ok'`)." if is_fr else "GET /health invalid (`status != 'ok'`).")
+        elif path == "/v1/models":
+            models_ok, model_ids, coder_present, issues = _inspect_pr949_models_contract(json_doc, lang_code=lang_code)
+            ok = models_ok
+        elif kind == "html":
+            h_ok, h_info, issues = _inspect_pr949_html_contract(
+                path,
+                text_body,
+                resp_headers,
+                seen_nonces,
+                lang_code=lang_code,
+            )
+            html_contracts[path] = h_info
+            html_all_ok = html_all_ok and h_ok
+            html_dom_clean = html_dom_clean and bool(h_info["dom_clean"])
+            compliance_banners_ok = compliance_banners_ok and bool(h_info["compliance_banner_ok"])
+            ok = h_ok
+        elif path == "/v1/hivemind/onboarding/manifest":
+            (
+                manifest_valid,
+                live_build_sha,
+                cloud_run_revision,
+                sha_match,
+                manifest_missing_routes,
+                manifest_missing_scripts,
+                issues,
+            ) = _inspect_pr949_manifest_contract(json_doc, expected_sha=clean_expected_sha, lang_code=lang_code)
+            ok = manifest_valid
+        elif path == "/v1/hivemind/onboarding/feedback/summary":
+            feedback_summary_ok, feedback_summary, issues = _inspect_pr949_feedback_summary_contract(
+                json_doc, lang_code=lang_code
+            )
+            ok = feedback_summary_ok
+        elif path == "/v1/hivemind/raid/status":
+            swarm = json_doc.get("swarm") if isinstance(json_doc, Mapping) else None
+            raid_status_ok = bool(
+                isinstance(json_doc, Mapping)
+                and not _has_forbidden_score_key(json_doc)
+                and json_doc.get("object") == RAID_STATUS_OBJECT
+                and isinstance(swarm, Mapping)
+            )
+            ok = raid_status_ok
+            if ok and isinstance(swarm, Mapping):
+                active_trainers = _safe_nonneg_int(swarm.get("active_trainers", 0))
+            else:
+                issues.append(
+                    "GET /v1/hivemind/raid/status invalide."
+                    if is_fr
+                    else "GET /v1/hivemind/raid/status invalid schema."
+                )
+        elif path == "/v1/hivemind/producers/fleet":
+            fleet_ok, online_producers, total_producers, distinct_gpus, issues = _inspect_fleet_contract(
+                json_doc,
+                require_hiveminders_list=True,
+                lang_code=lang_code,
+            )
+            ok = fleet_ok
+
+        if not ok:
+            failed_routes.append(path)
+            for item in issues:
+                diagnostics.append(sanitize_text_for_display(item, home=resolved_home))
+        route_rows.append(
+            {
+                "path": path,
+                "method": "GET",
+                "kind": kind,
+                "group": group,
+                "http_status": code,
+                "ok": ok,
+                "diagnostic": sanitize_text_for_display(issues[0] if issues else "", home=resolved_home),
+            }
+        )
+
+    arena_summary_ok: bool | None = None
+    arena_summary_doc: dict[str, Any] | None = None
+    if check_arena_summary:
+        a_path = "/v1/hivemind/arena/summary"
+        a_code, a_json, _, _ = _invoke_pr949_http(
+            eff_json_fn,
+            "GET",
+            f"{clean_gw}{a_path}",
+            timeout_s=HTTP_TIMEOUT_S,
+        )
+        network_calls += 1
+        http_statuses[a_path] = a_code
+        a_issues: list[str] = []
+        if a_code != 200:
+            arena_summary_ok = False
+            if a_code == 404:
+                missing_routes.append(a_path)
+            a_issues.append(
+                f"GET {a_path} -> HTTP {a_code} (attendu 200)."
+                if is_fr
+                else f"GET {a_path} -> HTTP {a_code} (expected 200)."
+            )
+        else:
+            arena_summary_ok, arena_summary_doc, a_issues = _inspect_pr949_arena_summary_contract(
+                a_json, lang_code=lang_code
+            )
+        if not arena_summary_ok:
+            failed_routes.append(a_path)
+            for item in a_issues:
+                diagnostics.append(sanitize_text_for_display(item, home=resolved_home))
+        route_rows.append(
+            {
+                "path": a_path,
+                "method": "GET",
+                "kind": "json",
+                "group": "holiday",
+                "http_status": a_code,
+                "ok": bool(arena_summary_ok),
+                "diagnostic": sanitize_text_for_display(a_issues[0] if a_issues else "", home=resolved_home),
+            }
+        )
+
+    ces_flush_executed = False
+    ces_flush_res: dict[str, Any] | None = None
+    ces_flush_ok = True
+    if flush_ces_queue_file is not None and str(flush_ces_queue_file).strip():
+        def _flush_adapter(
+            f_method: str,
+            f_url: str,
+            payload: Mapping[str, Any] | None = None,
+            headers: Mapping[str, str] | None = None,
+            timeout_s: float = TELEMETRY_TIMEOUT_S,
+        ) -> tuple[int, dict[str, Any]]:
+            fc, f_json, f_txt, _ = _invoke_pr949_http(
+                eff_json_fn,
+                f_method,
+                f_url,
+                payload=payload,
+                headers=headers,
+                timeout_s=timeout_s,
+            )
+            return fc, dict(f_json) if isinstance(f_json, Mapping) else {"text": f_txt}
+
+        spool = IdleServiceCesQueue(flush_ces_queue_file, home=resolved_home, env=env)
+        ces_flush_res = spool.flush(
+            clean_gw,
+            http_fn=_flush_adapter,
+            enforce_personal_pc=False,
+            env=env,
+            cwd=cwd,
+            lang=lang_code,
+        )
+        ces_flush_executed = True
+        network_calls += int(ces_flush_res.get("network_calls", 0))
+        file_writes += int(ces_flush_res.get("file_writes", 0))
+        ces_flush_ok = bool(ces_flush_res.get("flush_ok", True))
+        if not ces_flush_ok:
+            diagnostics.append(str(ces_flush_res.get("summary") or "CES queue flush incomplete."))
+        elif int(ces_flush_res.get("delivered_count", 0)) > 0:
+            rf_code, rf_json, _, _ = _invoke_pr949_http(
+                eff_json_fn,
+                "GET",
+                f"{clean_gw}/v1/hivemind/onboarding/feedback/summary",
+                timeout_s=HTTP_TIMEOUT_S,
+            )
+            network_calls += 1
+            if rf_code == 200:
+                rf_ok, rf_sum, _ = _inspect_pr949_feedback_summary_contract(rf_json, lang_code=lang_code)
+                if rf_ok:
+                    feedback_summary_ok = True
+                    feedback_summary = rf_sum
+
+    idempotent_dedup_ok: bool | None = None
+    idem_key: str | None = None
+    if verify_idempotency_replay:
+        pre_total = (
+            int(feedback_summary["total_responses"])
+            if (feedback_summary_ok and feedback_summary is not None and feedback_summary.get("total_responses") is not None)
+            else None
+        )
+        pre_dev = (
+            int(feedback_summary["by_profile"]["dev"])
+            if (feedback_summary_ok and feedback_summary is not None and isinstance(feedback_summary.get("by_profile"), Mapping))
+            else None
+        )
+        idem_key = f"ces-idle-pr949-{secrets.token_hex(12)}"
+        fb_payload = {
+            "profile": "dev",
+            "ease_rating": 5,
+            "zero_game_lag": True,
+            "platform": _platform_tag(),
+            "note": "",
+        }
+        post_url = f"{clean_gw}/v1/hivemind/onboarding/feedback"
+        p1_code, p1_json, _, _ = _invoke_pr949_http(
+            eff_json_fn,
+            "POST",
+            post_url,
+            payload=fb_payload,
+            headers={"Idempotency-Key": idem_key},
+            timeout_s=HTTP_TIMEOUT_S,
+        )
+        network_calls += 1
+        http_statuses["POST /v1/hivemind/onboarding/feedback"] = p1_code
+        p1_ok, p1_sum, _ = (
+            _inspect_pr949_feedback_summary_contract(p1_json, lang_code=lang_code)
+            if p1_code in (200, 201)
+            else (False, None, [])
+        )
+
+        p2_code, p2_json, _, _ = _invoke_pr949_http(
+            eff_json_fn,
+            "POST",
+            post_url,
+            payload=fb_payload,
+            headers={"Idempotency-Key": idem_key},
+            timeout_s=HTTP_TIMEOUT_S,
+        )
+        network_calls += 1
+        http_statuses["POST /v1/hivemind/onboarding/feedback#replay"] = p2_code
+        p2_ok, p2_sum, _ = (
+            _inspect_pr949_feedback_summary_contract(p2_json, lang_code=lang_code)
+            if p2_code in (200, 201)
+            else (False, None, [])
+        )
+
+        ref_code, ref_json, _, _ = _invoke_pr949_http(
+            eff_json_fn,
+            "GET",
+            f"{clean_gw}/v1/hivemind/onboarding/feedback/summary",
+            timeout_s=HTTP_TIMEOUT_S,
+        )
+        network_calls += 1
+        http_statuses["/v1/hivemind/onboarding/feedback/summary#after_replay"] = ref_code
+        ref_ok, ref_sum, _ = (
+            _inspect_pr949_feedback_summary_contract(ref_json, lang_code=lang_code)
+            if ref_code == 200
+            else (False, None, [])
+        )
+
+        p1_inc_ok = bool(
+            p1_ok
+            and p1_sum is not None
+            and (
+                pre_total is None
+                or (
+                    int(p1_sum["total_responses"]) >= int(pre_total) + 1
+                    and int(p1_sum["by_profile"]["dev"]) >= int(pre_dev or 0) + 1
+                )
+            )
+        )
+        replay_eq_ok = bool(
+            p2_ok
+            and p2_sum is not None
+            and p1_sum is not None
+            and ref_ok
+            and ref_sum is not None
+            and p2_sum["total_responses"] == p1_sum["total_responses"]
+            and p2_sum["by_profile"] == p1_sum["by_profile"]
+            and ref_sum["total_responses"] == p1_sum["total_responses"]
+            and ref_sum["by_profile"] == p1_sum["by_profile"]
+        )
+        idempotent_dedup_ok = bool(p1_inc_ok and replay_eq_ok)
+        if idempotent_dedup_ok and ref_sum is not None:
+            feedback_summary_ok = True
+            feedback_summary = ref_sum
+        else:
+            diagnostics.append(
+                "Échec vérification replay idempotent `Idempotency-Key` sur `/v1/hivemind/onboarding/feedback`."
+                if is_fr
+                else "Idempotency-Key duplicate-replay conservation check failed on `/v1/hivemind/onboarding/feedback`."
+            )
+
+    producer_quorum_met = bool(fleet_ok and online_producers >= target_n)
+    awaiting_producer_quorum = not producer_quorum_met
+    quorum_gate_ok = bool(producer_quorum_met or not require_live_quorum)
+    if require_live_quorum and not producer_quorum_met:
+        diagnostics.append(
+            f"Quorum producteurs en ligne insuffisant ({online_producers} < {target_n})."
+            if is_fr
+            else f"Live producer quorum not met ({online_producers} < {target_n})."
+        )
+
+    ces_slo_ok: bool | None
+    zero_lag_slo_ok: bool | None
+    if not feedback_summary_ok or feedback_summary is None:
+        ces_slo_ok = False
+        zero_lag_slo_ok = False
+        ces_gate_ok = False
+    elif isinstance(feedback_summary.get("total_responses"), int) and int(feedback_summary["total_responses"]) > 0:
+        raw_ease = feedback_summary.get("mean_ease_rating")
+        raw_lag = feedback_summary.get("zero_game_lag_ratio")
+        ces_slo_ok = bool(raw_ease is not None and Fraction(str(float(raw_ease))) >= Fraction(str(min_ease_f)))
+        zero_lag_slo_ok = bool(raw_lag is not None and Fraction(str(float(raw_lag))) >= Fraction(str(min_lag_f)))
+        ces_gate_ok = bool(not require_ces_slo or (ces_slo_ok and zero_lag_slo_ok))
+        if require_ces_slo and not ces_gate_ok:
+            diagnostics.append(
+                f"SLO CES/zéro-lag non respecté (ease={raw_ease}, lag={raw_lag})."
+                if is_fr
+                else f"CES/zero-lag SLO breached (ease={raw_ease} < {min_ease_f} or lag={raw_lag} < {min_lag_f})."
+            )
+    else:
+        ces_slo_ok = None
+        zero_lag_slo_ok = None
+        ces_gate_ok = True
+
+    deploy_dry_run_res: dict[str, Any] | None = None
+    if execute_deploy_dry_run:
+        deploy_dry_run_res = run_deploy_sh_dry_run(
+            deploy_script_path,
+            repo_root=repo_root,
+            expected_sha=clean_expected_sha,
+            runner=runner,
+            env=env,
+            home=resolved_home,
+            lang=lang_code,
+        )
+        if deploy_dry_run_res.get("executed"):
+            subprocess_calls += 1
+        if not deploy_dry_run_res.get("ok"):
+            diagnostics.append(str(deploy_dry_run_res.get("diagnostic") or "deploy.sh --dry-run failed."))
+
+    passed_count = sum(1 for row in route_rows if row["ok"])
+    total_count = len(route_rows)
+    unique_csp_nonces_ok = bool(
+        html_all_ok
+        and len(html_contracts) == len(FULL_HOLIDAY_HTML_ROUTES)
+        and len(seen_nonces) == len(FULL_HOLIDAY_HTML_ROUTES)
+        and not any(info.get("nonce_reused") for info in html_contracts.values())
+    )
+    sha_drift = bool(clean_expected_sha is not None and sha_match is not True)
+    if sha_drift:
+        diagnostics.append(
+            f"Dérive `build_sha` : live='{live_build_sha}' != attendu='{clean_expected_sha}'."
+            if is_fr
+            else f"`build_sha` drift: live='{live_build_sha}' != expected='{clean_expected_sha}'."
+        )
+    stale_404_drift = bool(missing_routes or manifest_missing_routes or manifest_missing_scripts)
+
+    parity_ok = bool(
+        passed_count == total_count
+        and models_ok
+        and coder_present
+        and manifest_valid
+        and unique_csp_nonces_ok
+        and html_dom_clean
+        and compliance_banners_ok
+        and feedback_summary_ok
+        and raid_status_ok
+        and fleet_ok
+        and not sha_drift
+        and (not check_arena_summary or arena_summary_ok is True)
+        and (not verify_idempotency_replay or idempotent_dedup_ok is True)
+        and (not execute_deploy_dry_run or (deploy_dry_run_res is not None and deploy_dry_run_res["ok"] is True))
+        and ces_flush_ok
+    )
+    gate_ok = bool(parity_ok and quorum_gate_ok and ces_gate_ok)
+    summary = (
+        (
+            f"Parité PR #949 & quorum VERT sur {clean_gw} "
+            f"({passed_count}/{total_count} routes, en_ligne={online_producers}/{target_n})."
+            if is_fr
+            else f"PR #949 quorum & parity gate PASSED on {clean_gw} "
+            f"({passed_count}/{total_count} routes, online={online_producers}/{target_n})."
+        )
+        if gate_ok
+        else (
+            f"Parité PR #949 & quorum EN ÉCHEC sur {clean_gw} ({passed_count}/{total_count} routes)."
+            if is_fr
+            else f"PR #949 quorum & parity gate FAILED on {clean_gw} ({passed_count}/{total_count} routes)."
+        )
+    )
+
+    return _attach_receipt(
+        {
+            "schema": SCHEMA,
+            "object": PR949_PARITY_RECEIPT_OBJECT,
+            "campaign_id": CAMPAIGN_ID,
+            "mode": "pr949_quorum_parity",
+            "ok": gate_ok,
+            "ready": gate_ok,
+            "verdict": "ready" if gate_ok else "not_ready",
+            "lang": lang_code,
+            "gateway": clean_gw,
+            "compliance_ok": True,
+            "compliance": comp_doc,
+            "parity_ok": parity_ok,
+            "gate_ok": gate_ok,
+            "quorum_gate_ok": quorum_gate_ok,
+            "ces_gate_ok": ces_gate_ok,
+            "routes_passed_count": passed_count,
+            "routes_total_count": total_count,
+            "http_statuses": http_statuses,
+            "missing_routes": missing_routes,
+            "failed_routes": failed_routes,
+            "stale_404_drift": stale_404_drift,
+            "redeploy_recommended": bool(not parity_ok or stale_404_drift or sha_drift),
+            "models_ok": models_ok,
+            "live_model_ids": model_ids,
+            "hivemind_coder_present": coder_present,
+            "html_contract_ok": html_all_ok,
+            "unique_csp_nonces_count": len(seen_nonces),
+            "unique_csp_nonces_ok": unique_csp_nonces_ok,
+            "html_dom_clean": html_dom_clean,
+            "compliance_banners_ok": compliance_banners_ok,
+            "html_contracts": html_contracts,
+            "manifest_valid": manifest_valid,
+            "live_build_sha": live_build_sha,
+            "expected_sha": clean_expected_sha,
+            "sha_match": sha_match,
+            "sha_drift": sha_drift,
+            "cloud_run_revision": cloud_run_revision,
+            "manifest_missing_routes": manifest_missing_routes,
+            "manifest_missing_scripts": manifest_missing_scripts,
+            "feedback_summary_ok": feedback_summary_ok,
+            "feedback_summary": feedback_summary,
+            "ces_slo_ok": ces_slo_ok,
+            "zero_lag_slo_ok": zero_lag_slo_ok,
+            "min_ease_rating": min_ease_f,
+            "min_zero_lag_ratio": min_lag_f,
+            "raid_status_ok": raid_status_ok,
+            "active_trainers": active_trainers,
+            "fleet_ok": fleet_ok,
+            "online_producers": online_producers,
+            "total_producers": total_producers,
+            "target_online_producers": target_n,
+            "producer_quorum_met": producer_quorum_met,
+            "awaiting_producer_quorum": awaiting_producer_quorum,
+            "distinct_physical_gpus": distinct_gpus,
+            "arena_summary_checked": bool(check_arena_summary),
+            "arena_summary_ok": arena_summary_ok,
+            "arena_summary": arena_summary_doc,
+            "idempotency_replay_checked": bool(verify_idempotency_replay),
+            "idempotent_dedup_ok": idempotent_dedup_ok,
+            "idempotency_key": idem_key,
+            "deploy_dry_run_executed": bool(execute_deploy_dry_run),
+            "deploy_dry_run": deploy_dry_run_res,
+            "ces_flush_executed": ces_flush_executed,
+            "ces_flush": ces_flush_res,
+            "routes": route_rows,
+            "network_calls": network_calls,
+            "subprocess_calls": subprocess_calls,
+            "file_writes": file_writes,
+            "zero_inference_verified": True,
+            "diagnostics": diagnostics,
+            "compliance_notice": COMPLIANCE_NOTICE_BILINGUAL,
+            "exit_code": 0 if gate_ok else 2,
+            "summary": summary,
+        },
+        home=resolved_home,
+    )
+
+
 def render_cli_report(report: Mapping[str, Any], *, lang: str = "en") -> str:
     """Render a zero-secret, `~`-redacted CLI summary in English or French."""
     lang_code = normalize_lang(lang)
@@ -4360,6 +6109,20 @@ def render_cli_report(report: Mapping[str, Any], *, lang: str = "en") -> str:
         f"Compliance: {COMPLIANCE_NOTICE_BILINGUAL}",
         f"Receipt SHA-256: {report.get('receipt_sha256', '')}",
     ]
+    if report.get("mode") == "pr949_quorum_parity":
+        lines.append(
+            f"PR #949 Parity: {report.get('routes_passed_count', 0)}/{report.get('routes_total_count', 0)} routes "
+            f"(parity_ok={report.get('parity_ok')}, gate_ok={report.get('gate_ok')})"
+        )
+        lines.append(
+            f"Quorum: {report.get('online_producers', 0)}/{report.get('target_online_producers', DEFAULT_TARGET_ONLINE_PRODUCERS)} "
+            f"(met={report.get('producer_quorum_met')}, gpus={report.get('distinct_physical_gpus', 0)})"
+        )
+        lines.append(
+            f"Arena: summary_ok={report.get('arena_summary_ok')} | Replay: idempotent_ok={report.get('idempotent_dedup_ok')}"
+        )
+        for diag in report.get("diagnostics") or ():
+            lines.append(f"[DIAG] {diag}")
     if report.get("state"):
         lines.append(
             f"State: {report['state']} | GPU: {report.get('gpu_status', 'unknown')} | "
@@ -4388,7 +6151,26 @@ def render_markdown_report(report: Mapping[str, Any], *, lang: str = "en") -> st
         f"- **Compliance:** {COMPLIANCE_NOTICE_BILINGUAL}",
         f"- **Receipt SHA-256:** `{report.get('receipt_sha256', '')}`",
     ]
+    if report.get("mode") == "pr949_quorum_parity":
+        lines.extend(
+            [
+                f"- **PR #949 Parity:** `{report.get('parity_ok')}` (`{report.get('routes_passed_count')}/{report.get('routes_total_count')}` routes)",
+                f"- **Quorum:** `online={report.get('online_producers')}/{report.get('target_online_producers')}`, `met={report.get('producer_quorum_met')}`",
+                f"- **Arena & Replay:** `arena_summary_ok={report.get('arena_summary_ok')}`, `idempotent_dedup_ok={report.get('idempotent_dedup_ok')}`",
+            ]
+        )
+        diags = report.get("diagnostics") or ()
+        if diags:
+            lines.extend(["", "#### Diagnostics", *[f"- {d}" for d in diags]])
     return _assert_safe_output("\n".join(lines) + "\n")
+
+
+def _validate_cli_path_arg(raw: str | None, *, flag: str) -> Path | None:
+    if raw is None:
+        return None
+    if isinstance(raw, bool) or not isinstance(raw, str) or not raw.strip() or "\x00" in raw:
+        raise IdleServiceError(f"{flag} must be a non-empty path without NUL bytes.")
+    return Path(raw.strip())
 
 
 def build_arg_parser() -> argparse.ArgumentParser:
@@ -4406,12 +6188,16 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument("--credentials-path", default=None, help="Override ~/.hivemind/credentials.json.")
     parser.add_argument("--state-file", default=None, help="Override ~/.hivemind/idle_resume_state.json.")
     parser.add_argument("--ces-queue-file", default=None, help="Override ~/.hivemind/idle_service_ces_queue.json.")
-    parser.add_argument("--workspace", default=None, help="Target personal workspace directory.")
+    parser.add_argument("--workspace", "--cwd", dest="workspace", default=None, help="Target personal workspace directory (--cwd alias).")
+    parser.add_argument("--output", default=None, help="Atomically persist verified output (POSIX 0600); 0 writes on compliance block.")
+    parser.add_argument("--enforce-personal-pc", action="store_true", help="Fail closed before any operation if corporate markers exist.")
     parser.add_argument("--handle", default=DEFAULT_HANDLE, help="Personal handle for registration.")
     parser.add_argument("--role", default=DEFAULT_ROLE, choices=sorted(VALID_ROLES), help="Account role.")
     parser.add_argument("--host-label", default=None, help="Sanitized personal host label.")
     parser.add_argument("--expected-sha", default=None, help="Expected Cloud Run manifest build_sha.")
-    parser.add_argument("--target-online-producers", type=int, default=DEFAULT_TARGET_ONLINE_PRODUCERS, help="ONLINE badge target.")
+    parser.add_argument("--target-online-producers", type=int, default=DEFAULT_TARGET_ONLINE_PRODUCERS, help="ONLINE badge / quorum target.")
+    parser.add_argument("--min-mean-ease", "--min-ease-rating", dest="min_mean_ease", type=float, default=DEFAULT_MIN_EASE_RATING, help="Minimum mean CES ease rating SLO (1..5).")
+    parser.add_argument("--min-zero-lag-ratio", type=float, default=DEFAULT_MIN_ZERO_LAG_RATIO, help="Minimum zero-game-lag ratio SLO (0..1).")
     parser.add_argument("--max-temp-c", type=float, default=DEFAULT_MAX_TEMP_C, help="Quiet-fan ceiling in C.")
     parser.add_argument("--min-free-vram-mib", type=int, default=DEFAULT_MIN_FREE_VRAM_MIB, help="Minimum free VRAM MiB.")
     parser.add_argument("--idle-threshold-s", type=float, default=DEFAULT_IDLE_THRESHOLD_S, help="Idle threshold seconds.")
@@ -4426,6 +6212,13 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument("--yield-drill", action="store_true", help="Run local Python subprocess < 1.5 s preemption drill.")
     parser.add_argument("--send-heartbeat", action="store_true", help="Send outbound OpenTrainer heartbeat on active ticks.")
     parser.add_argument("--check-fleet", action="store_true", help="Probe /health, /manifest, /fleet, /raid/status.")
+    parser.add_argument("--pr949-quorum-gate", action="store_true", help="Run zero-inference PR #949 4-HTML parity, 8+ quorum, arena & replay gate.")
+    parser.add_argument("--require-live-quorum", action="store_true", help="Fail closed when live online producers < target.")
+    parser.add_argument("--require-ces-slo", action="store_true", help="Fail closed when mean CES ease or zero-lag ratio is below SLO.")
+    parser.add_argument("--check-arena-summary", dest="check_arena_summary", action="store_true", default=True, help="Verify GET /v1/hivemind/arena/summary conservation & Wilson LB.")
+    parser.add_argument("--skip-arena-summary", "--no-check-arena-summary", dest="check_arena_summary", action="store_false", help="Skip /v1/hivemind/arena/summary parity check.")
+    parser.add_argument("--verify-idempotency-replay", action="store_true", help="Verify Idempotency-Key duplicate-replay conservation on feedback POST.")
+    parser.add_argument("--execute-deploy-dry-run", action="store_true", help="Execute deploy/gcp_openrouter/deploy.sh --dry-run (no gcloud).")
     parser.add_argument("--register-if-missing", action="store_true", help="Register account if credentials are missing.")
     parser.add_argument("--require-holiday-routes", action="store_true", help="Fail closed if holiday routes are stale.")
     parser.add_argument("--submit-ces", action="store_true", help="Submit zero-PII CES feedback (spools on transient error).")
@@ -4450,6 +6243,7 @@ def main(
     system_name: str | None = None,
     sys_platform: str | None = None,
     http_fn: HttpFn = default_http_request,
+    raw_http_fn: RawHttpFn = default_http_raw,
     gpu_probe_fn: GpuProbeFn = default_gpu_probe,
     process_probe_fn: ProcessProbeFn = default_process_probe,
     idle_probe_fn: IdleProbeFn = default_idle_probe,
@@ -4463,11 +6257,50 @@ def main(
     out_stream = stdout if stdout is not None else sys.stdout
     parser = build_arg_parser()
     args = parser.parse_args(list(argv) if argv is not None else None)
-    eff_cwd = Path(args.workspace) if args.workspace else (Path(cwd) if cwd is not None else Path.cwd())
+    env_view = env if env is not None else os.environ
+    resolved_home = _resolve_home_dir(home=home, env=env_view)
 
+    out_path: Path | None = None
     try:
         lang_code = normalize_lang(args.lang)
-        if args.uninstall:
+        ws_arg = _validate_cli_path_arg(args.workspace, flag="--workspace/--cwd")
+        eff_cwd = ws_arg if ws_arg is not None else (Path(cwd) if cwd is not None else Path.cwd())
+        out_path = _validate_cli_path_arg(args.output, flag="--output")
+        queue_target = (
+            _resolve_path_with_home(args.ces_queue_file, home_dir=resolved_home)
+            if args.ces_queue_file is not None
+            else (resolved_home / DEFAULT_CES_QUEUE_REL)
+        )
+
+        pre_blocked = False
+        if args.enforce_personal_pc:
+            pre_comp = evaluate_personal_pc_compliance(env=env_view, cwd=eff_cwd, lang=lang_code)
+            if not pre_comp["compliance_ok"]:
+                pre_blocked = True
+                report = _attach_receipt(
+                    {
+                        "schema": SCHEMA,
+                        "object": RECEIPT_OBJECT,
+                        "mode": "compliance_blocked",
+                        "ok": False,
+                        "ready": False,
+                        "compliance_ok": False,
+                        "exit_code": 2,
+                        "verdict": "blocked_corporate_environment",
+                        "file_writes": 0,
+                        "network_calls": 0,
+                        "subprocess_calls": 0,
+                        "zero_inference_verified": True,
+                        "compliance": pre_comp,
+                        "summary": pre_comp["summary"],
+                    },
+                    home=resolved_home,
+                )
+                out_path = None
+
+        if pre_blocked:
+            report = report
+        elif args.uninstall:
             report = uninstall_user_space_service(
                 args.platform,
                 service_dir=args.service_dir,
@@ -4478,6 +6311,28 @@ def main(
                 env=env,
                 home=home,
                 system_name=system_name,
+                lang=lang_code,
+            )
+        elif args.pr949_quorum_gate:
+            eff_runner = service_runner if service_runner is not None else default_subprocess_runner
+            report = verify_pr949_idle_service_quorum_and_parity(
+                args.gateway,
+                expected_sha=args.expected_sha,
+                target_online_producers=int(args.target_online_producers),
+                min_ease_rating=float(args.min_mean_ease),
+                min_zero_lag_ratio=float(args.min_zero_lag_ratio),
+                require_live_quorum=bool(args.require_live_quorum),
+                require_ces_slo=bool(args.require_ces_slo),
+                check_arena_summary=bool(args.check_arena_summary),
+                verify_idempotency_replay=bool(args.verify_idempotency_replay),
+                execute_deploy_dry_run=bool(args.execute_deploy_dry_run),
+                flush_ces_queue_file=queue_target if args.flush_ces_queue else None,
+                raw_http_fn=raw_http_fn,
+                http_fn=http_fn,
+                runner=eff_runner,
+                env=env,
+                cwd=eff_cwd,
+                home=resolved_home,
                 lang=lang_code,
             )
         elif args.install and not (args.tick or args.yield_drill or args.send_heartbeat or args.submit_ces or args.prompt_ces or args.flush_ces_queue or args.check_fleet):
@@ -4503,13 +6358,6 @@ def main(
                 lang=lang_code,
             )
         elif args.flush_ces_queue and not (args.install or args.tick or args.yield_drill or args.send_heartbeat or args.check_fleet or args.submit_ces or args.prompt_ces):
-            env_view = env if env is not None else os.environ
-            resolved_home = _resolve_home_dir(home=home, env=env_view)
-            queue_target = (
-                _resolve_path_with_home(args.ces_queue_file, home_dir=resolved_home)
-                if args.ces_queue_file is not None
-                else (resolved_home / DEFAULT_CES_QUEUE_REL)
-            )
             spool = IdleServiceCesQueue(queue_target, home=resolved_home, env=env_view, os_name=os_name)
             report = spool.flush(
                 args.gateway,
@@ -4604,10 +6452,11 @@ def main(
                             **{k: v for k, v in report.items() if k != "receipt_sha256"},
                             "service_install": install_sub,
                             "file_writes": int(report.get("file_writes", 0)) + int(install_sub.get("file_writes", 0)),
-                        }
+                        },
+                        home=resolved_home,
                     )
     except IdleServiceError as exc:
-        safe_err = sanitize_text_for_display(str(exc), home=Path(home) if home is not None else None)
+        safe_err = sanitize_text_for_display(str(exc), home=resolved_home)
         report = _attach_receipt(
             {
                 "schema": SCHEMA,
@@ -4618,15 +6467,29 @@ def main(
                 "error": safe_err,
                 "compliance_notice": COMPLIANCE_NOTICE_BILINGUAL,
                 "summary": safe_err,
-            }
+            },
+            home=resolved_home,
         )
 
+    eff_lang = args.lang if args.lang in SUPPORTED_LANGS else "en"
     if args.json_output:
-        rendered = _assert_safe_output(json.dumps(report, indent=2, sort_keys=True, ensure_ascii=False) + "\n")
+        rendered = _assert_safe_output(
+            json.dumps(report, indent=2, sort_keys=True, ensure_ascii=False) + "\n",
+            home=resolved_home,
+        )
     elif args.markdown:
-        rendered = render_markdown_report(report, lang=args.lang if args.lang in SUPPORTED_LANGS else "en")
+        rendered = render_markdown_report(report, lang=eff_lang)
     else:
-        rendered = render_cli_report(report, lang=args.lang if args.lang in SUPPORTED_LANGS else "en")
+        rendered = render_cli_report(report, lang=eff_lang)
+
+    if out_path is not None and report.get("compliance_ok") is not False and report.get("mode") != "error":
+        resolved_out = _resolve_path_with_home(out_path, home_dir=resolved_home)
+        eff_write_os = os_name if os_name is not None else os.name
+        if eff_write_os != "nt" and not resolved_out.parent.exists():
+            resolved_out.parent.mkdir(parents=True, exist_ok=True)
+            os.chmod(resolved_out.parent, 0o700)
+        _write_file_secure_atomic(resolved_out, rendered, posix_mode=0o600, eff_os=eff_write_os)
+
     out_stream.write(rendered)
     return int(report.get("exit_code", 2))
 

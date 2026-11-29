@@ -32,6 +32,7 @@ import json
 import math
 import os
 import re
+import subprocess
 import sys
 import tempfile
 import time
@@ -43,7 +44,7 @@ from dataclasses import dataclass
 from fractions import Fraction
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 
 SCHEMA = "hivemind.onboarding_funnel_report/1"
 RECEIPT_OBJECT = "hivemind.onboarding_funnel_receipt"
@@ -64,6 +65,16 @@ ZERO_GAME_LAG_TARGET = Fraction(1, 1)  # Target 100% (1.0)
 
 ALLOWED_LOOPBACK_HOSTS: frozenset[str] = frozenset({"127.0.0.1", "localhost", "::1"})
 ALLOWED_READ_ONLY_DATA_HOSTS: frozenset[str] = frozenset({"datasets-server.huggingface.co"})
+ALLOWED_TEST_TRANSPORT_HOSTS: frozenset[str] = frozenset({"gw.example.org", "testserver"})
+ALLOWED_POST_PATHS: frozenset[str] = frozenset({"/v1/hivemind/onboarding/feedback"})
+
+FLEET_OBJECT = "hivemind.producer_fleet"
+_ACCEPTED_FLEET_OBJECTS: frozenset[str] = frozenset({FLEET_OBJECT, "hivemind.producers.fleet"})
+ARENA_SUMMARY_OBJECT = "hivemind.blind_ab_arena.summary"
+FEEDBACK_SUMMARY_OBJECT = "hivemind.onboarding_feedback_summary"
+DEFAULT_MIN_EASE_RATING = 4.2
+DEFAULT_MIN_ZERO_LAG_RATIO = 0.95
+Z_WILSON_95 = 1.959963984540054
 
 HOLIDAY_HTML_ROUTES: tuple[str, ...] = ("/noel", "/quick", "/raid-noel", "/arena-noel")
 EXPECTED_MANIFEST_HOLIDAY_ROUTES: tuple[str, ...] = (
@@ -79,7 +90,9 @@ EXPECTED_MANIFEST_HOLIDAY_ROUTES: tuple[str, ...] = (
     "/v1/hivemind/raid/status",
 )
 EXPECTED_MANIFEST_CORE_SCRIPTS: tuple[str, ...] = ("hivemind_quickstart.py", "hivemind_doctor.py")
-LIVE_PRODUCER_STATUSES: frozenset[str] = frozenset({"live", "online", "ready", "active"})
+LIVE_PRODUCER_STATUSES: frozenset[str] = frozenset(
+    {"live", "online", "connected", "ready", "healthy", "active"}
+)
 
 INSPECTED_ENV_KEYS: tuple[str, ...] = (
     "USERDNSDOMAIN",
@@ -92,9 +105,12 @@ INSPECTED_ENV_KEYS: tuple[str, ...] = (
     "HOSTNAME",
     "ZSCALER_CERT_PATH",
     "SSL_CERT_FILE",
+    "SSL_CERT_DIR",
     "REQUESTS_CA_BUNDLE",
     "CURL_CA_BUNDLE",
     "NODE_EXTRA_CA_CERTS",
+    "GIT_SSL_CAINFO",
+    "GIT_SSL_CAPATH",
 )
 
 COMPLIANCE_RULE_EN = (
@@ -147,7 +163,7 @@ _API_KEY_RE = re.compile(
     r"(?<![A-Za-z0-9_])(?:hm(?:_live_|-)(?!\*{3,4})[A-Za-z0-9_-]{4,}|hm_(?!live_\*{3,4})[A-Za-z0-9_-]{6,})\b"
 )
 _MASKED_HM_KEY_RE = re.compile(
-    r"(hm(?:_live_|-))\*{3,4}(?:[0-9]{1,4}(?:m" + r"s\b|tok" + r"/s)|[A-Za-z0-9_-]{3,})"
+    r"(hm(?:_live_|-))\*{3,4}(?:[A-Za-z0-9_-]{0,8}[0-9]{1,4}(?:m" + r"s\b|tok" + r"/s)|[A-Za-z0-9_-]{3,})"
 )
 _BEARER_RE = re.compile(r"\bBearer\s+(?!<redacted>)[A-Za-z0-9._~+/=-]{6,}\b", re.IGNORECASE)
 _IPV4_RE = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")
@@ -200,7 +216,9 @@ _GIT_REMOTE_URL_RE = re.compile(
 )
 
 HttpGetFn = Callable[..., tuple[int, dict[str, Any]]]
+HttpPostFn = Callable[..., tuple[int, dict[str, Any]]]
 RawHttpFn = Callable[..., tuple[int, str, dict[str, str]]]
+RunnerFn = Callable[..., tuple[int, str]]
 
 
 class FunnelInputError(ValueError):
@@ -249,46 +267,88 @@ def strip_masked_keys_and_nonces(text: str) -> str:
     return _MASKED_HM_KEY_RE.sub(r"\1***XXXX", cleaned)
 
 
-def is_allowed_gateway_host(host: str) -> bool:
+def is_allowed_gateway_host(host: str, *, allow_test_hosts: bool = False) -> bool:
     """Return True iff host matches the strict HiveMind lateral-movement allowlist."""
-    h = (host or "").strip().lower().strip("[]")
-    if not h:
+    if isinstance(host, bool) or not isinstance(host, str):
+        return False
+    raw = host.strip()
+    if not raw or not raw.isascii():
+        return False
+    if any(ord(ch) < 32 or ord(ch) == 127 or ch.isspace() or ch in ("\\", "/", "@") for ch in raw):
+        return False
+    if raw.startswith("[") or raw.endswith("]"):
+        if not (raw.startswith("[") and raw.endswith("]")):
+            return False
+        h = raw[1:-1].lower()
+        if h != "::1":
+            return False
+    else:
+        h = raw.lower()
+    if not h or len(h) > 253:
         return False
     if h in ALLOWED_LOOPBACK_HOSTS or h in ALLOWED_READ_ONLY_DATA_HOSTS:
+        return True
+    if allow_test_hosts and h in ALLOWED_TEST_TRANSPORT_HOSTS:
         return True
     if h == "storage.googleapis.com" or _GOOGLEAPIS_HOST_RE.fullmatch(h):
         return True
     return bool(_RUN_APP_HOST_RE.fullmatch(h))
 
 
-def validate_gateway_url(url: str) -> str:
-    """Validate and normalize a gateway origin URL against the host, label, and scheme allowlist."""
+def _clean_http_url(url: str, *, label: str) -> tuple[str, Any]:
     if isinstance(url, bool) or not isinstance(url, str) or not url.strip():
-        raise FunnelInputError("Gateway URL must be a non-empty string.")
-    if any(ord(ch) < 32 or ord(ch) == 127 for ch in url):
-        raise FunnelInputError("Gateway URL must not contain control characters.")
-    cleaned = url.strip().rstrip("/")
-    if any(ch.isspace() for ch in cleaned) or "\\" in cleaned:
-        raise FunnelInputError("Gateway URL must not contain whitespace or backslashes.")
-    parts = urlsplit(cleaned)
-    if parts.username is not None or parts.password is not None or "@" in parts.netloc:
-        raise FunnelInputError("Gateway URL must not embed credentials.")
+        raise FunnelInputError(f"{label} must be a non-empty string.")
+    if not url.isascii() or any(ord(ch) < 32 or ord(ch) == 127 for ch in url):
+        raise FunnelInputError(f"{label} must be ASCII without control characters.")
+    cleaned = url.strip()
+    low_cleaned = cleaned.lower()
+    if (
+        any(ch.isspace() for ch in cleaned)
+        or "\\" in cleaned
+        or "%5c" in low_cleaned
+        or "%0d" in low_cleaned
+        or "%0a" in low_cleaned
+        or "%00" in low_cleaned
+    ):
+        raise FunnelInputError(f"{label} must not contain whitespace, control escapes, or backslashes.")
+    try:
+        parts = urlsplit(cleaned)
+    except ValueError as exc:
+        raise FunnelInputError(f"{label} contains an invalid URL netloc.") from exc
+    if (
+        parts.username is not None
+        or parts.password is not None
+        or "@" in parts.netloc
+        or "%40" in parts.netloc.lower()
+    ):
+        raise FunnelInputError(f"{label} must not embed credentials.")
+    return cleaned, parts
+
+
+def validate_gateway_url(url: str, *, allow_test_hosts: bool = False) -> str:
+    """Validate and normalize a gateway origin URL against the host, label, and scheme allowlist."""
+    cleaned, parts = _clean_http_url(url, label="Gateway URL")
+    cleaned = cleaned.rstrip("/")
     if parts.query or parts.fragment:
         raise FunnelInputError("Gateway URL must not contain query parameters or fragments.")
     if parts.path not in ("", "/"):
         raise FunnelInputError("Gateway URL must be a bare origin without a path suffix.")
     try:
         port = parts.port
+        raw_hostname = parts.hostname
     except ValueError as exc:
-        raise FunnelInputError("Gateway URL contains an invalid port.") from exc
+        raise FunnelInputError("Gateway URL contains an invalid host or port.") from exc
     if port is not None and not (1 <= port <= 65535):
         raise FunnelInputError("Gateway URL port out of range.")
-    host = (parts.hostname or "").strip().lower().strip("[]")
-    if not is_allowed_gateway_host(host):
+    host = (raw_hostname or "").strip().lower()
+    if ("[" in parts.netloc or "]" in parts.netloc) and host != "::1":
+        raise FunnelInputError("Gateway URL brackets are permitted only for IPv6 loopback.")
+    if not is_allowed_gateway_host(host, allow_test_hosts=allow_test_hosts):
         raise FunnelInputError(
-            f"Untrusted gateway host {host!r}; allowed hosts are *.run.app, *.googleapis.com, or loopback."
+            f"Untrusted gateway host {host!r}; allowed hosts are *.run.app, *.googleapis.com, "
+            "datasets-server.huggingface.co, or loopback."
         )
-    if host in ALLOWED_LOOPBACK_HOSTS:
+    if host in ALLOWED_LOOPBACK_HOSTS or (allow_test_hosts and host in ALLOWED_TEST_TRANSPORT_HOSTS):
         if parts.scheme not in ("http", "https"):
             raise FunnelInputError("Loopback gateway URL must use http or https.")
     elif parts.scheme != "https":
@@ -301,32 +361,47 @@ def _assert_safe_http_request(
     url: str,
     *,
     payload: Mapping[str, Any] | None = None,
+    allow_test_hosts: bool = False,
 ) -> str:
-    """Enforce allowlisted gateway origin, read-only method, and zero LLM inference/prompt payloads."""
-    if isinstance(url, bool) or not isinstance(url, str) or not url.strip():
-        raise FunnelInputError("Request URL must be a non-empty string.")
-    if any(ord(ch) < 32 or ord(ch) == 127 for ch in url):
-        raise FunnelInputError("Request URL must not contain control characters.")
-    cleaned = url.strip()
-    if any(ch.isspace() for ch in cleaned) or "\\" in cleaned:
-        raise FunnelInputError("Request URL must not contain whitespace or backslashes.")
-    parts = urlsplit(cleaned)
-    if parts.username is not None or parts.password is not None or "@" in parts.netloc:
-        raise FunnelInputError("Request URL must not embed credentials.")
-    validate_gateway_url(f"{parts.scheme}://{parts.netloc}")
+    """Enforce allowlisted gateway origin, zero-inference paths/payloads, and strictly bounded POST routes."""
+    cleaned, parts = _clean_http_url(url, label="Request URL")
+    validate_gateway_url(f"{parts.scheme}://{parts.netloc}", allow_test_hosts=allow_test_hosts)
     low_path = (parts.path or "").lower()
-    if "completions" in low_path or "/chat/" in low_path:
-        raise FunnelInputError(f"Zero-inference guard blocked inference endpoint {parts.path!r}.")
+    decoded_path = unquote(low_path).lower()
+    for p_chk in (low_path, decoded_path):
+        if (
+            "completions" in p_chk
+            or "/chat/" in p_chk
+            or p_chk.endswith("/chat")
+            or "hivemind/coder" in p_chk
+        ):
+            raise FunnelInputError(f"Zero-inference guard blocked inference endpoint {parts.path!r}.")
     if payload is not None:
         if not isinstance(payload, Mapping):
             raise FunnelInputError("HTTP payload must be a mapping.")
-        serialized = json.dumps(dict(payload), sort_keys=True, ensure_ascii=False).lower()
-        if "hivemind/coder" in serialized or "messages" in payload or "prompt" in payload:
+        try:
+            serialized = json.dumps(dict(payload), sort_keys=True, ensure_ascii=False).lower()
+        except (TypeError, ValueError) as exc:
+            raise FunnelInputError("HTTP payload must be JSON-serializable.") from exc
+        if (
+            "hivemind/coder" in serialized
+            or any(str(k).strip().lower() in ("messages", "prompt") for k in payload)
+            or '"messages"' in serialized
+            or '"prompt"' in serialized
+            or '"completions"' in serialized
+            or "/chat/" in serialized
+        ):
             raise FunnelInputError("Zero-inference guard blocked LLM prompt payload.")
-    verb = (method or "GET").strip().upper()
-    if verb not in ("GET", "HEAD"):
-        raise FunnelInputError(f"Zero-inference read-only guard blocked HTTP {verb!r}.")
-    return cleaned
+    if isinstance(method, bool) or not isinstance(method, str) or not method.strip():
+        raise FunnelInputError("HTTP method must be a non-empty string.")
+    verb = method.strip().upper()
+    if verb in ("GET", "HEAD"):
+        if payload is not None:
+            raise FunnelInputError(f"Zero-inference read-only guard blocked payload on HTTP {verb!r}.")
+        return cleaned
+    if verb == "POST" and parts.path in ALLOWED_POST_PATHS and not parts.query and not parts.fragment:
+        return cleaned
+    raise FunnelInputError(f"Zero-inference guard blocked HTTP {verb!r} to {parts.path!r}.")
 
 
 class _SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
@@ -341,16 +416,22 @@ class _SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
         headers: Any,
         newurl: str,
     ) -> urllib.request.Request | None:
+        raw_loc = headers.get("location") if headers is not None and hasattr(headers, "get") else None
+        if (raw_loc is not None and not str(raw_loc).strip()) or not isinstance(newurl, str) or not newurl.strip():
+            raise FunnelInputError("HTTP redirect target URL must not be empty.")
         new_req = super().redirect_request(req, fp, code, msg, headers, newurl)
         if new_req is not None:
-            _assert_safe_http_request(new_req.get_method(), new_req.full_url)
+            _assert_safe_http_request(new_req.get_method(), new_req.full_url, allow_test_hosts=False)
         return new_req
 
 
 def _validate_timeout_s(timeout_s: float) -> float:
-    if isinstance(timeout_s, bool) or not isinstance(timeout_s, (int, float)) or not math.isfinite(float(timeout_s)):
+    if isinstance(timeout_s, bool) or not isinstance(timeout_s, (int, float)):
         raise FunnelInputError("timeout_s must be a finite positive number.")
-    return max(0.5, min(15.0, float(timeout_s)))
+    val = float(timeout_s)
+    if not math.isfinite(val) or val <= 0.0:
+        raise FunnelInputError("timeout_s must be a finite positive number.")
+    return min(15.0, val)
 
 
 def _prepare_request_headers(
@@ -358,9 +439,13 @@ def _prepare_request_headers(
     extra_headers: Mapping[str, str] | None,
 ) -> dict[str, str]:
     req_headers = dict(base_headers)
-    if extra_headers:
+    if extra_headers is not None:
+        if not isinstance(extra_headers, Mapping):
+            raise FunnelInputError("HTTP headers must be a mapping.")
         for hk, hv in extra_headers.items():
             ks, vs = str(hk), str(hv)
+            if not ks.strip():
+                raise FunnelInputError("HTTP header name must not be empty.")
             if any(ch in ks or ch in vs for ch in ("\r", "\n", "\x00")):
                 raise FunnelInputError("HTTP headers must not contain CR/LF or NUL characters.")
             req_headers[ks] = vs
@@ -374,20 +459,30 @@ def _build_proxy_free_opener() -> urllib.request.OpenerDirector:
     )
 
 
-def default_http_get_json(url: str, timeout_s: float = HTTP_TIMEOUT_S) -> tuple[int, dict[str, Any]]:
-    """Perform a read-only, proxy-free HTTP GET request to an allowlisted gateway endpoint."""
-    clean_url = _assert_safe_http_request("GET", url)
+def _execute_json_http_request(
+    method: str,
+    url: str,
+    *,
+    payload: Mapping[str, Any] | None = None,
+    headers: Mapping[str, str] | None = None,
+    timeout_s: float = HTTP_TIMEOUT_S,
+) -> tuple[int, dict[str, Any]]:
+    clean_url = _assert_safe_http_request(method, url, payload=payload, allow_test_hosts=False)
     clamped_timeout = _validate_timeout_s(timeout_s)
+    base_headers = {
+        "Accept": "application/json",
+        "User-Agent": "hivemind-onboarding-funnel-report/1.0",
+    }
+    body_bytes: bytes | None = None
+    if payload is not None:
+        body_bytes = json.dumps(dict(payload), ensure_ascii=False).encode("utf-8")
+        if len(body_bytes) > MAX_HTTP_BODY_BYTES:
+            raise FunnelInputError(f"HTTP request body exceeded {MAX_HTTP_BODY_BYTES} byte limit.")
+        base_headers["Content-Type"] = "application/json"
+    req_headers = _prepare_request_headers(base_headers, headers)
     parts = urlsplit(clean_url)
     opener = _build_proxy_free_opener()
-    req = urllib.request.Request(
-        clean_url,
-        headers={
-            "Accept": "application/json",
-            "User-Agent": "hivemind-onboarding-funnel-report/1.0",
-        },
-        method="GET",
-    )
+    req = urllib.request.Request(clean_url, data=body_bytes, headers=req_headers, method=method)
     try:
         with opener.open(req, timeout=clamped_timeout) as resp:
             raw_bytes = resp.read(MAX_HTTP_BODY_BYTES + 1)
@@ -396,7 +491,10 @@ def default_http_get_json(url: str, timeout_s: float = HTTP_TIMEOUT_S) -> tuple[
             raw = raw_bytes.decode("utf-8", errors="replace")
             status_code = int(getattr(resp, "status", 200))
     except urllib.error.HTTPError as exc:
-        raw = (exc.read(65_536) if exc.fp is not None else b"").decode("utf-8", errors="replace")
+        err_bytes = exc.read(MAX_HTTP_BODY_BYTES + 1) if exc.fp is not None else b""
+        if len(err_bytes) > MAX_HTTP_BODY_BYTES:
+            raise FunnelInputError(f"Gateway response exceeded {MAX_HTTP_BODY_BYTES} byte limit.") from exc
+        raw = err_bytes.decode("utf-8", errors="replace")
         try:
             err_doc = json.loads(raw) if raw.strip() else {}
         except json.JSONDecodeError:
@@ -416,6 +514,29 @@ def default_http_get_json(url: str, timeout_s: float = HTTP_TIMEOUT_S) -> tuple[
     return status_code, parsed
 
 
+def default_http_get_json(
+    url: str,
+    timeout_s: float = HTTP_TIMEOUT_S,
+    *,
+    headers: Mapping[str, str] | None = None,
+) -> tuple[int, dict[str, Any]]:
+    """Perform a read-only, proxy-free HTTP GET request to an allowlisted gateway endpoint."""
+    return _execute_json_http_request("GET", url, payload=None, headers=headers, timeout_s=timeout_s)
+
+
+def default_http_post_json(
+    url: str,
+    payload: Mapping[str, Any] | None = None,
+    *,
+    headers: Mapping[str, str] | None = None,
+    timeout_s: float = HTTP_TIMEOUT_S,
+) -> tuple[int, dict[str, Any]]:
+    """Proxy-free stdlib HTTP POST helper strictly bounded to /v1/hivemind/onboarding/feedback."""
+    if payload is None or not isinstance(payload, Mapping):
+        raise FunnelInputError("HTTP POST payload must be a JSON object mapping.")
+    return _execute_json_http_request("POST", url, payload=payload, headers=headers, timeout_s=timeout_s)
+
+
 def default_http_raw(
     method_or_url: str,
     url: str | None = None,
@@ -428,9 +549,9 @@ def default_http_raw(
         verb = "GET"
         target_url = method_or_url
     else:
-        verb = str(method_or_url or "GET").strip().upper()
+        verb = method_or_url.strip().upper() if (isinstance(method_or_url, str) and not isinstance(method_or_url, bool)) else ""
         target_url = url
-    clean_url = _assert_safe_http_request(verb, target_url)
+    clean_url = _assert_safe_http_request(verb, target_url, allow_test_hosts=False)
     clamped_timeout = _validate_timeout_s(timeout_s)
     req_headers = _prepare_request_headers(
         {
@@ -451,7 +572,9 @@ def default_http_raw(
             lower_headers = {str(k).strip().lower(): str(v) for k, v in raw_hdrs.items()} if raw_hdrs else {}
             return status_code, raw_bytes.decode("utf-8", errors="replace"), lower_headers
     except urllib.error.HTTPError as exc:
-        err_bytes = exc.read(MAX_HTTP_BODY_BYTES) if exc.fp is not None else b""
+        err_bytes = exc.read(MAX_HTTP_BODY_BYTES + 1) if exc.fp is not None else b""
+        if len(err_bytes) > MAX_HTTP_BODY_BYTES:
+            raise FunnelInputError(f"Gateway response exceeded {MAX_HTTP_BODY_BYTES} byte limit.") from exc
         raw_hdrs = getattr(exc, "headers", None)
         lower_headers = {str(k).strip().lower(): str(v) for k, v in raw_hdrs.items()} if raw_hdrs else {}
         return int(exc.code), err_bytes.decode("utf-8", errors="replace"), lower_headers
@@ -463,8 +586,14 @@ def default_http_raw(
         )
 
 
-def _invoke_http_get(http_get: HttpGetFn, url: str, timeout_s: float) -> tuple[int, dict[str, Any]]:
-    clean_url = _assert_safe_http_request("GET", url)
+def _invoke_http_get(
+    http_get: HttpGetFn,
+    url: str,
+    timeout_s: float,
+    *,
+    allow_test_hosts: bool = False,
+) -> tuple[int, dict[str, Any]]:
+    clean_url = _assert_safe_http_request("GET", url, allow_test_hosts=allow_test_hosts)
     sig = inspect.signature(http_get)
     params = list(sig.parameters.values())
     pos_params = [
@@ -499,8 +628,14 @@ def _invoke_http_get(http_get: HttpGetFn, url: str, timeout_s: float) -> tuple[i
     return int(code), (dict(body) if isinstance(body, Mapping) else {"data": body})
 
 
-def _invoke_http_raw(raw_http_fn: RawHttpFn, url: str, timeout_s: float) -> tuple[int, str, dict[str, str]]:
-    clean_url = _assert_safe_http_request("GET", url)
+def _invoke_http_raw(
+    raw_http_fn: RawHttpFn,
+    url: str,
+    timeout_s: float,
+    *,
+    allow_test_hosts: bool = False,
+) -> tuple[int, str, dict[str, str]]:
+    clean_url = _assert_safe_http_request("GET", url, allow_test_hosts=allow_test_hosts)
     sig = inspect.signature(raw_http_fn)
     params = sig.parameters
     pos_params = [
@@ -535,6 +670,124 @@ def _invoke_http_raw(raw_http_fn: RawHttpFn, url: str, timeout_s: float) -> tupl
     )
     lower_headers = {str(k).strip().lower(): str(v) for k, v in hdrs_raw.items()}
     return int(status_code), body_text, lower_headers
+
+
+def _build_post_kwargs(
+    fn: Callable[..., Any],
+    *,
+    payload: dict[str, Any],
+    headers: dict[str, str],
+    timeout_s: float,
+    include_payload: bool,
+) -> tuple[bool, bool, dict[str, Any]]:
+    sig = inspect.signature(fn)
+    params = sig.parameters
+    has_kw = any(p.kind == inspect.Parameter.VAR_KEYWORD for p in params.values())
+    pos = [
+        p
+        for p in params.values()
+        if p.kind in (inspect.Parameter.POSITIONAL_ONLY, inspect.Parameter.POSITIONAL_OR_KEYWORD)
+    ]
+    first_name = pos[0].name if pos else ""
+    takes_method = first_name in ("method", "method_or_url", "verb")
+    kw: dict[str, Any] = {}
+    if include_payload and ("payload" in params or has_kw):
+        kw["payload"] = payload
+    if "headers" in params or has_kw:
+        kw["headers"] = headers
+    if "timeout_s" in params or has_kw:
+        kw["timeout_s"] = timeout_s
+    return takes_method, has_kw or len(pos) >= (3 if takes_method else 2), kw
+
+
+def _supports_post_payload(fn: Callable[..., Any]) -> bool:
+    sig = inspect.signature(fn)
+    params = sig.parameters
+    if "payload" in params or any(p.kind == inspect.Parameter.VAR_KEYWORD for p in params.values()):
+        return True
+    pos = [
+        p
+        for p in params.values()
+        if p.kind in (inspect.Parameter.POSITIONAL_ONLY, inspect.Parameter.POSITIONAL_OR_KEYWORD)
+    ]
+    first_name = pos[0].name if pos else ""
+    return first_name in ("method", "method_or_url", "verb") and (
+        len(pos) >= 3 or any(p.kind == inspect.Parameter.VAR_POSITIONAL for p in params.values())
+    )
+
+
+def _decode_json_tuple_response(raw: Any, *, is_raw3: bool) -> tuple[int, dict[str, Any]]:
+    if is_raw3:
+        if not isinstance(raw, tuple) or len(raw) != 3:
+            raise FunnelInputError("raw_http_fn must return (status_code, body_text, headers_dict).")
+        status_code, part1, part2 = raw
+        body_raw = part2 if (isinstance(part1, Mapping) and isinstance(part2, (str, bytes, bytearray))) else part1
+        if isinstance(body_raw, Mapping):
+            return int(status_code), dict(body_raw)
+        txt = body_raw.decode("utf-8", errors="replace") if isinstance(body_raw, (bytes, bytearray)) else str(body_raw or "")
+        parsed = json.loads(txt) if txt.strip() else {}
+        return int(status_code), (dict(parsed) if isinstance(parsed, Mapping) else {"data": parsed})
+    if not isinstance(raw, tuple) or len(raw) != 2:
+        raise FunnelInputError("http_post must return (status_code, body_dict).")
+    code, body = raw
+    return int(code), (dict(body) if isinstance(body, Mapping) else {"data": body})
+
+
+def _invoke_http_post(
+    url: str,
+    payload: Mapping[str, Any],
+    *,
+    headers: Mapping[str, str],
+    timeout_s: float,
+    http_post: HttpPostFn,
+    raw_http_fn: RawHttpFn,
+    http_get: HttpGetFn,
+    allow_test_hosts: bool = False,
+) -> tuple[int, dict[str, Any]]:
+    clean_url = _assert_safe_http_request("POST", url, payload=payload, allow_test_hosts=allow_test_hosts)
+    clean_payload = dict(payload)
+    clean_headers = dict(headers)
+
+    try:
+        if http_post is not default_http_post_json:
+            takes_method, _, kw = _build_post_kwargs(
+                http_post,
+                payload=clean_payload,
+                headers=clean_headers,
+                timeout_s=timeout_s,
+                include_payload=False,
+            )
+            if takes_method:
+                raw = http_post("POST", clean_url, clean_payload, clean_headers)
+            else:
+                raw = http_post(clean_url, clean_payload, **kw)
+            return _decode_json_tuple_response(raw, is_raw3=False)
+
+        if raw_http_fn is not default_http_raw and _supports_post_payload(raw_http_fn):
+            _, _, kw = _build_post_kwargs(
+                raw_http_fn,
+                payload=clean_payload,
+                headers=clean_headers,
+                timeout_s=timeout_s,
+                include_payload=True,
+            )
+            raw_r = raw_http_fn("POST", clean_url, **kw) if "payload" in kw else raw_http_fn(
+                "POST", clean_url, clean_payload, clean_headers
+            )
+            return _decode_json_tuple_response(raw_r, is_raw3=True)
+
+        if http_get is not default_http_get_json and _supports_post_payload(http_get):
+            raw_g = http_get("POST", clean_url, clean_payload, clean_headers)
+            return _decode_json_tuple_response(raw_g, is_raw3=False)
+
+        return default_http_post_json(clean_url, clean_payload, headers=clean_headers, timeout_s=timeout_s)
+    except FunnelInputError as exc:
+        msg = str(exc)
+        if msg.startswith(("Unable to reach", "Network error", "Malformed JSON", "Expected JSON object")):
+            return 0, {"error": "transport_or_parse_error"}
+        raise
+    except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError):
+        return 0, {"error": "transport_or_parse_error"}
 
 
 def _sanitize_build_sha(raw: Any) -> str:
@@ -585,8 +838,18 @@ def _has_forbidden_key(obj: Any) -> bool:
     return False
 
 
-def _redact_pii_text(text: str) -> str:
-    out = _HOME_PATH_RE.sub("~", str(text))
+def _redact_pii_text(text: str, *, home: Path | None = None) -> str:
+    out = str(text)
+    resolved_home = str(home if home is not None else Path.home())
+    if resolved_home and resolved_home not in ("/", "\\", ""):
+        for variant in (
+            resolved_home,
+            resolved_home.replace("\\", "/"),
+            resolved_home.replace("/", "\\"),
+        ):
+            if variant and variant in out:
+                out = out.replace(variant, "~")
+    out = _HOME_PATH_RE.sub("~", out)
     out = _BEARER_RE.sub("Bearer <redacted>", out)
     out = _API_KEY_RE.sub("hm-***XXXX", out)
     out = _EMAIL_RE.sub("<redacted-email>", out)
@@ -847,6 +1110,34 @@ def _inspect_raid_status_parity(code: int, body: Mapping[str, Any]) -> tuple[boo
     return len(issues) == 0, issues
 
 
+def _is_nonneg_int(val: Any) -> bool:
+    return not isinstance(val, bool) and isinstance(val, int) and val >= 0
+
+
+def _validate_bool_flag(val: Any, name: str) -> bool:
+    if not isinstance(val, bool):
+        raise FunnelInputError(f"{name} must be a boolean.")
+    return val
+
+
+def _validate_slo_threshold(val: Any, name: str, low: Fraction, high: Fraction) -> Fraction:
+    if isinstance(val, bool) or not isinstance(val, (int, float)):
+        raise FunnelInputError(f"{name} must be a finite number.")
+    fval = float(val)
+    if not math.isfinite(fval):
+        raise FunnelInputError(f"{name} must be finite.")
+    exact = Fraction(val) if isinstance(val, int) else Fraction(str(fval))
+    if exact < low or exact > high:
+        raise FunnelInputError(f"{name} must be between {float(low)} and {float(high)}.")
+    return exact
+
+
+def _compute_canonical_sha256(doc: Mapping[str, Any]) -> str:
+    body = {k: v for k, v in doc.items() if k != "receipt_sha256"}
+    canonical = json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
 def _inspect_producers_fleet_parity(
     code: int,
     body: Mapping[str, Any],
@@ -854,39 +1145,570 @@ def _inspect_producers_fleet_parity(
     if code != 200:
         return False, 0, 0, None, [f"http_{code}"]
     issues: list[str] = []
-    if _has_forbidden_key(body):
-        issues.append("fleet_forbidden_key")
-    if "object" in body and body.get("object") != "hivemind.producer_fleet":
+    if not isinstance(body, Mapping) or _has_forbidden_key(body):
+        return False, 0, 0, None, ["fleet_forbidden_key"]
+    if "object" in body and body.get("object") not in _ACCEPTED_FLEET_OBJECTS:
         issues.append("fleet_invalid_object")
-    hiveminders = body.get("hiveminders") if isinstance(body.get("hiveminders"), list) else []
-    producers = body.get("producers") if isinstance(body.get("producers"), list) else []
-    for row in hiveminders:
+
+    raw_hm = body.get("hiveminders")
+    if "hiveminders" in body and raw_hm is not None:
+        if not isinstance(raw_hm, list) or not all(isinstance(r, Mapping) for r in raw_hm):
+            issues.append("fleet_invalid_hiveminders_list")
+    raw_prod = body.get("producers")
+    if "producers" in body and raw_prod is not None:
+        if not isinstance(raw_prod, list) or not all(isinstance(r, Mapping) for r in raw_prod):
+            issues.append("fleet_invalid_producers_list")
+
+    hiveminders = raw_hm if isinstance(raw_hm, list) else []
+    producers = raw_prod if isinstance(raw_prod, list) else []
+    for row in (*hiveminders, *producers):
         if isinstance(row, Mapping) and "endpoint_url" in row:
             issues.append("fleet_endpoint_url_leaked")
             break
+
     hm_online = sum(
         1
         for item in hiveminders
-        if isinstance(item, Mapping) and str(item.get("status", "")).lower() in LIVE_PRODUCER_STATUSES
+        if isinstance(item, Mapping) and str(item.get("status", "")).strip().lower() in LIVE_PRODUCER_STATUSES
     )
     prod_online = sum(
         1
         for item in producers
-        if isinstance(item, Mapping) and str(item.get("status", "")).lower() in LIVE_PRODUCER_STATUSES
+        if isinstance(item, Mapping) and str(item.get("status", "")).strip().lower() in LIVE_PRODUCER_STATUSES
     )
     raw_live = body.get("live_hiveminders")
-    live_hm = raw_live if (not isinstance(raw_live, bool) and isinstance(raw_live, int) and raw_live >= 0) else 0
+    if "live_hiveminders" in body and raw_live is not None and not _is_nonneg_int(raw_live):
+        issues.append("fleet_invalid_live_hiveminders")
+    live_hm = int(raw_live) if _is_nonneg_int(raw_live) else 0
+
     raw_online = body.get("online_producers")
-    explicit_online = (
-        raw_online if (not isinstance(raw_online, bool) and isinstance(raw_online, int) and raw_online >= 0) else 0
-    )
+    if "online_producers" in body and raw_online is not None and not _is_nonneg_int(raw_online):
+        issues.append("fleet_invalid_online_producers")
+    explicit_online = int(raw_online) if _is_nonneg_int(raw_online) else 0
+
     live_hiveminders = max(live_hm, hm_online)
     online_producers = max(live_hiveminders, explicit_online, prod_online)
     raw_gpus = body.get("distinct_physical_gpus")
-    distinct_gpus = (
-        raw_gpus if (not isinstance(raw_gpus, bool) and isinstance(raw_gpus, int) and raw_gpus >= 0) else None
-    )
+    if "distinct_physical_gpus" in body and raw_gpus is not None and not _is_nonneg_int(raw_gpus):
+        issues.append("fleet_invalid_distinct_physical_gpus")
+    distinct_gpus = int(raw_gpus) if _is_nonneg_int(raw_gpus) else None
     return len(issues) == 0, live_hiveminders, online_producers, distinct_gpus, issues
+
+
+def _wilson_95_lower_bound(wins: int, trials: int, z: float = Z_WILSON_95) -> float:
+    """Compute exact binomial 95% Wilson confidence interval lower bound (`0.0` when `trials == 0`)."""
+    if trials <= 0 or wins <= 0:
+        return 0.0
+    n = float(trials)
+    p_hat = float(wins) / n
+    z2 = z * z
+    denom = 1.0 + z2 / n
+    center = p_hat + z2 / (2.0 * n)
+    radicand = max(0.0, (p_hat * (1.0 - p_hat) / n) + (z2 / (4.0 * n * n)))
+    return min(1.0, max(0.0, (center - z * math.sqrt(radicand)) / denom))
+
+
+def _inspect_arena_summary_parity(
+    code: int,
+    body: Mapping[str, Any],
+) -> tuple[bool, dict[str, Any], list[str]]:
+    """Validate `/v1/hivemind/arena/summary` vote conservation and Wilson 95% lower-bound fields."""
+    empty_doc: dict[str, Any] = {
+        "status_code": code,
+        "schema_valid": False,
+        "total_votes": None,
+        "decisive_votes": None,
+        "holiday_wins": None,
+        "baseline_wins": None,
+        "ties": None,
+        "win_ratio": None,
+        "wilson_95_lower_bound": None,
+    }
+    if code != 200:
+        return False, empty_doc, [f"http_{code}"]
+    if not isinstance(body, Mapping) or _has_forbidden_key(body):
+        return False, empty_doc, ["arena_forbidden_or_invalid_payload"]
+
+    issues: list[str] = []
+    if body.get("object") != ARENA_SUMMARY_OBJECT:
+        issues.append("arena_invalid_object")
+
+    tv = body.get("total_votes")
+    tv_ok = _is_nonneg_int(tv)
+    if not tv_ok:
+        issues.append("arena_invalid_total_votes")
+
+    counts_present = any(k in body for k in ("holiday_wins", "baseline_wins", "ties"))
+    hw = body.get("holiday_wins")
+    bw = body.get("baseline_wins")
+    ti = body.get("ties")
+    counts_valid = False
+    decisive: int | None = None
+    if counts_present:
+        if _is_nonneg_int(hw) and _is_nonneg_int(bw) and _is_nonneg_int(ti) and tv_ok:
+            if int(hw) + int(bw) + int(ti) != int(tv):  # type: ignore[arg-type]
+                issues.append("arena_vote_conservation_mismatch")
+            else:
+                counts_valid = True
+                decisive = int(hw) + int(bw)  # type: ignore[arg-type]
+        else:
+            issues.append("arena_vote_conservation_mismatch")
+
+    if counts_valid and "decisive_votes" in body:
+        dv = body.get("decisive_votes")
+        if not _is_nonneg_int(dv) or int(dv) != decisive:  # type: ignore[arg-type]
+            issues.append("arena_decisive_votes_mismatch")
+
+    win_ratio_out: float | None = None
+    if counts_valid and "win_ratio" in body:
+        raw_wr = body.get("win_ratio")
+        assert decisive is not None
+        if decisive == 0:
+            if raw_wr is not None:
+                issues.append("arena_win_ratio_non_null_when_zero_decisive")
+        elif (
+            isinstance(raw_wr, bool)
+            or not isinstance(raw_wr, (int, float))
+            or not math.isfinite(float(raw_wr))
+            or not (0.0 <= float(raw_wr) <= 1.0)
+            or abs(float(raw_wr) - (int(hw) / decisive)) > 1e-3  # type: ignore[arg-type]
+        ):
+            issues.append("arena_win_ratio_mismatch")
+        else:
+            win_ratio_out = round(float(raw_wr), 4)
+
+    wlb_out: float | None = None
+    if "wilson_95_lower_bound" in body:
+        raw_wlb = body.get("wilson_95_lower_bound")
+        wlb_valid = (
+            not isinstance(raw_wlb, bool)
+            and isinstance(raw_wlb, (int, float))
+            and math.isfinite(float(raw_wlb))
+            and 0.0 <= float(raw_wlb) <= 1.0
+        )
+        if not wlb_valid:
+            issues.append("arena_wilson_95_lb_out_of_bounds")
+        else:
+            wlb_f = float(raw_wlb)  # type: ignore[arg-type]
+            wlb_out = round(wlb_f, 4)
+            if counts_valid:
+                assert decisive is not None
+                expected_wlb = _wilson_95_lower_bound(int(hw), decisive)  # type: ignore[arg-type]
+                if abs(wlb_f - expected_wlb) > 1e-3:
+                    issues.append("arena_wilson_95_lb_mismatch")
+
+    if tv_ok and "by_profile" in body and body.get("by_profile") is not None:
+        bp = body.get("by_profile")
+        if not isinstance(bp, Mapping) or not (_is_nonneg_int(bp.get("dev")) and _is_nonneg_int(bp.get("gamer"))):
+            issues.append("arena_invalid_by_profile")
+        elif int(bp["dev"]) + int(bp["gamer"]) != int(tv):  # type: ignore[arg-type]
+            issues.append("arena_by_profile_conservation_mismatch")
+
+    if tv_ok and "chosen_side_counts" in body and body.get("chosen_side_counts") is not None:
+        sc = body.get("chosen_side_counts")
+        if not isinstance(sc, Mapping) or not all(_is_nonneg_int(sc.get(k)) for k in ("A", "B", "tie")):
+            issues.append("arena_invalid_chosen_side_counts")
+        elif int(sc["A"]) + int(sc["B"]) + int(sc["tie"]) != int(tv):  # type: ignore[arg-type]
+            issues.append("arena_chosen_side_conservation_mismatch")
+
+    if counts_valid and "by_task" in body and body.get("by_task") is not None:
+        bt = body.get("by_task")
+        if not isinstance(bt, Mapping):
+            issues.append("arena_invalid_by_task")
+        else:
+            for row in bt.values():
+                if not isinstance(row, Mapping):
+                    issues.append("arena_by_task_row_invalid")
+                    break
+                r_tv, r_hw, r_bw, r_ti = (
+                    row.get("total_votes"),
+                    row.get("holiday_wins"),
+                    row.get("baseline_wins"),
+                    row.get("ties"),
+                )
+                r_wlb = row.get("wilson_95_lower_bound")
+                if (
+                    not (_is_nonneg_int(r_tv) and _is_nonneg_int(r_hw) and _is_nonneg_int(r_bw) and _is_nonneg_int(r_ti))
+                    or int(r_hw) + int(r_bw) + int(r_ti) != int(r_tv)  # type: ignore[arg-type]
+                    or (
+                        "wilson_95_lower_bound" in row
+                        and (
+                            isinstance(r_wlb, bool)
+                            or not isinstance(r_wlb, (int, float))
+                            or not math.isfinite(float(r_wlb))
+                            or not (0.0 <= float(r_wlb) <= 1.0)
+                        )
+                    )
+                ):
+                    issues.append("arena_by_task_conservation_or_wlb_invalid")
+                    break
+
+    schema_ok = len(issues) == 0
+    doc = {
+        "status_code": code,
+        "schema_valid": schema_ok,
+        "total_votes": int(tv) if tv_ok else None,  # type: ignore[arg-type]
+        "decisive_votes": decisive,
+        "holiday_wins": int(hw) if counts_valid else None,  # type: ignore[arg-type]
+        "baseline_wins": int(bw) if counts_valid else None,  # type: ignore[arg-type]
+        "ties": int(ti) if counts_valid else None,  # type: ignore[arg-type]
+        "win_ratio": win_ratio_out,
+        "wilson_95_lower_bound": wlb_out,
+    }
+    return schema_ok, doc, issues
+
+
+def _evaluate_ces_slo(
+    fb_body: Mapping[str, Any],
+    *,
+    fb_ok: bool,
+    mean_ease: float | None,
+    zero_lag: float | None,
+    min_ease_frac: Fraction,
+    min_lag_frac: Fraction,
+    require_ces_slo: bool,
+) -> tuple[bool | None, bool | None, bool, list[str]]:
+    """Enforce opt-in exact Fraction CES ease rating and Gamer-Whisper zero-lag SLO thresholds."""
+    if not fb_ok or not isinstance(fb_body, Mapping):
+        diags = ["ces_slo_feedback_summary_unavailable"] if require_ces_slo else []
+        return False, False, (not require_ces_slo), diags
+
+    raw_total = fb_body.get("total_responses")
+    if not _is_nonneg_int(raw_total):
+        diags = ["ces_slo_invalid_total_responses"] if require_ces_slo else []
+        return False, False, (not require_ces_slo), diags
+
+    total_responses = int(raw_total)  # type: ignore[arg-type]
+    if total_responses == 0:
+        return None, None, True, []
+
+    ease_src = fb_body.get("mean_ease_rating")
+    if ease_src is None and fb_body.get("average_ease_rating") is not None:
+        ease_src = fb_body.get("average_ease_rating")
+    lag_src = fb_body.get("zero_game_lag_ratio")
+
+    ease_val = ease_src if ease_src is not None else mean_ease
+    lag_val = lag_src if lag_src is not None else zero_lag
+
+    ease_ok = (
+        ease_val is not None
+        and not isinstance(ease_val, bool)
+        and isinstance(ease_val, (int, float))
+        and math.isfinite(float(ease_val))
+        and Fraction(str(float(ease_val))) >= min_ease_frac
+    )
+    lag_ok = (
+        lag_val is not None
+        and not isinstance(lag_val, bool)
+        and isinstance(lag_val, (int, float))
+        and math.isfinite(float(lag_val))
+        and Fraction(str(float(lag_val))) >= min_lag_frac
+    )
+    gate_ok = (not require_ces_slo) or (ease_ok and lag_ok)
+    diags: list[str] = []
+    if require_ces_slo and not gate_ok:
+        if not ease_ok:
+            diags.append(f"ces_ease_slo_breached (observed={mean_ease}, min={float(min_ease_frac):.2f})")
+        if not lag_ok:
+            diags.append(f"zero_game_lag_slo_breached (observed={zero_lag}, min={float(min_lag_frac):.2f})")
+    return ease_ok, lag_ok, gate_ok, diags
+
+
+def _verify_idempotency_replay_step(
+    gw: str,
+    *,
+    clean_expected_sha: str | None,
+    fb_ok: bool,
+    baseline_fb_body: Mapping[str, Any],
+    http_get: HttpGetFn,
+    http_post: HttpPostFn,
+    raw_http_fn: RawHttpFn,
+    timeout_s: float,
+    allow_test_hosts: bool,
+) -> tuple[bool, list[int], str, bool, float | None, float | None, int | None, list[str], int]:
+    """Dispatch deterministic Idempotency-Key POST /v1/hivemind/onboarding/feedback twice and check 1-to-1 dedup."""
+    pre_total = baseline_fb_body.get("total_responses") if fb_ok else None
+    pre_prof = baseline_fb_body.get("by_profile") if fb_ok else None
+    idem_seed = (
+        f"noel-funnel-replay/v1|{gw}|{clean_expected_sha or 'live'}|{pre_total if _is_nonneg_int(pre_total) else -1}"
+    )
+    idem_key = "funnel-noel-replay-" + hashlib.sha256(idem_seed.encode("utf-8")).hexdigest()[:24]
+    key_hash_prefix = hashlib.sha256(idem_key.encode("utf-8")).hexdigest()[:16]
+    post_payload = {
+        "profile": "dev",
+        "ease_rating": 5,
+        "zero_game_lag": True,
+        "platform": "linux",
+        "note": "",
+    }
+    post_url = f"{gw}/v1/hivemind/onboarding/feedback"
+    summary_url = f"{gw}/v1/hivemind/onboarding/feedback/summary"
+
+    p1_code, p1_body = _invoke_http_post(
+        post_url,
+        post_payload,
+        headers={"Idempotency-Key": idem_key},
+        timeout_s=timeout_s,
+        http_post=http_post,
+        raw_http_fn=raw_http_fn,
+        http_get=http_get,
+        allow_test_hosts=allow_test_hosts,
+    )
+    p1_ok, p1_ease, p1_lag, _ = _inspect_feedback_summary_parity(p1_code, p1_body)
+
+    p2_code, p2_body = _invoke_http_post(
+        post_url,
+        post_payload,
+        headers={"Idempotency-Key": idem_key},
+        timeout_s=timeout_s,
+        http_post=http_post,
+        raw_http_fn=raw_http_fn,
+        http_get=http_get,
+        allow_test_hosts=allow_test_hosts,
+    )
+    p2_ok, _, _, _ = _inspect_feedback_summary_parity(p2_code, p2_body)
+
+    ref_code, ref_body = _invoke_http_get(
+        http_get,
+        summary_url,
+        timeout_s,
+        allow_test_hosts=allow_test_hosts,
+    )
+    ref_ok, ref_ease, ref_lag, ref_issues = _inspect_feedback_summary_parity(ref_code, ref_body)
+
+    delta_1_ok = bool(
+        fb_ok
+        and _is_nonneg_int(pre_total)
+        and isinstance(pre_prof, Mapping)
+        and _is_nonneg_int(pre_prof.get("dev"))
+        and _is_nonneg_int(pre_prof.get("gamer"))
+        and p1_code in (200, 201)
+        and p1_ok
+        and p1_body.get("total_responses") == int(pre_total) + 1  # type: ignore[arg-type]
+        and isinstance(p1_body.get("by_profile"), Mapping)
+        and p1_body["by_profile"].get("dev") == int(pre_prof["dev"]) + 1
+        and p1_body["by_profile"].get("gamer") == int(pre_prof["gamer"])
+    )
+    replay_conserved = bool(
+        p2_code in (200, 201)
+        and p2_ok
+        and ref_code == 200
+        and ref_ok
+        and p2_body.get("total_responses") == p1_body.get("total_responses")
+        and p2_body.get("by_profile") == p1_body.get("by_profile")
+        and ref_body.get("total_responses") == p1_body.get("total_responses")
+        and ref_body.get("by_profile") == p1_body.get("by_profile")
+    )
+    dedup_ok = bool(delta_1_ok and replay_conserved)
+    diags: list[str] = []
+    if not dedup_ok:
+        diags.append(
+            f"/v1/hivemind/onboarding/feedback: idempotency_replay_failed "
+            f"(statuses={p1_code}/{p2_code}/{ref_code}, total={pre_total}->"
+            f"{p1_body.get('total_responses')}->{p2_body.get('total_responses')}->{ref_body.get('total_responses')})"
+        )
+        for item in ref_issues:
+            diags.append(f"/v1/hivemind/onboarding/feedback/summary#after_post: {item}")
+
+    latest_total = ref_body.get("total_responses") if (dedup_ok and _is_nonneg_int(ref_body.get("total_responses"))) else None
+    return (
+        dedup_ok,
+        [p1_code, p2_code, ref_code],
+        key_hash_prefix,
+        ref_ok if ref_code == 200 else p1_ok,
+        ref_ease if ref_ok else p1_ease,
+        ref_lag if ref_ok else p1_lag,
+        int(latest_total) if latest_total is not None else None,
+        diags,
+        3,
+    )
+
+
+def _execute_deploy_dry_run_step(
+    *,
+    repo_root: Path | str | None,
+    clean_expected_sha: str | None,
+    environ: Mapping[str, str] | None,
+    runner: RunnerFn | None,
+) -> tuple[bool, dict[str, Any], list[str]]:
+    """Execute list-argv `bash deploy/gcp_openrouter/deploy.sh --dry-run` (`shell=False`) and assert invariants."""
+    rel_display = "deploy/gcp_openrouter/deploy.sh"
+    if repo_root is not None:
+        if isinstance(repo_root, bool) or not isinstance(repo_root, (str, Path)) or "\x00" in str(repo_root) or not str(repo_root).strip():
+            raise FunnelInputError("repo_root must be a valid filesystem path.")
+        root_dir = Path(repo_root)
+    else:
+        root_dir = Path(__file__).resolve().parents[1]
+
+    deploy_script = root_dir / "deploy" / "gcp_openrouter" / "deploy.sh"
+    if not deploy_script.is_file():
+        return (
+            False,
+            {
+                "ok": False,
+                "deploy_script": rel_display,
+                "returncode": 127,
+                "dry_run_flag_observed": False,
+                "gcloud_invoked_zero": False,
+                "finops_flags_ok": False,
+                "replica_url_ok": False,
+                "secret_mount_ok": False,
+                "zero_grants_ok": False,
+                "build_sha": "unknown",
+                "hivemind_build_sha_propagated": False,
+                "subprocess_calls": 0,
+            },
+            [f"{rel_display}: deploy_script_missing"],
+        )
+
+    argv = ["bash", str(deploy_script), "--dry-run"]
+    if any("\x00" in part for part in argv):
+        raise FunnelInputError("Invalid NUL byte in deploy dry-run argv.")
+    src_env = environ if environ is not None else os.environ
+    child_env: dict[str, str] = {
+        "PATH": str(src_env.get("PATH") or "/usr/bin:/bin"),
+        "HIVEMIND_DEPLOY_DRY_RUN": "1",
+    }
+    if clean_expected_sha is not None:
+        child_env["HIVEMIND_BUILD_SHA"] = clean_expected_sha
+    elif isinstance(src_env.get("HIVEMIND_BUILD_SHA"), str) and src_env["HIVEMIND_BUILD_SHA"].strip():
+        raw_env_sha = src_env["HIVEMIND_BUILD_SHA"].strip()
+        if "\x00" not in raw_env_sha:
+            child_env["HIVEMIND_BUILD_SHA"] = raw_env_sha
+
+    for opt_k in ("GCP_PROJECT", "REGION"):
+        opt_v = src_env.get(opt_k)
+        if isinstance(opt_v, str) and re.fullmatch(r"[a-z0-9][a-z0-9-]{1,63}", opt_v.strip()):
+            child_env[opt_k] = opt_v.strip()
+
+    try:
+        if runner is not None:
+            sig = inspect.signature(runner)
+            params = sig.parameters
+            has_kw = any(p.kind == inspect.Parameter.VAR_KEYWORD for p in params.values())
+            pos = [
+                p
+                for p in params.values()
+                if p.kind in (inspect.Parameter.POSITIONAL_ONLY, inspect.Parameter.POSITIONAL_OR_KEYWORD)
+            ]
+            if "env" in params or has_kw:
+                raw_out = runner(argv, env=child_env)
+            elif len(pos) >= 2:
+                raw_out = runner(argv, child_env)
+            else:
+                raw_out = runner(argv)
+            if not isinstance(raw_out, tuple) or len(raw_out) != 2:
+                raise FunnelInputError("runner must return (returncode, stdout_text).")
+            rc = int(raw_out[0])
+            stdout = str(raw_out[1] or "")
+        else:
+            proc = subprocess.run(
+                argv,
+                capture_output=True,
+                text=True,
+                errors="replace",
+                timeout=10.0,
+                check=False,
+                shell=False,
+                env=child_env,
+            )
+            rc = int(proc.returncode)
+            stdout = proc.stdout or ""
+    except FunnelInputError:
+        raise
+    except (OSError, subprocess.SubprocessError) as exc:
+        rc = 127
+        stdout = f"{type(exc).__name__}"
+
+    lines = [ln.strip() for ln in stdout.splitlines() if ln.strip()]
+    dry_run_flag_observed = "HIVEMIND_CLOUD_RUN_DEPLOY_DRY_RUN=1" in lines
+    gcloud_invoked_zero = "gcloud_invoked=0" in lines
+    finops_flags_ok = all(
+        tok in stdout
+        for tok in (
+            "--min-instances 0",
+            "--max-instances 1",
+            "--no-cpu-throttling",
+            "--concurrency 80",
+        )
+    )
+    replica_url_ok = "replica_url=gcs://" in stdout and "HIVEMIND_ROUTER_REPLICA_URL=gcs://" in stdout
+    secret_mount_ok = "secrets=HIVEMIND_ROUTER_SECRET=" in stdout
+    zero_grants_ok = "HIVEMIND_STARTER_GRANT_HMT=0" in stdout and "HIVEMIND_ALLOW_BONUSES=0" in stdout
+
+    build_sha_line = "unknown"
+    for ln in lines:
+        if ln.startswith("build_sha="):
+            build_sha_line = ln.split("=", 1)[1].strip()
+            break
+    m_env_sha = re.search(r"HIVEMIND_BUILD_SHA=([^,\s]+)", stdout)
+    env_build_sha = m_env_sha.group(1).strip() if m_env_sha else "unknown"
+    sanitized_sha = _sanitize_build_sha(build_sha_line)
+    sha_sanitized_ok = (build_sha_line == sanitized_sha) and (env_build_sha == build_sha_line)
+    if clean_expected_sha is not None:
+        sha_prop_ok = sha_sanitized_ok and _shas_match(sanitized_sha, clean_expected_sha)
+    else:
+        sha_prop_ok = sha_sanitized_ok and (m_env_sha is not None)
+
+    scrubbed_stdout = re.sub(
+        r"(service_account=)[A-Za-z0-9._-]+@[A-Za-z0-9.-]+\.iam\.gserviceaccount\.com\b",
+        r"\1<gcp-service-account>",
+        stdout,
+    )
+    output_safe = len(scan_for_pii_leaks(scrubbed_stdout)) == 0
+
+    ok = bool(
+        rc == 0
+        and dry_run_flag_observed
+        and gcloud_invoked_zero
+        and finops_flags_ok
+        and replica_url_ok
+        and secret_mount_ok
+        and zero_grants_ok
+        and sha_prop_ok
+        and output_safe
+    )
+    issues: list[str] = []
+    if not ok:
+        issues.append(
+            f"{rel_display}: deploy_dry_run_failed "
+            f"(rc={rc}, dry_flag={dry_run_flag_observed}, gcloud0={gcloud_invoked_zero}, "
+            f"finops={finops_flags_ok}, replica={replica_url_ok}, secret={secret_mount_ok}, "
+            f"grants0={zero_grants_ok}, sha_ok={sha_prop_ok}, safe={output_safe})"
+        )
+    dry_doc = {
+        "ok": ok,
+        "deploy_script": rel_display,
+        "returncode": rc,
+        "dry_run_flag_observed": dry_run_flag_observed,
+        "gcloud_invoked_zero": gcloud_invoked_zero,
+        "finops_flags_ok": finops_flags_ok,
+        "replica_url_ok": replica_url_ok,
+        "secret_mount_ok": secret_mount_ok,
+        "zero_grants_ok": zero_grants_ok,
+        "build_sha": sanitized_sha,
+        "hivemind_build_sha_propagated": sha_prop_ok,
+        "subprocess_calls": 1,
+    }
+    return ok, dry_doc, issues
+
+
+def _resolve_eff_allow_test_hosts(
+    allow_test_hosts: bool,
+    *,
+    http_get: HttpGetFn,
+    raw_http_fn: RawHttpFn,
+    http_post: HttpPostFn,
+    require_post: bool,
+) -> bool:
+    custom_get_raw = http_get is not default_http_get_json and raw_http_fn is not default_http_raw
+    custom_post = (
+        not require_post
+        or http_post is not default_http_post_json
+        or _supports_post_payload(raw_http_fn)
+        or _supports_post_payload(http_get)
+    )
+    return bool(allow_test_hosts and custom_get_raw and custom_post)
 
 
 def verify_holiday_funnel_parity(
@@ -896,19 +1718,135 @@ def verify_holiday_funnel_parity(
     target_online_producers: int = DEFAULT_TARGET_ONLINE_PRODUCERS,
     raw_http_fn: RawHttpFn = default_http_raw,
     http_get: HttpGetFn = default_http_get_json,
+    http_post: HttpPostFn = default_http_post_json,
     timeout_s: float = HTTP_TIMEOUT_S,
+    min_ease_rating: float = DEFAULT_MIN_EASE_RATING,
+    min_zero_lag_ratio: float = DEFAULT_MIN_ZERO_LAG_RATIO,
+    require_live_quorum: bool = False,
+    require_ces_slo: bool = False,
+    check_arena_summary: bool = True,
+    verify_idempotency_replay: bool = False,
+    execute_deploy_dry_run: bool = False,
+    enforce_personal_pc: bool = False,
+    check_git_remote: bool = True,
+    environ: Mapping[str, str] | None = None,
+    cwd: Path | str | None = None,
+    repo_root: Path | str | None = None,
+    runner: RunnerFn | None = None,
+    allow_test_hosts: bool = False,
 ) -> dict[str, Any]:
-    """Zero-inference Cloud Run PR #949 live-route parity, CSP, manifest, SHA, and 8+ producer quorum verifier."""
-    gw = validate_gateway_url(gateway)
+    """Zero-inference Cloud Run PR #949 live-route parity, quorum, arena, replay, dry-run & compliance verifier."""
+    _validate_bool_flag(require_live_quorum, "require_live_quorum")
+    _validate_bool_flag(require_ces_slo, "require_ces_slo")
+    _validate_bool_flag(check_arena_summary, "check_arena_summary")
+    _validate_bool_flag(verify_idempotency_replay, "verify_idempotency_replay")
+    _validate_bool_flag(execute_deploy_dry_run, "execute_deploy_dry_run")
+    _validate_bool_flag(enforce_personal_pc, "enforce_personal_pc")
+    _validate_bool_flag(check_git_remote, "check_git_remote")
+    _validate_bool_flag(allow_test_hosts, "allow_test_hosts")
+
+    eff_allow_test = _resolve_eff_allow_test_hosts(
+        allow_test_hosts,
+        http_get=http_get,
+        raw_http_fn=raw_http_fn,
+        http_post=http_post,
+        require_post=verify_idempotency_replay,
+    )
+    gw = validate_gateway_url(gateway, allow_test_hosts=eff_allow_test)
     clamped_timeout = _validate_timeout_s(timeout_s)
-    if isinstance(target_online_producers, bool) or not isinstance(target_online_producers, int) or target_online_producers < 1:
+    if (
+        isinstance(target_online_producers, bool)
+        or not isinstance(target_online_producers, int)
+        or target_online_producers < 1
+    ):
         raise FunnelInputError("target_online_producers must be an integer >= 1.")
     clean_expected_sha = _validate_expected_sha(expected_sha) if expected_sha is not None else None
+    min_ease_frac = _validate_slo_threshold(
+        min_ease_rating, "min_ease_rating", Fraction(1, 1), Fraction(5, 1)
+    )
+    min_lag_frac = _validate_slo_threshold(
+        min_zero_lag_ratio, "min_zero_lag_ratio", Fraction(0, 1), Fraction(1, 1)
+    )
+
+    if enforce_personal_pc:
+        comp = evaluate_personal_pc_compliance(
+            environ=environ, cwd=cwd, check_git_remote=check_git_remote
+        )
+        if not comp["compliance_ok"]:
+            blocked: dict[str, Any] = {
+                "schema": SCHEMA,
+                "object": "hivemind.holiday_funnel_parity",
+                "gateway": gw,
+                "compliance_ok": False,
+                "gate_ok": False,
+                "parity_ok": False,
+                "holiday_routes_deployed_on_cloud_run": False,
+                "onboarding_feedback_deployed": False,
+                "stale_revision_detected": False,
+                "missing_or_stale_routes": [],
+                "failed_routes": [],
+                "health_ok": False,
+                "models_ok": False,
+                "coder_model_present": False,
+                "model_ids": [],
+                "unique_csp_nonces_count": 0,
+                "unique_csp_nonces_ok": False,
+                "html_dom_clean": False,
+                "compliance_banners_ok": False,
+                "manifest_ok": False,
+                "live_build_sha": "unknown",
+                "expected_sha": clean_expected_sha,
+                "sha_match": None,
+                "feedback_summary_ok": False,
+                "mean_ease_rating": None,
+                "zero_game_lag_ratio": None,
+                "ces_slo_ok": None,
+                "zero_lag_slo_ok": None,
+                "ces_gate_ok": False,
+                "raid_status_ok": False,
+                "fleet_ok": False,
+                "live_hiveminders": 0,
+                "online_producers": 0,
+                "distinct_physical_gpus": None,
+                "target_online_producers": target_online_producers,
+                "producer_quorum_met": False,
+                "awaiting_producer_quorum": True,
+                "quorum_gate_ok": False,
+                "arena_summary_checked": False,
+                "arena_summary_ok": None,
+                "arena_summary": None,
+                "idempotency_replay_checked": False,
+                "idempotent_dedup_ok": None,
+                "deploy_dry_run_executed": False,
+                "deploy_dry_run_ok": None,
+                "deploy_dry_run": None,
+                "network_calls": 0,
+                "subprocess_calls": 0,
+                "file_writes": 0,
+                "zero_inference_verified": True,
+                "per_route": {},
+                "diagnostics": [str(comp["summary"])],
+                "compliance": {
+                    "personal_pc_only": True,
+                    "corporate_hardware_or_code_forbidden": True,
+                    "monetary_cost_eur": "0.00 EUR",
+                    "monetary_cost_usd": "0.00 USD",
+                    "license": "AGPL-3.0",
+                    "rule_en": COMPLIANCE_RULE_EN,
+                    "rule_fr": COMPLIANCE_RULE_FR,
+                },
+                "exit_code": 2,
+            }
+            blocked["receipt_sha256"] = _compute_canonical_sha256(blocked)
+            _assert_clean_output(json.dumps(blocked, ensure_ascii=False))
+            return blocked
 
     missing_or_stale: list[str] = []
     failed_routes: list[str] = []
     diagnostics: list[str] = []
     per_route: dict[str, dict[str, Any]] = {}
+    network_calls = 0
+    subprocess_calls = 0
 
     def _note_failure(route: str, code: int, issues: list[str]) -> None:
         failed_routes.append(route)
@@ -917,14 +1855,20 @@ def verify_holiday_funnel_parity(
         for item in issues:
             diagnostics.append(_redact_pii_text(f"{route}: {item}"))
 
-    health_code, health_body = _invoke_http_get(http_get, f"{gw}/health", clamped_timeout)
+    health_code, health_body = _invoke_http_get(
+        http_get, f"{gw}/health", clamped_timeout, allow_test_hosts=eff_allow_test
+    )
+    network_calls += 1
     health_ok = health_code == 200 and health_body.get("status", "ok") == "ok"
     health_issues = [] if health_ok else ([f"http_{health_code}"] if health_code != 200 else ["unhealthy_status"])
     per_route["/health"] = {"status_code": health_code, "ready": health_ok, "issues": health_issues}
     if not health_ok:
         _note_failure("/health", health_code, health_issues)
 
-    models_code, models_body = _invoke_http_get(http_get, f"{gw}/v1/models", clamped_timeout)
+    models_code, models_body = _invoke_http_get(
+        http_get, f"{gw}/v1/models", clamped_timeout, allow_test_hosts=eff_allow_test
+    )
+    network_calls += 1
     models_ok, model_ids, coder_present, models_issues = _inspect_models_parity(models_code, models_body)
     per_route["/v1/models"] = {
         "status_code": models_code,
@@ -942,7 +1886,10 @@ def verify_holiday_funnel_parity(
     html_dom_clean = True
     html_compliance_ok = True
     for route in HOLIDAY_HTML_ROUTES:
-        r_code, r_body, r_hdrs = _invoke_http_raw(raw_http_fn, f"{gw}{route}", clamped_timeout)
+        r_code, r_body, r_hdrs = _invoke_http_raw(
+            raw_http_fn, f"{gw}{route}", clamped_timeout, allow_test_hosts=eff_allow_test
+        )
+        network_calls += 1
         r_ok, r_info, r_issues = _inspect_html_parity_route(r_code, r_body, r_hdrs, seen_nonces)
         per_route[route] = {"ready": r_ok, **r_info, "issues": r_issues}
         all_html_ok = all_html_ok and r_ok
@@ -952,7 +1899,10 @@ def verify_holiday_funnel_parity(
         if not r_ok:
             _note_failure(route, r_code, r_issues)
 
-    man_code, man_body = _invoke_http_get(http_get, f"{gw}/v1/hivemind/onboarding/manifest", clamped_timeout)
+    man_code, man_body = _invoke_http_get(
+        http_get, f"{gw}/v1/hivemind/onboarding/manifest", clamped_timeout, allow_test_hosts=eff_allow_test
+    )
+    network_calls += 1
     man_ok, live_sha, sha_match, man_missing, man_issues = _inspect_manifest_parity(
         man_code, man_body, clean_expected_sha
     )
@@ -970,8 +1920,12 @@ def verify_holiday_funnel_parity(
         _note_failure("/v1/hivemind/onboarding/manifest", man_code, man_issues)
 
     fb_code, fb_body = _invoke_http_get(
-        http_get, f"{gw}/v1/hivemind/onboarding/feedback/summary", clamped_timeout
+        http_get,
+        f"{gw}/v1/hivemind/onboarding/feedback/summary",
+        clamped_timeout,
+        allow_test_hosts=eff_allow_test,
     )
+    network_calls += 1
     fb_ok, mean_ease, zero_lag, fb_issues = _inspect_feedback_summary_parity(fb_code, fb_body)
     per_route["/v1/hivemind/onboarding/feedback/summary"] = {
         "status_code": fb_code,
@@ -981,7 +1935,22 @@ def verify_holiday_funnel_parity(
     if not fb_ok:
         _note_failure("/v1/hivemind/onboarding/feedback/summary", fb_code, fb_issues)
 
-    raid_code, raid_body = _invoke_http_get(http_get, f"{gw}/v1/hivemind/raid/status", clamped_timeout)
+    ces_slo_ok, zero_lag_slo_ok, ces_gate_ok, ces_diags = _evaluate_ces_slo(
+        fb_body,
+        fb_ok=fb_ok,
+        mean_ease=mean_ease,
+        zero_lag=zero_lag,
+        min_ease_frac=min_ease_frac,
+        min_lag_frac=min_lag_frac,
+        require_ces_slo=require_ces_slo,
+    )
+    for cd in ces_diags:
+        diagnostics.append(_redact_pii_text(f"/v1/hivemind/onboarding/feedback/summary: {cd}"))
+
+    raid_code, raid_body = _invoke_http_get(
+        http_get, f"{gw}/v1/hivemind/raid/status", clamped_timeout, allow_test_hosts=eff_allow_test
+    )
+    network_calls += 1
     raid_ok, raid_issues = _inspect_raid_status_parity(raid_code, raid_body)
     per_route["/v1/hivemind/raid/status"] = {
         "status_code": raid_code,
@@ -991,7 +1960,10 @@ def verify_holiday_funnel_parity(
     if not raid_ok:
         _note_failure("/v1/hivemind/raid/status", raid_code, raid_issues)
 
-    fleet_code, fleet_body = _invoke_http_get(http_get, f"{gw}/v1/hivemind/producers/fleet", clamped_timeout)
+    fleet_code, fleet_body = _invoke_http_get(
+        http_get, f"{gw}/v1/hivemind/producers/fleet", clamped_timeout, allow_test_hosts=eff_allow_test
+    )
+    network_calls += 1
     fleet_ok, live_hiveminders, online_producers, distinct_gpus, fleet_issues = _inspect_producers_fleet_parity(
         fleet_code, fleet_body
     )
@@ -1006,11 +1978,83 @@ def verify_holiday_funnel_parity(
     if not fleet_ok:
         _note_failure("/v1/hivemind/producers/fleet", fleet_code, fleet_issues)
 
+    arena_summary_ok: bool | None = None
+    arena_summary_doc: dict[str, Any] | None = None
+    if check_arena_summary:
+        arena_code, arena_body = _invoke_http_get(
+            http_get, f"{gw}/v1/hivemind/arena/summary", clamped_timeout, allow_test_hosts=eff_allow_test
+        )
+        network_calls += 1
+        a_ok, arena_summary_doc, a_issues = _inspect_arena_summary_parity(arena_code, arena_body)
+        arena_summary_ok = a_ok
+        per_route["/v1/hivemind/arena/summary"] = {
+            "status_code": arena_code,
+            "ready": a_ok,
+            "total_votes": arena_summary_doc.get("total_votes"),
+            "wilson_95_lower_bound": arena_summary_doc.get("wilson_95_lower_bound"),
+            "issues": a_issues,
+        }
+        if not a_ok:
+            _note_failure("/v1/hivemind/arena/summary", arena_code, a_issues)
+
+    idempotent_dedup_ok: bool | None = None
+    idempotency_post_statuses: list[int] = []
+    idempotency_key_sha256_prefix: str | None = None
+    if verify_idempotency_replay:
+        (
+            dedup_ok,
+            idempotency_post_statuses,
+            idempotency_key_sha256_prefix,
+            post_fb_ok,
+            post_ease,
+            post_lag,
+            _post_total,
+            replay_diags,
+            replay_calls,
+        ) = _verify_idempotency_replay_step(
+            gw,
+            clean_expected_sha=clean_expected_sha,
+            fb_ok=fb_ok,
+            baseline_fb_body=fb_body,
+            http_get=http_get,
+            http_post=http_post,
+            raw_http_fn=raw_http_fn,
+            timeout_s=clamped_timeout,
+            allow_test_hosts=eff_allow_test,
+        )
+        network_calls += replay_calls
+        idempotent_dedup_ok = dedup_ok
+        if dedup_ok:
+            fb_ok = post_fb_ok
+            mean_ease = post_ease
+            zero_lag = post_lag
+        else:
+            if "/v1/hivemind/onboarding/feedback" not in failed_routes:
+                failed_routes.append("/v1/hivemind/onboarding/feedback")
+            for rd in replay_diags:
+                diagnostics.append(_redact_pii_text(rd))
+
+    deploy_dry_run_ok: bool | None = None
+    deploy_dry_run_doc: dict[str, Any] | None = None
+    if execute_deploy_dry_run:
+        dry_ok, deploy_dry_run_doc, dry_issues = _execute_deploy_dry_run_step(
+            repo_root=repo_root,
+            clean_expected_sha=clean_expected_sha,
+            environ=environ,
+            runner=runner,
+        )
+        deploy_dry_run_ok = dry_ok
+        subprocess_calls += int(deploy_dry_run_doc.get("subprocess_calls", 0))
+        if not dry_ok:
+            for di in dry_issues:
+                diagnostics.append(_redact_pii_text(di))
+
     unique_csp_nonces_ok = unique_csp_ok and len(seen_nonces) == len(HOLIDAY_HTML_ROUTES)
     stale_revision_detected = bool(
         missing_or_stale or (clean_expected_sha is not None and sha_match is False)
     )
     onboarding_feedback_deployed = fb_code == 200 and fb_ok
+    arena_gate_ok = (not check_arena_summary) or (arena_summary_ok is True)
     holiday_routes_deployed_on_cloud_run = bool(
         health_ok
         and models_ok
@@ -1022,6 +2066,7 @@ def verify_holiday_funnel_parity(
         and onboarding_feedback_deployed
         and raid_ok
         and fleet_ok
+        and arena_gate_ok
         and not stale_revision_detected
     )
     if distinct_gpus is not None:
@@ -1030,6 +2075,17 @@ def verify_holiday_funnel_parity(
         )
     else:
         producer_quorum_met = online_producers >= target_online_producers
+    awaiting_producer_quorum = not producer_quorum_met
+    quorum_gate_ok = (not require_live_quorum) or producer_quorum_met
+    replay_gate_ok = (not verify_idempotency_replay) or (idempotent_dedup_ok is True)
+    dry_run_gate_ok = (not execute_deploy_dry_run) or (deploy_dry_run_ok is True)
+    gate_ok = bool(
+        holiday_routes_deployed_on_cloud_run
+        and quorum_gate_ok
+        and ces_gate_ok
+        and replay_gate_ok
+        and dry_run_gate_ok
+    )
 
     if stale_revision_detected:
         diagnostics.insert(
@@ -1050,6 +2106,8 @@ def verify_holiday_funnel_parity(
         "schema": SCHEMA,
         "object": "hivemind.holiday_funnel_parity",
         "gateway": gw,
+        "compliance_ok": True,
+        "gate_ok": gate_ok,
         "parity_ok": holiday_routes_deployed_on_cloud_run,
         "holiday_routes_deployed_on_cloud_run": holiday_routes_deployed_on_cloud_run,
         "onboarding_feedback_deployed": onboarding_feedback_deployed,
@@ -1071,6 +2129,9 @@ def verify_holiday_funnel_parity(
         "feedback_summary_ok": fb_ok,
         "mean_ease_rating": mean_ease,
         "zero_game_lag_ratio": zero_lag,
+        "ces_slo_ok": ces_slo_ok,
+        "zero_lag_slo_ok": zero_lag_slo_ok,
+        "ces_gate_ok": ces_gate_ok,
         "raid_status_ok": raid_ok,
         "fleet_ok": fleet_ok,
         "live_hiveminders": live_hiveminders,
@@ -1078,6 +2139,21 @@ def verify_holiday_funnel_parity(
         "distinct_physical_gpus": distinct_gpus,
         "target_online_producers": target_online_producers,
         "producer_quorum_met": producer_quorum_met,
+        "awaiting_producer_quorum": awaiting_producer_quorum,
+        "quorum_gate_ok": quorum_gate_ok,
+        "arena_summary_checked": bool(check_arena_summary),
+        "arena_summary_ok": arena_summary_ok,
+        "arena_summary": arena_summary_doc,
+        "idempotency_replay_checked": bool(verify_idempotency_replay),
+        "idempotent_dedup_ok": idempotent_dedup_ok,
+        "idempotency_post_statuses": idempotency_post_statuses,
+        "idempotency_key_sha256_prefix": idempotency_key_sha256_prefix,
+        "deploy_dry_run_executed": bool(execute_deploy_dry_run),
+        "deploy_dry_run_ok": deploy_dry_run_ok,
+        "deploy_dry_run": deploy_dry_run_doc,
+        "network_calls": network_calls,
+        "subprocess_calls": subprocess_calls,
+        "file_writes": 0,
         "zero_inference_verified": True,
         "per_route": per_route,
         "diagnostics": diagnostics,
@@ -1088,8 +2164,9 @@ def verify_holiday_funnel_parity(
             "monetary_cost_usd": "0.00 USD",
             "license": "AGPL-3.0",
         },
-        "exit_code": 0 if holiday_routes_deployed_on_cloud_run else 2,
+        "exit_code": 0 if gate_ok else 2,
     }
+    result["receipt_sha256"] = _compute_canonical_sha256(result)
     _assert_clean_output(json.dumps(result, ensure_ascii=False))
     return result
 
@@ -1099,14 +2176,47 @@ def fetch_live_gateway_snapshot(
     *,
     http_get: HttpGetFn = default_http_get_json,
     raw_http_fn: RawHttpFn = default_http_raw,
+    http_post: HttpPostFn = default_http_post_json,
     timeout_s: float = HTTP_TIMEOUT_S,
     probe_holiday_routes: bool = False,
     expected_sha: str | None = None,
     target_online_producers: int = DEFAULT_TARGET_ONLINE_PRODUCERS,
+    min_ease_rating: float = DEFAULT_MIN_EASE_RATING,
+    min_zero_lag_ratio: float = DEFAULT_MIN_ZERO_LAG_RATIO,
+    require_live_quorum: bool = False,
+    require_ces_slo: bool = False,
+    check_arena_summary: bool = True,
+    verify_idempotency_replay: bool = False,
+    execute_deploy_dry_run: bool = False,
+    enforce_personal_pc: bool = False,
+    check_git_remote: bool = True,
+    environ: Mapping[str, str] | None = None,
+    cwd: Path | str | None = None,
+    repo_root: Path | str | None = None,
+    runner: RunnerFn | None = None,
+    allow_test_hosts: bool = False,
 ) -> dict[str, Any]:
     """Fetch read-only summary endpoints (and optional PR #949 route parity) from an allowlisted gateway."""
-    origin = validate_gateway_url(gateway_url)
+    _validate_bool_flag(probe_holiday_routes, "probe_holiday_routes")
+    _validate_bool_flag(enforce_personal_pc, "enforce_personal_pc")
+    _validate_bool_flag(check_git_remote, "check_git_remote")
+    _validate_bool_flag(allow_test_hosts, "allow_test_hosts")
+    eff_allow_test = _resolve_eff_allow_test_hosts(
+        allow_test_hosts,
+        http_get=http_get,
+        raw_http_fn=raw_http_fn,
+        http_post=http_post,
+        require_post=bool(probe_holiday_routes and verify_idempotency_replay),
+    )
+    origin = validate_gateway_url(gateway_url, allow_test_hosts=eff_allow_test)
     clamped_timeout = _validate_timeout_s(timeout_s)
+
+    if enforce_personal_pc:
+        comp = evaluate_personal_pc_compliance(
+            environ=environ, cwd=cwd, check_git_remote=check_git_remote
+        )
+        if not comp["compliance_ok"]:
+            raise FunnelInputError(str(comp["summary"]))
 
     endpoints = {
         "feedback_summary": "/v1/hivemind/onboarding/feedback/summary",
@@ -1118,7 +2228,9 @@ def fetch_live_gateway_snapshot(
     primary_ok = 0
 
     for key, path in endpoints.items():
-        status_code, payload = _invoke_http_get(http_get, f"{origin}{path}", clamped_timeout)
+        status_code, payload = _invoke_http_get(
+            http_get, f"{origin}{path}", clamped_timeout, allow_test_hosts=eff_allow_test
+        )
         if status_code == 200 and isinstance(payload, Mapping):
             bundle[key] = dict(payload)
             if key != "arena_summary":
@@ -1127,14 +2239,39 @@ def fetch_live_gateway_snapshot(
             raise FunnelInputError(f"Gateway endpoint {path} returned HTTP {status_code}.")
 
     if probe_holiday_routes:
-        bundle["holiday_routes_parity"] = verify_holiday_funnel_parity(
+        parity = verify_holiday_funnel_parity(
             origin,
             expected_sha=expected_sha,
             target_online_producers=target_online_producers,
             raw_http_fn=raw_http_fn,
             http_get=http_get,
+            http_post=http_post,
             timeout_s=clamped_timeout,
+            min_ease_rating=min_ease_rating,
+            min_zero_lag_ratio=min_zero_lag_ratio,
+            require_live_quorum=require_live_quorum,
+            require_ces_slo=require_ces_slo,
+            check_arena_summary=check_arena_summary,
+            verify_idempotency_replay=verify_idempotency_replay,
+            execute_deploy_dry_run=execute_deploy_dry_run,
+            enforce_personal_pc=enforce_personal_pc,
+            check_git_remote=check_git_remote,
+            environ=environ,
+            cwd=cwd,
+            repo_root=repo_root,
+            runner=runner,
+            allow_test_hosts=eff_allow_test,
         )
+        bundle["holiday_routes_parity"] = parity
+        if verify_idempotency_replay and parity.get("idempotent_dedup_ok") is True:
+            ref_code, ref_body = _invoke_http_get(
+                http_get,
+                f"{origin}/v1/hivemind/onboarding/feedback/summary",
+                clamped_timeout,
+                allow_test_hosts=eff_allow_test,
+            )
+            if ref_code == 200 and isinstance(ref_body, Mapping):
+                bundle["feedback_summary"] = dict(ref_body)
     elif primary_ok == 0:
         raise FunnelInputError("No live onboarding summary endpoints returned HTTP 200.")
 
@@ -1159,32 +2296,40 @@ def _extract_git_remote_urls(cfg_text: str) -> list[str]:
 def _resolve_git_config_files(workspace: Path) -> list[Path]:
     """Locate ``.git/config`` from ``workspace``, following worktree ``gitdir:`` and ``commondir``."""
     configs: list[Path] = []
-    for root in (workspace, *workspace.parents):
-        git_entry = root / ".git"
-        if git_entry.is_dir():
-            cfg = git_entry / "config"
-            if cfg.is_file():
-                configs.append(cfg)
-            break
-        if git_entry.is_file():
-            try:
-                lines = git_entry.read_text(encoding="utf-8", errors="replace").splitlines()
-            except OSError:
+    candidates: list[Path] = [workspace]
+    with suppress(OSError):
+        resolved_ws = workspace.resolve()
+        if resolved_ws != workspace:
+            candidates.append(resolved_ws)
+    for base in candidates:
+        for root in (base, *base.parents):
+            git_entry = root / ".git"
+            if git_entry.is_dir():
+                cfg = git_entry / "config"
+                if cfg.is_file() and cfg not in configs:
+                    configs.append(cfg)
                 break
-            if lines and lines[0].strip().lower().startswith("gitdir:"):
-                raw_gd = lines[0].split(":", 1)[1].strip()
-                gd = Path(raw_gd) if Path(raw_gd).is_absolute() else (root / raw_gd).resolve()
-                if (gd / "config").is_file():
-                    configs.append(gd / "config")
-                cdir_file = gd / "commondir"
-                if cdir_file.is_file():
-                    with suppress(OSError):
-                        crel = cdir_file.read_text(encoding="utf-8", errors="replace").strip()
-                        if crel:
-                            ccfg = (gd / crel).resolve() / "config"
-                            if ccfg.is_file() and ccfg not in configs:
-                                configs.append(ccfg)
-            break
+            if git_entry.is_file():
+                try:
+                    lines = git_entry.read_text(encoding="utf-8", errors="replace").splitlines()
+                except OSError:
+                    break
+                gd_line = next((ln for ln in lines if ln.strip().lower().startswith("gitdir:")), None)
+                if gd_line is not None:
+                    raw_gd = gd_line.split(":", 1)[1].strip()
+                    gd = Path(raw_gd) if Path(raw_gd).is_absolute() else (root / raw_gd).resolve()
+                    if (gd / "config").is_file() and (gd / "config") not in configs:
+                        configs.append(gd / "config")
+                    cdir_file = gd / "commondir"
+                    if cdir_file.is_file():
+                        with suppress(OSError):
+                            crel = cdir_file.read_text(encoding="utf-8", errors="replace").strip()
+                            if crel:
+                                cbase = Path(crel) if Path(crel).is_absolute() else (gd / crel).resolve()
+                                ccfg = cbase / "config"
+                                if ccfg.is_file() and ccfg not in configs:
+                                    configs.append(ccfg)
+                break
     return configs
 
 
@@ -1195,6 +2340,9 @@ def evaluate_personal_pc_compliance(
     check_git_remote: bool = True,
 ) -> dict[str, Any]:
     """Strictly local Amadeus / Personal-PC compliance check (0 HTTP calls, 0 writes, 0 raw leaks)."""
+    if cwd is not None:
+        if isinstance(cwd, bool) or not isinstance(cwd, (str, Path)) or "\x00" in str(cwd) or not str(cwd).strip():
+            raise FunnelInputError("cwd must be a valid filesystem path.")
     env_map = environ if environ is not None else os.environ
     workspace = Path(cwd) if cwd is not None else Path.cwd()
 
@@ -1273,6 +2421,7 @@ def evaluate_personal_pc_compliance(
         "financial_promise": "0.00 EUR / 0.00 USD",
         "license": "AGPL-3.0",
         "network_calls": 0,
+        "subprocess_calls": 0,
         "file_writes": 0,
         "notice_en": COMPLIANCE_RULE_EN,
         "notice_fr": COMPLIANCE_RULE_FR,
@@ -1328,13 +2477,14 @@ def count_sensitive_fields(obj: Any) -> int:
 
 
 def scan_for_pii_leaks(text: str) -> list[str]:
-    """Scan serialized report output for accidental PII, unmasked tokens, local user paths, or forbidden keys."""
+    """Scan serialized report output for accidental PII, unmasked tokens, local user paths, static figures, or forbidden keys."""
     if not isinstance(text, str):
         raise FunnelInputError("scan_for_pii_leaks requires a string.")
+    stripped = strip_masked_keys_and_nonces(text)
     findings: list[str] = []
     if _EMAIL_RE.search(text):
         findings.append("email_address_detected")
-    if _API_KEY_RE.search(text):
+    if _API_KEY_RE.search(stripped):
         findings.append("hivemind_api_key_detected")
     if _BEARER_RE.search(text):
         findings.append("bearer_token_detected")
@@ -1350,6 +2500,8 @@ def scan_for_pii_leaks(text: str) -> list[str]:
         findings.append("local_home_path_detected")
     if _FORBIDDEN_KEY_RE.search(text):
         findings.append("forbidden_key_detected")
+    if _STATIC_FIG_UNIT_RE.search(stripped):
+        findings.append("static_figure_detected")
     return findings
 
 
@@ -1764,8 +2916,59 @@ def _fmt_pct_fr(frac: Fraction | None) -> str:
     return f"{float(frac) * 100.0:.1f} %".replace(".", ",")
 
 
-def _sanitize_parity_block(parity: Mapping[str, Any]) -> dict[str, Any]:
+def _opt_bool(val: Any) -> bool | None:
+    return val if isinstance(val, bool) else None
+
+
+def _opt_unit_float(val: Any, decimals: int = 4) -> float | None:
+    if isinstance(val, bool) or not isinstance(val, (int, float)):
+        return None
+    fval = float(val)
+    if not math.isfinite(fval):
+        return None
+    return round(fval, decimals)
+
+
+def _sanitize_arena_block(arena: Any) -> dict[str, Any] | None:
+    if not isinstance(arena, Mapping) or _has_forbidden_key(arena):
+        return None
     return {
+        "status_code": _opt_nonneg_int(arena.get("status_code"), "arena.status_code"),
+        "schema_valid": bool(arena.get("schema_valid")),
+        "total_votes": _opt_nonneg_int(arena.get("total_votes"), "arena.total_votes"),
+        "decisive_votes": _opt_nonneg_int(arena.get("decisive_votes"), "arena.decisive_votes"),
+        "holiday_wins": _opt_nonneg_int(arena.get("holiday_wins"), "arena.holiday_wins"),
+        "baseline_wins": _opt_nonneg_int(arena.get("baseline_wins"), "arena.baseline_wins"),
+        "ties": _opt_nonneg_int(arena.get("ties"), "arena.ties"),
+        "win_ratio": _opt_unit_float(arena.get("win_ratio"), 4),
+        "wilson_95_lower_bound": _opt_unit_float(arena.get("wilson_95_lower_bound"), 4),
+    }
+
+
+def _sanitize_deploy_dry_run_block(dry: Any) -> dict[str, Any] | None:
+    if not isinstance(dry, Mapping):
+        return None
+    return {
+        "ok": bool(dry.get("ok")),
+        "deploy_script": "deploy/gcp_openrouter/deploy.sh",
+        "returncode": int(dry["returncode"]) if (not isinstance(dry.get("returncode"), bool) and isinstance(dry.get("returncode"), int)) else 127,
+        "dry_run_flag_observed": bool(dry.get("dry_run_flag_observed")),
+        "gcloud_invoked_zero": bool(dry.get("gcloud_invoked_zero")),
+        "finops_flags_ok": bool(dry.get("finops_flags_ok")),
+        "replica_url_ok": bool(dry.get("replica_url_ok")),
+        "secret_mount_ok": bool(dry.get("secret_mount_ok")),
+        "zero_grants_ok": bool(dry.get("zero_grants_ok")),
+        "build_sha": _sanitize_build_sha(dry.get("build_sha")),
+        "hivemind_build_sha_propagated": bool(dry.get("hivemind_build_sha_propagated")),
+        "subprocess_calls": _opt_nonneg_int(dry.get("subprocess_calls"), "deploy.subprocess_calls") or 0,
+    }
+
+
+def _sanitize_parity_block(parity: Mapping[str, Any]) -> dict[str, Any]:
+    quorum_met = bool(parity.get("producer_quorum_met"))
+    return {
+        "compliance_ok": bool(parity.get("compliance_ok", True)),
+        "gate_ok": bool(parity.get("gate_ok", parity.get("holiday_routes_deployed_on_cloud_run"))),
         "holiday_routes_deployed_on_cloud_run": bool(parity.get("holiday_routes_deployed_on_cloud_run")),
         "onboarding_feedback_deployed": bool(parity.get("onboarding_feedback_deployed")),
         "stale_revision_detected": bool(parity.get("stale_revision_detected")),
@@ -1778,14 +2981,16 @@ def _sanitize_parity_block(parity: Mapping[str, Any]) -> dict[str, Any]:
             parity.get("target_online_producers"), "target_online_producers"
         )
         or DEFAULT_TARGET_ONLINE_PRODUCERS,
-        "producer_quorum_met": bool(parity.get("producer_quorum_met")),
+        "producer_quorum_met": quorum_met,
+        "awaiting_producer_quorum": bool(parity.get("awaiting_producer_quorum", not quorum_met)),
+        "quorum_gate_ok": bool(parity.get("quorum_gate_ok", True)),
         "live_build_sha": _sanitize_build_sha(parity.get("live_build_sha")),
         "expected_sha": (
             _sanitize_build_sha(parity.get("expected_sha"))
             if parity.get("expected_sha") is not None
             else None
         ),
-        "sha_match": parity.get("sha_match") if isinstance(parity.get("sha_match"), bool) else None,
+        "sha_match": _opt_bool(parity.get("sha_match")),
         "unique_csp_nonces_count": _opt_nonneg_int(
             parity.get("unique_csp_nonces_count"), "unique_csp_nonces_count"
         )
@@ -1794,6 +2999,20 @@ def _sanitize_parity_block(parity: Mapping[str, Any]) -> dict[str, Any]:
         "html_dom_clean": bool(parity.get("html_dom_clean")),
         "compliance_banners_ok": bool(parity.get("compliance_banners_ok")),
         "coder_model_present": bool(parity.get("coder_model_present")),
+        "ces_slo_ok": _opt_bool(parity.get("ces_slo_ok")),
+        "zero_lag_slo_ok": _opt_bool(parity.get("zero_lag_slo_ok")),
+        "ces_gate_ok": bool(parity.get("ces_gate_ok", True)),
+        "arena_summary_checked": bool(parity.get("arena_summary_checked", False)),
+        "arena_summary_ok": _opt_bool(parity.get("arena_summary_ok")),
+        "arena_summary": _sanitize_arena_block(parity.get("arena_summary")),
+        "idempotency_replay_checked": bool(parity.get("idempotency_replay_checked", False)),
+        "idempotent_dedup_ok": _opt_bool(parity.get("idempotent_dedup_ok")),
+        "deploy_dry_run_executed": bool(parity.get("deploy_dry_run_executed", False)),
+        "deploy_dry_run_ok": _opt_bool(parity.get("deploy_dry_run_ok")),
+        "deploy_dry_run": _sanitize_deploy_dry_run_block(parity.get("deploy_dry_run")),
+        "network_calls": _opt_nonneg_int(parity.get("network_calls"), "network_calls"),
+        "subprocess_calls": _opt_nonneg_int(parity.get("subprocess_calls"), "subprocess_calls"),
+        "file_writes": _opt_nonneg_int(parity.get("file_writes"), "file_writes"),
         "zero_inference_verified": True,
         "diagnostics": [_redact_pii_text(str(d)) for d in (parity.get("diagnostics") or [])],
     }
@@ -2021,12 +3240,27 @@ def analyze_onboarding_funnel(
     if isinstance(parity_raw, Mapping):
         clean_parity = _sanitize_parity_block(parity_raw)
         receipt["holiday_routes_parity"] = clean_parity
+        receipt["gate_ok"] = clean_parity["gate_ok"]
         receipt["holiday_routes_deployed_on_cloud_run"] = clean_parity["holiday_routes_deployed_on_cloud_run"]
         receipt["onboarding_feedback_deployed"] = clean_parity["onboarding_feedback_deployed"]
         receipt["stale_revision_detected"] = clean_parity["stale_revision_detected"]
         receipt["missing_or_stale_routes"] = list(clean_parity["missing_or_stale_routes"])
         receipt["online_producers"] = clean_parity["online_producers"]
+        receipt["live_hiveminders"] = clean_parity["live_hiveminders"]
         receipt["producer_quorum_met"] = clean_parity["producer_quorum_met"]
+        receipt["awaiting_producer_quorum"] = clean_parity["awaiting_producer_quorum"]
+        receipt["quorum_gate_ok"] = clean_parity["quorum_gate_ok"]
+        receipt["ces_gate_ok"] = clean_parity["ces_gate_ok"]
+        if clean_parity["ces_slo_ok"] is not None:
+            receipt["ces_slo_ok"] = clean_parity["ces_slo_ok"]
+        if clean_parity["zero_lag_slo_ok"] is not None:
+            receipt["zero_lag_slo_ok"] = clean_parity["zero_lag_slo_ok"]
+        if clean_parity["arena_summary_checked"]:
+            receipt["arena_summary_ok"] = clean_parity["arena_summary_ok"]
+        if clean_parity["idempotency_replay_checked"]:
+            receipt["idempotent_dedup_ok"] = clean_parity["idempotent_dedup_ok"]
+        if clean_parity["deploy_dry_run_executed"]:
+            receipt["deploy_dry_run_ok"] = clean_parity["deploy_dry_run_ok"]
 
     canonical = json.dumps(receipt, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     receipt["receipt_sha256"] = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
@@ -2064,26 +3298,53 @@ def _render_parity_lines(parity: Mapping[str, Any], *, fr: bool) -> list[str]:
     missing_txt = ", ".join(str(r) for r in (parity.get("missing_or_stale_routes") or [])) or "none"
     diags = parity.get("diagnostics") if isinstance(parity.get("diagnostics"), Sequence) else []
     exp_sha = parity.get("expected_sha") or "none"
+    awaiting = bool(parity.get("awaiting_producer_quorum", not bool(parity.get("producer_quorum_met"))))
     if fr:
         lines = [
             "",
             "### Parité Cloud Run PR #949 & Quorum Producteurs (FR)",
-            f"- **Routes Noël déployées (`holiday_routes_deployed_on_cloud_run`) :** `{parity.get('holiday_routes_deployed_on_cloud_run')}`",
-            f"- **Feedback CES déployé (`onboarding_feedback_deployed`) :** `{parity.get('onboarding_feedback_deployed')}`",
+            f"- **Routes Noël déployées (`holiday_routes_deployed_on_cloud_run`) :** `{parity.get('holiday_routes_deployed_on_cloud_run')}` | `gate_ok={parity.get('gate_ok')}`",
+            f"- **Feedback CES déployé (`onboarding_feedback_deployed`) :** `{parity.get('onboarding_feedback_deployed')}` (`ces_gate_ok={parity.get('ces_gate_ok')}`)",
             f"- **Révision obsolète détectée (`stale_revision_detected`) :** `{parity.get('stale_revision_detected')}` (manquantes : `{missing_txt}`)",
-            f"- **Producteurs en ligne (`online_producers`) :** `{parity.get('online_producers')}` / cible `{parity.get('target_online_producers', 8)}` (`producer_quorum_met={parity.get('producer_quorum_met')}`)",
+            f"- **Producteurs en ligne (`online_producers`) :** `{parity.get('online_producers')}` / cible `{parity.get('target_online_producers', 8)}` (`producer_quorum_met={parity.get('producer_quorum_met')}`, `awaiting_producer_quorum={awaiting}`)",
             f"- **SHA déployé (`live_build_sha`) :** `{parity.get('live_build_sha', 'unknown')}` (attendu : `{exp_sha}`, `sha_match={parity.get('sha_match')}`)",
         ]
+        if parity.get("arena_summary_checked"):
+            arena_doc = parity.get("arena_summary") if isinstance(parity.get("arena_summary"), Mapping) else {}
+            lines.append(
+                f"- **Arène A/B (`arena_summary_ok`) :** `{parity.get('arena_summary_ok')}` (`wilson_95_lower_bound={arena_doc.get('wilson_95_lower_bound')}`)"
+            )
+        if parity.get("idempotency_replay_checked"):
+            lines.append(
+                f"- **Déduplication Idempotency-Key (`idempotent_dedup_ok`) :** `{parity.get('idempotent_dedup_ok')}`"
+            )
+        if parity.get("deploy_dry_run_executed"):
+            lines.append(
+                f"- **Vérification dry-run déploiement (`deploy_dry_run_ok`) :** `{parity.get('deploy_dry_run_ok')}` (`deploy/gcp_openrouter/deploy.sh`)"
+            )
     else:
         lines = [
             "",
             "### Cloud Run PR #949 Route Parity & Producer Quorum (EN)",
-            f"- **Holiday routes deployed (`holiday_routes_deployed_on_cloud_run`):** `{parity.get('holiday_routes_deployed_on_cloud_run')}`",
-            f"- **CES feedback deployed (`onboarding_feedback_deployed`):** `{parity.get('onboarding_feedback_deployed')}`",
+            f"- **Holiday routes deployed (`holiday_routes_deployed_on_cloud_run`):** `{parity.get('holiday_routes_deployed_on_cloud_run')}` | `gate_ok={parity.get('gate_ok')}`",
+            f"- **CES feedback deployed (`onboarding_feedback_deployed`):** `{parity.get('onboarding_feedback_deployed')}` (`ces_gate_ok={parity.get('ces_gate_ok')}`)",
             f"- **Stale revision detected (`stale_revision_detected`):** `{parity.get('stale_revision_detected')}` (missing: `{missing_txt}`)",
-            f"- **Online producers (`online_producers`):** `{parity.get('online_producers')}` / target `{parity.get('target_online_producers', 8)}` (`producer_quorum_met={parity.get('producer_quorum_met')}`)",
+            f"- **Online producers (`online_producers`):** `{parity.get('online_producers')}` / target `{parity.get('target_online_producers', 8)}` (`producer_quorum_met={parity.get('producer_quorum_met')}`, `awaiting_producer_quorum={awaiting}`)",
             f"- **Live build SHA (`live_build_sha`):** `{parity.get('live_build_sha', 'unknown')}` (expected: `{exp_sha}`, `sha_match={parity.get('sha_match')}`)",
         ]
+        if parity.get("arena_summary_checked"):
+            arena_doc = parity.get("arena_summary") if isinstance(parity.get("arena_summary"), Mapping) else {}
+            lines.append(
+                f"- **Arena A/B summary (`arena_summary_ok`):** `{parity.get('arena_summary_ok')}` (`wilson_95_lower_bound={arena_doc.get('wilson_95_lower_bound')}`)"
+            )
+        if parity.get("idempotency_replay_checked"):
+            lines.append(
+                f"- **Idempotency-Key replay dedup (`idempotent_dedup_ok`):** `{parity.get('idempotent_dedup_ok')}`"
+            )
+        if parity.get("deploy_dry_run_executed"):
+            lines.append(
+                f"- **Deploy dry-run check (`deploy_dry_run_ok`):** `{parity.get('deploy_dry_run_ok')}` (`deploy/gcp_openrouter/deploy.sh`)"
+            )
     for d in diags:
         lines.append(f"- `{_redact_pii_text(str(d))}`")
     return lines
@@ -2325,6 +3586,44 @@ def build_parser() -> argparse.ArgumentParser:
         help="Target online producer / GPU quorum threshold (default: 8).",
     )
     parser.add_argument(
+        "--require-live-quorum",
+        action="store_true",
+        help="Fail closed (exit code 2) unless online_producers >= --target-online-producers.",
+    )
+    parser.add_argument(
+        "--require-ces-slo",
+        action="store_true",
+        help="Fail closed (exit code 2) when responses > 0 and CES ease or zero-game-lag SLOs breach.",
+    )
+    parser.add_argument(
+        "--min-ease-rating",
+        type=float,
+        default=DEFAULT_MIN_EASE_RATING,
+        help="Minimum mean CES ease rating when responses > 0 (default: 4.2).",
+    )
+    parser.add_argument(
+        "--min-zero-lag-ratio",
+        type=float,
+        default=DEFAULT_MIN_ZERO_LAG_RATIO,
+        help="Minimum zero-game-lag ratio when responses > 0 (default: 0.95).",
+    )
+    parser.add_argument(
+        "--check-arena-summary",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="Probe GET /v1/hivemind/arena/summary for vote conservation and Wilson 95%% LB (default: enabled).",
+    )
+    parser.add_argument(
+        "--verify-idempotency-replay",
+        action="store_true",
+        help="Dispatch deterministic Idempotency-Key POST /v1/hivemind/onboarding/feedback twice and assert 1-to-1 dedup.",
+    )
+    parser.add_argument(
+        "--execute-deploy-dry-run",
+        action="store_true",
+        help="Execute list-argv bash deploy/gcp_openrouter/deploy.sh --dry-run (never invokes gcloud).",
+    )
+    parser.add_argument(
         "--enforce-personal-pc",
         action="store_true",
         help="Fail closed locally (exit 2, 0 HTTP calls, 0 writes) if corporate/Amadeus markers exist.",
@@ -2334,6 +3633,12 @@ def build_parser() -> argparse.ArgumentParser:
         type=str,
         default=None,
         help="Workspace directory inspected by --enforce-personal-pc (including .git/config remotes).",
+    )
+    parser.add_argument(
+        "--repo-root",
+        type=str,
+        default=None,
+        help="Optional repository root containing deploy/gcp_openrouter/deploy.sh.",
     )
     parser.add_argument(
         "--lang",
@@ -2353,6 +3658,12 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         dest="json_flag",
         help="Shorthand for --format json.",
+    )
+    parser.add_argument(
+        "--output",
+        type=str,
+        default=None,
+        help="Optional file path to atomically write the JSON or Markdown stdout output (POSIX 0600).",
     )
     parser.add_argument(
         "--json-out",
@@ -2386,12 +3697,23 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _validate_opt_path_arg(raw: str | None, flag: str) -> Path | None:
+    if raw is None:
+        return None
+    if isinstance(raw, bool) or not isinstance(raw, str) or "\x00" in raw or not raw.strip():
+        raise FunnelInputError(f"{flag} must be a non-empty filesystem path.")
+    return Path(raw.strip())
+
+
 def main(
     argv: Sequence[str] | None = None,
     *,
     http_get: HttpGetFn = default_http_get_json,
     raw_http_fn: RawHttpFn = default_http_raw,
+    http_post: HttpPostFn = default_http_post_json,
     environ: Mapping[str, str] | None = None,
+    runner: RunnerFn | None = None,
+    allow_test_hosts: bool = False,
 ) -> int:
     """CLI entrypoint returning 0 (ok), 1 (UX alert with --fail-on-alert), or 2 (input/compliance/parity error)."""
     parser = build_parser()
@@ -2399,8 +3721,21 @@ def main(
 
     try:
         lang = normalize_lang(args.lang)
-        probe_parity = bool(args.verify_holiday_routes or args.require_holiday_routes)
         emit_json = bool(args.json_flag or args.output_format == "json")
+        out_path = _validate_opt_path_arg(args.output, "--output")
+        json_out_path = _validate_opt_path_arg(args.json_out, "--json-out")
+        md_out_path = _validate_opt_path_arg(args.markdown_out, "--markdown-out")
+        _validate_opt_path_arg(args.cwd, "--cwd")
+        _validate_opt_path_arg(args.repo_root, "--repo-root")
+
+        probe_parity = bool(
+            args.verify_holiday_routes
+            or args.require_holiday_routes
+            or args.require_live_quorum
+            or args.verify_idempotency_replay
+            or args.execute_deploy_dry_run
+            or (args.require_ces_slo and not args.snapshot)
+        )
 
         if args.enforce_personal_pc:
             comp = evaluate_personal_pc_compliance(environ=environ, cwd=args.cwd)
@@ -2411,6 +3746,12 @@ def main(
             _validate_expected_sha(args.expected_sha)
         if args.target_online_producers < 1:
             raise FunnelInputError("target_online_producers must be >= 1.")
+        min_ease_frac = _validate_slo_threshold(
+            args.min_ease_rating, "--min-ease-rating", Fraction(1, 1), Fraction(5, 1)
+        )
+        min_lag_frac = _validate_slo_threshold(
+            args.min_zero_lag_ratio, "--min-zero-lag-ratio", Fraction(0, 1), Fraction(1, 1)
+        )
 
         if args.snapshot and (args.live or args.gateway or probe_parity):
             raise FunnelInputError("Provide either --snapshot or --live/--gateway/--verify-holiday-routes, not both.")
@@ -2423,10 +3764,24 @@ def main(
                 gw_url,
                 http_get=http_get,
                 raw_http_fn=raw_http_fn,
+                http_post=http_post,
                 timeout_s=args.timeout,
                 probe_holiday_routes=probe_parity,
                 expected_sha=args.expected_sha,
                 target_online_producers=args.target_online_producers,
+                min_ease_rating=float(min_ease_frac),
+                min_zero_lag_ratio=float(min_lag_frac),
+                require_live_quorum=bool(args.require_live_quorum),
+                require_ces_slo=bool(args.require_ces_slo),
+                check_arena_summary=bool(args.check_arena_summary),
+                verify_idempotency_replay=bool(args.verify_idempotency_replay),
+                execute_deploy_dry_run=bool(args.execute_deploy_dry_run),
+                enforce_personal_pc=bool(args.enforce_personal_pc),
+                environ=environ,
+                cwd=args.cwd,
+                repo_root=args.repo_root,
+                runner=runner,
+                allow_test_hosts=allow_test_hosts,
             )
         elif args.enforce_personal_pc:
             comp = evaluate_personal_pc_compliance(environ=environ, cwd=args.cwd)
@@ -2434,11 +3789,14 @@ def main(
             comp_md = _assert_clean_output(
                 f"# Personal-PC Compliance Verified\n\n- {COMPLIANCE_RULE_FR}\n- {COMPLIANCE_RULE_EN}\n"
             )
-            if args.json_out:
-                _atomic_write_text(Path(args.json_out), comp_json)
-            if args.markdown_out:
-                _atomic_write_text(Path(args.markdown_out), comp_md)
-            sys.stdout.write(comp_json if emit_json else comp_md)
+            primary_out = comp_json if emit_json else comp_md
+            if json_out_path is not None:
+                _atomic_write_text(json_out_path, comp_json)
+            if md_out_path is not None:
+                _atomic_write_text(md_out_path, comp_md)
+            if out_path is not None:
+                _atomic_write_text(out_path, primary_out)
+            sys.stdout.write(primary_out)
             return 0
         else:
             raise FunnelInputError("Specify --snapshot <path> or --live [--gateway <url>].")
@@ -2451,14 +3809,16 @@ def main(
         )
         json_text = serialize_receipt_json(receipt)
         md_text = render_markdown_report(receipt, lang=lang)
+        primary_out = json_text if emit_json else md_text
 
-        if args.json_out:
-            _atomic_write_text(Path(args.json_out), json_text)
+        if json_out_path is not None:
+            _atomic_write_text(json_out_path, json_text)
+        if md_out_path is not None:
+            _atomic_write_text(md_out_path, md_text)
+        if out_path is not None:
+            _atomic_write_text(out_path, primary_out)
 
-        if args.markdown_out:
-            _atomic_write_text(Path(args.markdown_out), md_text)
-
-        sys.stdout.write(json_text if emit_json else md_text)
+        sys.stdout.write(primary_out)
 
         if args.require_holiday_routes and not bool(receipt.get("holiday_routes_deployed_on_cloud_run")):
             sys.stderr.write(
@@ -2466,6 +3826,48 @@ def main(
                 f"(stale_revision_detected={receipt.get('stale_revision_detected')}, "
                 f"missing_or_stale={receipt.get('missing_or_stale_routes')}).\n"
             )
+            return 2
+
+        if args.require_live_quorum and not bool(receipt.get("producer_quorum_met")):
+            sys.stderr.write(
+                "error: Live producer quorum unmet "
+                f"(online_producers={receipt.get('online_producers')}, "
+                f"target={args.target_online_producers}).\n"
+            )
+            return 2
+
+        if args.require_ces_slo:
+            if probe_parity:
+                ces_ok = bool(receipt.get("ces_gate_ok", True))
+            else:
+                cnts = receipt.get("counts") if isinstance(receipt.get("counts"), Mapping) else {}
+                _, _, ces_ok, _ = _evaluate_ces_slo(
+                    {
+                        "total_responses": cnts.get("feedback_responses") or 0,
+                        "mean_ease_rating": receipt.get("mean_ease_rating"),
+                        "zero_game_lag_ratio": receipt.get("zero_game_lag_ratio"),
+                    },
+                    fb_ok=True,
+                    mean_ease=receipt.get("mean_ease_rating"),
+                    zero_lag=receipt.get("zero_game_lag_ratio"),
+                    min_ease_frac=min_ease_frac,
+                    min_lag_frac=min_lag_frac,
+                    require_ces_slo=True,
+                )
+            if not ces_ok:
+                sys.stderr.write(
+                    "error: CES / zero-game-lag SLO breached "
+                    f"(mean_ease_rating={receipt.get('mean_ease_rating')}, "
+                    f"zero_game_lag_ratio={receipt.get('zero_game_lag_ratio')}).\n"
+                )
+                return 2
+
+        if args.verify_idempotency_replay and receipt.get("idempotent_dedup_ok") is not True:
+            sys.stderr.write("error: Idempotency-Key replay deduplication check failed.\n")
+            return 2
+
+        if args.execute_deploy_dry_run and receipt.get("deploy_dry_run_ok") is not True:
+            sys.stderr.write("error: Cloud Run deploy dry-run check failed.\n")
             return 2
 
         if args.fail_on_alert and receipt["status"] == "alert":

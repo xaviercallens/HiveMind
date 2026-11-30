@@ -1,0 +1,92 @@
+{
+  "stage": "published",
+  "version": "1.0.0",
+  "title": "Why Yann LeCun Was Right About Joint-Embedding World Models for Formal Reasoning: Null-Space Protected LLM-JEPA and Geodesic Semantic Tube Prediction on 127,076 Lean 4 Theorems (HiveLean-2026), Six-Suite Frontier Benchmarks, Public Scientific Formalizations, and Eight Next-Generation Optimizations",
+  "deposition_id": 24683071,
+  "record_id": 24683071,
+  "doi": "10.5281/zenodo.24683071",
+  "doi_url": "https://doi.org/10.5281/zenodo.24683071",
+  "html": "https://zenodo.org/record/24683071",
+  "conceptdoi": "10.5281/zenodo.24683070",
+  "state": "done",
+  "submitted": true,
+  "files": [
+    {
+      "filename": "jepa_lean4_lecun_tribute.pdf",
+      "md5": "5c9fc918211b69efc47dd896cfc08c98",
+      "sha256": "ca06283010add886633f7df8ab6f4a5ef9924174308b95dd1f2af1470411dd3b",
+      "size_bytes": 605669,
+      "status": "uploaded"
+    },
+    {
+      "filename": "jepa_lean4_lecun_tribute.tex",
+      "md5": "02b902c00cefb46d6d5842b8596290c9",
+      "sha256": "bacf9e35f392e1fce2c136337d997b3c4ad852130266d30303d6a647795fdde4",
+      "size_bytes": 44054,
+      "status": "uploaded"
+    },
+    {
+      "filename": "LEAN4_JEPA_LLM_INFERENCE_BENCHMARK_T4_2026-11-30.json",
+      "md5": "c3bce683c7036a130aad9eab3c7bd885",
+      "sha256": "31f1ba15f679a2a66b3eb7e02afc0afad446e71307e7c7d6aaf4768a03d89a3e",
+      "size_bytes": 14464,
+      "status": "uploaded"
+    },
+    {
+      "filename": "JEPA_LEANLM_USER_USE_CASES_2026-11-30.json",
+      "md5": "d89f39654be1892ad72da7e6328e1542",
+      "sha256": "03492715b7cb92fddf2a2ec0126c47a5d68a47ea17e5a10212e617a016173c94",
+      "size_bytes": 9198,
+      "status": "uploaded"
+    },
+    {
+      "filename": "lean4_corpus_jepa_pipeline.py",
+      "md5": "54b2cffb149c5b5eccf5df8dc596ded8",
+      "sha256": "7a41e741b7b9adcb34e11f21678d999e9d2061872f92255d6fe1b79379b46699",
+      "size_bytes": 53464,
+      "status": "uploaded"
+    },
+    {
+      "filename": "lean4_kernel_cache_optimizer.py",
+      "md5": "a4a2c78121874274379fdd26d2cdb73e",
+      "sha256": "f6141db2bb07bcee5b5a5c61fe9e532139b0891a7b48842e947c45b1d7ea9c72",
+      "size_bytes": 13280,
+      "status": "uploaded"
+    },
+    {
+      "filename": "lean4_jepa_inference_benchmark.py",
+      "md5": "80db511c0d347b2ec1a0a2b2f4a4518a",
+      "sha256": "fd6a82897923427d62f223999eb36ca9815b2799619a8a05426c001203709968",
+      "size_bytes": 27651,
+      "status": "uploaded"
+    },
+    {
+      "filename": "jepa_leanlm_server.py",
+      "md5": "2130467cc167f26f63f86af7f8952f26",
+      "sha256": "aed3fd8df20f1d52168873fbcba15eadbd2a603a23eefab99115448874973505",
+      "size_bytes": 25555,
+      "status": "uploaded"
+    },
+    {
+      "filename": "Modelfile.jepa-leanlm",
+      "md5": "3772b3aeeb5b4d95b10d9e94a6e4245a",
+      "sha256": "0b89b7f47136c2b6d4913a3473f51f3fac83105934916e1d1e0604e80a7c1765",
+      "size_bytes": 1814,
+      "status": "uploaded"
+    }
+  ],
+  "remote_md5": {
+    "jepa_lean4_lecun_tribute.tex": "02b902c00cefb46d6d5842b8596290c9",
+    "jepa_lean4_lecun_tribute.pdf": "5c9fc918211b69efc47dd896cfc08c98",
+    "jepa_leanlm_server.py": "2130467cc167f26f63f86af7f8952f26",
+    "LEAN4_JEPA_LLM_INFERENCE_BENCHMARK_T4_2026-11-30.json": "c3bce683c7036a130aad9eab3c7bd885",
+    "JEPA_LEANLM_USER_USE_CASES_2026-11-30.json": "d89f39654be1892ad72da7e6328e1542",
+    "lean4_jepa_inference_benchmark.py": "80db511c0d347b2ec1a0a2b2f4a4518a",
+    "lean4_corpus_jepa_pipeline.py": "54b2cffb149c5b5eccf5df8dc596ded8",
+    "lean4_kernel_cache_optimizer.py": "a4a2c78121874274379fdd26d2cdb73e",
+    "Modelfile.jepa-leanlm": "3772b3aeeb5b4d95b10d9e94a6e4245a"
+  },
+  "checksum_mismatches": [],
+  "verified": true,
+  "written_utc": "2026-11-30T11:58:30Z"
+}

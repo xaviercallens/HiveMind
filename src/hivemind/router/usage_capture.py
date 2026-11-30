@@ -22,6 +22,7 @@ from dataclasses import dataclass
 from typing import Any
 
 TASK_DOMAINS: tuple[str, ...] = (
+    "formal_lean4",
     "science_rusty_sundials",
     "science_astronomy",
     "coding_rust",
@@ -46,6 +47,29 @@ CLIENT_SDKS: tuple[str, ...] = (
     "openai_js",
     "curl",
     "custom_api",
+)
+
+_FORMAL_LEAN4_KEYWORDS: tuple[str, ...] = (
+    "lean4",
+    "lean 4",
+    "mathlib",
+    "theorem ",
+    "lemma ",
+    ":= by",
+    "jepa-leanlm",
+    "jepa_leanlm",
+    "sorry",
+    "nlinarith",
+    "linarith",
+    "ring_nf",
+    "simp_all",
+    "tactic",
+    "propext",
+    "classical.choice",
+    "nanoda",
+    "universallyoptimal",
+    "tadpole_conservation",
+    "sylvester_criterion",
 )
 
 _RUSTY_SUNDIALS_KEYWORDS: tuple[str, ...] = (
@@ -265,6 +289,7 @@ def classify_prompt_intent_and_language(messages: Sequence[Mapping[str, Any]]) -
 
     # 2. Domain & specialist tier classification
     scores: dict[str, int] = {
+        "formal_lean4": _count_keyword_hits(lower, _FORMAL_LEAN4_KEYWORDS) * 3,
         "science_rusty_sundials": _count_keyword_hits(lower, _RUSTY_SUNDIALS_KEYWORDS) * 3,
         "science_astronomy": _count_keyword_hits(lower, _ASTRONOMY_KEYWORDS) * 3,
         "coding_rust": _count_keyword_hits(lower, _RUST_KEYWORDS) * 2,
@@ -277,14 +302,41 @@ def classify_prompt_intent_and_language(messages: Sequence[Mapping[str, Any]]) -
     if best_score <= 0:
         return PromptIntent(task_domain="general_chat", language=language, preferred_tier=None)
 
-    if best_domain == "science_rusty_sundials":
-        preferred_tier: str | None = "bee-rusty-sundials"
+    if best_domain == "formal_lean4":
+        preferred_tier: str | None = "bee-lean-prover"
+    elif best_domain == "science_rusty_sundials":
+        preferred_tier = "bee-rusty-sundials"
     elif best_domain == "science_astronomy":
         preferred_tier = "bee-stars"
     else:
         preferred_tier = "coder"
 
     return PromptIntent(task_domain=best_domain, language=language, preferred_tier=preferred_tier)
+
+
+def classify_prompt_with_jepa_router(
+    messages: Sequence[Mapping[str, Any]],
+    *,
+    router: Any | None = None,
+) -> dict[str, Any]:
+    """Classify messages via Paper v4.4.0 J4 `SemanticAlveoleRouter` with SHA-256 receipt (zero raw prompt storage)."""
+    if isinstance(messages, (str, bytes)) or not isinstance(messages, Sequence):
+        raise ValueError("messages must be a sequence of message mappings")
+    text = _extract_messages_text(messages).strip()
+    intent = classify_prompt_intent_and_language(messages)
+    if router is None:
+        from hivemind.jepa.jepa_leanlm_integration import JepaAlveoleIntegrationRouter
+
+        router = JepaAlveoleIntegrationRouter()
+    decision = router.route(text or "hello")
+    effective_tier = intent.preferred_tier or decision.openrouter_tier
+    return {
+        "task_domain": intent.task_domain,
+        "language": intent.language,
+        "keyword_preferred_tier": intent.preferred_tier,
+        "jepa_decision": decision.to_dict(),
+        "effective_preferred_tier": effective_tier,
+    }
 
 
 def detect_client_sdk(headers: Mapping[str, str]) -> ClientAttribution:
@@ -336,6 +388,7 @@ def compute_nocturnal_moe_workunit_weights(domain_token_totals: Mapping[str, int
             raise ValueError("domain_token_totals keys must be non-empty strings without control characters")
         if isinstance(v, bool) or not isinstance(v, int) or v < 0:
             raise ValueError(f"domain token count for {k!r} must be a non-negative integer")
+    lean4_tokens = int(domain_token_totals.get("formal_lean4", 0))
     coder_tokens = sum(
         int(domain_token_totals.get(d, 0))
         for d in ("coding_python", "coding_rust", "coding_web_ts", "coding_general")
@@ -344,20 +397,22 @@ def compute_nocturnal_moe_workunit_weights(domain_token_totals: Mapping[str, int
     sundials_tokens = int(domain_token_totals.get("science_rusty_sundials", 0))
     general_tokens = int(domain_token_totals.get("general_chat", 0))
 
-    total = coder_tokens + astro_tokens + sundials_tokens + general_tokens
+    total = lean4_tokens + coder_tokens + astro_tokens + sundials_tokens + general_tokens
     if total <= 0:
         return {
-            "hivemind/coder": 0.50,
-            "hivemind/bee-rusty-sundials": 0.25,
-            "hivemind/bee-stars": 0.15,
-            "hivemind/moe-general": 0.10,
+            "hivemind/coder": 0.45,
+            "hivemind/bee-rusty-sundials": 0.22,
+            "hivemind/bee-lean-prover": 0.13,
+            "hivemind/bee-stars": 0.12,
+            "hivemind/moe-general": 0.08,
         }
 
     # Blend 70% observed demand with 30% minimum exploration floor so every active bee receives night refinement
     raw = {
-        "hivemind/coder": 0.70 * (coder_tokens / total) + 0.30 * 0.45,
-        "hivemind/bee-rusty-sundials": 0.70 * (sundials_tokens / total) + 0.30 * 0.25,
-        "hivemind/bee-stars": 0.70 * (astro_tokens / total) + 0.30 * 0.20,
+        "hivemind/coder": 0.70 * (coder_tokens / total) + 0.30 * 0.40,
+        "hivemind/bee-rusty-sundials": 0.70 * (sundials_tokens / total) + 0.30 * 0.22,
+        "hivemind/bee-lean-prover": 0.70 * (lean4_tokens / total) + 0.30 * 0.13,
+        "hivemind/bee-stars": 0.70 * (astro_tokens / total) + 0.30 * 0.15,
         "hivemind/moe-general": 0.70 * (general_tokens / total) + 0.30 * 0.10,
     }
     norm = sum(raw.values())

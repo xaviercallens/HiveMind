@@ -522,12 +522,16 @@ def main(
                 print(f"could not read the catalog: {type(exc).__name__}: {exc}", file=sys.stderr)
                 return 1
             preset_key = args.preset.removeprefix("hivemind/")
+            default_local_name: str | None = None
             if preset_key in ("layerstorm-frontier-moe", "layerstorm-moe", "moe-layerstorm"):
                 preset_key = "moe-general"
+            elif preset_key in ("jepa-leanlm", "jepa-leanlm:latest", "jepa-lean4", "bee-jepa-leanlm"):
+                preset_key = "bee-lean-prover"
+                default_local_name = "jepa-leanlm:latest"
             tier = next((t for t in tiers if t.get("tier_id") == preset_key), None)
             if tier is None:
                 parser.error(f"unknown preset {args.preset!r}; choose one of: {', '.join(str(t.get('tier_id')) for t in tiers)}")
-            models.append({"id": str(tier["tier_id"]), "local_name": args.local_name or str(tier["ollama_tag"])})
+            models.append({"id": str(tier["tier_id"]), "local_name": args.local_name or default_local_name or str(tier["ollama_tag"])})
             cost = float(tier["suggested_cost_per_1k"]) if cost is None else cost
             capacity = float(tier["suggested_capacity_1k"]) if capacity is None else capacity
         if not models:

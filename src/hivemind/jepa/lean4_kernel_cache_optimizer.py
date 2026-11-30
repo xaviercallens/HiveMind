@@ -54,6 +54,15 @@ PERMITTED_STANDARD_AXIOMS: tuple[str, ...] = (
 _FORBIDDEN_KERNEL_BYPASS_RE = re.compile(
     r"\b(?:sorry|admit|sorryAx|native_decide|implemented_by|extern|unsafe|partial\s+def)\b"
 )
+_CUSTOM_AXIOM_RE = re.compile(r"^\s*axiom\s+[A-Za-z_][A-Za-z0-9_']*", re.MULTILINE)
+_SEMANTIC_DRIFT_RE = re.compile(
+    r"(?:\[REJECT_SEMANTIC_DRIFT\]|\b(?:PhysicalFields_Postulated|ExtraRegularity_m_plus_5|"
+    r"StrengthenedHolderHypothesis|AssumedGlobalSmoothness)\b)"
+)
+_PHYSICAL_VACUITY_RE = re.compile(
+    r"(?:\[REJECT_PHYSICAL_VACUITY\]|f_tautological\s*:=\s*dt_u|"
+    r"\b(?:sub_nanometer_cutoff_0_1nm|Filter\.atTop_vacuous_scale_1e30)\b)"
+)
 
 
 @dataclass(frozen=True)
@@ -97,23 +106,45 @@ class Disk2EnvironmentConfig:
         }
 
 
+def _resolve_writable_cache_root(preferred: Path) -> Path:
+    """Resolve a writable cache offload root, falling back safely when Disk 2 is not mounted."""
+    env_override = os.environ.get("HIVEMIND_JEPA_LEANLM_CACHE_DIR", "").strip()
+    candidates: list[Path] = []
+    if env_override:
+        candidates.append(Path(env_override))
+    candidates.append(preferred)
+    candidates.append(Path(__file__).resolve().parents[3] / ".cache" / "jepa_leanlm")
+    candidates.append(Path("/tmp/hivemind_jepa_leanlm_cache"))
+
+    last_err: OSError | None = None
+    for cand in candidates:
+        try:
+            cand.mkdir(parents=True, exist_ok=True)
+            return cand
+        except OSError as exc:
+            last_err = exc
+            continue
+    raise PermissionError(f"Unable to create a writable JEPA-LeanLM cache directory: {last_err}")
+
+
 def configure_disk2_cache_offload(
     disk2_cache_root: Path = DEFAULT_DISK2_CACHE_OFFLOAD,
     *,
     apply_to_os_environ: bool = True,
 ) -> Disk2EnvironmentConfig:
-    """Create all cache/build offload directories on Disk 2 and optionally export them to `os.environ`."""
-    tmpdir = disk2_cache_root / "tmp"
-    hf_home = disk2_cache_root / "hf_home"
-    torch_home = disk2_cache_root / "torch_home"
-    xdg_cache = disk2_cache_root / "xdg_cache"
-    uv_cache_dir = disk2_cache_root / "uv_cache"
-    cargo_target_dir = disk2_cache_root / "cargo_target"
-    lake_cache_dir = disk2_cache_root / "lake_cache"
-    olean_overlay_root = disk2_cache_root / "olean_overlays"
+    """Create all cache/build offload directories on Disk 2 (or writable fallback) and optionally export to `os.environ`."""
+    resolved_root = _resolve_writable_cache_root(disk2_cache_root)
+    tmpdir = resolved_root / "tmp"
+    hf_home = resolved_root / "hf_home"
+    torch_home = resolved_root / "torch_home"
+    xdg_cache = resolved_root / "xdg_cache"
+    uv_cache_dir = resolved_root / "uv_cache"
+    cargo_target_dir = resolved_root / "cargo_target"
+    lake_cache_dir = resolved_root / "lake_cache"
+    olean_overlay_root = resolved_root / "olean_overlays"
 
     for d in (
-        disk2_cache_root,
+        resolved_root,
         tmpdir,
         hf_home,
         torch_home,
@@ -126,11 +157,11 @@ def configure_disk2_cache_offload(
         d.mkdir(parents=True, exist_ok=True)
 
     disk1_usage = shutil.disk_usage("/")
-    disk2_target = disk2_cache_root if disk2_cache_root.exists() else Path("/")
+    disk2_target = resolved_root if resolved_root.exists() else Path("/")
     disk2_usage = shutil.disk_usage(disk2_target)
 
     cfg = Disk2EnvironmentConfig(
-        disk2_cache_root=disk2_cache_root,
+        disk2_cache_root=resolved_root,
         tmpdir=tmpdir,
         hf_home=hf_home,
         torch_home=torch_home,
@@ -314,24 +345,34 @@ def audit_comparator_and_nanoda_safety(
     reported_axioms: Sequence[str] = PERMITTED_STANDARD_AXIOMS,
     permitted_axioms: Sequence[str] = PERMITTED_STANDARD_AXIOMS,
 ) -> dict[str, Any]:
-    """Verify `leanprover/comparator` + `nanoda_lib` epistemic invariants on a `(Challenge, Solution)` pair."""
+    """Verify `leanprover/comparator`, `nanoda_lib`, and Tri-Axial epistemic invariants on `(Challenge, Solution)`."""
     forbidden_matches = sorted(set(_FORBIDDEN_KERNEL_BYPASS_RE.findall(solution_code)))
+    if _CUSTOM_AXIOM_RE.search(solution_code):
+        forbidden_matches = sorted(set(forbidden_matches) | {"axiom"})
+    semantic_drift_flags = sorted(set(_SEMANTIC_DRIFT_RE.findall(solution_code)))
+    physical_vacuity_flags = sorted(set(_PHYSICAL_VACUITY_RE.findall(solution_code)))
     disallowed_axioms = sorted(set(reported_axioms) - set(permitted_axioms))
     sig_norm = " ".join(challenge_signature.strip().split())
     sol_norm = " ".join(solution_code.strip().split())
-    signature_preserved = sig_norm in sol_norm
+    signature_preserved = bool(sig_norm) and (sig_norm in sol_norm)
 
-    passed = (
-        len(forbidden_matches) == 0
-        and len(disallowed_axioms) == 0
-        and signature_preserved
-    )
+    axis_kernel_sound = len(forbidden_matches) == 0 and len(disallowed_axioms) == 0
+    axis_semantic_preserved = signature_preserved and len(semantic_drift_flags) == 0
+    axis_physical_non_vacuous = len(physical_vacuity_flags) == 0
+    passed = axis_kernel_sound and axis_semantic_preserved and axis_physical_non_vacuous
     return {
         "passed": passed,
         "signature_preserved": signature_preserved,
         "forbidden_tokens": forbidden_matches,
         "disallowed_axioms": disallowed_axioms,
         "permitted_axioms": list(permitted_axioms),
+        "semantic_drift_flags": semantic_drift_flags,
+        "physical_vacuity_flags": physical_vacuity_flags,
+        "epistemic_axes_passed": {
+            "axis_1_kernel_sound": axis_kernel_sound,
+            "axis_2_semantic_preserved": axis_semantic_preserved,
+            "axis_3_physical_non_vacuous": axis_physical_non_vacuous,
+        },
         "challenge_sha256": hashlib.sha256(sig_norm.encode("utf-8")).hexdigest(),
     }
 

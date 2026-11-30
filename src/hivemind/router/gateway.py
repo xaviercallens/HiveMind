@@ -1007,6 +1007,8 @@ _BASE_MODEL_TIER_ALIASES: dict[str, tuple[str, ...]] = {
     "ibm-granite/granite-3.1-3b-a800m-instruct": ("granite-moe",),
     "Qwen/Qwen2.5-Coder-7B-Instruct": ("coder", "bee-stars", "bee-rusty-sundials"),
     "Vxtzq/Crowd-v1": ("crowd-v1",),
+    "deepseek-ai/DeepSeek-Prover-V2-7B": ("bee-lean-prover",),
+    "unsloth/DeepSeek-Prover-V2-7B-GGUF": ("bee-lean-prover",),
 }
 
 
@@ -1238,6 +1240,9 @@ def create_router_app(
     reset_email_sender: Callable[[str, str], bool] | None = None,
     reset_email_enabled: Callable[[], bool] | None = None,
     expert_registry: ExpertRegistry | None = None,
+    jepa_leanlm_engine: Any | None = None,
+    jepa_leanlm_allow_ollama: bool = False,
+    jepa_semantic_router: Any | None = None,
 ) -> FastAPI:
     """Build the gateway app. ``resolver`` (host -> IP strings) is injectable for tests of the SSRF guard.
 
@@ -2538,6 +2543,175 @@ def create_router_app(
         dt = _finite_float(body.get("dt"), 0.01, 1e-5, 0.1, "dt")
         result = await run_in_threadpool(rescue_numeric_calculation, prompt, domain, steps, dt)
         return result.to_dict()
+
+    jepa_lock = threading.Lock()
+    jepa_state: dict[str, Any] = {
+        "engine": jepa_leanlm_engine,
+        "semantic_router": jepa_semantic_router,
+    }
+
+    def _get_jepa_semantic_router() -> Any:
+        with jepa_lock:
+            if jepa_state["semantic_router"] is None:
+                if jepa_state["engine"] is not None and hasattr(jepa_state["engine"], "semantic_router"):
+                    jepa_state["semantic_router"] = jepa_state["engine"].semantic_router
+                else:
+                    from hivemind.jepa.jepa_leanlm_integration import JepaAlveoleIntegrationRouter
+
+                    jepa_state["semantic_router"] = JepaAlveoleIntegrationRouter()
+            return jepa_state["semantic_router"]
+
+    def _get_jepa_leanlm_engine() -> Any:
+        with jepa_lock:
+            if jepa_state["engine"] is None:
+                from hivemind.jepa.jepa_leanlm_server import JepaLeanLMEngine
+
+                jepa_state["engine"] = JepaLeanLMEngine(
+                    d_model=64,
+                    n_heads=4,
+                    n_layers=2,
+                    lora_rank=8,
+                    prefer_cuda=False,
+                    semantic_router=jepa_state["semantic_router"],
+                )
+                if jepa_state["semantic_router"] is None:
+                    jepa_state["semantic_router"] = jepa_state["engine"].semantic_router
+            return jepa_state["engine"]
+
+    @app.get("/v1/hivemind/bees/jepa-leanlm")
+    def get_jepa_leanlm_bee() -> dict[str, Any]:
+        """Public BYOB descriptor for JEPA-LeanLM (`hivemind/jepa-leanlm` / `hivemind/bee-lean-prover`)."""
+        from hivemind.jepa.jepa_leanlm_integration import jepa_leanlm_bee_descriptor
+
+        now = clock()
+        live_set = set(store.live_models(now, PRODUCER_TTL_S))
+        engine_ref = jepa_state["engine"]
+        router_ref = _get_jepa_semantic_router()
+        return jepa_leanlm_bee_descriptor(
+            total_indexed_theorems=len(engine_ref.theorems) if engine_ref is not None else 0,
+            counts_by_source=engine_ref.counts_by_source() if engine_ref is not None else {},
+            live_on_swarm="bee-lean-prover" in live_set,
+            semantic_router_health=router_ref.health_summary(),
+        )
+
+    @app.post("/v1/hivemind/bees/jepa-leanlm/retrieve")
+    async def jepa_leanlm_retrieve_route(request: Request) -> dict[str, Any]:
+        """Deterministic CPU JEPA-LeanLM premise retrieval across built-in `HiveMindSpec` and configured corpora."""
+        if not anon_compute_limiter.allow(client_key(request), clock()):
+            raise RouterError(429, "Too many requests; try again in a minute.", "rate_limit_error", "rate_limited")
+        raw = await request.body()
+        body = _parse_json_dict(raw)
+        query_raw = body.get("query")
+        if not isinstance(query_raw, str) or not query_raw.strip():
+            raise RouterError(400, "'query' must be a non-empty string.", "invalid_request_error", "invalid_request")
+        query = query_raw.strip()[:2048]
+        top_k = _finite_int(body.get("top_k"), 5, 1, 10, "top_k")
+        dom_raw = body.get("domain_filter")
+        domain_filter = str(dom_raw).strip()[:64] if isinstance(dom_raw, str) and dom_raw.strip() else None
+
+        def _run_retrieve() -> dict[str, Any]:
+            engine = _get_jepa_leanlm_engine()
+            return engine.retrieve(query, top_k=top_k, domain_filter=domain_filter)
+
+        return await run_in_threadpool(_run_retrieve)
+
+    @app.post("/v1/hivemind/bees/jepa-leanlm/prove")
+    async def jepa_leanlm_prove_route(request: Request) -> dict[str, Any]:
+        """Deterministic JEPA-LeanLM proof synthesis, REPL header split, and Tri-Axial Epistemic Audit."""
+        if not anon_compute_limiter.allow(client_key(request), clock()):
+            raise RouterError(429, "Too many requests; try again in a minute.", "rate_limit_error", "rate_limited")
+        raw = await request.body()
+        body = _parse_json_dict(raw)
+        raw_prompt = body.get("prompt") if isinstance(body.get("prompt"), str) else body.get("target_signature")
+        if not isinstance(raw_prompt, str) or not raw_prompt.strip():
+            raise RouterError(
+                400,
+                "Either 'prompt' or 'target_signature' must be a non-empty string.",
+                "invalid_request_error",
+                "invalid_request",
+            )
+        prompt = raw_prompt.strip()[:2048]
+        top_k = _finite_int(body.get("top_k"), 3, 1, 5, "top_k")
+        dom_raw = body.get("domain_filter")
+        domain_filter = str(dom_raw).strip()[:64] if isinstance(dom_raw, str) and dom_raw.strip() else None
+        req_ollama = bool(body.get("use_ollama", False))
+        # Fail-closed SSRF guard: Option B local Ollama is only callable if explicitly enabled by the server operator.
+        allow_ollama = bool(req_ollama and jepa_leanlm_allow_ollama)
+
+        def _run_prove() -> dict[str, Any]:
+            engine = _get_jepa_leanlm_engine()
+            return engine.prove_and_verify(
+                prompt,
+                domain_filter=domain_filter,
+                top_k=top_k,
+                use_ollama=allow_ollama,
+            )
+
+        return await run_in_threadpool(_run_prove)
+
+    @app.post("/v1/hivemind/bees/jepa-leanlm/audit")
+    async def jepa_leanlm_audit_route(request: Request) -> dict[str, Any]:
+        """Zero-trust Tri-Axial Epistemic Audit (kernel bypass, Type-I drift, Type-II vacuity, axiom whitelist)."""
+        from hivemind.jepa.lean4_kernel_cache_optimizer import (
+            PERMITTED_STANDARD_AXIOMS,
+            audit_comparator_and_nanoda_safety,
+        )
+
+        if not anon_compute_limiter.allow(client_key(request), clock()):
+            raise RouterError(429, "Too many requests; try again in a minute.", "rate_limit_error", "rate_limited")
+        raw = await request.body()
+        body = _parse_json_dict(raw)
+        sig_raw = body.get("challenge_signature")
+        sol_raw = body.get("solution_code")
+        if not isinstance(sig_raw, str) or not sig_raw.strip():
+            raise RouterError(400, "'challenge_signature' must be a non-empty string.", "invalid_request_error", "invalid_request")
+        if not isinstance(sol_raw, str) or not sol_raw.strip():
+            raise RouterError(400, "'solution_code' must be a non-empty string.", "invalid_request_error", "invalid_request")
+        axioms_raw = body.get("reported_axioms")
+        if axioms_raw is None:
+            reported_axioms: tuple[str, ...] = PERMITTED_STANDARD_AXIOMS
+        elif isinstance(axioms_raw, list) and len(axioms_raw) <= 32 and all(isinstance(a, str) and a.strip() for a in axioms_raw):
+            reported_axioms = tuple(a.strip()[:64] for a in axioms_raw)
+        else:
+            raise RouterError(400, "'reported_axioms' must be a list of up to 32 non-empty strings.", "invalid_request_error", "invalid_request")
+        return await run_in_threadpool(
+            audit_comparator_and_nanoda_safety,
+            challenge_signature=sig_raw.strip()[:2048],
+            solution_code=sol_raw[:8192],
+            reported_axioms=reported_axioms,
+        )
+
+    @app.post("/v1/hivemind/jepa/route")
+    async def jepa_semantic_alveole_route(request: Request) -> dict[str, Any]:
+        """Privacy-preserving J4 Compact Paired-View JEPA Semantic Alveole Router (never echoes raw prompt text)."""
+        if not anon_compute_limiter.allow(client_key(request), clock()):
+            raise RouterError(429, "Too many requests; try again in a minute.", "rate_limit_error", "rate_limited")
+        raw = await request.body()
+        body = _parse_json_dict(raw)
+        prompt_val = body.get("prompt")
+        if isinstance(prompt_val, str) and prompt_val.strip():
+            text = prompt_val.strip()[:4096]
+        elif isinstance(body.get("messages"), list) and body["messages"]:
+            text = _prompt_text(body["messages"]).strip()[:4096]
+        else:
+            raise RouterError(
+                400,
+                "Provide a non-empty 'prompt' string or non-empty 'messages' list.",
+                "invalid_request_error",
+                "invalid_request",
+            )
+        if not text:
+            raise RouterError(400, "Prompt text must be non-empty.", "invalid_request_error", "invalid_request")
+
+        def _run_route() -> dict[str, Any]:
+            router = _get_jepa_semantic_router()
+            decision = router.route(text).to_dict()
+            live_set = set(store.live_models(clock(), PRODUCER_TTL_S))
+            tier = decision.get("openrouter_tier")
+            decision["tier_live_on_swarm"] = bool(tier and tier in live_set)
+            return decision
+
+        return await run_in_threadpool(_run_route)
 
     @app.get("/v1/hivemind/partner-models")
     def partner_models() -> dict[str, Any]:

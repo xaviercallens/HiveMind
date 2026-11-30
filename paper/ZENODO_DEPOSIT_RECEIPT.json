@@ -1,88 +1,67 @@
 {
   "stage": "published",
-  "version": "4.4.0",
-  "deposition_id": 24553269,
-  "record_id": 24553269,
-  "doi": "10.5281/zenodo.24553269",
-  "doi_url": "https://doi.org/10.5281/zenodo.24553269",
-  "html": "https://zenodo.org/record/24553269",
+  "version": "4.5.0",
+  "deposition_id": 24681378,
+  "record_id": 24681378,
+  "doi": "10.5281/zenodo.24681378",
+  "doi_url": "https://doi.org/10.5281/zenodo.24681378",
+  "html": "https://zenodo.org/record/24681378",
   "conceptdoi": "10.5281/zenodo.23597697",
   "conceptrecid": "23597697",
-  "parent_version_record_id": 24043016,
+  "parent_version_record_id": 24553269,
   "companion_extension_doi": "10.5281/zenodo.24542441",
   "state": "done",
   "submitted": true,
   "total_file_count": 100,
-  "v440_updated_files": [
+  "v450_updated_files": [
     {
       "filename": "hivemind_foundation_article.pdf",
-      "md5": "c08bda567f3555c57f13dd73e63b6f4b",
-      "sha256": "6ad334780e200a539d215c7c0b0343864177a1cdd65eef3ee4aeb374453649be",
-      "size_bytes": 1949426,
+      "md5": "76cd05c1ea7d379f226a89678151c7eb",
+      "sha256": "af5c748629c97ec484f4a2bfb0cdf962f1250cb953005323c7f09051a1a3961d",
+      "size_bytes": 1967518,
       "status": "uploaded"
     },
     {
       "filename": "hivemind_foundation_article.tex",
-      "md5": "dba681f63b257dd3a447853f2563eb1c",
-      "sha256": "d3082510d19c8c8d3f6c9dfc485afd9e6e13f1b5cd43c8f4368e7382adda14b1",
-      "size_bytes": 408573,
-      "status": "uploaded"
-    },
-    {
-      "filename": "HiveMindSpec.lean",
-      "md5": "dda622977458844c7578178d873457e0",
-      "sha256": "6f911f85f1eb20400fd2d6fcc7848ab6cde843b26bd3aaaf235e461082bf89f3",
-      "size_bytes": 164169,
+      "md5": "1a29d1398e859e9a9282e1531f6acc53",
+      "sha256": "f76c5079f6a06c00e0ae382c73220ab27cddcdbf3e6880d69d036dc5e63aa6b8",
+      "size_bytes": 423704,
       "status": "uploaded"
     },
     {
       "filename": "PEER_REVIEW_REPORT.json",
-      "md5": "57a5976696bffe6f1d22d7d5e48b1b08",
-      "sha256": "4297f0bd8506892d3a5bd997e51a02127dea7e7ac39c77fa1f624a5b582702f6",
-      "size_bytes": 150276,
-      "status": "uploaded"
-    },
-    {
-      "filename": "CITATION.cff",
-      "md5": "fd0315fa2d2932067c7f11b2268756fc",
-      "sha256": "028b6ddabfd2c3f770cbe473ad402528dcb84623ba28ebf55cfda05d86a37bba",
-      "size_bytes": 22810,
+      "md5": "6a787a8cdfb4541f248fecba017a288f",
+      "sha256": "93bac53957f0e915caaca15da59489edea4a3e06b103d7f6dda72359a30dc423",
+      "size_bytes": 150892,
       "status": "uploaded"
     },
     {
       "filename": "v4.4.0_reine_cortex_neurocontroller_jepa_bundle.zip",
-      "md5": "18fc412a070d00b00d491b96f470fe85",
-      "sha256": "cf4f7bce8efbec08c8ccf5db0e789cf995470c73df8b9aa172c02d4ff29d4634",
-      "size_bytes": 161264,
+      "md5": "9c0903036a8a6b75b367e425d0e955b1",
+      "sha256": "ae73b698112c5283e2d0c611ecdc925c97b2de9f55e49a35f10068b70330fd4f",
+      "size_bytes": 48320,
       "status": "uploaded"
     }
   ],
-  "v440_bundle_members": [
+  "v450_bundle_members": [
+    "jepa/LEAN4_JEPA_LLM_INFERENCE_BENCHMARK_T4_2026-11-30.json",
+    "jepa/JEPA_LEANLM_USER_USE_CASES_2026-11-30.json",
     "telemetry/v440_reine_cortex_neurocontroller_jepa_telemetry.json",
-    "scripts/build_v440_reine_cortex_jepa_figures_and_telemetry.py",
-    "figures/fig_v440_reine_cortex_vaults.pdf",
-    "figures/fig_v440_royal_jelly_rescue_pheromones.pdf",
-    "figures/fig_v440_jepa_evidence_and_opportunities.pdf",
-    "lean4/ReineCortexNeuroControllerSpec.lean",
-    "lean4/ReineCortexNeuroController.lean",
-    "reine_cortex/certified_reine_cortex_telemetry.json",
-    "reine_cortex/lean4_reine_cortex_verification_receipt.json",
-    "reine_cortex/grounded_references.json",
-    "jepa/CROWDGPT_P1_llm_jepa_nlrx_2026-11-14.json",
-    "jepa/CROWDGPT_autoresearch_jepa_2026-11-14.json",
-    "jepa/E_STP_criteria_2026-11-17.json",
-    "jepa/E_STP_1B_criteria_2026-11-18.json",
-    "docs/CROWDGPT_LLM_JEPA_RESULTS.md",
-    "docs/E_STP_RESULTS.md",
-    "docs/HIVEMIND_JEPA_LLM_PROPOSAL.md",
-    "docs/JEPA_FOR_HIVEMIND_MODELS.md",
-    "docs/NEURO_CONTROLLER_ROADMAP.md",
-    "docs/NEURO_CONTROLLER_IMPLEMENTATION_PLAN.md"
+    "src/lean4_corpus_jepa_pipeline.py",
+    "src/lean4_kernel_cache_optimizer.py",
+    "src/lean4_jepa_inference_benchmark.py",
+    "src/jepa_leanlm_server.py",
+    "ollama/Modelfile.jepa-leanlm",
+    "skills/jepa-leanlm-prover/SKILL.md"
   ],
   "remote_md5": {
+    "PEER_REVIEW_REPORT.json": "6a787a8cdfb4541f248fecba017a288f",
+    "hivemind_foundation_article.tex": "1a29d1398e859e9a9282e1531f6acc53",
+    "v4.4.0_reine_cortex_neurocontroller_jepa_bundle.zip": "9c0903036a8a6b75b367e425d0e955b1",
     "VISION_AND_NEXTGEN_SWARM_ROADMAP.md": "445501d4585589483e545936f42a00f8",
     "nocturnal_reddit_vision_moe_report.json": "84a663886afd5036067da16fbd7aa881",
     "CATALOG_SERVED_2026-11-07.json": "3d02911a9a4b0234885ad73fb62b8205",
+    "hivemind_foundation_article.pdf": "76cd05c1ea7d379f226a89678151c7eb",
     "FUTURE_DIRECTIONS_2026-11-07.md": "6209d01d36c05e45cadc45a7041b5707",
     "NIGHT_INTENSE_1_probe_results_2026-10-28.json": "d03ae17017bc73ab527769670a82c1a9",
     "CHAIN_STATUS_2026-11-07.json": "fb4c1f96b1ebfdc3cc42f3c036578085",
@@ -174,14 +153,10 @@
     "massive_swarm_image_moe_report.json": "a6cc76e5a81be82f6f1129ae6c783b83",
     "nocturnal_large_moe_20_campaign_report.json": "96497fb61443f62dae2667a2e6d06ac9",
     "ROADMAP_AMCP_AGENT_MESH_KAFKA_EVOLUTION.md": "017bf23fda8e702e689b0f3c5f2f06d9",
-    "hivemind_foundation_article.pdf": "c08bda567f3555c57f13dd73e63b6f4b",
-    "PEER_REVIEW_REPORT.json": "57a5976696bffe6f1d22d7d5e48b1b08",
     "HiveMindSpec.lean": "dda622977458844c7578178d873457e0",
-    "v4.4.0_reine_cortex_neurocontroller_jepa_bundle.zip": "18fc412a070d00b00d491b96f470fe85",
-    "hivemind_foundation_article.tex": "dba681f63b257dd3a447853f2563eb1c",
     "CITATION.cff": "fd0315fa2d2932067c7f11b2268756fc"
   },
   "checksum_mismatches": [],
   "verified": true,
-  "written_utc": "2026-11-26T08:01:55Z"
+  "written_utc": "2026-11-30T11:05:15Z"
 }

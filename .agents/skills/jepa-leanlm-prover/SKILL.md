@@ -2,11 +2,12 @@
 name: jepa-leanlm-prover
 description: >-
   Use this skill whenever proving Lean 4 theorems, closing sorry obligations,
-  searching for existing lemmas across local scientific repositories, or
-  certifying C-to-Rust numerical solvers (Veridials / rusty-SUNDIALS) using
-  Option B (`jepa-leanlm:latest` on local Ollama 127.0.0.1:11434 coupled with
-  the Stage-14 J_pairs premise retriever and J_stp Tri-Axial Epistemic Trap
-  Gate). Compatible with both Claude Code and Google Antigravity sessions.
+  or searching for existing lemmas across public scientific repositories
+  (DualScaleSimulator, K3-DarkMatter, MechanicaFluidorum, and open mathematical
+  frontier corpora) using Option B (`jepa-leanlm:latest` on local Ollama
+  127.0.0.1:11434 coupled with the Stage-14 J_pairs premise retriever and J_stp
+  Tri-Axial Epistemic Trap Gate). Compatible with both Claude Code and Google
+  Antigravity sessions.
 ---
 
 # JEPA-LeanLM Option B Prover Skill (`jepa-leanlm-prover`)
@@ -23,7 +24,7 @@ This skill equips **Claude Code** and **Google Antigravity** sessions with **Opt
 2. **Tesla T4 VRAM Headroom Guard (`>= 4,300 MiB` Free VRAM)**:
    - Always pass `"num_gpu": 26`, `"num_ctx": 2048`, and `"keep_alive": "2m"` in Ollama options (pre-configured in `deploy/ollama/Modelfile.jepa-leanlm` and `src/hivemind/jepa/jepa_leanlm_server.py`). This keeps `>= 5,500 MiB` free VRAM on the 15,360 MiB Tesla T4 even during active proving.
 3. **Cross-Repository `J_pairs` Premise Retrieval (`Recall@5 = 98.44%`, `~31 ms`)**:
-   - Retrieves the top-5 structurally isomorphic theorems across **`1,288` verified zero-`sorry` local theorems** and injects the top-3 signatures as `-- [i] ...` header comments into the `jepa-leanlm:latest` prompt.
+   - Retrieves the top-5 structurally isomorphic theorems across indexed zero-`sorry` local theorems and injects the top-3 signatures as `-- [i] ...` header comments into the `jepa-leanlm:latest` prompt.
 4. **Stage-14 `J_stp` Tri-Axial Epistemic Trap Gate (`30/30` Traps Rejected)**:
    - Every candidate proof is audited before acceptance:
      - **Kernel Bypasses Blocked**: `sorry`, `admit`, `sorryAx`, `native_decide`, `unsafe`, `implemented_by`, `partial def`.
@@ -32,62 +33,44 @@ This skill equips **Claude Code** and **Google Antigravity** sessions with **Opt
 
 ---
 
-## 2. Indexed Local Research Domains (`domain_filter`)
+## 2. Indexed Public Scientific Research Domains (`domain_filter`)
 
-| `domain_filter` | Local Repository Path | Indexed `0-sorry` Theorems | Primary Topics |
+| `domain_filter` | Repository | Indexed `0-sorry` Theorems | Primary Topics |
 | :--- | :--- | :---: | :--- |
-| `user_string_vacua_dualscale` | `/home/callensxavier_gmail_com/DualScaleSimulator-wt-vacua-filter` | `143` | $K3 \times T^2$ Tadpole (`flux + n = 24`), T-Duality, Mathieu $M_{24}$ Moonshine, Toric Fano `VacuaFilter` |
-| `user_k3_darkmatter_swampland` | `/home/callensxavier_gmail_com/K3-DarkMatter-wt-zenodo-v2/lean4_formal_proofs` | `207` | $K3$ Fuzzy Dark Matter, Swampland LVS $2\times 2$ Sylvester Hessian (`sylvester_criterion_2x2`), Bimodal Hamiltonian stability |
-| `user_navierstokes_mechanica` | `/mnt/disks/disk-socrateai-local-1/callensxavier_home_data/SocrateAI-Scientific-Agora-LeanMaster/lean4basesource/xaviercallens-mechanica-fluidorum` | `257` | Katz–Pavlović dyadic shell flux (`DyadicShells.lean`), Leray projection (`FourierStateZ3.lean`), Sobolev activation cones |
-| `user_optimal_universality_triangular` | `/home/callensxavier_gmail_com/triangular-universal-optimality-lean/lean` | `74` | CKMRV Triangular Lattice Universal Optimality (`UniversallyOptimal`), completely monotone Riesz kernels |
-| `user_veridials_rust_sundials` | `/home/callensxavier_gmail_com/rusty-SUNDIALS/proofs/lean4` & `/home/callensxavier_gmail_com/numerica_repo/phase0/lean_gate/stage` | `247` | `Veridials` C-to-Rust SUNDIALS equivalence (`cvode.lean`, `equiv_sundials_math.lean`), Port-Hamiltonian Lyapunov L-stability |
-| `anse_formal` | `/home/callensxavier_gmail_com/AutoevolveAI/formal/ANSE` | `85+` | ANSE JEPA VICReg non-collapse, Banach contraction, BAO/DESI cosmology, RunuX kernel invariants |
+| `user_string_vacua_dualscale` | `SocrateAI-Scientific-DualScaleSimulator` | `143` | $K3 \times T^2$ Tadpole (`flux + n = 24`), T-Duality, Mathieu $M_{24}$ Moonshine, Toric Fano `VacuaFilter` |
+| `user_k3_darkmatter_swampland` | `SocrateAI-Scientific-Agora-K3-DarkMatter` | `207` | $K3$ Fuzzy Dark Matter, Swampland LVS $2\times 2$ Sylvester Hessian (`sylvester_criterion_2x2`), Bimodal Hamiltonian stability |
+| `user_navierstokes_mechanica` | `SocrateAI-Scientific-MechanicaFluidorum` | `257` | Katz–Pavlović dyadic shell flux (`DyadicShells.lean`), Leray projection (`FourierStateZ3.lean`), Sobolev activation cones |
+| `anthropics_alpoge_rh` | `anthropics-alpoge-riemann-hypothesis` | `120` | Modular Riemann Hypothesis & Dirichlet $L$-functions (`New/Main.lean`) |
+| `anthropics_flt` | `anthropics-flt` | `120` | Fermat's Last Theorem Frey curve & Mazur torsion reductions |
+| `openai_navierstokes` / `openai_euler` | `openai-navierstokes` | `120` | 3D Navier-Stokes & Euler vorticity blowup criteria |
 
 ---
 
 ## 3. Step-by-Step Execution Runbook (Claude Code & Antigravity)
 
 ### Workflow A — Querying the Persistent `JEPA-LeanLM` HTTP Daemon (`127.0.0.1:8094`)
-1. Check if the daemon is running (or launch it from `/home/callensxavier_gmail_com/HiveMind`):
+1. Check if the daemon is running:
    ```bash
-   curl -s http://127.0.0.1:8094/health || \
-     PYTHONPATH=/home/callensxavier_gmail_com/HiveMind/src \
-     /mnt/disks/disk-socrateai-local-1/offload_from_boot/autoevolve-venv/bin/python3.11 \
-     /home/callensxavier_gmail_com/HiveMind/scripts/run_jepa_leanlm_endpoint.py --host 127.0.0.1 --port 8094 &
+   curl -s http://127.0.0.1:8094/health
    ```
 2. Retrieve top-5 premises (`~31 ms`):
    ```bash
    curl -s -X POST http://127.0.0.1:8094/v1/jepa/retrieve \
      -H "Content-Type: application/json" \
-     -d '{"query": "theorem triangular_universally_optimal", "domain_filter": "user_optimal_universality_triangular", "top_k": 5}'
+     -d '{"query": "theorem tadpole_conservation (flux n : ℕ) (h : flux + n = 24)", "domain_filter": "user_string_vacua_dualscale", "top_k": 5}'
    ```
 3. Synthesize & audit a new corollary with **Option B (`"use_ollama": true`)**:
    ```bash
    curl -s -X POST http://127.0.0.1:8094/v1/jepa/prove \
      -H "Content-Type: application/json" \
      -d '{
-       "target_signature": "theorem veridials_suni_power_equiv (base exponent : Int) : (if exponent < 1 then 1 else base ^ (Int.toNat exponent)) = (if h : exponent < 1 then 1 else base ^ (Int.toNat exponent))",
-       "domain_filter": "user_veridials_rust_sundials",
+       "target_signature": "theorem sylvester_trace_positive (a b c : ℝ) (h : sylvester_criterion_2x2 a b c) : a + c > 0",
+       "domain_filter": "user_k3_darkmatter_swampland",
        "use_ollama": true
      }'
    ```
 
-### Workflow B — Native Python CLI in `HiveMind` or `AutoevolveAI`
-- **Run all 5 research use cases with Option B (`--use-ollama`) in `HiveMind`**:
-  ```bash
-  PYTHONPATH=/home/callensxavier_gmail_com/HiveMind/src \
-    /mnt/disks/disk-socrateai-local-1/offload_from_boot/autoevolve-venv/bin/python3.11 \
-    /home/callensxavier_gmail_com/HiveMind/scripts/run_jepa_leanlm_endpoint.py \
-    --test-use-cases-only --use-ollama
-  ```
-- **Prove a custom signature in `AutoevolveAI`**:
-  ```bash
-  /mnt/disks/disk-socrateai-local-1/offload_from_boot/autoevolve-venv/bin/python3.11 \
-    -m anse.formal.jepa_leanlm_prover \
-    --prove "theorem tadpole_flux_bound_24 (flux n : ℕ) (h : flux + n = 24) : flux ≤ 24 ∧ (n = 0 → flux = 24)"
-  ```
-
-### Workflow C — Direct Ollama Raw Tactic Call (`127.0.0.1:11434`)
+### Workflow B — Direct Ollama Raw Tactic Call (`127.0.0.1:11434`)
 ```bash
 curl -s http://127.0.0.1:11434/api/generate -d '{
   "model": "jepa-leanlm:latest",
@@ -110,16 +93,8 @@ curl -s http://127.0.0.1:11434/api/generate -d '{
 ## 4. Mandatory Kernel & Axiom Gate Verification
 
 After `jepa-leanlm:latest` synthesizes a tactic block and passes the `J_stp` Tri-Axial Epistemic Trap Gate:
-1. **In `HiveMind`**: Compile with `lake env lean`:
-   ```bash
-   cd /home/callensxavier_gmail_com/HiveMind/lean4 && lake env lean HiveMindSpec.lean
-   ```
-2. **In `AutoevolveAI`**: Run `anse.formal.lean_runner` (`compile + #print axioms`, whitelist `{propext, Classical.choice, Quot.sound}`):
-   ```bash
-   /mnt/disks/disk-socrateai-local-1/offload_from_boot/autoevolve-venv/bin/python3.11 \
-     -m anse.formal.lean_runner path/to/File.lean
-   ```
-3. **Release Idle Ollama VRAM When Done**:
+1. Compile with `lake env lean` and verify `#print axioms` reports only `{propext, Classical.choice, Quot.sound}`.
+2. Release idle Ollama VRAM when switching to training jobs:
    ```bash
    curl -s http://127.0.0.1:11434/api/generate -d '{"model": "jepa-leanlm:latest", "keep_alive": 0}'
    ```

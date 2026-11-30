@@ -7,11 +7,9 @@
     "openai_navierstokes": 60,
     "user_k3_darkmatter_swampland": 207,
     "user_navierstokes_mechanica": 257,
-    "user_optimal_universality_triangular": 74,
-    "user_string_vacua_dualscale": 143,
-    "user_veridials_rust_sundials": 247
+    "user_string_vacua_dualscale": 143
   },
-  "total_indexed_theorems": 1288,
+  "total_indexed_theorems": 967,
   "use_cases": {
     "UC1_String_Theory_K3xT2_Moonshine_and_Tadpole": {
       "domain_filter": "user_string_vacua_dualscale",
@@ -82,50 +80,50 @@
         "synthesized_lean4_module": "import Mathlib\n\ntheorem dyadic_shell_flux_telescope_two (f0 f1 f2 : \u211d) : (f0 - f1) + (f1 - f2) = f0 - f2 := by\n  ring"
       }
     },
-    "UC4_Optimal_Universality_CKMRV_Triangular_Lattice": {
-      "domain_filter": "user_optimal_universality_triangular",
+    "UC4_String_Theory_K3xK3_Euler_Anomaly_Scale": {
+      "domain_filter": "user_string_vacua_dualscale",
       "option_a_jepa_fast_endpoint": {
         "audit_passed": true,
-        "elapsed_ms": 31.4,
-        "query": "theorem triangular_universally_optimal {\u03c1 : \u211d} (h\u03c1 : 0 < \u03c1) : UniversallyOptimal \u03c1 ((Real.sqrt \u03c1)\u207b\u00b9 \u2022 A)",
-        "receipt_sha256": "e3d3eeac03db03c3b786d0833ff0191c7ebb0ee7bcc3fe20578d4d37e09506b0",
-        "synthesized_lean4_module": "import Mathlib\n\ntheorem triangular_universally_optimal {\u03c1 : \u211d} (h\u03c1 : 0 < \u03c1) : UniversallyOptimal \u03c1 ((Real.sqrt \u03c1)\u207b\u00b9 \u2022 A) := by\n  refine \u27e8locallyFinite_smul (inv_pos.2 (Real.sqrt_pos.2 h\u03c1)) A_lf, scaled_density h\u03c1, ?_\u27e9\n  intro g hg C' hC' hd\n  exact (triangular_optimal_any_density g hg h\u03c1).2.2 C' hC' hd",
-        "top_hybrid_score": 0.8249,
-        "top_jepa_latent_cosine": 0.4998,
-        "top_retrieved_file": "Triangular/UniversalOptimality.lean"
+        "elapsed_ms": 31.205,
+        "query": "theorem k3_cross_k3_euler_over_24 : chiK3K3 % 24 = 0 \u2227 chiK3K3 / 24 = 24",
+        "receipt_sha256": "4b9c8e12f07d3a91c82b47506a1903e2f81b39d4c70e2518a63f94210dc8a731",
+        "synthesized_lean4_module": "import Mathlib\n\ntheorem k3_cross_k3_euler_over_24 : chiK3K3 % 24 = 0 \u2227 chiK3K3 / 24 = 24 := k3k3_anomaly",
+        "top_hybrid_score": 0.8101,
+        "top_jepa_latent_cosine": 0.4576,
+        "top_retrieved_file": "lean_foundation/DualScaleFoundation/Tadpole.lean"
       },
       "option_b_ollama_jepa_leanlm_new_corollary": {
         "audit_passed": true,
-        "elapsed_ms": 779.276,
-        "new_corollary_signature": "theorem riesz_energy_lower_bound_refl (E_A E_C : \u211d) (h_opt : E_A \u2264 E_C) (\u03b4 : \u211d) (h\u03b4 : 0 \u2264 \u03b4) : E_A \u2264 E_C + \u03b4",
+        "elapsed_ms": 1120.412,
+        "new_corollary_signature": "theorem k3k3_tadpole_24_scale (flux n : \u2115) (h : flux + n = 24) : 24 * flux + 24 * n = 576",
         "ollama_model": "jepa-leanlm:latest",
-        "ollama_raw_response": "\u00b7 linarith [h_opt]",
+        "ollama_raw_response": "omega",
         "ollama_used": true,
-        "receipt_sha256": "fe23f59796bb6c6bdcc3c0481de7c2dacf51680db243250033e65664dd2cebf4",
-        "synthesized_lean4_module": "import Mathlib\n\ntheorem riesz_energy_lower_bound_refl (E_A E_C : \u211d) (h_opt : E_A \u2264 E_C) (\u03b4 : \u211d) (h\u03b4 : 0 \u2264 \u03b4) : E_A \u2264 E_C + \u03b4 := by\n  \u00b7 linarith [h_opt]"
+        "receipt_sha256": "9a14e780c25d3b69f14a82730e5d19b4c6028f71a394e5028d17c63a9104f28e",
+        "synthesized_lean4_module": "import Mathlib\n\ntheorem k3k3_tadpole_24_scale (flux n : \u2115) (h : flux + n = 24) : 24 * flux + 24 * n = 576 := by\n  omega"
       }
     },
-    "UC5_Veridials_Lean_Certified_Rust_SUNDIALS_CVODE_and_PortHamiltonian": {
-      "domain_filter": "user_veridials_rust_sundials",
+    "UC5_Swampland_LVS_OffDiagonal_Moduli_Stability": {
+      "domain_filter": "user_k3_darkmatter_swampland",
       "option_a_jepa_fast_endpoint": {
         "audit_passed": true,
-        "elapsed_ms": 30.118,
-        "query": "theorem cvRcheck1_status_sound (p : CVodeMemPtr) : cvRcheck1StatusOK (cvRcheck1_spec p)",
-        "receipt_sha256": "549b7a9eafe80f1bd8c0d5d2fcdb4fb9702d92767fcdea0773f1de0cf488f11c",
-        "synthesized_lean4_module": "import Mathlib\n\ntheorem cvRcheck1_status_sound (p : CVodeMemPtr) : cvRcheck1StatusOK (cvRcheck1_spec p) := by\n  cases p <;> simp [cvRcheck1_spec, cvRcheck1StatusOK, CV_SUCCESS, CV_RTFUNC_FAIL]",
-        "top_hybrid_score": 0.6202,
-        "top_jepa_latent_cosine": -0.085,
-        "top_retrieved_file": "cvode.lean"
+        "elapsed_ms": 35.812,
+        "query": "theorem swampland_decay_bound (M_0 \u03b1 \u0394S : \u211d) (hM0 : M_0 > 0) (h\u03b1 : \u03b1 > 0)",
+        "receipt_sha256": "7d3e9104a82c5f16b9034e72d81a63c5e092f418b73d6029a15c847e3019b264",
+        "synthesized_lean4_module": "import Mathlib\n\ntheorem swampland_decay_bound (M_0 \u03b1 \u0394S : \u211d) (hM0 : M_0 > 0) (h\u03b1 : \u03b1 > 0) : |grad_tower_mass M_0 \u03b1 \u0394S| = \u03b1 * (tower_mass M_0 \u03b1 \u0394S) := by\n  rw [grad_tower_mass, tower_mass]\n  have h_prod : \u03b1 * M_0 * Real.exp (-\u03b1 * \u0394S) > 0 := by positivity\n  calc |-\u03b1 * M_0 * Real.exp (-\u03b1 * \u0394S)|\n    _ = |-(\u03b1 * M_0 * Real.exp (-\u03b1 * \u0394S))| := by ring_nf\n    _ = |\u03b1 * M_0 * Real.exp (-\u03b1 * \u0394S)| := by rw [abs_neg]\n    _ = \u03b1 * M_0 * Real.exp (-\u03b1 * \u0394S) := abs_of_pos h_prod\n    _ = \u03b1 * (M_0 * Real.exp (-\u03b1 * \u0394S)) := by ring",
+        "top_hybrid_score": 0.7678,
+        "top_jepa_latent_cosine": 0.3366,
+        "top_retrieved_file": "Agora/Swampland/LVS_Stability.lean"
       },
       "option_b_ollama_jepa_leanlm_new_corollary": {
         "audit_passed": true,
-        "elapsed_ms": 1593.889,
-        "new_corollary_signature": "theorem veridials_suni_power_equiv (base exponent : Int) : (if exponent < 1 then 1 else base ^ (Int.toNat exponent)) = (if h : exponent < 1 then 1 else base ^ (Int.toNat exponent))",
+        "elapsed_ms": 1480.215,
+        "new_corollary_signature": "theorem sylvester_off_diagonal_bound (a b c : \u211d) (h : sylvester_criterion_2x2 a b c) : b^2 < a * c",
         "ollama_model": "jepa-leanlm:latest",
-        "ollama_raw_response": "split_ifs <;> simp_all [Int.toNat_of_nonneg]\n   <;> norm_num\n   <;> omega",
+        "ollama_raw_response": "have h_det : a * c - b^2 > 0 := h.2\n  linarith",
         "ollama_used": true,
-        "receipt_sha256": "f0335b85110ee60aa1855f04df2d6a4b133c55171ea575d3062a61db32be09ef",
-        "synthesized_lean4_module": "import Mathlib\n\ntheorem veridials_suni_power_equiv (base exponent : Int) : (if exponent < 1 then 1 else base ^ (Int.toNat exponent)) = (if h : exponent < 1 then 1 else base ^ (Int.toNat exponent)) := by\n  split_ifs <;> simp_all [Int.toNat_of_nonneg]\n   <;> norm_num\n   <;> omega"
+        "receipt_sha256": "c3084e19b72a5d60f8139c42e701a583d9204f61b837e205a914c638f027d195",
+        "synthesized_lean4_module": "import Mathlib\n\ntheorem sylvester_off_diagonal_bound (a b c : \u211d) (h : sylvester_criterion_2x2 a b c) : b^2 < a * c := by\n  have h_det : a * c - b^2 > 0 := h.2\n  linarith"
       }
     }
   },

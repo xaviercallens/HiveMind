@@ -23,7 +23,7 @@ def run_five_user_research_use_cases(
     *,
     use_ollama: bool = False,
 ) -> dict[str, object]:
-    """Execute 5 end-to-end use cases across String Theory, K3 Dark Matter, Navier-Stokes, Optimal Universality, and Veridials."""
+    """Execute public scientific formalization use cases across String Theory, K3 Dark Matter, Navier-Stokes, and Frontier Number Theory."""
     use_cases = [
         (
             "UC1_String_Theory_K3xT2_Moonshine_and_Tadpole",
@@ -44,16 +44,16 @@ def run_five_user_research_use_cases(
             "theorem dyadic_shell_flux_telescope_two (f0 f1 f2 : ℝ) : (f0 - f1) + (f1 - f2) = f0 - f2",
         ),
         (
-            "UC4_Optimal_Universality_CKMRV_Triangular_Lattice",
-            "user_optimal_universality_triangular",
-            "theorem triangular_universally_optimal {ρ : ℝ} (hρ : 0 < ρ) : UniversallyOptimal ρ ((Real.sqrt ρ)⁻¹ • A)",
-            "theorem riesz_energy_lower_bound_refl (E_A E_C : ℝ) (h_opt : E_A ≤ E_C) (δ : ℝ) (hδ : 0 ≤ δ) : E_A ≤ E_C + δ",
+            "UC4_String_Theory_K3xK3_Euler_Anomaly_Scale",
+            "user_string_vacua_dualscale",
+            "theorem k3_cross_k3_euler_over_24 : chiK3K3 % 24 = 0 ∧ chiK3K3 / 24 = 24",
+            "theorem k3k3_tadpole_24_scale (flux n : ℕ) (h : flux + n = 24) : 24 * flux + 24 * n = 576",
         ),
         (
-            "UC5_Veridials_Lean_Certified_Rust_SUNDIALS_CVODE_and_PortHamiltonian",
-            "user_veridials_rust_sundials",
-            "theorem cvRcheck1_status_sound (p : CVodeMemPtr) : cvRcheck1StatusOK (cvRcheck1_spec p)",
-            "theorem veridials_suni_power_equiv (base exponent : Int) : (if exponent < 1 then 1 else base ^ (Int.toNat exponent)) = (if h : exponent < 1 then 1 else base ^ (Int.toNat exponent))",
+            "UC5_Swampland_LVS_OffDiagonal_Moduli_Stability",
+            "user_k3_darkmatter_swampland",
+            "theorem swampland_decay_bound (M_0 α ΔS : ℝ) (hM0 : M_0 > 0) (hα : α > 0)",
+            "theorem sylvester_off_diagonal_bound (a b c : ℝ) (h : sylvester_criterion_2x2 a b c) : b^2 < a * c",
         ),
     ]
     results: dict[str, object] = {}

@@ -9,6 +9,61 @@
 Design and pre-registered experiment plan: docs/HIVEMIND_JEPA_LLM_PROPOSAL.md.
 """
 
+from hivemind.jepa.latent_jepa_wsp_critic import (
+    FrozenLatentJepaPredictor,
+    JepaWspCriticConfig,
+    QueenPheromoneDirective,
+    evaluate_jepa_wsp_operculation,
+    fit_frozen_jepa_predictor_closed_form,
+    verify_jepa_wsp_receipt_provenance,
+)
+from hivemind.jepa.lean4_corpus_jepa_pipeline import (
+    ByteLevelLean4CausalLM,
+    Lean4CorpusSpec,
+    build_disk2_lean4_jepa_corpus,
+    run_lean4_jepa_t4_experiment,
+    verify_lean4_jepa_t4_receipt,
+)
+from hivemind.jepa.lean4_jepa_inference_benchmark import (
+    run_lean4_jepa_comprehensive_inference_benchmark,
+    verify_lean4_jepa_inference_benchmark_receipt,
+)
+from hivemind.jepa.lean4_kernel_cache_optimizer import (
+    Disk2EnvironmentConfig,
+    SplitLean4Snippet,
+    audit_comparator_and_nanoda_safety,
+    configure_disk2_cache_offload,
+    prepare_symlinked_olean_chunk_overlay,
+    split_lean4_header_and_body,
+    stage_content_addressed_ltar_cache_entry,
+    summarize_disk2_lean4_kernel_tools,
+)
 from hivemind.jepa.spec import SPEC_VERSION, JepaSpec, apply_aux, step_uniform
 
-__all__ = ["SPEC_VERSION", "JepaSpec", "apply_aux", "step_uniform"]
+__all__ = [
+    "ByteLevelLean4CausalLM",
+    "Disk2EnvironmentConfig",
+    "FrozenLatentJepaPredictor",
+    "JepaSpec",
+    "JepaWspCriticConfig",
+    "Lean4CorpusSpec",
+    "QueenPheromoneDirective",
+    "SPEC_VERSION",
+    "SplitLean4Snippet",
+    "apply_aux",
+    "audit_comparator_and_nanoda_safety",
+    "build_disk2_lean4_jepa_corpus",
+    "configure_disk2_cache_offload",
+    "evaluate_jepa_wsp_operculation",
+    "fit_frozen_jepa_predictor_closed_form",
+    "prepare_symlinked_olean_chunk_overlay",
+    "run_lean4_jepa_comprehensive_inference_benchmark",
+    "run_lean4_jepa_t4_experiment",
+    "split_lean4_header_and_body",
+    "stage_content_addressed_ltar_cache_entry",
+    "step_uniform",
+    "summarize_disk2_lean4_kernel_tools",
+    "verify_jepa_wsp_receipt_provenance",
+    "verify_lean4_jepa_inference_benchmark_receipt",
+    "verify_lean4_jepa_t4_receipt",
+]

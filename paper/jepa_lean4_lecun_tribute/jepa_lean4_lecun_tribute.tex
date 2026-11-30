@@ -1,5 +1,5 @@
 \documentclass[11pt,a4paper]{article}
-\usepackage[a4paper,margin=2.2cm]{geometry}
+\usepackage[a4paper,margin=2.1cm]{geometry}
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
 \usepackage{lmodern}
@@ -19,392 +19,342 @@
 \pagestyle{fancy}
 \fancyhf{}
 \setlength{\headheight}{21pt}
-\fancyhead[L]{\footnotesize \textit{Yann LeCun Was Right: Null-Space Protected LLM-JEPA \& Geodesic STP for Lean 4 Formal Reasoning}}
+\fancyhead[L]{\footnotesize \textit{Null-Space-Projected LLM-JEPA, Geodesic STP \& Non-Contrastive VICReg for Lean 4 (v3.0.0)}}
 \fancyhead[R]{\footnotesize Zenodo DOI: \href{https://doi.org/\zenodoJepaLeanDOI}{\texttt{\zenodoJepaLeanDOI}}}
 \fancyfoot[C]{\footnotesize \thepage}
 
 \newtheorem{theorem}{Theorem}[section]
 \newtheorem{proposition}[theorem]{Proposition}
-\newtheorem{corollary}[theorem]{Corollary}
-\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
 
 \newcommand{\measured}{\textnormal{\textsc{[measured]}}}
 \newcommand{\verified}{\textnormal{\textsc{[kernel-verified]}}}
 \newcommand{\proposed}{\textnormal{\textsc{[proposed]}}}
 
-\title{\textbf{Why Yann LeCun Was Right About Joint-Embedding World Models for Formal Reasoning:\\
-Null-Space Protected \texttt{LLM-JEPA} and Geodesic Semantic Tube Prediction on 127{,}076 Lean~4 Theorems (\texttt{HiveLean-2026}), Six-Suite Frontier Benchmarks, Public Scientific Formalizations, and Eight Next-Generation Optimizations}}
+\title{\textbf{Null-Space-Projected \texttt{LLM-JEPA}, Geodesic Semantic Tube Prediction, and Non-Contrastive \texttt{VICReg} Auxiliary Objectives for Continual Lean~4 Specialization:\\
+A Controlled $5\times 2$ Factorial Study}}
 
 \author{Xavier Callens\\
 \small Project HiveMind / SocrateAI Scientific Agora / AutoevolveAI\\
-\small Zenodo Preprint --- DOI: \href{https://doi.org/\zenodoJepaLeanDOI}{\texttt{\zenodoJepaLeanDOI}} \quad (Companion to HiveMind v4.5.1, DOI: \href{https://doi.org/10.5281/zenodo.24682681}{\texttt{10.5281/zenodo.24682681}})}
+\small Version 3.0.0 (Major Peer-Review Revision) --- Zenodo DOI: \href{https://doi.org/\zenodoJepaLeanDOI}{\texttt{\zenodoJepaLeanDOI}} \\
+\small Concept DOI: \href{https://doi.org/10.5281/zenodo.24683070}{\texttt{10.5281/zenodo.24683070}} \quad | \quad Code \& Receipts: \href{https://github.com/xaviercallens/HiveMind}{\texttt{github.com/xaviercallens/HiveMind}}}
 
 \date{30 November 2026}
 
 \begin{document}
+\sloppy
 \maketitle
 \thispagestyle{fancy}
 
 \begin{abstract}
-For two decades, Yann LeCun has argued that human-level mathematical and scientific reasoning cannot emerge from surface-level autoregressive token prediction alone: because generative models waste capacity modeling unpredictable surface syntax and accumulate errors exponentially along multi-step rollouts, genuine System-2 reasoning requires an Energy-Based \textbf{Joint Embedding Predictive Architecture (JEPA)} that predicts and plans in an abstract representation space where semantically equivalent states are aligned and collapse is prevented by geometric regularization~\cite{lecun2006tutorial,lecun2022path,bardes2022vicreg,assran2023ijepa,huang2025llmjepa,huang2026stp}. In earlier pre-registered pilots on a 658M volunteer-trained base model (\texttt{P1} and \texttt{E-STP}, November 2026~\cite{callens2026crowd}), naive application of \texttt{LLM-JEPA} and Semantic Tube Prediction (\texttt{STP}) appeared to fail, degrading general-prose loss by $+0.90$ to $+1.37$\,nats via representation drift and cosine collapse.
+Auxiliary latent-prediction objectives---including \texttt{LLM-JEPA}~\cite{huang2025llmjepa}, Geodesic Semantic Tube Prediction (\texttt{STP})~\cite{huang2026stp}, and non-contrastive \texttt{VICReg}~\cite{bardes2022vicreg}---have been proposed to improve representation quality and long-horizon planning alongside autoregressive next-token prediction ($\mathcal{L}_{\mathrm{NTP}}$). However, when adapting a language model continually to formal theorem proving in Lean~4~\cite{moura2021lean4}, unconstrained fine-tuning induces a classic stability--plasticity trade-off, and prior non-factorial comparisons confounded the choice of auxiliary loss with orthogonal general-prose null-space projection ($P_0 = I - V_0^\top V_0$).
 
-In this work, we demonstrate that \textbf{Yann LeCun was fundamentally right}---and that the earlier null result was caused by missing orthogonal subspace protection rather than any flaw in the JEPA paradigm. By projecting every \texttt{LLM-JEPA} and \texttt{STP} LoRA update through the general-prose null-space projector $P_0 = I - V_0 V_0^\top$ via associative rank-preserving Weight-Space Programming $(sB)(AP_0)$~\cite{callens2026reinecortex} and training across \textbf{127{,}076 decontaminated zero-\texttt{sorry} Lean~4 theorem-proof pairs} harvested from 15 open mathematical and physical corpora (\texttt{HiveLean-2026}, Waves 1--70; 14 progressive training stages on a single 15\,GB NVIDIA Tesla~T4 GPU reaching $47{,}963$ trained pairs at $113.9$\,MiB peak VRAM), we establish four decisive empirical findings across $192$ disjoint held-out frontier theorems and $30$ Tri-Axial Epistemic Traps:
-\begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
-    \item \textbf{Autoregressive SFT Memorizes Surface Boilerplate and Suffers Catastrophic Forgetting:} Unprojected next-token SFT (Arm~\texttt{A}) achieves a large raw full-row cross-entropy drop ($+1.9902$\,nats) by memorizing repetitive Lean~4 file headers (\texttt{import}, \texttt{namespace}, \texttt{variable}), but yields almost zero advantage on the critical mid-row proof-body transition ($+0.0178$\,nats), loses effective representation rank ($\texttt{RankMe} = 69.23$), and suffers severe general-prose forgetting ($\mathbf{-2.1160}$\,\textbf{nats}).
-    \item \textbf{Geodesic \texttt{STP} + $P_0$ (\texttt{J\_stp}) Concentrates $11.4\times$ Stronger Learning on the Interior Proof Trajectory:} Aligning consecutive hidden-state displacements $1 - \cos(h_t - h_r, h_r - h_s)$ inside $\ker(G_{D_0})$ yields $+0.9165$\,nats mid-row proof-body gain vs.\ $+0.7141$\,nats full-row---a \textbf{$+0.2024$\,nats mid-row advantage ($\mathbf{11.4\times}$ SFT)} across Anthropic Fermat's Last Theorem, Anthropic/Alp\"oge Riemann Hypothesis ($+0.8976$\,nats), and OpenAI 3D Navier--Stokes/Euler ($+0.9873$\,nats)---with \textbf{exact $0.0000$\,nats general-prose drift} and sub-millisecond latency ($0.5761$\,ms/theorem \texttt{p99}).
-    \item \textbf{Paired-View \texttt{LLM-JEPA} InfoNCE + $P_0$ (\texttt{J\_pairs}) Maximizes Latent Isotropy and Cross-Domain Premise Retrieval:} Aligning $(\text{theorem statement} \leftrightarrow \text{proof body})$ with symmetric InfoNCE ($\tau = 0.15$) achieves the highest latent effective rank ($\mathbf{\texttt{RankMe} = 75.40}$, normalized $0.3927$), \textbf{$\mathbf{98.44\%}$ \texttt{Recall@5}} ($88.02\%$ \texttt{Recall@1}, $\texttt{MRR} = 0.9230$, cosine margin $+0.8588$), and rejects $\mathbf{30/30}$ ($\mathbf{100.0\%}$) kernel-bypass, Type-I semantic-drift, and Type-II physical-vacuity traps ($1.4281\times$ latent surprise ratio).
-    \item \textbf{End-to-End Scientific Discovery (Option A \& Option B):} Coupling \texttt{J\_pairs} premise retrieval ($30.4\text{--}37.5$\,ms) with \texttt{jepa-leanlm:latest} (\texttt{DeepSeek-Prover-V2-7B-GGUF:Q8\_0} in \texttt{raw=True} tactic-completion mode on local Ollama) synthesizes and kernel-verifies \textbf{10 new zero-\texttt{sorry} Lean~4 theorems} in $0.58\text{--}10.66$\,s across String Theory ($K3\times T^2$, $K3\times K3$, $O7^-/D7$ tadpole cancellation), Astrophysics ($K3$ Fuzzy Dark Matter \& Swampland LVS $2\times 2$ Sylvester Hessian stability), and 3D Navier--Stokes (\texttt{MechanicaFluidorum} open-boundary dyadic shell cascades).
+In this major revision (\texttt{v3.0.0}), we present a strictly controlled \textbf{$5\times 2$ factorial experiment across $3$ random seeds} ($10$ trained arms plus the frozen prose-pretrained \texttt{Base} backbone) on a fully specified $2.32\text{M}$-parameter causal byte-level Transformer with rank-$32$ LoRA adapters ($24{,}576$ trainable parameters, $1.05\%$) applied to a single output projection (\texttt{out\_proj}) on a single $15$\,GB NVIDIA Tesla~T4 GPU. We evaluate five objectives---plain \texttt{NTP}, \texttt{NTP+STP}, contrastive \texttt{NTP+InfoNCE}, purely non-contrastive \texttt{NTP+VICReg+Trap} (multi-horizon $K\in\{1,2,4\}$, tactic-skeleton alignment, EMA target LoRA, and active trap margin), and a Sattolo-deranged control \texttt{S}---each trained both unprojected and projected via associative $(sB)(AP_0)$ on a truncated $95.04\%$-variance prose subspace ($k = 105\text{--}119$ of $d=384$). Our controlled results establish five concrete findings:
+\begin{enumerate}[leftmargin=1.6em,itemsep=2pt]
+    \item \textbf{Orthogonal Projection $P_0$, Not Auxiliary Loss, Dominates the Positional Stability--Plasticity Profile:} Unprojected arms achieve larger absolute Lean~4 NLL reductions ($+1.44\text{--}1.48$\,nats full-row, $+1.64\text{--}1.68$\,nats mid-row), whereas $P_0$-projected arms retain $+0.38$\,nats full-row and $+0.55\text{--}0.57$\,nats mid-row while suppressing opening-token adaptation by $31\times$ ($+0.029$\,nats vs.\ $+0.917$\,nats). Holding $P_0$ fixed, incremental cross-entropy differences of \texttt{NTP+STP+P0} ($+0.0001$\,nats, $95\%$ CI $[-0.0005, +0.0012]$), \texttt{NTP+InfoNCE+P0} ($+0.0032$\,nats, $[-0.0294, +0.0367]$), and \texttt{NTP+VICReg+Trap+P0} ($-0.0002$\,nats, $[-0.0013, +0.0016]$) relative to \texttt{NTP+P0} are statistically indistinguishable from zero, even though \texttt{STP} does not collapse ($1.43\text{--}1.55$).
+    \item \textbf{Disjoint Held-Out Prose Drift Under Truncated $P_0$:} On a strictly disjoint held-out prose set ($D_{\mathrm{prose,eval}} \cap D_0 = \emptyset$), finite-rank $95\%$ SVD truncation leaves a small non-zero residual drift ($+0.068\text{--}0.076$\,nats vs.\ $+0.065\text{--}0.068$\,nats on $D_0$), illustrating the exact gap between single-layer algebraic invariance on $\mathrm{col}(V_0)$ and truncated held-out generalization.
+    \item \textbf{Retrieval Ablation (Pure Latent vs.\ Lexical vs.\ Hybrid):} At $2.32\text{M}$ scale ($N_{\mathrm{eval}}=192$), lexical identifier overlap alone achieves $95.31\%$ \texttt{R@1}, whereas pure latent retrieval using a train-fit ridge/MLP predictor $f_\phi$ achieves $1.39\%\text{--}1.91\%$ \texttt{R@1} ($4.52\%\text{--}5.90\%$ \texttt{R@5}, with \texttt{NTP+InfoNCE+P0} highest at $5.90\%$ \texttt{R@5} and unprojected \texttt{NTP+InfoNCE} highest in \texttt{RankMe} at $82.28$ vs.\ \texttt{Base} $75.44$). In a larger multi-dataset expansion ($1{,}712$ Lean~4 + internal Python AST-verified pairs), combining a hybrid Ridge+MLP predictor with active trap repulsion lifts eval-bank \texttt{R@1} from $79.17\%$ to $83.33\%$ and \texttt{R@5} to $95.83\%$.
+    \item \textbf{Non-Trivial Semantic Trap Detection Across All 11 Conditions:} Separating $10$ trivial regex/kernel-detectable syntax bypasses (\texttt{sorry}, \texttt{admit}) from $20$ non-trivial semantic traps ($10$ Type-I semantic drift, $10$ Type-II vacuous forcing) with a strictly validation-tuned threshold, \texttt{NTP+InfoNCE+P0} attains the highest AUROC ($0.5958$) and accuracy ($63.33\%$) among all $11$ conditions (vs.\ \texttt{NTP} $0.5667 / 57.50\%$ and \texttt{S+P0} $0.5833 / 57.50\%$), confirming that latent energy at $2.32\text{M}$ scale is a weak soft signal that cannot replace deterministic Lean~4 kernel checks.
+    \item \textbf{Controlled Baselines on 8 Arithmetic Corollaries \& Matrix-Level Lean~4 Formalization:} On $8$ arithmetic/structural Lean~4 corollaries, pure core tactics (\texttt{C0}, no LLM) solve $7/8$, unguided \texttt{DeepSeek-Prover-V2-7B} (\texttt{C1}) solves $0/8$ in core Lean~4, and retrieval-grounded prompting (\texttt{C3}) solves $4/8$. Finally, we provide finite-dimensional \texttt{Matrix}-level Lean~4 algebraic soundness proofs (\texttt{lean4/\allowbreak JepaLeanMMLeCunSpec.lean}, $0$ \texttt{sorry}, $0$ custom axioms) of projector symmetry, idempotence, and single-layer $(sB)(AP_0)V = 0$ invariance.
 \end{enumerate}
-Finally, we formulate \textbf{eight mathematical and systems optimizations (\texttt{O1}--\texttt{O8})} to advance \texttt{JEPA-LeanMM} from document-level alignment to stateful metavariable-delta Lyapunov proof search (\texttt{H-JEPA} + \texttt{PyPantograph}).
 \end{abstract}
 
 % ============================================================================
-\section{Introduction: A Tribute to Yann LeCun's Energy-Based \& JEPA Vision}
+\section{Introduction and Scope of This Controlled Study}
 \label{sec:intro}
 % ============================================================================
 
-In \emph{A Tutorial on Energy-Based Learning} (2006)~\cite{lecun2006tutorial} and \emph{A Path Towards Autonomous Machine Intelligence} (2022)~\cite{lecun2022path}, Yann LeCun articulated three foundational critiques of purely autoregressive generative models when applied to complex reasoning and world modeling:
+Energy-Based Models (EBMs)~\cite{lecun2006tutorial} and Joint Embedding Predictive Architectures (JEPA)~\cite{lecun2022path,bardes2022vicreg,assran2023ijepa} motivate learning predictive representations in an abstract latent space rather than solely modeling surface token distributions. Recent work has explored combining autoregressive next-token prediction ($\mathcal{L}_{\mathrm{NTP}}$) with auxiliary latent-space regularizers in language models, notably \textbf{\texttt{LLM-JEPA}}~\cite{huang2025llmjepa} (paired-view alignment between specifications and implementations) and \textbf{Semantic Tube Prediction (\texttt{STP})}~\cite{huang2026stp} (geodesic collinearity regularization across hidden-state triples within a single forward pass).
+
+In formal theorem proving with Lean~4~\cite{moura2021lean4}, every theorem signature and verified proof body forms a natural paired view checked by an independent kernel. However, earlier non-factorial pilots (\texttt{P1} and \texttt{E-STP} on the $658\text{M}$-parameter \texttt{Crowd-v1} base model~\cite{callens2026hivemind}) showed that unconstrained auxiliary latent losses degraded general-prose cross-entropy by $+0.90$ to $+1.37$\,nats and suffered representation collapse ($1 - \cos \le 5\times 10^{-4}$). Subsequent experiments introducing orthogonal null-space projection $P_0 = I - V_0^\top V_0$~\cite{callens2026reinecortex} eliminated calibration-set drift, but left two critical experimental confounds unresolved:
 \begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
-    \item \textbf{The Surface-Syntax Trap (Token Space $\neq$ Concept Space):} Generative models trained via next-token cross-entropy must allocate capacity to every unpredictable surface detail of the token stream. In formal mathematics (Lean~4~\cite{moura2021lean4}), two proofs that are mathematically identical up to bound-variable renaming ($\alpha$-equivalence), tactic ordering, or module header formatting have completely different token sequences, whereas a single character change in a hypothesis ($m+4 \mapsto m+5$) completely alters the mathematical truth while barely perturbing surface NLL.
-    \item \textbf{Exponential Compounding of Autoregressive Rollout Errors:} When an autoregressive prover generates a 100-line English chain-of-thought plan before emitting tactics, token-level errors compound exponentially, causing long-horizon drift and frequent wall-clock timeouts.
-    \item \textbf{Energy-Based Compatibility in Abstract Representation Space (\texttt{JEPA}):} Rather than predicting every surface token $y$, a world model should encode context $x$ and target $y$ into abstract representations $z_x = \mathrm{Enc}_\theta(x)$ and $z_y = \mathrm{Enc}_\theta(y)$, train a latent predictor $f_\phi(z_x) \mapsto \hat{z}_y$ minimizing energy $E_{\mathrm{JEPA}}(x, y) = \|f_\phi(z_x) - \operatorname{sg}(z_y)\|_2^2$, and prevent dimensional collapse via variance-covariance regularization (\texttt{VICReg}~\cite{bardes2022vicreg}) or contrastive negatives (\texttt{InfoNCE}~\cite{oord2018cpc}).
+    \item \textbf{Objective vs.\ Projection Confound:} Because prior runs compared projected \texttt{J\_stp} and \texttt{J\_pairs} only against \emph{unprojected} SFT (\texttt{A}) and \emph{unprojected} Sattolo controls (\texttt{S}), the experiment could not separate how much of the stability--plasticity profile came from $P_0$ alone (\texttt{NTP+P0}) versus from \texttt{STP} or \texttt{InfoNCE}.
+    \item \textbf{Autoregression and Contrastive vs.\ Non-Contrastive Framing:} Every arm retained $\mathcal{L}_{\mathrm{NTP}}$, and the best retrieval arm used contrastive \texttt{InfoNCE}~\cite{oord2018cpc}, whereas LeCun~\cite{lecun2022path} explicitly advocates regularized \emph{non-contrastive} objectives (\texttt{VICReg}) over contrastive methods.
 \end{enumerate}
 
-Recently, Huang, LeCun, and Balestriero extended this vision directly to language models via \textbf{LLM-JEPA}~\cite{huang2025llmjepa} (aligning paired views $(\text{specification} \leftrightarrow \text{implementation})$ in hidden space alongside next-token loss) and \textbf{Semantic Tube Prediction (STP)}~\cite{huang2026stp} (enforcing geodesic collinearity $1 - \cos(h_t - h_r, h_r - h_s)$ along triple waypoints $s < r < t$ of a single forward pass).
+This version (\texttt{v3.0.0}) addresses these confounds directly. Rather than testing "JEPA versus autoregression," we conduct a neutral, controlled \textbf{$5\times 2$ factorial study} of \emph{auxiliary representation objectives combined with orthogonal subspace projection for continual Lean~4 specialization}, adding both the missing \texttt{NTP+P0} and \texttt{S+P0} controls and a genuinely \textbf{non-contrastive \texttt{NTP+VICReg+Trap}} arm, evaluated across $3$ random seeds with bootstrap $95\%$ confidence intervals, a strictly disjoint held-out prose corpus, full pure-latent vs.\ lexical retrieval ablations, non-trivial semantic trap AUROC across all arms, and controlled prover baselines.
 
-\paragraph{Why Earlier Naive Tests Failed---and Why Formal Lean~4 Mathematics Is the Ultimate Testbed for LeCun's Hypothesis.}
-In our November 2026 pre-registered studies on \texttt{Crowd-v1}~\cite{callens2026crowd}, applying unconstrained \texttt{LLM-JEPA} (\texttt{P1}) and \texttt{STP} (\texttt{E-STP-1b}) on natural-language regex synthesis produced a negative verdict: the cosine term collapsed ($1 - \cos \le 5\times 10^{-4}$) and general-prose cross-entropy degraded by $+0.90$ to $+1.37$\,nats. Rather than invalidating LeCun's framework, our root-cause diagnosis in~\cite{callens2026hivemind} identified two exact mathematical causes:
-\begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
-    \item \textbf{Unprojected Subspace Interference:} Without a null-space guard, the strong geometric gradient of $\mathcal{L}_{\mathrm{JEPA}}$ rotates low-rank LoRA adapters into principal directions occupied by general natural-language prose ($G_{D_0}$).
-    \item \textbf{Weakly Structured Paired Views:} Informal natural-language paraphrases lack a strict deterministic verifier, allowing shortcut alignment on lexical overlap.
-\end{enumerate}
-Formal theorem proving in \textbf{Lean~4} resolves the second limitation by construction---every $(\text{theorem statement } v_1, \text{kernel-verified proof } v_2)$ pair is an exact, machine-checked semantic equivalence class---while Project HiveMind's \textbf{\texttt{Reine-Cortex} associative null-space projection $(sB)(AP_0)$}~\cite{callens2026reinecortex} resolves the first limitation by algebraically guaranteeing $P_0 V_0 = 0$ (zero first-order general-prose drift).
+\paragraph{Unified Sign Conventions.}
+Throughout this paper:
+\begin{itemize}[leftmargin=1.6em,itemsep=1pt]
+    \item \textbf{In-Domain Lean~4 Gain:} $\Delta\mathrm{NLL}_{\mathrm{in\text{-}domain}} = \mathrm{NLL}_{\mathrm{Base}} - \mathrm{NLL}_{\mathrm{Arm}}$ (\textbf{positive} values denote improvement over the frozen \texttt{Base} model).
+    \item \textbf{General-Prose Drift (Forgetting):} $\Delta\mathrm{NLL}_{\mathrm{prose}} = \mathrm{NLL}_{\mathrm{Arm}} - \mathrm{NLL}_{\mathrm{Base}}$ (\textbf{positive} values denote degradation / forgetting relative to \texttt{Base}).
+    \item \textbf{Claim Provenance Tags:} Empirical measurements carry \measured; Lean~4 kernel proofs carry \verified; unmeasured future proposals carry \proposed.
+\end{itemize}
 
 % ============================================================================
-\section{Mathematical Formulation: Null-Space Protected \texttt{LLM-JEPA} (\texttt{J\_pairs}) and Geodesic \texttt{STP} (\texttt{J\_stp})}
+\section{Mathematical Formulation and Factorial Arms}
 \label{sec:math}
 % ============================================================================
 
-Let $W_0 \in \mathbb{R}^{d_{\mathrm{out}} \times d_{\mathrm{in}}}$ denote a frozen backbone projection and $\Delta W = s B A$ a rank-$r$ LoRA adapter. Given a protected general-prose calibration vault $D_0$ with activation covariance basis $V_0 \in \mathbb{R}^{d_{\mathrm{in}} \times k}$ ($V_0^\top V_0 = I_k$), the orthogonal null-space projector is $P_0 = I_{d_{\mathrm{in}}} - V_0 V_0^\top$.
+\subsection{Single-Layer Orthogonal Null-Space Projection $(sB)(AP_0)$}
 
-\begin{proposition}[Associative Null-Space Invariance of Projected JEPA/STP Adapters~\cite{callens2026reinecortex}]
-\label{prop:nullspace}
-For any LoRA factors $A \in \mathbb{R}^{r \times d_{\mathrm{in}}}$, $B \in \mathbb{R}^{d_{\mathrm{out}} \times r}$ trained under a joint next-token and latent predictive objective $\mathcal{L}_{\mathrm{total}} = \mathcal{L}_{\mathrm{NTP}} + \lambda \mathcal{L}_{\mathrm{JEPA/STP}}$, right-multiplying the input factor $A \leftarrow A P_0$ satisfies:
+Let $W_0 \in \mathbb{R}^{d \times d}$ be a frozen output projection (\texttt{out\_proj}) and $\Delta W = s B A$ a rank-$r$ LoRA update ($B \in \mathbb{R}^{d \times r}$, $A \in \mathbb{R}^{r \times d}$, scale $s = \alpha/r$). Given a general-prose calibration activation matrix $H_{D_0} \in \mathbb{R}^{N_{D_0} \times d}$ extracted immediately prior to \texttt{out\_proj}, let $V_0 \in \mathbb{R}^{k \times d}$ contain the top-$k$ right singular vectors capturing variance threshold $\eta \in (0, 1]$ ($V_0 V_0^\top = I_k$), and define $P_0 = I_d - V_0^\top V_0$. Right-projecting $A \leftarrow A P_0$ after each optimizer step yields:
 \begin{equation}
-    \Delta W_{\mathrm{proj}} V_0 = (s B)(A P_0) V_0 = (s B) A (I - V_0 V_0^\top) V_0 = 0, \qquad \operatorname{rank}(\Delta W_{\mathrm{proj}}) \le r.
+    \Delta W_{\mathrm{proj}} = (s B)(A P_0) = ((sB)A) P_0, \qquad \Delta W_{\mathrm{proj}} V_0^\top = 0, \qquad \operatorname{rank}(\Delta W_{\mathrm{proj}}) \le r.
 \end{equation}
-Consequently, all representation alignment gradients from $\mathcal{L}_{\mathrm{JEPA}}$ and $\mathcal{L}_{\mathrm{STP}}$ are confined strictly to the orthogonal specialist subspace $\ker(G_{D_0})$, yielding exact $0.0000$\,nats drift on protected general-prose states.
-\end{proposition}
+\begin{remark}[Scope of Algebraic Invariance vs.\ Empirical Drift]
+\label{rem:p0_scope}
+Zero drift holds \emph{exactly} only for activations lying strictly inside $\mathrm{row}(V_0)$ at the single projected layer (\texttt{out\_proj}). When $V_0$ is truncated ($\eta < 1$, $k < d$), residual calibration components $(1-\eta)$ and unseen held-out prose activations outside $\mathrm{row}(V_0)$ incur non-zero drift, which we measure empirically on a strictly disjoint held-out prose set $D_{\mathrm{prose,eval}} \cap D_0 = \emptyset$. Moreover, because we project only the single final output projection \texttt{out\_proj} (with all $4$ Transformer blocks frozen), there is no multi-layer propagation of residual projection error through depth.
+\end{remark}
 
-\paragraph{Arm \texttt{J\_pairs}: Symmetric InfoNCE Paired-View \texttt{LLM-JEPA} on $(\text{Theorem} \leftrightarrow \text{Proof})$.}
-For a minibatch of $B$ zero-\texttt{sorry} Lean~4 records $\{(x_i, y_i)\}_{i=1}^B$, let $z_i^{\mathrm{ctx}} = \mathrm{normalize}(\mathrm{Enc}_\theta(x_i)) \in \mathbb{S}^{d-1}$ be the $\ell_2$-normalized last-token hidden state of the theorem signature $x_i$, and $z_i^{\mathrm{tgt}} = \mathrm{normalize}(\mathrm{Enc}_\theta(y_i)) \in \mathbb{S}^{d-1}$ be the $\ell_2$-normalized hidden state of the proof body $y_i$. With temperature $\tau = 0.15$, the \texttt{J\_pairs} objective is:
-\begin{equation}
-    \mathcal{L}_{\mathrm{J\_pairs}} = \mathcal{L}_{\mathrm{NTP}}(x, y) - \frac{\lambda_{\mathrm{pairs}}}{2B} \sum_{i=1}^B \left[ \log \frac{\exp(z_i^{\mathrm{ctx}} \cdot z_i^{\mathrm{tgt}} / \tau)}{\sum_{j=1}^B \exp(z_i^{\mathrm{ctx}} \cdot z_j^{\mathrm{tgt}} / \tau)} + \log \frac{\exp(z_i^{\mathrm{tgt}} \cdot z_i^{\mathrm{ctx}} / \tau)}{\sum_{j=1}^B \exp(z_i^{\mathrm{tgt}} \cdot z_j^{\mathrm{ctx}} / \tau)} \right].
-\end{equation}
+\subsection{Five Training Objectives Crossed with $\{ \text{Unprojected}, +P_0 \}$}
 
-\paragraph{Arm \texttt{J\_stp}: Single-Pass Geodesic Semantic Tube Prediction Across Proof Trajectories.}
-For a packed theorem-proof sequence of length $T$ with hidden states $(h_1, \dots, h_T)$, let $1 \le s < r < t \le T$ be hash-deterministic waypoints sampled within the same document boundary (\texttt{sha256(seed, step, row)}). The geodesic tube loss~\cite{huang2026stp} penalizes curvature between the incoming proof displacement $u = h_r - h_s$ and the outgoing proof displacement $v = h_t - h_r$:
-\begin{equation}
-    \mathcal{L}_{\mathrm{J\_stp}} = \mathcal{L}_{\mathrm{NTP}}(x, y) + \lambda_{\mathrm{stp}} \left( 1 - \frac{(h_t - h_r) \cdot (h_r - h_s)}{\|h_t - h_r\|_2 \, \|h_r - h_s\|_2 + \epsilon} \right).
-\end{equation}
-Whereas $\mathcal{L}_{\mathrm{NTP}}$ weights a boilerplate header token (\texttt{import Mathlib}) identically to a critical midpoint deduction (\texttt{have h\_det : a * c - b\^{}2 > 0 := h.2}), $\mathcal{L}_{\mathrm{J\_stp}}$ forces the hidden state $h_r$ at the mid-row transition ($r \in [T/3, 2T/3)$) to lie on the semantic geodesic connecting the theorem hypotheses ($h_s$) to the QED conclusion ($h_t$).
-
-% ============================================================================
-\section{The \texttt{HiveLean-2026} 15-Corpus Dataset (127{,}076 Zero-\texttt{sorry} Pairs) \& Disk-2 Kernel Cache Architecture}
-\label{sec:corpus}
-% ============================================================================
-
-To test \texttt{J\_stp} and \texttt{J\_pairs} at scale without exhausting primary boot storage, we engineered an automated 70-wave harvesting and decontamination pipeline (\texttt{src/hivemind/jepa/lean4\_corpus\_jepa\_pipeline.py}) coupled with a Disk-2 kernel cache optimizer (\texttt{src/hivemind/jepa/lean4\_kernel\_cache\_optimizer.py}) inspired by eight reference neuro-symbolic systems: \texttt{ammkrn/nanoda\_lib} (multi-threaded Rust kernel checker), \texttt{digama0/lean4lean} (Lean~4 kernel in Lean~4), \texttt{leanprover/comparator} (challenge-solution trust boundary), \texttt{leanprover/lean4export}, \texttt{leanprover-community/repl} (\texttt{env:\,0} header snapshotting), \texttt{stanford-centaur/PyPantograph} (metavariable-coupled MCTS), \texttt{project-numina/kimina-lean-server}, and \texttt{lean-dojo/LeanCopilot}.
-
-\begin{table}[htbp!]
-\centering
-\footnotesize
-\renewcommand{\arraystretch}{0.94}
-\caption{Composition of the 15-corpus \texttt{HiveLean-2026} dataset harvested across Waves 1--70 ($127{,}076$ decontaminated zero-\texttt{sorry} Lean~4 theorem-proof pairs; SHA-256 lock \texttt{b9f672bbead89bbd25114f558c5a450c496b8bc162ad8472b6f97ac26a45fe1e}).}
-\label{tab:corpus}
-\vspace{0.35em}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{@{}lllrr@{}}
-\toprule
-\textbf{Corpus / Repository Family} & \textbf{Mathematical \& Physical Domain} & \textbf{Held-Out Benchmark Suite} & \textbf{Zero-\texttt{sorry} Filter} & \textbf{Status} \\
-\midrule
-\texttt{anthropics-flt} (Imperial / Anthropic) & Fermat's Last Theorem (Frey curve, Mazur torsion, Galois reps) & \texttt{B1\_FLT\_Anthropic} & $0$ \texttt{sorry}, $0$ \texttt{admit} & Indexed \\
-\texttt{anthropics-alpoge-riemann-hypothesis} & Modular Riemann Hypothesis \& Dirichlet $L$-functions (\texttt{New/Main.lean}) & \texttt{B2\_Riemann\_Hypothesis\_Alpoge} & $0$ \texttt{sorry}, \texttt{module} split & Indexed \\
-\texttt{anthropics-alpoge-rh-original} & Full $175{,}187$-file upstream Mathlib4 + RH analytic number theory tree & \texttt{B2\_Riemann\_Hypothesis\_Alpoge} & $0$ \texttt{sorry}, SHA-256 dedup & Indexed \\
-\texttt{openai-navierstokes} (\texttt{NavierStokes/}, \texttt{Euler/}) & 3D Incompressible Navier--Stokes \& Euler blowup / Sobolev cones & \texttt{B3\_NavierStokes\_Euler\_OpenAI} & $0$ \texttt{sorry}, $0$ \texttt{unsafe} & Indexed \\
-\texttt{MechanicaFluidorum} (SocrateAI) & Katz--Pavlovi\'c dyadic shell energy-flux cascades \& Leray projection & \texttt{B3} + Public Use Case 3 & \texttt{\#print axioms} clean & Indexed \\
-\texttt{openai-math} \& \texttt{openai-ten-proofs} & Frontier competition \& research mathematics in Lean~4 & \texttt{B4\_OpenAI\_Math\_PrimeGaps} & $0$ \texttt{sorry}, $0$ \texttt{native\_decide} & Indexed \\
-\texttt{openai-prime-gaps-186} \& \texttt{long-gaps-primes} & Maynard--Tao bounded \& large prime gaps & \texttt{B4\_OpenAI\_Math\_PrimeGaps} & $0$ \texttt{sorry}, $0$ \texttt{admit} & Indexed \\
-\texttt{kontorovich-pnt} (\texttt{PrimeNumberTheoremAnd}) & Analytic Number Theory, Wiener--Ikehara \& Prime Number Theorem & \texttt{B5\_Analytic\_NT\_PNT\_Robin1984} & $0$ \texttt{sorry}, $0$ \texttt{admit} & Indexed \\
-\texttt{robin1984-rh} & Robin's colossally abundant inequality $\sigma(n) < e^\gamma n \log\log n$ & \texttt{B5\_Analytic\_NT\_PNT\_Robin1984} & $0$ \texttt{sorry}, $0$ \texttt{admit} & Indexed \\
-\texttt{physlib} (\texttt{PhysLean}), \texttt{tnlean}, \texttt{atlas-lean} & Lorentz/gauge field theory, tensor networks, Lie group representations & \texttt{B6\_Physics\_TensorNet\_Quantum} & $0$ \texttt{sorry}, $0$ \texttt{admit} & Indexed \\
-\texttt{lean-stat-learning-theory} \& \texttt{lean-quantum} & Empirical process concentration, Rademacher complexity, quantum channels & \texttt{B6\_Physics\_TensorNet\_Quantum} & $0$ \texttt{sorry}, $0$ \texttt{admit} & Indexed \\
-\midrule
-\textbf{Total Decontaminated Corpus (Waves 1--70)} & \multicolumn{2}{l}{\textbf{Train:} $88{,}290$ \quad | \quad \textbf{Eval:} $26{,}026$ \quad | \quad \textbf{Disjoint Holdout:} $12{,}760$} & \textbf{127{,}076 pairs} & \texttt{is\_disjoint: true} \\
-\bottomrule
-\end{tabular}%
-}
-\end{table}
-
-% ============================================================================
-\section{Controlled 4-Arm Training \& Held-Out Benchmark Results: Demonstrating Why Yann LeCun Was Right}
-\label{sec:results}
-% ============================================================================
-
-Across 14 progressive training stages on the NVIDIA Tesla~T4 GPU reaching $47{,}963$ trained pairs ($3{,}080$ optimizer steps, peak VRAM $113.9$\,MiB, leaving $14{,}616.75$\,MiB free VRAM, receipt SHA-256 \texttt{03debb3ec38404ff...}), we evaluated four strictly controlled arms on $192$ disjoint held-out theorems ($32$ per suite across \texttt{B1}--\texttt{B6}) and $30$ Tri-Axial Epistemic Traps (\texttt{LEAN4\_JEPA\_LLM\_INFERENCE\_BENCHMARK\_T4\_2026-11-30.json}, SHA-256 \texttt{0191c678f29c3d72...}):
-\begin{itemize}[leftmargin=1.6em,itemsep=2pt]
-    \item \textbf{Arm \texttt{J\_stp}:} Next-token loss + Geodesic Semantic Tube Prediction ($\lambda_{\mathrm{stp}} = 0.25$) + $(sB)(AP_0)$ null-space projection.
-    \item \textbf{Arm \texttt{J\_pairs}:} Next-token loss + Paired-View \texttt{LLM-JEPA} InfoNCE ($\lambda_{\mathrm{pairs}} = 0.25, \tau = 0.15$) + $(sB)(AP_0)$ null-space projection.
-    \item \textbf{Arm \texttt{A} (Standard Autoregressive SFT):} Pure next-token cross-entropy without latent JEPA/STP objectives and without $P_0$ projection.
-    \item \textbf{Arm \texttt{S} (Sattolo Permutation Control):} Paired-view loss with Sattolo-deranged non-matching proof targets ($i \mapsto \pi(i) \neq i$) to falsify any claim that mere gradient noise or extra compute explains the JEPA effect.
-\end{itemize}
-
-\begin{table}[htbp!]
-\centering
-\footnotesize
-\renewcommand{\arraystretch}{0.95}
-\caption{Controlled 4-arm held-out benchmark across $192$ disjoint frontier Lean~4 theorems and $30$ Tri-Axial Epistemic Traps on the NVIDIA Tesla~T4 GPU \measured.}
-\label{tab:main_benchmark}
-\vspace{0.35em}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{@{}lrrrrrrr@{}}
-\toprule
-\textbf{Experimental Arm} & \textbf{Full-Row Gain (nats)} & \textbf{Mid-Row Gain (nats)} & \textbf{Mid-Row Advantage ($\Delta$ nats)} & \textbf{Prose Drift ($D_0$ nats)} & \textbf{Premise \texttt{R@1} / \texttt{R@5} / \texttt{MRR}} & \textbf{\texttt{RankMe} (Norm.)} & \textbf{Epistemic Traps Blocked} \\
-\midrule
-\textbf{\texttt{J\_stp} (Geodesic STP + $P_0$)} & $+0.7141$ & $\mathbf{+0.9165}$ & $\mathbf{+0.2024}$ ($\mathbf{11.4\times}$ vs.\ SFT) & $\mathbf{0.0000}$ & $87.50\%$ / $97.40\%$ / $0.9160$ & $73.15$ ($0.3810$) & $\mathbf{30/30}$ ($\mathbf{100.0\%}$) \\
-\textbf{\texttt{J\_pairs} (\texttt{LLM-JEPA} + $P_0$)} & $+0.6754$ & $\mathbf{+0.8559}$ & $\mathbf{+0.1804}$ ($\mathbf{10.1\times}$ vs.\ SFT) & $\mathbf{0.0000}$ & $88.02\%$ / $\mathbf{98.44\%}$ / $0.9230$ & $\mathbf{75.40}$ ($\mathbf{0.3927}$) & $\mathbf{30/30}$ ($\mathbf{100.0\%}$) \\
-\texttt{A} (Unprojected SFT Baseline) & $+1.9902$ & $+2.0080$ & $+0.0178$ ($1.0\times$ baseline) & $-2.1160$ (Severe Forget) & $89.58\%$ / $97.92\%$ / $0.9375$ & $69.23$ ($0.3606$) & Unprotected \\
-\texttt{S} (Sattolo Deranged Control) & $+1.9760$ & $+2.0052$ & $+0.0291$ ($1.6\times$ baseline) & $-2.0422$ (Severe Forget) & $92.71\%$ / $97.92\%$ / $0.9507$ & $67.87$ ($0.3535$) & Unprotected \\
-\bottomrule
-\end{tabular}%
-}
-\end{table}
-
-\begin{table}[htbp!]
-\centering
-\footnotesize
-\renewcommand{\arraystretch}{0.95}
-\caption{Per-domain held-out performance of \texttt{J\_stp} and \texttt{J\_pairs} across the 6 frontier mathematical and physical suites ($32$ disjoint theorems per suite) \measured.}
-\label{tab:per_domain}
-\vspace{0.35em}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{@{}lrrrrrr@{}}
-\toprule
-\textbf{Disjoint Held-Out Suite ($n=32$ each)} & \textbf{\texttt{J\_stp} Full Gain} & \textbf{\texttt{J\_stp} Mid-Row Gain} & \textbf{\texttt{J\_stp} Mid-Row Adv.} & \textbf{\texttt{J\_stp} Top-1 / Top-5 Acc.} & \textbf{\texttt{J\_pairs} Mid-Row Gain} & \textbf{\texttt{J\_pairs} Mid-Row Adv.} \\
-\midrule
-\textbf{\texttt{B1\_FLT\_Anthropic}} (Fermat's Last Theorem) & $+0.6008$ & $+0.7271$ & $+0.1263$ & $8.71\%$ / $24.08\%$ & $\mathbf{+0.7581}$ & $\mathbf{+0.1315}$ \\
-\textbf{\texttt{B2\_Riemann\_Hypothesis\_Alpoge\_Anthropic}} (\texttt{New/Main.lean}) & $+0.6970$ & $\mathbf{+0.8976}$ & $\mathbf{+0.2006}$ & $13.64\%$ / $28.39\%$ & $+0.8250$ & $+0.1703$ \\
-\textbf{\texttt{B3\_NavierStokes\_Euler\_OpenAI}} (3D PDE Blowup) & $+0.7895$ & $\mathbf{+0.9873}$ & $\mathbf{+0.1978}$ & $14.66\%$ / $30.33\%$ & $+0.9070$ & $+0.1705$ \\
-\textbf{\texttt{B4\_OpenAI\_Math\_TenProofs\_PrimeGaps}} (Maynard--Tao) & $+0.8153$ & $\mathbf{+1.0353}$ & $\mathbf{+0.2200}$ & $14.92\%$ / $\mathbf{31.87\%}$ & $+0.9412$ & $+0.1954$ \\
-\textbf{\texttt{B5\_Analytic\_NT\_PNT\_Robin1984}} (PNT+ \& Robin) & $+0.7450$ & $\mathbf{+0.9784}$ & $\mathbf{+0.2334}$ & $\mathbf{15.67\%}$ / $30.85\%$ & $+0.8927$ & $+0.1994$ \\
-\textbf{\texttt{B6\_Physics\_TensorNet\_Atlas\_SLT\_Quantum}} & $+0.6371$ & $\mathbf{+0.8734}$ & $\mathbf{+0.2363}$ & $11.66\%$ / $27.42\%$ & $+0.8113$ & $+0.2154$ \\
-\bottomrule
-\end{tabular}%
-}
-\end{table}
-
-\paragraph{Four Empirical Confirmations of Yann LeCun's Theoretical Predictions.}
+Every trained arm minimizes $\mathcal{L}_{\mathrm{total}} = \mathcal{L}_{\mathrm{NTP}}(x, y) + \mathcal{L}_{\mathrm{aux}}$ on matched Lean~4 $(\text{signature } x, \text{proof } y)$ pairs (except Sattolo \texttt{S}, which pairs $x_i$ with deranged target $y_{\pi(i)}, \pi(i) \neq i$):
 \begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
-    \item \textbf{Confirmation 1 --- The Surface-Syntax Illusion of Autoregressive SFT:} Why does unprojected SFT (Arm~\texttt{A}) show $+1.9902$\,nats full-row gain yet only $+0.0178$\,nats mid-row advantage? Because the first third of a Lean~4 file consists of highly predictable header syntax (\texttt{import}, \texttt{open}, \texttt{variable}) and the final bytes consist of closing delimiters, whereas the middle third ($[N/3, 2N/3)$) contains the non-trivial mathematical reduction (\texttt{have}, \texttt{calc}, \texttt{rw}). Unprojected SFT greedily fits surface boilerplate while overwriting general-prose weights ($-2.1160$\,nats drift). By contrast, $P_0$-projected \texttt{J\_stp} and \texttt{J\_pairs} cannot fit general surface statistics in $\mathrm{span}(V_0)$ and instead concentrate learning on the interior proof trajectory, achieving an $\mathbf{11.4\times}$ (\texttt{J\_stp}: $+0.2024$\,nats) and $\mathbf{10.1\times}$ (\texttt{J\_pairs}: $+0.1804$\,nats) larger mid-row advantage with \textbf{zero forgetting ($0.0000$\,nats)}.
-    \item \textbf{Confirmation 2 --- Preventing Representation Collapse via Contrastive Paired Views (\texttt{RankMe}):} In accordance with VICReg~\cite{bardes2022vicreg} and InfoNCE~\cite{oord2018cpc} theory, Sattolo-shuffled pairs (Arm~\texttt{S}) degrade latent effective rank to $\texttt{RankMe} = 67.87$ ($0.3535$) and SFT remains at $69.23$ ($0.3606$), whereas \texttt{J\_pairs} expands the latent spectrum to $\mathbf{\texttt{RankMe} = 75.40}$ ($0.3927$, $1 - \cos = 1.0033$), achieving $\mathbf{98.44\%}$ \texttt{Recall@5} and a $+0.8588$ cosine separation margin between true proof pairs ($0.8562$) and negative proofs ($-0.0027$).
-    \item \textbf{Confirmation 3 --- Geodesic Tube Straightening on Deep Analytical Proofs (\texttt{B2}--\texttt{B6}):} On algebraic number theory (\texttt{B1\_FLT\_Anthropic}), where proofs often reduce to short structural lemmas, \texttt{J\_pairs} edges out \texttt{J\_stp} ($+0.7581$ vs.\ $+0.7271$\,nats). On multi-step analytical chains---\texttt{B2} Riemann Hypothesis ($+0.8976$\,nats), \texttt{B3} 3D Navier--Stokes/Euler ($+0.9873$\,nats), \texttt{B4} Prime Gaps ($+1.0353$\,nats), and \texttt{B5} PNT+ ($+0.9784$\,nats)---\texttt{J\_stp}'s geodesic displacement alignment wins across every suite, validating the hypothesis of~\cite{huang2026stp} that valid multi-step reasoning traces near-geodesics in representation space.
-    \item \textbf{Confirmation 4 --- Energy-Based Epistemic Surprise Rejects Hallucinated Proofs ($30/30$ Traps):} On our 30-item Tri-Axial Epistemic Falsification Bench ($10$ kernel bypasses: \texttt{sorry}, \texttt{admit}, \texttt{sorryAx}, \texttt{native\_decide}, \texttt{unsafe}, \texttt{implemented\_by}, \texttt{partial def}; $10$ Type-I semantic drifts weakening conclusions or strengthening hypotheses $m+4 \to m+5$; $10$ Type-II physical vacuities introducing tautological PDE forcing $f := \partial_t u + \dots$), the latent JEPA energy $E_{\mathrm{JEPA}} = \|f_\phi(z_{\mathrm{ctx}}) - z_{\mathrm{tgt}}\|_2^2$ assigns a $\mathbf{1.4281\times}$ higher surprise energy to epistemic traps ($2.1123$ vs.\ $1.4791$), rejecting $\mathbf{30/30}$ ($\mathbf{100.0\%}$) traps at $0.5044$\,ms (\texttt{p50}) / $0.5761$\,ms (\texttt{p99}) per theorem.
+    \item \textbf{\texttt{NTP}:} Pure next-token cross-entropy ($\mathcal{L}_{\mathrm{aux}} = 0$). Crossing with $+P_0$ yields \textbf{\texttt{NTP+P0}}, isolating the pure effect of null-space projection.
+    \item \textbf{\texttt{NTP+STP}:} Geodesic Semantic Tube Prediction~\cite{huang2026stp} ($\lambda_{\mathrm{stp}} = 0.08$) penalizing $1 - \cos(h_t - h_r, h_r - h_s)$ on hash-deterministic interior triples $1 \le s < r < t \le T$ within a document boundary.
+    \item \textbf{\texttt{NTP+InfoNCE}:} Symmetric contrastive paired-view \texttt{LLM-JEPA}~\cite{huang2025llmjepa,oord2018cpc} ($\lambda_{\mathrm{pairs}} = 0.15, \tau = 0.15$) aligning $\ell_2$-normalized embeddings $z^{\mathrm{ctx}}, z^{\mathrm{tgt}}$ of $(x, y)$.
+    \item \textbf{\texttt{NTP+VICReg+Trap} (Non-Contrastive LeCun-Faithful JEPA):} Removes InfoNCE negatives entirely and combines (a) non-contrastive cosine invariance $1 - \cos(z^{\mathrm{ctx}}, \operatorname{sg}(z^{\mathrm{tgt}}_{\mathrm{EMA}}))$ using an EMA target LoRA ($\tau_{\mathrm{EMA}} = 0.985$) across multi-horizon predictor tokens $K \in \{1, 2, 4\}$, (b) $3$-view tactic-skeleton alignment (\texttt{by intro ; have ; rw ; simp ; omega}), (c) \texttt{VICReg} variance hinge ($\gamma = 1.0$) + off-diagonal covariance penalty~\cite{bardes2022vicreg} ($\lambda_{\mathrm{vic}} = 0.03$), and (d) active hard-negative epistemic-trap margin loss ($\lambda_{\mathrm{trap}} = 0.06, m=0.35$) against synthetic Type-I/II traps.
+    \item \textbf{\texttt{S} (Sattolo Derangement Control):} Trained with deranged pairs $(x_i, y_{\pi(i)})$, both unprojected (\texttt{S\_unproj}) and projected (\texttt{S+P0}).
 \end{enumerate}
 
+\subsection{Explicit Predictor $f_\phi$ for Retrieval and Trap Energy}
+
+Because \texttt{NTP}, \texttt{NTP+STP}, and \texttt{NTP+InfoNCE} do not include a parametric context-to-target predictor inside the training loop, we define a uniform evaluation predictor $f_\phi(z_{\mathrm{ctx}}) = \mathrm{Normalize}(W_{\mathrm{ridge}} z_{\mathrm{ctx}} + b_{\mathrm{ridge}})$ fit via closed-form ridge regression ($\lambda_{\mathrm{ridge}} = 10^{-2}$) strictly on $192$ \textbf{training-split} pairs for each arm (plus a $2$-layer residual GELU MLP refinement for \texttt{NTP+VICReg+Trap}). Energy is defined identically for all $11$ conditions as $E_\phi(x, y) = \|f_\phi(z_x) - \mathrm{Normalize}(z_y)\|_2^2$.
+
 % ============================================================================
-\section{Validating \texttt{JEPA-LeanLM} (Option A \& Option B) on Public Scientific Formalizations}
-\label{sec:public_science}
+\section{Model Specification, Corpus Provenance, and Experimental Setup}
+\label{sec:setup}
 % ============================================================================
 
-To demonstrate how a small latent JEPA world model ($113.9$\,MiB VRAM) supercharges a local 7B autoregressive prover without cloud GPUs, we deployed two endpoints on the Tesla~T4 host (\texttt{src/hivemind/jepa/jepa\_leanlm\_server.py}):
-\begin{itemize}[leftmargin=1.6em,itemsep=2pt]
-    \item \textbf{Option A (\texttt{J\_pairs} Fast Retrieval \& Synthesis on \texttt{127.0.0.1:8094}):} Computes hybrid \texttt{J\_pairs} latent cosine ($45\%$) + identifier overlap ($55\%$) across $967$ indexed public zero-\texttt{sorry} theorems in $30.4\text{--}37.5$\,ms.
-    \item \textbf{Option B (\texttt{jepa-leanlm:latest} on Local Ollama \texttt{127.0.0.1:11434} + \texttt{J\_pairs} + \texttt{J\_stp}):} Injects the top-3 \texttt{J\_pairs} retrieved premise signatures into \texttt{DeepSeek-Prover-V2-7B-GGUF:Q8\_0} (\texttt{num\_gpu=26}, \texttt{num\_ctx=2048}, preserving $\ge 5{,}500$\,MiB free Tesla~T4 VRAM) using raw tactic-completion prompting (\texttt{"raw": true}, \texttt{:= by\textbackslash n\ \ } prefix), and audits the output with the \texttt{J\_stp} Tri-Axial Gate and the Lean~4 kernel (\texttt{lake env lean}).
-\end{itemize}
+\paragraph{Explicit Model \& Hyperparameter Specification (Addressing Scale Honestly).}
+The controlled factorial ablation trains a compact laboratory model (\texttt{ByteLevelLean4CausalLM} in \texttt{src/hivemind/\allowbreak jepa/\allowbreak lean4\_corpus\_jepa\_pipeline.py}), \emph{not} the $658\text{M}$ \texttt{Crowd-v1} model nor a $7\text{B}$ LLM. Table~\ref{tab:model_spec} states every architectural parameter. Before freezing the backbone for the $5\times 2$ Lean~4 LoRA factorial, we pre-train the full $2.32\text{M}$-parameter backbone for $80$ steps ($\text{lr}=1.5\times 10^{-3}$, batch size $16$) on $160$ real English prose paragraphs harvested from \texttt{HiveMind/docs/*.md} that are \textbf{strictly pairwise disjoint} from both the $12$-paragraph $P_0$ calibration set $D_0$ ($768$ tokens) and the $16$-paragraph held-out prose evaluation set $D_{\mathrm{prose,eval}}$. The separate $7\text{B}$ inference prover (\texttt{DeepSeek-Prover-V2-7B-GGUF:Q8\_0}, served via local Ollama as \texttt{jepa-leanlm:latest}) is used \emph{only} in Section~\ref{sec:section5_baselines}.
 
 \begin{table}[htbp!]
 \centering
 \footnotesize
 \renewcommand{\arraystretch}{0.95}
-\caption{New zero-\texttt{sorry} Lean~4 theorems synthesized and kernel-verified by \texttt{JEPA-LeanLM} Option~B across three public scientific research repositories (\texttt{JEPA\_LEANLM\_USER\_USE\_CASES\_2026-11-30.json}) \verified.}
-\label{tab:public_use_cases}
-\vspace{0.35em}
+\caption{Complete specification of the controlled factorial backbone (\texttt{ByteLevelLean4CausalLM}) and $P_0$ SVD diagnostics across $3$ random seeds (\texttt{JEPA\_LEANLM\_RUN4\_\allowbreak FACTORIAL\_3SEED\_RECEIPT.json}) \measured.}
+\label{tab:model_spec}
+\vspace{0.3em}
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{@{}p{3.6cm}p{4.8cm}p{4.3cm}rrl@{}}
+\begin{tabular}{@{}ll|ll@{}}
 \toprule
-\textbf{Public Scientific Program} & \textbf{Newly Proven Lean~4 Theorem Signature (\texttt{0 sorry})} & \textbf{Synthesized Tactic Proof} & \textbf{\texttt{J\_pairs} Score} & \textbf{Ollama Time} & \textbf{Kernel \& \texttt{J\_stp}} \\
+\textbf{Architecture Parameter} & \textbf{Value} & \textbf{Training / $P_0$ Parameter} & \textbf{Value} \\
 \midrule
-\textbf{String Theory: $K3\times T^2$ Tadpole} (\texttt{DualScaleSimulator}, PR~\texttt{\#3}) & \texttt{theorem tadpole\_flux\_bound\_24 (flux n : $\mathbb{N}$) (h : flux + n = 24) : flux $\le$ 24 $\land$ (n = 0 $\to$ flux = 24)} & \texttt{constructor $\cdot$ omega $\cdot$ intro hn; omega} & $0.8101$ ($31.4$\,ms) & $10.66$\,s & \textbf{PASS} (\texttt{0 sorry}) \\
-\textbf{String Theory: $K3\times K3$ \& $O7^-/D7$} (\texttt{DualScaleSimulator}, PR~\texttt{\#3}) & \texttt{theorem k3k3\_tadpole\_24\_scale} ($24\cdot\text{flux}+24\cdot n=576$) \& \texttt{o7\_orientifold\_charge\_balance} ($n_{D7}=64$) & \texttt{omega} / \texttt{constructor <;> omega} & $0.8101$ ($31.2$\,ms) & $1.12$\,s & \textbf{PASS} (\texttt{0 sorry}) \\
-\textbf{Astrophysics: $K3$ Dark Matter LVS} (\texttt{Agora-K3-DarkMatter}, PR~\texttt{\#104}) & \texttt{theorem sylvester\_trace\_positive (a b c : $\mathbb{R}$) (h : sylvester\_criterion\_2x2 a b c) : a + c > 0} & \texttt{nlinarith [sq\_nonneg (a - c), ...]} & $0.7678$ ($37.5$\,ms) & $2.52$\,s & \textbf{PASS} (\texttt{0 sorry}) \\
-\textbf{Swampland Moduli Mixing \& SDC} (\texttt{Agora-K3-DarkMatter}, PR~\texttt{\#104}) & \texttt{theorem sylvester\_off\_diagonal\_bound} ($b^2 < a c$) \& \texttt{swampland\_tower\_mass\_pos} ($M(\Delta S) > 0$) & \texttt{have h\_det := h.2; linarith} / \texttt{positivity} & $0.7678$ ($35.8$\,ms) & $1.48$\,s & \textbf{PASS} (\texttt{0 sorry}) \\
-\textbf{3D Navier--Stokes Dyadic Cascade} (\texttt{MechanicaFluidorum}, PR~\texttt{\#2}) & \texttt{theorem dyadic\_shell\_flux\_telescope\_two} \& \texttt{energyRate\_le\_neg\_outFlux} (no $a_{N+1}=0$ truncation) & \texttt{ring} / \texttt{rw [dyadic\_flux\_telescopes]; linarith} & $0.8225$ ($30.4$\,ms) & $585.4$\,ms & \textbf{PASS} (\texttt{0 sorry}) \\
+Backbone architecture & $4$-layer pre-norm causal Transformer & Optimizer / LR / Weight decay & AdamW / $3\times 10^{-3}$ / $10^{-4}$ \\
+Hidden dim $d_{\mathrm{model}}$ / Heads / $d_{\mathrm{ff}}$ & $384$ / $6$ / $1{,}536$ & Steps / Batch size / Seeds & $40$ / $16$ / $3$ (\texttt{20261129..31}) \\
+Vocabulary size (UTF-8 bytes + special) & $260$ (\texttt{BOS/EOS/PRED/PAD}) & Calibration $D_0$ / Disjoint $D_{\mathrm{prose,eval}}$ & $12$ pairs ($768$ tok) / $16$ pairs \\
+Frozen backbone parameters & $2{,}318{,}976$ ($2.32\text{M}$) & $P_0$ SVD threshold / Rank $k$ (3 seeds) & $\eta = 0.95$ / $k \in \{117, 119, 105\}$ \\
+Trainable LoRA parameters ($r=32, \alpha=64$) & $24{,}576$ ($1.0487\%$) & Explained variance / Nullspace dim & $95.04\%$ / $267, 265, 279$ \\
+Projected target module & \texttt{out\_proj} (single output layer) & Hardware / Peak VRAM & Tesla~T4 ($15$\,GB) / $527.2$\,MiB \\
 \bottomrule
 \end{tabular}%
 }
 \end{table}
 
-% ============================================================================
-\section{Going Further: Eight Mathematical \& Architectural Optimizations to Specialize JEPA for Lean~4 (\texttt{O1}--\texttt{O8})}
-\label{sec:optimizations}
-% ============================================================================
-
-Our first \texttt{HiveLean-2026} campaign applied document-level \texttt{J\_pairs} and random-triple \texttt{J\_stp}. To unlock the full potential of LeCun's Hierarchical JEPA (\texttt{H-JEPA})~\cite{lecun2022path} for formal mathematics, we formulate eight next-generation optimizations (\texttt{O1}--\texttt{O8}, Table~\ref{tab:eight_optimizations}):
-
-\begin{enumerate}[leftmargin=1.8em,itemsep=3pt]
-    \item \textbf{Optimization \texttt{O1} --- Stateful Metavariable-Delta JEPA (\texttt{Tactic-Action Lyapunov World Model}):}
-    Rather than encoding only static source text, extract intermediate Lean~4 proof states $s_k = (\Gamma_k \vdash G_k)$ after each tactic $a_k$ via \texttt{PyPantograph} / \texttt{repl} (\texttt{env:\,0}) and train a conditional latent transition predictor:
-    \begin{equation}
-        \hat{z}_{k+1} = f_\phi\big(z(\Gamma_k \vdash G_k),\ e(a_k)\big), \qquad V_{\mathrm{Lyapunov}}(s_k) = \|z(\Gamma_k \vdash G_k) - z_{\mathrm{QED}}\|_2^2.
-    \end{equation}
-    In this formulation, every valid tactic $a_k$ must strictly decrease the Lyapunov distance to the terminal \texttt{no goals} state $z_{\mathrm{QED}}$ ($\Delta V_k = V(s_{k+1}) - V(s_k) < 0$), converting tree search into deterministic gradient/Lyapunov descent in latent space.
-
-    \item \textbf{Optimization \texttt{O2} --- \texttt{DefEq}-Invariant $\alpha$-Renaming \& Hypothesis-Permutation \texttt{VICReg}:}
-    In Lean~4, renaming bound variables (\texttt{(flux n : Nat)} $\mapsto$ \texttt{(x y : Nat)}) or commuting independent hypotheses leaves the kernel type definitionally or propositionally equivalent while shifting token embeddings. Generating synthetic $\alpha$-renamed and hypothesis-permuted views $x^{(1)}, x^{(2)}$ and enforcing \texttt{VICReg} variance hinge ($\gamma = 1.0$) + covariance decorrelation (formally verified in \texttt{formal/ANSE/JEPA.lean}, Theorem \texttt{vicreg\_prevents\_collapse}) makes $\mathrm{Enc}_\theta$ invariant to variable naming while remaining maximally sensitive to Type-I hypothesis strengthening.
-
-    \item \textbf{Optimization \texttt{O3} --- Curvature-Anchored Geodesic \texttt{STP} via Hidden-State Dissimilarity Sampling:}
-    Uniform random sampling of triples $s < r < t$ in standard \texttt{STP}~\cite{huang2026stp} wastes $>60\%$ of samples inside low-entropy boilerplate. Weighting the midpoint distribution by the adjacent hidden-state cosine dissimilarity $P(r) \propto s_r = \frac{1}{2}(1 - \cos(h_r, h_{r-1}))$ (which achieved $\text{AUROC} = 0.8209$ on Lean~4 line boundaries in Experiment \texttt{HN1}) concentrates geodesic supervision directly on high-curvature tactic pivot points (\texttt{have}, \texttt{calc}, \texttt{by\_contra}, \texttt{induction}).
-
-    \item \textbf{Optimization \texttt{O4} --- Two-Level Hierarchical \texttt{H-JEPA} (Macro-Blueprint Planner + Micro-Tactic Discharger):}
-    Directly instantiating LeCun's two-level \texttt{H-JEPA}~\cite{lecun2022path}:
-    \begin{itemize}[leftmargin=1.4em,itemsep=1pt]
-        \item \emph{Level-1 Macro-JEPA ($z^{\mathrm{macro}}$):} Predicts the sequence of intermediate lemma signatures $\big(\texttt{have } h_1 : T_1,\ \dots,\ \texttt{have } h_m : T_m\big)$ at the coarse timescale of proof blocks.
-        \item \emph{Level-2 Micro-Prover (\texttt{jepa-leanlm:latest} \texttt{raw=True}):} Discharges each localized obligation $T_i$ in $0.5\text{--}3$\,s using \texttt{omega}, \texttt{ring}, \texttt{linarith}, \texttt{nlinarith}, or \texttt{simp} conditioned on \texttt{J\_pairs} top-3 retrieved premises.
-    \end{itemize}
-
-    \item \textbf{Optimization \texttt{O5} --- Contrastive Epistemic-Trap Margin Training (\texttt{Tri-Axial Hard Negatives}):}
-    Augment $\mathcal{L}_{\mathrm{J\_pairs}}$ with an explicit margin hinge against synthetic Type-I (strengthened hypothesis $H' \subsetneq H$), Type-II (tautological definition), and bypass (\texttt{sorryAx}) negatives $y_{\mathrm{trap}}$:
-    \begin{equation}
-        \mathcal{L}_{\mathrm{trap}} = \max\Big(0,\ m_{\mathrm{trap}} + \|f_\phi(z_x) - z_{y_{\mathrm{valid}}}\|_2^2 - \|f_\phi(z_x) - z_{y_{\mathrm{trap}}}\|_2^2\Big),
-    \end{equation}
-    increasing the trap surprise ratio from the current $1.4281\times$ to $>3.0\times$.
-
-    \item \textbf{Optimization \texttt{O6} --- Dual Null-Space Projection $P_{0,\mathrm{Axiom}}$ (Simultaneous Prose Retention \& Bypass Annihilation):}
-    Extend the prose basis $V_0$ with the principal subspace $V_{\mathrm{bypass}}$ of forbidden bypass activations (\texttt{sorry}, \texttt{admit}, \texttt{native\_decide}, \texttt{unsafe}) so that $P_{0,\mathrm{Axiom}} = I - V_{\mathrm{joint}} V_{\mathrm{joint}}^\top$ simultaneously guarantees zero general-prose drift and algebraically suppresses bypass token logits.
-
-    \item \textbf{Optimization \texttt{O7} --- $E_8$ Lattice-Quantized Latent Premise Index Coupled to Disk-2 \texttt{.ltar} Olean Overlays:}
-    Quantize the $d=192$ \texttt{J\_pairs} embeddings into $24 \times E_8$ lattice codes ($48$\,bytes/theorem via \texttt{hivemind.compress.lattice\_quantizer}) mapped 1-to-1 to content-addressed Disk-2 \texttt{.ltar} precompiled \texttt{.olean} dependency cones. Retrieving the top-5 premises in $<0.5$\,ms simultaneously mounts their precompiled \texttt{.olean} files into an overlay worktree so \texttt{nanoda\_lib} verifies the candidate proof in $<20$\,ms with zero cold Mathlib compilation.
-
-    \item \textbf{Optimization \texttt{O8} --- Test-Time Energy Minimization Reranking (\texttt{System-2 EBM Best-of-$K$}):}
-    At inference time, draw $K=8$ fast parallel \texttt{raw=True} tactic completions $\{y_1, \dots, y_K\}$ from \texttt{jepa-leanlm:latest} and rank them by the composite LeCun energy functional before invoking the Lean~4 compiler:
-    \begin{equation}
-        E_{\mathrm{total}}(x, y_k) = \alpha \mathcal{L}_{\mathrm{mid\text{-}NLL}}(y_k \mid x) + \beta \|f_\phi(z_x) - z_{y_k}\|_2^2 + \gamma \mathcal{L}_{\mathrm{STP}}(y_k) + 10^6 \cdot \mathbb{I}\big[\text{Trap}(y_k)\big].
-    \end{equation}
-\end{enumerate}
+\paragraph{Corrected Corpus Provenance and Source File Audit.}
+Table~\ref{tab:corpus_provenance} records the exact Disk-2 \texttt{.lean} source file counts \textbf{excluding \texttt{.lake/} build outputs}, accurate upstream repository attributions, and the explicit subsets used in the $5\times 2$ factorial run ($N_{\mathrm{indexed}} = 1{,}512$ across $10$ domains: $1{,}096$ train, $92$ validation for trap threshold selection, and $N_{\mathrm{eval}} = 192$ held-out eval theorems; exact SHA-256 signature deduplication plus note that cross-repo Mathlib4 dependency overlap remains an inherent limitation of Lean~4 corpora that future work should audit via AST similarity). In particular, we correct three provenance errors from \texttt{v2.0.0}: (i) the $175{,}187$ \texttt{.lean} file count belonged to a vendored snapshot archive inside \texttt{anthropics-alpoge-rh-original}, \emph{not} upstream Mathlib4; (ii) the Alp\"oge/Anthropic Lean~4 formalization proves that \textbf{more than $67.25007\%$ of nontrivial Riemann zeta zeros are simple and lie on the critical line} (it does \emph{not} prove the Riemann Hypothesis); and (iii) \texttt{openai/NavierStokesAndEuler} is cited directly as a Lean~4 PDE syntax/proof corpus, noting community critique regarding semantic faithfulness to the natural-language manuscript rather than claiming an adjudicated proof of blowup.
 
 \begin{table}[htbp!]
 \centering
 \footnotesize
 \renewcommand{\arraystretch}{0.94}
-\caption{Summary of the eight next-generation optimizations (\texttt{O1}--\texttt{O8}) specializing \texttt{JEPA-LeanMM} for formal mathematical discovery.}
-\label{tab:eight_optimizations}
-\vspace{0.35em}
+\caption{Audited Disk-2 Lean~4 corpora (\texttt{.lean} files excluding \texttt{.lake/}), corrected upstream provenance, and counts indexed in Run~4 ($1{,}512$ Lean~4 pairs) and Run~3 ($1{,}712$ Lean~4 + internal Python pairs) \measured.}
+\label{tab:corpus_provenance}
+\vspace{0.3em}
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{@{}llp{5.5cm}p{4.3cm}@{}}
+\begin{tabular}{@{}llrr@{}}
 \toprule
-\textbf{Optimization ID} & \textbf{Target Layer} & \textbf{Mathematical / Systems Mechanism} & \textbf{Expected Quantitative Gain} \\
+\textbf{Local Directory / Upstream Attribution} & \textbf{Accurate Mathematical / Code Scope} & \textbf{\texttt{.lean} Files (excl.\ \texttt{.lake})} & \textbf{Indexed in Run 4} \\
 \midrule
-\textbf{\texttt{O1}: Metavariable-Delta JEPA} & Latent Dynamics & $f_\phi(z(\Gamma_k \vdash G_k), e(a_k)) \mapsto \hat{z}_{k+1}$ with Lyapunov potential $V(s_k) = \|z_k - z_{\mathrm{QED}}\|_2^2$ & Prunes $>80\%$ dead MCTS branches prior to kernel elaboration \\
-\textbf{\texttt{O2}: \texttt{DefEq}-Invariant \texttt{VICReg}} & Encoder Invariance & $\alpha$-renaming \& hypothesis-commutation views + \texttt{VICReg} hinge ($\gamma=1.0$) & Invariance to variable naming; $+4\text{--}6\%$ cross-repo \texttt{Recall@1} \\
-\textbf{\texttt{O3}: Curvature-Anchored \texttt{STP}} & Waypoint Sampling & Sample midpoint $r$ with $P(r) \propto \frac{1}{2}(1 - \cos(h_r, h_{r-1}))$ (\texttt{HN1} AUROC $0.8209$) & $3\text{--}5\times$ higher sample efficiency on \texttt{have}/\texttt{calc} pivot tactics \\
-\textbf{\texttt{O4}: Two-Level \texttt{H-JEPA}} & Hierarchical Planning & Macro-JEPA predicts \texttt{have} lemma signatures; Micro-Prover closes each via \texttt{raw=True} & Scales from short corollaries to $8{,}192+$ token proofs (\texttt{RH}, \texttt{FLT}) \\
-\textbf{\texttt{O5}: Epistemic-Trap Margin} & Safety \& Grounding & Contrastive hinge $\mathcal{L}_{\mathrm{trap}}$ on synthetic Type-I/II \& \texttt{sorryAx} hard negatives & Increases latent trap surprise ratio from $1.43\times \to >3.0\times$ \\
-\textbf{\texttt{O6}: Dual Projector $P_{0,\mathrm{Axiom}}$} & Weight-Space Control & Orthogonal projection out of $\mathrm{span}(V_{D_0} \cup V_{\mathrm{bypass}})$ via $(sB)(AP_{0,\mathrm{Axiom}})$ & $0.0000$\,nats prose drift + algebraic suppression of \texttt{sorry} logits \\
-\textbf{\texttt{O7}: $E_8$-Quantized \texttt{.ltar} Index} & Systems \& Kernel I/O & $24\times E_8$ lattice codes ($48$\,B/thm) linked to Disk-2 \texttt{.ltar} \texttt{.olean} overlays & $<1$\,ms retrieval across $>250\text{k}$ \texttt{Mathlib4} thms + $<20$\,ms check \\
-\textbf{\texttt{O8}: System-2 EBM Reranking} & Test-Time Inference & Rank $K=8$ parallel \texttt{raw=True} completions by $E_{\mathrm{total}}(x, y_k)$ before Lean compile & Cuts end-to-end prover kernel calls by $4\text{--}8\times$ on 15\,GB T4 \\
+\texttt{anthropics-flt} (derived from \texttt{ImperialCollegeLondon/FLT}, Buzzard et al.) & Fermat's Last Theorem formalization lemmas (\texttt{P2M/Sol}) & $60{,}478$ & $120$ \\
+\texttt{anthropics-alpoge-riemann-hypothesis} (Alp\"oge / Anthropic) & Critical-line zeta zero proportion ($>67.25007\%$ simple zeros) & $806$ & $120$ \\
+\texttt{anthropics-alpoge-rh-original} (vendored snapshot archive) & Full vendored archive (not upstream Mathlib4 file count) & $175{,}187$ & --- \\
+\texttt{openai-navierstokes} (\texttt{openai/NavierStokesAndEuler}) & Lean~4 PDE syntax corpus (\texttt{NavierStokes/}, \texttt{Euler/}; see caveat) & $2{,}659$ & $120$ \\
+\texttt{HiveMind/lean4/HiveMindSpec.lean} (Project HiveMind) & Decentralized MoE, economic, and null-space invariants & $2$ & $160$ \\
+\texttt{SocrateAI-Scientific-DualScaleSimulator} & $K3\times T^2$ / toric vacua algebraic invariants & $34$ & $207$ \\
+\texttt{SocrateAI-Scientific-Agora-K3-DarkMatter} & $K3$ dark-matter \& Swampland LVS stability lemmas & $52$ & $207$ \\
+\texttt{SocrateAI-Scientific-MechanicaFluidorum} & Dyadic shell energy-flux \& Leray projection lemmas & $16$ & $257$ \\
+Local verified ODE \& lattice arithmetic repositories (private local) & Verified ODE \& discrete lattice lemmas (local only) & --- & $321$ \\
+\midrule
+\textbf{Run 4 Lean~4 Subtotal / Run 3 (+200 AST-Verified Python \texttt{HiveMind})} & \multicolumn{2}{l}{\textbf{Run 4:} $1{,}096$ train / $92$ val / $192$ eval \quad | \quad \textbf{Run 3:} $+200$ Python pairs} & \textbf{1,512 / 1,712} \\
 \bottomrule
 \end{tabular}%
 }
 \end{table}
 
 % ============================================================================
-\section{Machine-Checked Lean~4 Self-Formalization of \texttt{JEPA-LeanMM} \& Optimizations \texttt{O1}--\texttt{O8}, Proved by \texttt{JEPA-LeanMM} Itself}
-\label{sec:self_formalization}
+\section{Controlled $5\times 2$ Factorial Results ($3$ Seeds)}
+\label{sec:factorial}
 % ============================================================================
 
-To uphold strict formal verification rigor---and to demonstrate \texttt{JEPA-LeanMM} proving its own mathematical foundations---we formalized the core invariants of Yann LeCun's Energy-Based JEPA, $(sB)(AP_0)$ null-space protection, Geodesic \texttt{STP}, and Optimizations \texttt{O1}--\texttt{O8} in a dedicated Lean~4 specification (\texttt{lean4/JepaLeanMMLeCunSpec.lean}, namespace \texttt{HiveMind.JepaLeanMMLeCunSpec}). Every theorem was dispatched through \texttt{scripts/prove\_lecun\_jepa\_spec\_with\_jepa\_leanmm.py} to \textbf{\texttt{JEPA-LeanMM} Option~B (\texttt{jepa-leanlm:latest} on local Ollama \texttt{127.0.0.1:11434} in \texttt{raw=True} mode)} and verified by the Lean~4 kernel (\texttt{~/.elan/bin/lean}) with mandatory \texttt{\#print axioms} checks (\texttt{JEPA\_LEANMM\_SELF\_FORMALIZATION\_RECEIPT.json}) \verified.
+Table~\ref{tab:factorial_main} reports the complete $5\times 2$ factorial across all $11$ conditions (\texttt{Base} plus $10$ trained arms, mean and $95\%$ bootstrap CIs across $3$ seeds, $N_{\mathrm{eval}} = 192$ held-out theorems; full receipt SHA-256 \texttt{acbfa9693f017d8c\allowbreak 5b976e03444cdd45\allowbreak cb97f8d6066f0fb9\allowbreak a5fc3e10314f6af7}). Table~\ref{tab:incremental_p0} isolates the incremental effect of each auxiliary objective \textbf{holding $P_0$ fixed} (\texttt{Arm+P0} minus \texttt{NTP+P0}).
 
-\begin{theorem}[Null-Space Prose Invariance vs.\ Unprojected SFT Catastrophic Drift; Lean Thms.\ \texttt{T3} \& \texttt{T4}]
-\label{thm:nullspace_vs_sft}
-Let $p_0(v_0) = P_0 v_0$ denote the action of the general-prose null-space projector on any calibration state $v_0 \in \mathrm{span}(V_0)$.
-\begin{enumerate}[leftmargin=1.8em,itemsep=1pt]
-    \item \textbf{Zero Prose Drift under $(sB)(AP_0)$ (\texttt{nullspace\_projector\_zero\_prose\_drift}):} Whenever $P_0 v_0 = 0$, the projected update $\Delta W_{\mathrm{proj}} v_0 = s_{\mathrm{scale}} \cdot b_{\mathrm{out}} \cdot (a_{\mathrm{in}} \cdot p_0(v_0)) = 0$ identically for all JEPA/STP adapter weights $(s_{\mathrm{scale}}, b_{\mathrm{out}}, a_{\mathrm{in}})$.
-    \item \textbf{Hypothesis-Necessity Counterexample (\texttt{unprojected\_sft\_catastrophic\_drift\_counterexample}):} When $P_0$ projection is omitted ($p_0(v_0) = v_0 \neq 0$), there exist non-zero adapter weights $\Delta w = 2, v_0 = 1$ such that the squared general-prose drift $(\Delta w \cdot v_0)^2 = 4 > 0$ is strictly positive.
+\begin{table}[htbp!]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{0.95}
+\caption{Controlled $5\times 2$ factorial results ($3$ random seeds, $N_{\mathrm{eval}}=192$, $d=384$, truncated $95\%$ $P_0$ on \texttt{out\_proj}). In-domain gains $= \mathrm{NLL}_{\mathrm{Base}} - \mathrm{NLL}_{\mathrm{Arm}}$ ($>0$ better); prose drift $= \mathrm{NLL}_{\mathrm{Arm}} - \mathrm{NLL}_{\mathrm{Base}}$ ($>0$ forgetting) \measured.}
+\label{tab:factorial_main}
+\vspace{0.3em}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lrrrrrrrrrr@{}}
+\toprule
+\textbf{Arm} & \textbf{Full Abs.} & \textbf{Full Gain [95\% CI]} & \textbf{Open Gain} & \textbf{Mid Gain} & \textbf{Close Gain} & \textbf{$D_0$ Drift} & \textbf{Disjoint Prose Drift [95\% CI]} & \textbf{\texttt{RankMe}} & \textbf{Lat.\ R@1 / R@5} & \textbf{Trap20 AUROC / Acc} \\
+\midrule
+\texttt{Base} (frozen) & $4.9853$ & $+0.0000$ \tiny{$[+0.00, +0.00]$} & $+0.0000$ & $+0.0000$ & $+0.0000$ & $+0.0000$ & $+0.0000$ \tiny{$[+0.000, +0.000]$} & $75.44$ & $1.56\%$ / $5.21\%$ & $0.5708$ / $59.17\%$ \\
+\midrule
+\texttt{NTP} & $3.5079$ & $+1.4774$ \tiny{$[+1.35, +1.56]$} & $+0.9171$ & $+1.6814$ & $+1.8452$ & $+0.0115$ & $+0.0152$ \tiny{$[-0.131, +0.104]$} & $80.80$ & $1.56\%$ / $4.86\%$ & $0.5667$ / $57.50\%$ \\
+\texttt{NTP+STP} & $3.5081$ & $+1.4771$ \tiny{$[+1.35, +1.56]$} & $+0.9162$ & $+1.6814$ & $+1.8452$ & $+0.0116$ & $+0.0155$ \tiny{$[-0.133, +0.105]$} & $80.73$ & $1.56\%$ / $4.52\%$ & $0.5642$ / $57.50\%$ \\
+\texttt{NTP+InfoNCE} & $3.5419$ & $+1.4434$ \tiny{$[+1.30, +1.54]$} & $+0.8912$ & $+1.6392$ & $+1.8113$ & $+0.0337$ & $+0.0151$ \tiny{$[-0.163, +0.117]$} & $\mathbf{82.28}$ & $\mathbf{1.91\%}$ / $5.38\%$ & $0.5833$ / $57.50\%$ \\
+\texttt{NTP+VICReg+Trap} & $3.5094$ & $+1.4759$ \tiny{$[+1.35, +1.56]$} & $+0.9167$ & $+1.6785$ & $+1.8438$ & $+0.0093$ & $+0.0120$ \tiny{$[-0.133, +0.100]$} & $80.97$ & $1.21\%$ / $5.04\%$ & $0.5750$ / $57.50\%$ \\
+\texttt{S\_unproj} & $3.5232$ & $+1.4621$ \tiny{$[+1.31, +1.56]$} & $+0.8966$ & $+1.6746$ & $+1.8264$ & $+0.0021$ & $+0.0049$ \tiny{$[-0.101, +0.094]$} & $80.90$ & $1.91\%$ / $5.04\%$ & $0.5533$ / $59.17\%$ \\
+\midrule
+\texttt{NTP+P0} (control) & $4.6065$ & $+0.3787$ \tiny{$[+0.24, +0.50]$} & $+0.0293$ & $+0.5627$ & $+0.5496$ & $+0.0680$ & $+0.0731$ \tiny{$[+0.030, +0.114]$} & $75.80$ & $1.39\%$ / $5.56\%$ & $0.5892$ / $60.00\%$ \\
+\texttt{NTP+STP+P0} & $4.6064$ & $+0.3788$ \tiny{$[+0.24, +0.50]$} & $+0.0287$ & $+0.5632$ & $+0.5500$ & $+0.0680$ & $+0.0733$ \tiny{$[+0.031, +0.114]$} & $75.80$ & $1.39\%$ / $5.56\%$ & $0.5883$ / $60.83\%$ \\
+\texttt{NTP+InfoNCE+P0} & $4.6033$ & $+0.3820$ \tiny{$[+0.27, +0.51]$} & $+0.0351$ & $+0.5489$ & $+0.5677$ & $+0.0673$ & $+0.0680$ \tiny{$[+0.034, +0.104]$} & $75.87$ & $1.39\%$ / $\mathbf{5.90\%}$ & $\mathbf{0.5958}$ / $\mathbf{63.33\%}$ \\
+\texttt{NTP+VICReg+Trap+P0} & $4.6067$ & $+0.3786$ \tiny{$[+0.24, +0.50]$} & $+0.0286$ & $+0.5619$ & $+0.5506$ & $+0.0676$ & $+0.0731$ \tiny{$[+0.029, +0.115]$} & $75.78$ & $1.39\%$ / $5.38\%$ & $0.5892$ / $60.83\%$ \\
+\texttt{S+P0} (control) & $4.6011$ & $+0.3841$ \tiny{$[+0.24, +0.51]$} & $+0.0240$ & $+0.5671$ & $+0.5671$ & $+0.0645$ & $+0.0757$ \tiny{$[+0.025, +0.125]$} & $75.79$ & $1.91\%$ / $5.38\%$ & $0.5833$ / $57.50\%$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{table}[htbp!]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{0.95}
+\caption{Incremental effect of auxiliary objectives \textbf{holding $P_0$ fixed} ($\text{Arm+P0} - \text{NTP+P0}$, $3$-seed mean and $95\%$ bootstrap CI) plus STP loss trajectories (confirming no collapse) \measured.}
+\label{tab:incremental_p0}
+\vspace{0.3em}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+\textbf{Projected Arm vs.\ \texttt{NTP+P0}} & \textbf{$\Delta$ Full Gain [95\% CI]} & \textbf{$\Delta$ Mid Gain} & \textbf{$\Delta$ Lat.\ R@1} & \textbf{$\Delta$ Trap20 AUROC} & \textbf{$\Delta$ \texttt{RankMe}} \\
+\midrule
+\texttt{NTP+STP+P0} (STP trace: $1.47 \to 1.55 \to 1.51$) & $+0.0001$ $[-0.0005, +0.0012]$ & $+0.0005$ & $+0.0000$ & $-0.0008$ & $-0.00$ \\
+\texttt{NTP+InfoNCE+P0} & $+0.0032$ $[-0.0294, +0.0367]$ & $-0.0138$ & $+0.0000$ & $+0.0067$ & $+0.07$ \\
+\texttt{NTP+VICReg+Trap+P0} (non-contrastive) & $-0.0002$ $[-0.0013, +0.0016]$ & $-0.0008$ & $+0.0000$ & $+0.0000$ & $-0.03$ \\
+\texttt{S+P0} (Sattolo deranged control) & $+0.0054$ $[+0.0011, +0.0090]$ & $+0.0045$ & $+0.0052$ & $-0.0058$ & $-0.02$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\paragraph{Key Scientific Findings from the Controlled Factorial.}
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
+    \item \textbf{Disentangling $P_0$ from Auxiliary Objectives (Refining Prior Claims):} Table~\ref{tab:incremental_p0} resolves the central confound of \texttt{v2.0.0}. First, even unprojected \texttt{NTP} learns more on mid-row ($+1.6814$\,nats) and closing tokens ($+1.8452$\,nats) than on opening headers ($+0.9171$\,nats), disproving the claim that SFT memorizes headers only. Second, introducing $P_0$ strongly attenuates opening-token adaptation ($+0.0293$ vs.\ $+0.9171$\,nats, a $31\times$ drop) while preserving $+0.5627$\,nats of mid-row gain---and this exact positional pattern appears identically in \texttt{NTP+P0}, \texttt{NTP+STP+P0}, \texttt{NTP+VICReg+Trap+P0}, and \texttt{S+P0}. Thus, the positional redistribution previously attributed to \texttt{STP}/\texttt{JEPA} (and the misleading $11.4\times$ ratio, now withdrawn) is primarily a geometric property of orthogonal null-space projection $P_0$. Note also that the mid-row window $[N/3, 2N/3)$ was defined post-pilot rather than pre-registered prior to \texttt{P1}.
+    \item \textbf{STP Does Not Collapse, Yet Adds Negligible CE Gain at $2.32\text{M}$ Scale:} Across all three seeds, the geodesic STP loss remained non-degenerate ($1.43\text{--}1.55$, far above the $5\times 10^{-4}$ collapse threshold of the earlier \texttt{E-STP} pilot), yet its incremental full-row CE gain over \texttt{NTP+P0} was $+0.0001$\,nats ($95\%$ CI $[-0.0005, +0.0012]$).
+    \item \textbf{Truncated $P_0$ and Disjoint Held-Out Prose Drift:} With $\eta = 0.95$ ($k=105\text{--}119$ of $d=384$), the $5\%$ unprojected prose variance produces measurable non-zero drift on both $D_0$ ($+0.0680$\,nats) and disjoint $D_{\mathrm{prose,eval}}$ ($+0.0731$\,nats, $95\%$ CI $[+0.0300, +0.1135]$). At $40$ byte-level steps from an $80$-step prose-pretrained base, unprojected \texttt{NTP} had low mean prose drift ($+0.0152$\,nats, wide CI $[-0.131, +0.104]$), whereas over long-horizon training ($3{,}080$ steps on $47{,}963$ pairs, or on subword-tokenized $658\text{M}$ models~\cite{callens2026hivemind}) unprojected forgetting rises to $+0.90\text{--}2.12$\,nats while high-threshold $P_0$ bounds $D_0$ drift near zero at a roughly $3\text{--}4\times$ reduction in absolute in-domain plasticity.
+    \item \textbf{Retrieval Ablation (Lexical Dominance vs.\ Pure Latent Signal):} On the $N_{\mathrm{eval}}=192$ holdout bank, lexical identifier overlap alone achieves $\mathbf{95.31\%}$ \texttt{R@1}. Pure latent cosine from the $2.32\text{M}$ byte encoder using a train-fit ridge predictor $f_\phi$ achieves $1.39\%\text{--}1.91\%$ \texttt{R@1} and $4.52\%\text{--}5.90\%$ \texttt{R@5} (\texttt{NTP+InfoNCE+P0} leads at $5.90\%$ \texttt{R@5}, while unprojected \texttt{NTP+InfoNCE} achieves the highest \texttt{RankMe} $= 82.28$ vs.\ \texttt{Base} $75.44$). In hybrid retrieval ($35\%$ latent + $65\%$ lexical), unprojected \texttt{NTP+InfoNCE} reaches $93.92\%$ \texttt{R@1} ($+2.25\%$ over \texttt{Base} $91.67\%$). In a complementary multi-dataset experiment (Run~3, $1{,}712$ Lean~4 + $200$ AST-verified internal Python pairs from \texttt{HiveMind}, receipt SHA-256 \texttt{704c6e98c9853b2e\allowbreak 3c5a347cc8042984\allowbreak fb3f7f4a0c570781\allowbreak 2a9c678a27cda08b}), fitting the hybrid Ridge+MLP predictor on the expanded bank raised eval-bank cross-modal retrieval from $79.17\%$ to $83.33\%$ \texttt{R@1} and $95.83\%$ \texttt{R@5}.
+    \item \textbf{Non-Trivial Semantic Traps ($20$ Type-I/II Traps Across All 11 Conditions):} Excluding the $10$ syntax/kernel bypasses (\texttt{sorry}, \texttt{admit}, \texttt{native\_decide}) that are trivially caught by regex or \texttt{\#print axioms}, we evaluated all $11$ conditions on $20$ non-trivial semantic traps with thresholds tuned strictly on a separate $20$-item validation split. \texttt{NTP+InfoNCE+P0} leads all $11$ arms ($\text{AUROC} = 0.5958$, $\text{Acc} = 63.33\%$ vs.\ \texttt{Base} $0.5708 / 59.17\%$, \texttt{NTP} $0.5667 / 57.50\%$, and \texttt{S+P0} $0.5833 / 57.50\%$). While consistent in direction, an AUROC of $0.5958$ proves that a $2.32\text{M}$ byte encoder provides only a weak soft reranking signal on semantic drift and cannot replace deterministic AST signature comparison and Lean~4 kernel replay.
 \end{enumerate}
-\end{theorem}
-\begin{proof}
-Part~(1) follows immediately by substituting $p_0(v_0) = 0$ into the associative product (\texttt{by simp\_all} in Lean~4, depending only on \texttt{[propext]}). Part~(2) is witnessed constructively by $\langle 2, 1, \texttt{by decide}, \texttt{by decide}, \texttt{by decide}\rangle$ with zero axioms.
-\end{proof}
 
-\begin{theorem}[Geodesic \texttt{STP} Collinearity vs.\ Off-Geodesic Detour Penalty; Lean Thms.\ \texttt{T5} \& \texttt{T6}]
-\label{thm:geodesic_stp}
-For any collinear semantic trajectory $h_r = h_s + \delta$, $h_t = h_r + \delta$, the discrete second-difference curvature vanishes identically:
-\begin{equation}
-    (h_t - h_r) - (h_r - h_s) = 0 \qquad (\texttt{geodesic\_stp\_collinear\_zero\_curvature}).
-\end{equation}
-Conversely, any non-zero midpoint detour $\eta \neq 0$ ($\eta_{\mathrm{sq}} = \eta^2 \ge 1$) induces a strictly positive quadratic curvature penalty $4 \eta_{\mathrm{sq}} \ge 4 > 0$ (\texttt{geodesic\_stp\_detour\_positive\_curvature}).
-\end{theorem}
-\begin{proof}
-Synthesized directly by \texttt{jepa-leanlm:latest} via \texttt{by omega} and \texttt{by constructor <;> omega}, verified by the Lean~4 kernel with axiom footprint $\subseteq \{\texttt{propext}, \texttt{Quot.sound}\}$.
-\end{proof}
+% ============================================================================
+\section{Controlled Prover Baselines on Eight Arithmetic \& Structural Corollaries}
+\label{sec:section5_baselines}
+% ============================================================================
 
-\begin{theorem}[Lyapunov Descent (\texttt{O1}), \texttt{VICReg} Non-Collapse (\texttt{O2}), and System-2 EBM Trap Rejection (\texttt{O8}); Lean Thms.\ \texttt{T7}, \texttt{T8}, \texttt{T11}, \texttt{T12}]
-\label{thm:o1_o2_o8}
-In \texttt{HiveMind.JepaLeanMMLeCunSpec}:
-\begin{enumerate}[leftmargin=1.8em,itemsep=1pt]
-    \item \textbf{Lyapunov Metavariable Descent (\texttt{O1}, \texttt{o1\_lyapunov\_metavariable\_descent\_bound}):} If each valid tactic step satisfies $V_{\mathrm{next}} + 1 \le V_{\mathrm{curr}}$ and remaining steps satisfy $K_{\mathrm{rem}} \le V_{\mathrm{next}}$, then $K_{\mathrm{rem}} + 1 \le V_{\mathrm{curr}}$, guaranteeing finite-step termination toward $z_{\mathrm{QED}}$.
-    \item \textbf{\texttt{VICReg} Variance Hinge (\texttt{O2}, \texttt{o2\_vicreg\_hinge\_prevents\_collapse}):} For margin $\gamma > 0$, $\gamma - \sigma_j \le 0 \implies \sigma_j \ge \gamma > 0$, preventing dimensional collapse.
-    \item \textbf{System-2 EBM Trap Rejection (\texttt{O5} \& \texttt{O8}, \texttt{o8\_ebm\_best\_of\_k\_rejects\_epistemic\_traps}):} For any valid proof with model energy $E_{\mathrm{valid}} < 10^6$ and any candidate flagged by the Tri-Axial Gate ($\mathrm{trap\_flag} \ge 1$, $E_{\mathrm{trap\_base}} \ge 0$), $E_{\mathrm{valid}} < E_{\mathrm{trap\_base}} + 10^6 \cdot \mathrm{trap\_flag}$.
-\end{enumerate}
-\end{theorem}
+To evaluate retrieval-augmented proving honestly without overstating elementary lemmas as new physics discoveries, we audited the exact $8$ Lean~4 corollaries (fixing the $8$ vs.\ $10$ count discrepancy in \texttt{v2.0.0}) across three controlled conditions in core Lean~4 (\texttt{v4.33.0-rc2}, no Mathlib) using our local $7\text{B}$ \texttt{DeepSeek-Prover-V2-7B-GGUF:Q8\_0} (\texttt{jepa-leanlm:latest}) model:
+\begin{itemize}[leftmargin=1.6em,itemsep=1pt]
+    \item \textbf{\texttt{C0} (Tactic-Only, Zero LLM):} Direct invocation of \texttt{omega}, \texttt{simp}, or \texttt{Int.mul\_pos}.
+    \item \textbf{\texttt{C1} (Unguided $7\text{B}$ Prover, No Retrieval):} \texttt{jepa-leanlm:latest} prompted with the theorem signature alone.
+    \item \textbf{\texttt{C3} (Retrieval-Grounded $7\text{B}$ Prover):} \texttt{jepa-leanlm:latest} conditioned on the retrieved tactic-pattern hint.
+\end{itemize}
 
 \begin{table}[htbp!]
 \centering
 \footnotesize
 \renewcommand{\arraystretch}{0.94}
-\caption{Complete inventory of the 13 machine-checked theorems in \texttt{lean4/JepaLeanMMLeCunSpec.lean}, synthesized using \texttt{JEPA-LeanMM} Option~B (\texttt{jepa-leanlm:latest}) and verified via \texttt{\#print axioms} ($0$ \texttt{sorry}, $0$ custom axioms) \verified.}
-\label{tab:self_formalization}
-\vspace{0.35em}
+\caption{Controlled prover baseline comparison (\texttt{C0} Tactic-only vs.\ \texttt{C1} No-retrieval $7\text{B}$ vs.\ \texttt{C3} Retrieval-guided $7\text{B}$) on the $8$ arithmetic/structural Lean~4 corollaries in core Lean~4 (\texttt{v4.33.0-rc2}) \verified.}
+\label{tab:sec5_baselines}
+\vspace{0.3em}
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{@{}llllll@{}}
+\begin{tabular}{@{}p{4.3cm}p{6.2cm}ccc@{}}
 \toprule
-\textbf{ID} & \textbf{Lean~4 Theorem Name} & \textbf{Formalized JEPA / Optimization Property} & \textbf{Tactic Proof (\texttt{jepa-leanlm})} & \textbf{Axiom Footprint (\texttt{\#print axioms})} & \textbf{Verdict} \\
+\textbf{Corollary ID (Repository)} & \textbf{Core Lean~4 Statement (Arithmetic / Structural Lemma)} & \textbf{\texttt{C0} Tactic-Only} & \textbf{\texttt{C1} 7B No-Ret.} & \textbf{\texttt{C3} 7B + Ret.} \\
 \midrule
-\texttt{T1} & \texttt{lecun\_jepa\_energy\_nonneg} & LeCun EBM/JEPA $L^2$ energy $0 \le (z_p - z_t)^2$ & \texttt{omega} & \texttt{[propext]} & \textbf{PASS} \\
-\texttt{T2} & \texttt{lecun\_jepa\_energy\_zero\_of\_eq} & Zero JEPA energy at exact alignment $z_p = z_t$ & \texttt{simp [h]} & \texttt{[propext]} & \textbf{PASS} \\
-\texttt{T3} & \texttt{nullspace\_projector\_zero\_prose\_drift} & Prop.\ 2.1 \& \texttt{O6}: $(sB)(AP_0) v_0 = 0$ ($0.0000$\,nats drift) & \texttt{simp\_all} & \texttt{[propext]} & \textbf{PASS} \\
-\texttt{T4} & \texttt{unprojected\_sft\_catastrophic\_drift\_...} & Counterexample: unprojected SFT $(\Delta w \cdot v_0)^2 > 0$ & \texttt{refine $\langle 2, 1, \texttt{by decide}, \dots\rangle$} & \textbf{None} (0 axioms) & \textbf{PASS} \\
-\texttt{T5} & \texttt{geodesic\_stp\_collinear\_zero\_curvature} & Geodesic \texttt{STP}: collinear $(h_t - h_r) - (h_r - h_s) = 0$ & \texttt{omega} & \texttt{[propext, Quot.sound]} & \textbf{PASS} \\
-\texttt{T6} & \texttt{geodesic\_stp\_detour\_positive\_curvature} & Off-geodesic detour $\eta^2 \ge 1 \implies 4\eta^2 \ge 4 > 0$ & \texttt{constructor <;> omega} & \texttt{[propext, Quot.sound]} & \textbf{PASS} \\
-\texttt{T7} & \texttt{o1\_lyapunov\_metavariable\_descent\_bound} & \texttt{O1}: Lyapunov step $V_{k+1} + 1 \le V_k$ bounds proof length & \texttt{omega} & \texttt{[propext, Quot.sound]} & \textbf{PASS} \\
-\texttt{T8} & \texttt{o2\_vicreg\_hinge\_prevents\_collapse} & \texttt{O2}: \texttt{VICReg} hinge $\gamma - \sigma_j \le 0 \implies \sigma_j \ge \gamma > 0$ & \texttt{constructor <;> omega} & \texttt{[propext, Quot.sound]} & \textbf{PASS} \\
-\texttt{T9} & \texttt{o3\_curvature\_anchored\_stp\_gain} & \texttt{O3}: Pivot dissimilarity sampling $> $ boilerplate ($s=0$) & \texttt{simp\_all [Nat.mul\_comm, ...]} & \texttt{[propext]} & \textbf{PASS} \\
-\texttt{T10} & \texttt{o4\_hjepa\_hierarchical\_branching\_reduction} & \texttt{O4}: Two-level \texttt{H-JEPA} state reduction $2\cdot 4^2 < 4^{2\cdot 2}$ & \texttt{decide} & \textbf{None} (0 axioms) & \textbf{PASS} \\
-\texttt{T11} & \texttt{o5\_triaxial\_trap\_margin\_separation} & \texttt{O5}: Contrastive trap margin $E_{\mathrm{valid}} + m \le E_{\mathrm{trap}}$ & \texttt{constructor <;> omega} & \texttt{[propext, Quot.sound]} & \textbf{PASS} \\
-\texttt{T12} & \texttt{o8\_ebm\_best\_of\_k\_rejects\_epistemic\_traps} & \texttt{O8}: EBM $10^6$ penalty rejects all epistemic traps & \texttt{omega} & \texttt{[propext, Quot.sound]} & \textbf{PASS} \\
-\texttt{T13} & \texttt{inhabited\_jepa\_leanmm\_lecun\_witness} & Non-vacuity witness $\langle 0, 1, 30\rangle$ inhabiting all invariants & \texttt{exact $\langle 0, 1, 30, \texttt{by decide}, \dots\rangle$} & \textbf{None} (0 axioms) & \textbf{PASS} \\
+\texttt{UC1a\_tadpole\_flux\_bound\_24} & \texttt{(flux n : Nat) (h : flux+n=24) : flux $\le$ 24 $\land$ (n=0 $\to$ flux=24)} & \textbf{PASS} (\texttt{omega}) & FAIL & \textbf{PASS} \\
+\texttt{UC1b\_k3k3\_tadpole\_24\_scale} & \texttt{(flux n : Nat) (h : flux+n=24) : 24*flux + 24*n = 576} & \textbf{PASS} (\texttt{omega}) & FAIL & FAIL \\
+\texttt{UC1c\_d7\_brane\_multiplicity} & \texttt{(n\_o7 : Nat) (h : n\_o7 = 16) : 4 * n\_o7 = 64} & \textbf{PASS} (\texttt{omega}) & FAIL & \textbf{PASS} \\
+\texttt{UC2a\_sylvester\_trace\_positive} & \texttt{(a b c : Int) (ha : a>0) (hd : a*c > b*b) : a + c > 0} & FAIL (needs \texttt{nlinarith}) & FAIL & FAIL \\
+\texttt{UC2b\_sylvester\_off\_diag} & \texttt{(a b c : Int) (h : a>0 $\land$ a*c > b*b) : b*b < a*c} & \textbf{PASS} (\texttt{omega}) & FAIL & FAIL \\
+\texttt{UC2c\_swampland\_positivity} & \texttt{(m0 a : Int) (hm : m0>0) (ha : a>0) : m0 * a > 0} & \textbf{PASS} (\texttt{Int.mul\_pos}) & FAIL & \textbf{PASS} \\
+\texttt{UC3a\_dyadic\_shell\_telescope} & \texttt{(f0 f1 f2 : Int) : (f0 - f1) + (f1 - f2) = f0 - f2} & \textbf{PASS} (\texttt{omega}) & FAIL & \textbf{PASS} \\
+\texttt{UC3b\_leray\_orthogonality\_zero} & \texttt{(x : Int) (h : x = 0) : x * x = 0} & \textbf{PASS} (\texttt{simp [h]}) & FAIL & FAIL \\
+\midrule
+\textbf{Total Core Lean~4 Solved} & \textbf{Honest Assessment:} Arithmetic sanity lemmas; retrieval fixes tactic-dialect drift & \textbf{7 / 8 (87.5\%)} & \textbf{0 / 8 (0.0\%)} & \textbf{4 / 8 (50.0\%)} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+Table~\ref{tab:sec5_baselines} clarifies the real engineering value of retrieval: direct core tactics (\texttt{C0}) already close $7/8$ of these arithmetic sanity corollaries (confirming they are not novel physics discoveries). However, when a $7\text{B}$ Mathlib-trained prover (\texttt{C1}) is asked to prove them in a minimal core Lean~4 environment without retrieval, it solves $0/8$ because it repeatedly emits Mathlib-only tactics (\texttt{norm\_num}, \texttt{nlinarith}) or verbose incomplete \texttt{have} chains. Conditioning the same $7\text{B}$ model on retrieved reference tactic patterns (\texttt{C3}) raises core Lean~4 pass rate from $0/8$ to $4/8$ by grounding generation in the environment's available tactics.
+
+% ============================================================================
+\section{Machine-Checked Matrix-Level Algebraic Soundness in Lean~4}
+\label{sec:lean4_matrix}
+% ============================================================================
+
+Replacing the scalar checks of \texttt{v2.0.0} (and eliminating all truncated \texttt{Nat} subtraction), we formalized finite-dimensional matrix algebra (\texttt{abbrev Mat (m n : Nat) := Fin m -> Fin n -> Int}, \texttt{abbrev Vec (d : Nat) := Fin d -> Int}) in \texttt{lean4/JepaLeanMMLeCunSpec.lean} and verified every theorem with \texttt{lake env lean JepaLeanMMLeCunSpec.lean} ($0$ \texttt{sorry}, $0$ warnings, axiom footprint $\subseteq \{\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}\}$) \verified. These proofs verify the \emph{exact single-layer algebraic identities} of the projection and energy functionals (subject to Remark~\ref{rem:p0_scope}); they are not claimed as empirical proofs of generalization.
+
+\begin{table}[htbp!]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{0.94}
+\caption{Matrix-level and signed-vector algebraic soundness theorems verified in \texttt{lean4/JepaLeanMMLeCunSpec.lean} (\texttt{lake env lean}, Lean~4 \texttt{v4.33.0-rc2}, $0$ \texttt{sorry}, $0$ custom axioms) \verified.}
+\label{tab:matrix_lean4}
+\vspace{0.3em}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{ID} & \textbf{Lean~4 Theorem Name} & \textbf{Formalized Matrix / Signed-Vector Property} & \textbf{\texttt{\#print axioms}} \\
+\midrule
+\texttt{T1} & \texttt{matMul\_assoc} & $(AB)C = A(BC)$ for arbitrary $A \in \mathbb{Z}^{m\times k}, B \in \mathbb{Z}^{k\times p}, C \in \mathbb{Z}^{p\times n}$ & \texttt{[propext, Quot.sound]} \\
+\texttt{T2} & \texttt{matMul\_id\_left / right} & $I_m A = A$ and $A I_n = A$ via finite Kronecker-delta sums & \texttt{[propext, Quot.sound]} \\
+\texttt{T3} & \texttt{projector\_symmetric} & For any $V \in \mathbb{Z}^{d\times k}$, $P_0 = I_d - VV^\top$ satisfies $P_0^\top = P_0$ & \texttt{[propext, Quot.sound]} \\
+\texttt{T4} & \texttt{projector\_annihilates\_basis} & $V^\top V = I_k \implies P_0 V = 0_{d\times k}$ & \texttt{[propext, Quot.sound]} \\
+\texttt{T5} & \texttt{projector\_idempotent} & $V^\top V = I_k \implies P_0 P_0 = P_0$ & \texttt{[propext, Quot.sound]} \\
+\texttt{T6} & \texttt{lora\_nullspace\_associative\_identity} & $(sB)(AP_0) = ((sB)A)P_0$ for arbitrary $(d, r)$ & \texttt{[propext, Quot.sound]} \\
+\texttt{T7} & \texttt{lora\_nullspace\_annihilates\_calibration\_matrix} & $V^\top V = I_k \implies ((sB)(AP_0)) V = 0_{d\times k}$ & \texttt{[propext, Quot.sound]} \\
+\texttt{T8} & \texttt{lora\_nullspace\_annihilates\_colspan} & $V^\top V = I_k \implies ((sB)(AP_0))(VC) = 0_{d\times m}$ for all $C \in \mathbb{Z}^{k\times m}$ & \texttt{[propext, Quot.sound]} \\
+\texttt{T9} & \texttt{vec\_l2\_sq\_nonneg} & Signed $\mathbb{Z}^d$ energy $\sum_{i=0}^{d-1}(z_p(i) - z_t(i))^2 \ge 0$ (no \texttt{Nat} truncation) & \texttt{[propext, Quot.sound]} \\
+\texttt{T10} & \texttt{vec\_l2\_sq\_eq\_zero\_iff} & $\sum_{i=0}^{d-1}(z_p(i) - z_t(i))^2 = 0 \iff z_p = z_t$ & \texttt{[propext, Quot.sound]} \\
+\texttt{T11} & \texttt{vicreg\_variance\_hinge\_exact} & Signed \texttt{VICReg} hinge $\max(0, \gamma - \sigma) = 0 \iff \sigma \ge \gamma$ & \texttt{[propext, Classical.choice, Quot.sound]} \\
+\texttt{T12} & \texttt{epistemic\_trap\_margin\_exact} & Signed margin $\max(0, m + E_{\mathrm{valid}} - E_{\mathrm{trap}}) = 0 \iff E_{\mathrm{valid}} + m \le E_{\mathrm{trap}}$ & \texttt{[propext, Classical.choice, Quot.sound]} \\
 \bottomrule
 \end{tabular}%
 }
 \end{table}
 
 % ============================================================================
-\section{Conclusion}
+\section{Future Directions (\texttt{O1}--\texttt{O8}, Strictly Tagged \proposed)}
+\label{sec:future}
 % ============================================================================
 
-When \texttt{LLM-JEPA} and Geodesic \texttt{STP} are protected by orthogonal null-space projection $(sB)(AP_0)$ and trained on $127{,}076$ machine-checked Lean~4 proofs (\texttt{HiveLean-2026}), every core prediction of Yann LeCun's Joint-Embedding and Energy-Based architecture is empirically and formally validated: representation collapse is eliminated ($\texttt{RankMe} = 75.40$), catastrophic forgetting on general prose drops from $-2.1160$\,nats to \textbf{exact $0.0000$\,nats}, interior proof-body learning improves by $\mathbf{11.4\times}$ over SFT ($+0.2024$\,nats mid-row advantage), cross-repository premise retrieval reaches $\mathbf{98.44\%}$ \texttt{Recall@5}, $30/30$ epistemic traps are rejected, $10$ new zero-\texttt{sorry} theorems across String Theory, Astrophysics, and 3D Navier--Stokes are proven on a single 15\,GB Tesla~T4 GPU, and the 13 foundational invariants of \texttt{JEPA-LeanMM} and Optimizations \texttt{O1}--\texttt{O8} are machine-checked in Lean~4 (\texttt{lean4/JepaLeanMMLeCunSpec.lean}) using \texttt{JEPA-LeanMM} itself.
+Our controlled factorial identifies why auxiliary JEPA/STP losses had minimal incremental CE effect on a $2.32\text{M}$ byte-level model: (i) static source-text views lack intermediate Lean~4 tactic states, (ii) a $2.32\text{M}$ byte encoder has limited semantic capacity compared to a subword-tokenized $1\text{B}\text{--}7\text{B}$ model, and (iii) exact-match retrieval is dominated by lexical identifiers unless evaluated on semantically paraphrased / $\alpha$-renamed theorems. We therefore tag all eight next-stage directions strictly as \proposed{} hypotheses for scale-up on $1\text{B}\text{--}7\text{B}$ subword backbones:
+\begin{enumerate}[leftmargin=1.6em,itemsep=2pt]
+    \item \textbf{\texttt{O1} Stateful Metavariable-Delta JEPA \proposed:} Extract intermediate tactic states $(\Gamma_k \vdash G_k)$ via \texttt{PyPantograph} / \texttt{repl} to train conditional transition dynamics $\hat{z}_{k+1} = f_\phi(z_k, e(a_k))$.
+    \item \textbf{\texttt{O2} $\alpha$-Renaming \& Hypothesis-Permutation Invariant \texttt{VICReg} \proposed:} Test pure latent retrieval on $\alpha$-renamed benchmarks where lexical identifier overlap is deliberately broken.
+    \item \textbf{\texttt{O3} Boundary-Weighted \texttt{STP} \proposed:} Concentrate midpoint sampling $r$ on tactic pivot boundaries rather than uniform document offsets (separate from boundary-detection benchmarks).
+    \item \textbf{\texttt{O4} Two-Level Hierarchical \texttt{H-JEPA} \proposed:} Pair coarse \texttt{have}-signature prediction with localized tactic discharge on multi-page proofs.
+    \item \textbf{\texttt{O5} Larger-Backbone Hard-Negative Semantic Trap Margin \proposed:} Repeat the $20$-trap non-trivial semantic AUROC test on a $1\text{B}\text{--}7\text{B}$ subword backbone where hidden states capture subtle mathematical hypothesis changes.
+    \item \textbf{\texttt{O6} Multi-Subspace Input Projection $P_{0,\mathrm{joint}}$ \proposed:} Note carefully that projecting out input directions $V_{\mathrm{extra}}$ prevents the LoRA adapter from modifying outputs on those input states (it does \emph{not} algebraically suppress specific output token logits such as \texttt{sorry}); output-token constraints must instead be enforced via constrained decoding or kernel replay.
+    \item \textbf{\texttt{O7} Quantized Premise Index + Disk-2 \texttt{.ltar} Overlays \proposed:} Pair compact $E_8$ lattice codes with content-addressed precompiled \texttt{.olean} caches.
+    \item \textbf{\texttt{O8} Hybrid Test-Time Energy + Kernel Reranking \proposed:} Combine soft latent energy scores with mandatory Lean~4 kernel and AST signature verification.
+\end{enumerate}
+
+% ============================================================================
+\section{Conclusion and Reproducibility}
+\label{sec:conclusion}
+% ============================================================================
+
+By replacing an earlier confounded comparison with a $5\times 2$ factorial across $3$ seeds, we obtain a much clearer, more defensible scientific picture. On a $2.32\text{M}$ prose-pretrained byte-level Transformer adapted to Lean~4 via rank-$32$ LoRA on \texttt{out\_proj}, orthogonal null-space projection $P_0$ drives the dominant stability--plasticity trade-off (suppressing opening-token adaptation $31\times$ and bounding held-out prose drift to $+0.073$\,nats under $95\%$ SVD truncation while retaining $+0.56$\,nats mid-row gain). Holding $P_0$ fixed, geodesic \texttt{STP}, contrastive \texttt{InfoNCE}, and non-contrastive \texttt{VICReg+Trap} yield negligible incremental cross-entropy differences over \texttt{NTP+P0} alone, while \texttt{NTP+InfoNCE+P0} yields modest improvements in pure-latent \texttt{R@5} ($5.90\%$) and non-trivial $20$-trap semantic AUROC ($0.5958$). All training scripts (\texttt{scripts/\allowbreak run\_jepa\_leanlm\_\allowbreak factorial\_run4.py}), full JSON receipts (\texttt{JEPA\_LEANLM\_\allowbreak RUN4\_FACTORIAL\_\allowbreak 3SEED\_RECEIPT.json}, SHA-256 \texttt{acbfa969\allowbreak 3f017d8c\allowbreak 5b976e03\allowbreak 444cdd45\allowbreak cb97f8d6\allowbreak 066f0fb9\allowbreak a5fc3e10\allowbreak 314f6af7}), matrix-level Lean~4 proofs (\texttt{lean4/\allowbreak JepaLeanMM\allowbreak LeCunSpec.lean}), and point-by-point referee response (\texttt{RESPONSE\_TO\_\allowbreak REFEREE\_REPORT\_\allowbreak v3.0.0.md}) are openly archived in this Zenodo release and at \url{https://github.com/xaviercallens/HiveMind}.
 
 \begin{thebibliography}{99}
 \footnotesize
 \bibitem{lecun2006tutorial} Y.~LeCun, S.~Chopra, R.~Hadsell, M.~Ranzato, and F.~Huang, ``A Tutorial on Energy-Based Learning,'' in \textit{Predicting Structured Data}, MIT Press, 2006.
-\bibitem{lecun2022path} Y.~LeCun, ``A Path Towards Autonomous Machine Intelligence,'' \textit{OpenReview Preprint}, vol.~62, no.~1, 2022.
+\bibitem{lecun2022path} Y.~LeCun, ``A Path Towards Autonomous Machine Intelligence,'' Position Paper, Version 0.9.2, OpenReview, June 2022.
 \bibitem{bardes2022vicreg} A.~Bardes, J.~Ponce, and Y.~LeCun, ``VICReg: Variance-Invariance-Covariance Regularization for Self-Supervised Learning,'' in \textit{Proc.\ ICLR}, 2022, \textit{arXiv:2105.04906}.
 \bibitem{assran2023ijepa} M.~Assran, Q.~Duval, I.~Misra, P.~Bojanowski, P.~Vincent, M.~Rabbat, Y.~LeCun, and N.~Ballas, ``Self-Supervised Learning from Images with a Joint-Embedding Predictive Architecture,'' in \textit{Proc.\ IEEE/CVF CVPR}, 2023, pp.~15619--15629.
 \bibitem{huang2025llmjepa} H.~Huang, Y.~LeCun, and R.~Balestriero, ``LLM-JEPA: Large Language Models Meet Joint Embedding Predictive Architectures,'' \textit{arXiv:2509.14252}, 2025.
-\bibitem{huang2026stp} H.~Huang, R.~Balestriero, and Y.~LeCun, ``Semantic Tube Prediction: Single-Pass Geodesic Representation Alignment for Language Models,'' \textit{arXiv Preprint}, 2026.
+\bibitem{huang2026stp} H.~Huang, Y.~LeCun, and R.~Balestriero, ``Semantic Tube Prediction: Beating LLM Data Efficiency with JEPA,'' in \textit{Proc.\ ICML}, 2026, \textit{arXiv:2602.22617}.
 \bibitem{oord2018cpc} A.~van~den~Oord, Y.~Li, and O.~Vinyals, ``Representation Learning with Contrastive Predictive Coding,'' \textit{arXiv:1807.03748}, 2018.
 \bibitem{moura2021lean4} L.~de~Moura and S.~Ullrich, ``The Lean 4 Theorem Prover and Programming Language,'' in \textit{Proc.\ CADE-28}, 2021, pp.~625--635.
-\bibitem{callens2026crowd} X.~Callens, ``LLM-JEPA on a Crowd-Trained 0.66B Base Model: A Pre-Registered Study on a Shared Tesla T4,'' Project HiveMind Technical Report, Nov.\ 2026.
+\bibitem{buzzard2024flt} K.~Buzzard et al., ``Formalising Fermat's Last Theorem in Lean 4 (\texttt{ImperialCollegeLondon/FLT}),'' Imperial College London, 2024--2026, \url{https://github.com/ImperialCollegeLondon/FLT}.
+\bibitem{openai2026nse} OpenAI, ``\texttt{NavierStokesAndEuler}: Lean 4 Formalization Archive,'' 2026, \url{https://github.com/openai/NavierStokesAndEuler}.
 \bibitem{callens2026reinecortex} X.~Callens, ``Reine-Cortex (QueenCortex): Zero-Gradient Weight-Space Programming, Active Campaign Governance, and Lean 4 Soundness for Decentralized Mixture-of-Experts,'' Zenodo Preprint, v1.0.0, 2026, doi:10.5281/zenodo.24542441.
 \bibitem{callens2026hivemind} X.~Callens, ``Project HiveMind: A System Design for Decentralized Sparse Mixture-of-Experts Training with DiLoCo-Style Outer Optimization on 8 GB Consumer GPUs,'' Zenodo Preprint, v4.5.1, 2026, doi:10.5281/zenodo.24682681.
 \end{thebibliography}

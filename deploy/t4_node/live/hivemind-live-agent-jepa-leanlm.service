@@ -1,0 +1,21 @@
+# TEMPLATE for advertising local Ollama `jepa-leanlm:latest` as `hivemind/bee-lean-prover` (`hivemind/jepa-leanlm`).
+# /etc/hivemind/t4-jepa-leanlm.env (root:root 0600) must define:
+#   HIVEMIND_API_KEY=<producer hm-... key>
+#   HIVEMIND_ENDPOINT_TOKEN=<shared bearer token matching shield>
+#   HIVEMIND_JEPA_ENDPOINT_URL=https://<your-public-https-host>/jepa
+# Enforces --min-free-vram-mib 4300 so heartbeats pause cleanly whenever T4 VRAM is busy.
+[Unit]
+Description=HiveMind T4 live: producer heartbeat for JEPA-LeanLM (hivemind/bee-lean-prover)
+After=hivemind-live-shield-jepa-leanlm.service network-online.target
+Requires=hivemind-live-shield-jepa-leanlm.service
+
+[Service]
+NoNewPrivileges=yes
+ProtectSystem=full
+EnvironmentFile=/etc/hivemind/t4-jepa-leanlm.env
+ExecStart=/usr/bin/python3 -m hivemind.router.hivemind_producer_agent --gateway https://hivemind-openrouter-cfhmhmvv5a-uc.a.run.app --endpoint ${HIVEMIND_JEPA_ENDPOINT_URL} --preset jepa-leanlm --local-name jepa-leanlm:latest --cost-per-1k 0.55 --capacity-1k 40 --execution-class t4 --min-free-vram-mib 4300
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

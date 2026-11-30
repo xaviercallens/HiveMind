@@ -121,10 +121,11 @@ stage="$(mktemp -d)"
 trap 'rm -rf "$stage"' EXIT
 cp -r "$repo/src" "$stage/src"
 cp -r "$repo/scripts" "$stage/scripts"
-mkdir -p "$stage/artifacts/mvp" "$stage/artifacts/experiments" "$stage/docs"
+mkdir -p "$stage/artifacts/mvp" "$stage/artifacts/experiments" "$stage/docs" "$stage/lean4"
 cp -f "$repo/artifacts/mvp/"*.json "$stage/artifacts/mvp/" 2>/dev/null || true
 cp -f "$repo/artifacts/experiments/GRANITE_ADAPTER_"*.json "$stage/artifacts/experiments/" 2>/dev/null || true
 cp -f "$repo/docs/MVP_SCORECARD.md" "$repo/docs/MVP_OWNER_DECISIONS.md" "$stage/docs/" 2>/dev/null || true
+cp -f "$repo/lean4/HiveMindSpec.lean" "$stage/lean4/HiveMindSpec.lean" 2>/dev/null || true
 find "$stage/src" -name __pycache__ -type d -prune -exec rm -rf {} +
 cp "$here/Dockerfile" "$here/server.py" "$here/entrypoint.sh" "$here/requirements.txt" "$stage/"
 chmod +x "$stage/entrypoint.sh"

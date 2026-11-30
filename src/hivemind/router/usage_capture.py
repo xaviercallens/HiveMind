@@ -325,9 +325,16 @@ def classify_prompt_with_jepa_router(
     text = _extract_messages_text(messages).strip()
     intent = classify_prompt_intent_and_language(messages)
     if router is None:
-        from hivemind.jepa.jepa_leanlm_integration import JepaAlveoleIntegrationRouter
+        try:
+            from hivemind.jepa.jepa_leanlm_integration import (
+                JepaAlveoleIntegrationRouter,
+            )
 
-        router = JepaAlveoleIntegrationRouter()
+            router = JepaAlveoleIntegrationRouter()
+        except ModuleNotFoundError:
+            from hivemind.jepa.jepa_leanlm_lite import LiteJepaSemanticRouter
+
+            router = LiteJepaSemanticRouter()
     decision = router.route(text or "hello")
     effective_tier = intent.preferred_tier or decision.openrouter_tier
     return {

@@ -207,6 +207,42 @@ Context: a joint training weekend with CrowdGPT (Vxtzq) on the dense 1 B model C
   - Evaluate a model on content as well as format. Scoring from the start of a row mostly measures the template;
     score mid-row too.
 
+### 18. Compute the prose null-space projector `P_0` on pre-LoRA hidden activations and strip shared `EOS` tokens from JEPA views (29–30 November)
+
+- **What happened.** In the initial Lean 4 JEPA-LLM (`HiveLean-2026`) run on the Tesla T4, `general_prose_drift_nats`
+  was non-zero and `RankMe` isotropy failed because (a) `P_0` was computed on post-`out_proj` activations instead of the
+  exact pre-LoRA input space `model.forward_pre_lora(prose_inp)`, and (b) every `view_a` (`theorem_signature`) and
+  `view_b` (`proof_term`) sequence ended with the same `EOS_ID` token, collapsing `_last_real_state` along a shared
+  direction.
+- **Evidence.**
+  - Removing the trailing `EOS_ID` from view sequences, centering batch latents (`center=True`), and projecting
+    `model.lora_A.copy_(model.lora_A @ P_0)` on pre-LoRA hidden states achieved `annihilation_norm = 0.0` (`< 1e-6`),
+    exact `0.0000` nats drift on `D0_general_prose` across all 14 Tesla T4 stages (`4,177` → `47,963` pairs), and
+    `normalized_rankme = 0.503–0.576` (`isotropy_passed = true` on 14/14 stages).
+- **Rules.**
+  - Always build `V_prose, P_0` in the exact vector space multiplied by `lora_A` (`forward_pre_lora`) with rank
+    `<= d_model / 2`.
+  - Never terminate paired JEPA views (`view_a`, `view_b`) with an identical padding/EOS token when pooling the last
+    active token state.
+  - Interleave multi-corpus training records deterministically before mini-batch slicing so early steps do not train on
+    a single repository and trigger per-domain `RankMe` ratio rejections in the `JEPA-WSP` critic.
+
+### 19. Bound directory walks and offload all Lean 4 `.olean`/`.ltar` caches to Disk 2 (29–30 November)
+
+- **What happened.** Disk 1 (`/`) had only `25–27 GB` free (`83%` used), while Disk 2 (`/mnt/disks/disk-socrateai-local-1`)
+  had `1.2 TB` free and held `367,193` `.lean` files across 15 repositories (including `anthropics-flt` with `60,478`
+  files, `openai-math` with `122,141` files, and `anthropics-alpoge-rh-original` with `175,187` files). Calling
+  unbounded `sorted(repo_root.rglob("*.lean"))` on a `175k`-file tree stalls on directory traversal before reading a
+  single declaration.
+- **Rules.**
+  - Bound recursive `.lean` discovery with `itertools.islice(repo_root.rglob("*.lean"), max(500, max_pairs * 6))`
+    and support Lean 4.34+ `module` / `public theorem` / `@[simp]` prefixes in declaration regexes.
+  - Force `TMPDIR`, `HF_HOME`, `TORCH_HOME`, `XDG_CACHE_HOME`, `UV_CACHE_DIR`, `CARGO_TARGET_DIR`, `LAKE_CACHE_DIR`,
+    and `HIVEMIND_LEAN4_OLEAN_OVERLAY_DIR` onto Disk 2 (`configure_disk2_cache_offload`) so Disk 1 loses `0 B`.
+  - Use header-vs-body splitting (`split_lean4_header_and_body`, `kimina-lean-server` / `lean4-repl` `env: 0` reuse),
+    zero-copy symlinked `.olean` overlays (`prepare_symlinked_olean_chunk_overlay`, `l1lean.py` pattern), and
+    out-of-`mmap` `lean4export` + `nanoda_lib` comparator checks (`audit_comparator_and_nanoda_safety`).
+
 ### 9. Tooling notes for agents
 
 - In worktree-isolated sessions, compound shell commands that touch git are refused: run plain, separate commands.
@@ -228,3 +264,15 @@ Context: a joint training weekend with CrowdGPT (Vxtzq) on the dense 1 B model C
 | MoE upcycle rounds accepted | 1 of 7 (−0.0012 eval loss) |
 | Outside contributors who posted for help | 0 |
 | T4 contributions stopped | 2026-11-14 19:31 UTC (owner decision); all T4 training stopped 2026-11-15 ~19:45 Paris |
+
+## Overnight numbers (T4 & Disk 2 Lean 4 JEPA-LLM, 29–30 November 2026)
+
+| | Value |
+|---|---|
+| Lean 4 repositories indexed on Disk 2 (`/mnt/disks/disk-socrateai-local-1`) | 15 repos (`367,193` `.lean` files, including Anthropic FLT, Alpöge & Anthropic RH/GRH, OpenAI Navier-Stokes/Euler/TenProofs/PrimeGaps, Kontorovich PNT+, Robin1984) |
+| Decontaminated zero-`sorry` `(signature, proof)` pairs harvested (Waves 1–70) | `127,076` (`train = 88,290`, `eval = 26,026`, `holdout = 12,760`, `is_disjoint = true`) |
+| Leased Tesla T4 GPU JEPA-LLM stages completed (Stages 1–14) | 14 stages (`4,177` → `47,963` pairs; `peak_vram_mib = 111.6–114.7 MiB`, `free_vram_after_mib >= 9,600–14,616 MiB`) |
+| General prose drift (`D0_general_prose` via `(s*B)(A @ P_0)`) | `0.0000` nats across all 14 stages (`annihilation_norm = 0.0 < 1e-6`) |
+| `Mid-row > Full` NLL gain advantage (`J_pairs` / `J_stp` vs `A` / `S`) | `+0.15` to `+0.24` nats on 14/14 stages (`normalized_rankme = 0.503–0.576`) |
+| Disk 1 (`/`) storage consumed by the 12-hour campaign | `0 B` (100% offloaded to Disk 2 `hivemind_lean4_jepa/`) |
+

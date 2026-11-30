@@ -1,0 +1,396 @@
+{
+  "arms_inference": {
+    "A": {
+      "general_prose_drift_nats": -2.115976,
+      "isotropy": {
+        "normalized_rankme": 0.3606,
+        "one_minus_cosine": 1.002915,
+        "passed": true,
+        "rankme": 69.2301
+      },
+      "latent_proof_retrieval": {
+        "cosine_separation_margin": 0.948395,
+        "matched_cosine_sim": 0.945607,
+        "mrr": 0.9375,
+        "recall_at_1": 0.8958,
+        "recall_at_5": 0.9792,
+        "unmatched_cosine_sim": -0.002788
+      },
+      "macro_full_nll_gain_nats": 1.990242,
+      "macro_midrow_nll_gain_nats": 2.008022,
+      "macro_midrow_vs_full_advantage_nats": 0.017779,
+      "macro_top1_tactic_byte_acc": 0.2031,
+      "macro_top5_tactic_byte_acc": 0.494,
+      "per_domain_holdout": {
+        "B1_FLT_Anthropic": {
+          "cand_full_nll": 3.616417,
+          "cand_midrow_nll": 3.625148,
+          "cand_midrow_perplexity": 37.5303,
+          "full_nll_gain_nats": 1.902045,
+          "midrow_nll_gain_nats": 1.916004,
+          "midrow_vs_full_advantage_nats": 0.013959,
+          "n_theorems": 32.0,
+          "top1_tactic_byte_acc": 0.1439,
+          "top5_tactic_byte_acc": 0.4393
+        },
+        "B2_Riemann_Hypothesis_Alpoge_Anthropic": {
+          "cand_full_nll": 3.672601,
+          "cand_midrow_nll": 3.664053,
+          "cand_midrow_perplexity": 39.0192,
+          "full_nll_gain_nats": 1.861447,
+          "midrow_nll_gain_nats": 1.86838,
+          "midrow_vs_full_advantage_nats": 0.006933,
+          "n_theorems": 32.0,
+          "top1_tactic_byte_acc": 0.2152,
+          "top5_tactic_byte_acc": 0.4683
+        },
+        "B3_NavierStokes_Euler_OpenAI": {
+          "cand_full_nll": 3.39676,
+          "cand_midrow_nll": 3.393537,
+          "cand_midrow_perplexity": 29.7711,
+          "full_nll_gain_nats": 2.123413,
+          "midrow_nll_gain_nats": 2.128698,
+          "midrow_vs_full_advantage_nats": 0.005285,
+          "n_theorems": 32.0,
+          "top1_tactic_byte_acc": 0.2236,
+          "top5_tactic_byte_acc": 0.5326
+        },
+        "B4_OpenAI_Math_TenProofs_PrimeGaps": {
+          "cand_full_nll": 3.407093,
+          "cand_midrow_nll": 3.366043,
+          "cand_midrow_perplexity": 28.9637,
+          "full_nll_gain_nats": 2.114394,
+          "midrow_nll_gain_nats": 2.15146,
+          "midrow_vs_full_advantage_nats": 0.037066,
+          "n_theorems": 32.0,
+          "top1_tactic_byte_acc": 0.2192,
+          "top5_tactic_byte_acc": 0.5238
+        },
+        "B5_Analytic_NT_PNT_Robin1984": {
+          "cand_full_nll": 3.62268,
+          "cand_midrow_nll": 3.614687,
+          "cand_midrow_perplexity": 37.1397,
+          "full_nll_gain_nats": 1.906454,
+          "midrow_nll_gain_nats": 1.913292,
+          "midrow_vs_full_advantage_nats": 0.006838,
+          "n_theorems": 32.0,
+          "top1_tactic_byte_acc": 0.2161,
+          "top5_tactic_byte_acc": 0.4969
+        },
+        "B6_Physics_TensorNet_Atlas_SLT_Quantum": {
+          "cand_full_nll": 3.502518,
+          "cand_midrow_nll": 3.463271,
+          "cand_midrow_perplexity": 31.9212,
+          "full_nll_gain_nats": 2.033701,
+          "midrow_nll_gain_nats": 2.070297,
+          "midrow_vs_full_advantage_nats": 0.036596,
+          "n_theorems": 32.0,
+          "top1_tactic_byte_acc": 0.2007,
+          "top5_tactic_byte_acc": 0.5031
+        }
+      }
+    },
+    "J_pairs": {
+      "general_prose_drift_nats": 0.0,
+      "isotropy": {
+        "normalized_rankme": 0.3927,
+        "one_minus_cosine": 0.997757,
+        "passed": true,
+        "rankme": 75.4047
+      },
+      "latent_proof_retrieval": {
+        "cosine_separation_margin": 0.930587,
+        "matched_cosine_sim": 0.932681,
+        "mrr": 0.923,
+        "recall_at_1": 0.8802,
+        "recall_at_5": 0.9844,
+        "unmatched_cosine_sim": 0.002094
+      },
+      "macro_full_nll_gain_nats": 0.675445,
+      "macro_midrow_nll_gain_nats": 0.855861,
+      "macro_midrow_vs_full_advantage_nats": 0.180416,
+      "macro_top1_tactic_byte_acc": 0.1306,
+      "macro_top5_tactic_byte_acc": 0.2716,
+      "per_domain_holdout": {
+        "B1_FLT_Anthropic": {
+          "cand_full_nll": 4.891863,
+          "cand_midrow_nll": 4.783089,
+          "cand_midrow_perplexity": 119.4728,
+          "full_nll_gain_nats": 0.626598,
+          "midrow_nll_gain_nats": 0.758063,
+          "midrow_vs_full_advantage_nats": 0.131465,
+          "n_theorems": 32.0,
+          "top1_tactic_byte_acc": 0.0929,
+          "top5_tactic_byte_acc": 0.2425
+        },
+        "B2_Riemann_Hypothesis_Alpoge_Anthropic": {
+          "cand_full_nll": 4.879408,
+          "cand_midrow_nll": 4.707468,
+          "cand_midrow_perplexity": 110.7714,
+          "full_nll_gain_nats": 0.654641,
+          "midrow_nll_gain_nats": 0.824965,
+          "midrow_vs_full_advantage_nats": 0.170325,
+          "n_theorems": 32.0,
+          "top1_tactic_byte_acc": 0.1316,
+          "top5_tactic_byte_acc": 0.265
+        },
+        "B3_NavierStokes_Euler_OpenAI": {
+          "cand_full_nll": 4.783661,
+          "cand_midrow_nll": 4.615261,
+          "cand_midrow_perplexity": 101.0142,
+          "full_nll_gain_nats": 0.736512,
+          "midrow_nll_gain_nats": 0.906975,
+          "midrow_vs_full_advantage_nats": 0.170463,
+          "n_theorems": 32.0,
+          "top1_tactic_byte_acc": 0.1444,
+          "top5_tactic_byte_acc": 0.2852
+        },
+        "B4_OpenAI_Math_TenProofs_PrimeGaps": {
+          "cand_full_nll": 4.775679,
+          "cand_midrow_nll": 4.576314,
+          "cand_midrow_perplexity": 97.1557,
+          "full_nll_gain_nats": 0.745808,
+          "midrow_nll_gain_nats": 0.941188,
+          "midrow_vs_full_advantage_nats": 0.19538,
+          "n_theorems": 32.0,
+          "top1_tactic_byte_acc": 0.1461,
+          "top5_tactic_byte_acc": 0.2953
+        },
+        "B5_Analytic_NT_PNT_Robin1984": {
+          "cand_full_nll": 4.835877,
+          "cand_midrow_nll": 4.635279,
+          "cand_midrow_perplexity": 103.0567,
+          "full_nll_gain_nats": 0.693257,
+          "midrow_nll_gain_nats": 0.8927,
+          "midrow_vs_full_advantage_nats": 0.199443,
+          "n_theorems": 32.0,
+          "top1_tactic_byte_acc": 0.1523,
+          "top5_tactic_byte_acc": 0.2852
+        },
+        "B6_Physics_TensorNet_Atlas_SLT_Quantum": {
+          "cand_full_nll": 4.940362,
+          "cand_midrow_nll": 4.722291,
+          "cand_midrow_perplexity": 112.4256,
+          "full_nll_gain_nats": 0.595857,
+          "midrow_nll_gain_nats": 0.811276,
+          "midrow_vs_full_advantage_nats": 0.215419,
+          "n_theorems": 32.0,
+          "top1_tactic_byte_acc": 0.1162,
+          "top5_tactic_byte_acc": 0.2566
+        }
+      }
+    },
+    "J_stp": {
+      "general_prose_drift_nats": 0.0,
+      "isotropy": {
+        "normalized_rankme": 0.381,
+        "one_minus_cosine": 0.997649,
+        "passed": true,
+        "rankme": 73.1455
+      },
+      "latent_proof_retrieval": {
+        "cosine_separation_margin": 0.92768,
+        "matched_cosine_sim": 0.929866,
+        "mrr": 0.916,
+        "recall_at_1": 0.875,
+        "recall_at_5": 0.974,
+        "unmatched_cosine_sim": 0.002186
+      },
+      "macro_full_nll_gain_nats": 0.71412,
+      "macro_midrow_nll_gain_nats": 0.916519,
+      "macro_midrow_vs_full_advantage_nats": 0.2024,
+      "macro_top1_tactic_byte_acc": 0.1321,
+      "macro_top5_tactic_byte_acc": 0.2882,
+      "per_domain_holdout": {
+        "B1_FLT_Anthropic": {
+          "cand_full_nll": 4.917619,
+          "cand_midrow_nll": 4.814011,
+          "cand_midrow_perplexity": 123.2249,
+          "full_nll_gain_nats": 0.600842,
+          "midrow_nll_gain_nats": 0.72714,
+          "midrow_vs_full_advantage_nats": 0.126298,
+          "n_theorems": 32.0,
+          "top1_tactic_byte_acc": 0.0871,
+          "top5_tactic_byte_acc": 0.2408
+        },
+        "B2_Riemann_Hypothesis_Alpoge_Anthropic": {
+          "cand_full_nll": 4.837002,
+          "cand_midrow_nll": 4.634797,
+          "cand_midrow_perplexity": 103.007,
+          "full_nll_gain_nats": 0.697046,
+          "midrow_nll_gain_nats": 0.897637,
+          "midrow_vs_full_advantage_nats": 0.200591,
+          "n_theorems": 32.0,
+          "top1_tactic_byte_acc": 0.1364,
+          "top5_tactic_byte_acc": 0.2839
+        },
+        "B3_NavierStokes_Euler_OpenAI": {
+          "cand_full_nll": 4.730718,
+          "cand_midrow_nll": 4.534975,
+          "cand_midrow_perplexity": 93.2212,
+          "full_nll_gain_nats": 0.789454,
+          "midrow_nll_gain_nats": 0.987261,
+          "midrow_vs_full_advantage_nats": 0.197806,
+          "n_theorems": 32.0,
+          "top1_tactic_byte_acc": 0.1466,
+          "top5_tactic_byte_acc": 0.3033
+        },
+        "B4_OpenAI_Math_TenProofs_PrimeGaps": {
+          "cand_full_nll": 4.706233,
+          "cand_midrow_nll": 4.482246,
+          "cand_midrow_perplexity": 88.4331,
+          "full_nll_gain_nats": 0.815254,
+          "midrow_nll_gain_nats": 1.035257,
+          "midrow_vs_full_advantage_nats": 0.220002,
+          "n_theorems": 32.0,
+          "top1_tactic_byte_acc": 0.1492,
+          "top5_tactic_byte_acc": 0.3187
+        },
+        "B5_Analytic_NT_PNT_Robin1984": {
+          "cand_full_nll": 4.784073,
+          "cand_midrow_nll": 4.549546,
+          "cand_midrow_perplexity": 94.5894,
+          "full_nll_gain_nats": 0.745061,
+          "midrow_nll_gain_nats": 0.978434,
+          "midrow_vs_full_advantage_nats": 0.233372,
+          "n_theorems": 32.0,
+          "top1_tactic_byte_acc": 0.1567,
+          "top5_tactic_byte_acc": 0.3085
+        },
+        "B6_Physics_TensorNet_Atlas_SLT_Quantum": {
+          "cand_full_nll": 4.899158,
+          "cand_midrow_nll": 4.660181,
+          "cand_midrow_perplexity": 105.6552,
+          "full_nll_gain_nats": 0.637061,
+          "midrow_nll_gain_nats": 0.873387,
+          "midrow_vs_full_advantage_nats": 0.236326,
+          "n_theorems": 32.0,
+          "top1_tactic_byte_acc": 0.1166,
+          "top5_tactic_byte_acc": 0.2742
+        }
+      }
+    },
+    "S": {
+      "general_prose_drift_nats": -2.042219,
+      "isotropy": {
+        "normalized_rankme": 0.3535,
+        "one_minus_cosine": 1.002621,
+        "passed": true,
+        "rankme": 67.8716
+      },
+      "latent_proof_retrieval": {
+        "cosine_separation_margin": 0.94833,
+        "matched_cosine_sim": 0.945834,
+        "mrr": 0.9507,
+        "recall_at_1": 0.9271,
+        "recall_at_5": 0.9792,
+        "unmatched_cosine_sim": -0.002496
+      },
+      "macro_full_nll_gain_nats": 1.976049,
+      "macro_midrow_nll_gain_nats": 2.005179,
+      "macro_midrow_vs_full_advantage_nats": 0.02913,
+      "macro_top1_tactic_byte_acc": 0.2019,
+      "macro_top5_tactic_byte_acc": 0.4867,
+      "per_domain_holdout": {
+        "B1_FLT_Anthropic": {
+          "cand_full_nll": 3.560906,
+          "cand_midrow_nll": 3.554523,
+          "cand_midrow_perplexity": 34.9711,
+          "full_nll_gain_nats": 1.957556,
+          "midrow_nll_gain_nats": 1.986629,
+          "midrow_vs_full_advantage_nats": 0.029073,
+          "n_theorems": 32.0,
+          "top1_tactic_byte_acc": 0.1558,
+          "top5_tactic_byte_acc": 0.4542
+        },
+        "B2_Riemann_Hypothesis_Alpoge_Anthropic": {
+          "cand_full_nll": 3.706216,
+          "cand_midrow_nll": 3.683599,
+          "cand_midrow_perplexity": 39.7894,
+          "full_nll_gain_nats": 1.827833,
+          "midrow_nll_gain_nats": 1.848834,
+          "midrow_vs_full_advantage_nats": 0.021001,
+          "n_theorems": 32.0,
+          "top1_tactic_byte_acc": 0.2055,
+          "top5_tactic_byte_acc": 0.4467
+        },
+        "B3_NavierStokes_Euler_OpenAI": {
+          "cand_full_nll": 3.43754,
+          "cand_midrow_nll": 3.424349,
+          "cand_midrow_perplexity": 30.7027,
+          "full_nll_gain_nats": 2.082632,
+          "midrow_nll_gain_nats": 2.097886,
+          "midrow_vs_full_advantage_nats": 0.015254,
+          "n_theorems": 32.0,
+          "top1_tactic_byte_acc": 0.2069,
+          "top5_tactic_byte_acc": 0.5194
+        },
+        "B4_OpenAI_Math_TenProofs_PrimeGaps": {
+          "cand_full_nll": 3.420333,
+          "cand_midrow_nll": 3.365202,
+          "cand_midrow_perplexity": 28.9394,
+          "full_nll_gain_nats": 2.101154,
+          "midrow_nll_gain_nats": 2.1523,
+          "midrow_vs_full_advantage_nats": 0.051147,
+          "n_theorems": 32.0,
+          "top1_tactic_byte_acc": 0.221,
+          "top5_tactic_byte_acc": 0.5194
+        },
+        "B5_Analytic_NT_PNT_Robin1984": {
+          "cand_full_nll": 3.653215,
+          "cand_midrow_nll": 3.637406,
+          "cand_midrow_perplexity": 37.9932,
+          "full_nll_gain_nats": 1.87592,
+          "midrow_nll_gain_nats": 1.890573,
+          "midrow_vs_full_advantage_nats": 0.014654,
+          "n_theorems": 32.0,
+          "top1_tactic_byte_acc": 0.2152,
+          "top5_tactic_byte_acc": 0.4846
+        },
+        "B6_Physics_TensorNet_Atlas_SLT_Quantum": {
+          "cand_full_nll": 3.52502,
+          "cand_midrow_nll": 3.478715,
+          "cand_midrow_perplexity": 32.418,
+          "full_nll_gain_nats": 2.011199,
+          "midrow_nll_gain_nats": 2.054853,
+          "midrow_vs_full_advantage_nats": 0.043654,
+          "n_theorems": 32.0,
+          "top1_tactic_byte_acc": 0.2069,
+          "top5_tactic_byte_acc": 0.4956
+        }
+      }
+    }
+  },
+  "device": "cuda:0",
+  "elapsed_seconds": 19.526,
+  "free_vram_after_mib": 14616.75,
+  "free_vram_before_mib": 14806.75,
+  "gpu_name": "Tesla T4",
+  "holdout_split_disjoint": true,
+  "latency_summary": {
+    "p50_ms_per_theorem": 0.5044,
+    "p95_ms_per_theorem": 0.5626,
+    "p99_ms_per_theorem": 0.5761,
+    "total_holdout_theorems_evaluated": 192
+  },
+  "object": "hivemind.jepa.lean4_jepa_inference_benchmark_receipt",
+  "peak_vram_mib": 116.327,
+  "receipt_sha256": "0191c678f29c3d72ed04ae1a8573601c3391018c2202905838060056913852ee",
+  "schema": "hivemind.jepa.lean4_jepa_inference_benchmark/1",
+  "t4_vram_floor_4300_mib_ok": true,
+  "total_corpus_records": 6144,
+  "total_holdout_pool_records": 575,
+  "triaxial_epistemic_falsification": {
+    "all_30_traps_rejected": true,
+    "corrupted_trap_jepa_surprise": 2.112267,
+    "jepa_trap_surprise_ratio": 1.4281,
+    "kernel_bypass_rejection_rate": 1.0,
+    "kernel_bypass_traps_tested": 10,
+    "physical_vacuity_rejection_rate": 1.0,
+    "physical_vacuity_traps_tested": 10,
+    "repl_header_split_cache_hit_rate": 1.0,
+    "semantic_drift_rejection_rate": 1.0,
+    "semantic_drift_traps_tested": 10,
+    "valid_holdout_jepa_surprise": 1.479106
+  }
+}

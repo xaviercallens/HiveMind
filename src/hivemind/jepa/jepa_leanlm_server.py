@@ -18,7 +18,7 @@ retrieval, proof-synthesis, and tri-axial epistemic verification service (`http:
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 import hashlib
 import json
 from pathlib import Path
@@ -28,10 +28,15 @@ from typing import Any, Mapping, Sequence
 import urllib.request
 
 from fastapi import FastAPI
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 import torch
 import torch.nn.functional as F
 
+from hivemind.jepa.jepa_leanlm_integration import (
+    JepaAlveoleIntegrationRouter,
+    load_builtin_hivemind_lean4_theorems,
+    validate_loopback_http_url,
+)
 from hivemind.jepa.latent_jepa_wsp_critic import (
     compute_payload_sha256,
     fit_frozen_jepa_predictor_closed_form,
@@ -50,6 +55,10 @@ from hivemind.jepa.lean4_kernel_cache_optimizer import (
     audit_comparator_and_nanoda_safety,
     configure_disk2_cache_offload,
     split_lean4_header_and_body,
+)
+from hivemind.jepa.nullspace_jepa_rescuer import (
+    NullspaceJepaRescueConfig,
+    measure_rankme_and_cosine_isotropy,
 )
 
 JEPA_LEANLM_ENDPOINT_SCHEMA: str = "hivemind.jepa.jepa_leanlm_endpoint/1"
@@ -110,13 +119,23 @@ def harvest_user_and_frontier_lean4_index(
     output_dir: Path = DEFAULT_DISK2_OUTPUT_DIR,
     max_per_user_repo: int = 300,
     max_per_frontier_repo: int = 120,
+    include_builtin_hivemind_spec: bool = True,
+    max_builtin_hivemind_spec: int = 160,
 ) -> list[IndexedLean4Theorem]:
-    """Harvest zero-`sorry` theorems from all 6 local user projects plus the frontier Disk-2 corpora."""
-    configure_disk2_cache_offload(output_dir / "cache_offload", apply_to_os_environ=True)
+    """Harvest zero-`sorry` theorems from built-in `HiveMindSpec.lean`, local user projects, and frontier Disk-2 corpora."""
+    cache_cfg = configure_disk2_cache_offload(output_dir / "cache_offload", apply_to_os_environ=True)
     roots = dict(research_roots) if research_roots is not None else dict(USER_LOCAL_RESEARCH_ROOTS)
 
     raw_rows: list[dict[str, Any]] = []
     seen_sigs: set[str] = set()
+
+    if include_builtin_hivemind_spec and max_builtin_hivemind_spec > 0:
+        for row in load_builtin_hivemind_lean4_theorems(max_theorems=max_builtin_hivemind_spec):
+            sig_hash = hashlib.sha256(row["theorem_signature"].encode("utf-8")).hexdigest()
+            if sig_hash in seen_sigs:
+                continue
+            seen_sigs.add(sig_hash)
+            raw_rows.append(row)
 
     for tag, root_path in roots.items():
         if not root_path.is_dir():
@@ -184,8 +203,12 @@ def harvest_user_and_frontier_lean4_index(
             )
         )
 
-    output_dir.mkdir(parents=True, exist_ok=True)
-    index_jsonl = output_dir / "jepa_leanlm_user_and_frontier_index.jsonl"
+    try:
+        output_dir.mkdir(parents=True, exist_ok=True)
+        index_dir = output_dir
+    except OSError:
+        index_dir = cache_cfg.disk2_cache_root
+    index_jsonl = index_dir / "jepa_leanlm_user_and_frontier_index.jsonl"
     with index_jsonl.open("w", encoding="utf-8") as fh:
         for item in indexed:
             fh.write(
@@ -219,9 +242,16 @@ class JepaLeanLMEngine:
         prefer_cuda: bool = False,
         ollama_url: str = DEFAULT_OLLAMA_URL,
         ollama_model: str = DEFAULT_OLLAMA_MODEL,
+        allow_non_loopback_ollama: bool = False,
+        semantic_router: JepaAlveoleIntegrationRouter | None = None,
     ) -> None:
-        self.ollama_url = ollama_url.rstrip("/")
+        self.ollama_url = validate_loopback_http_url(
+            ollama_url,
+            allow_non_loopback=allow_non_loopback_ollama,
+            label="ollama_url",
+        )
         self.ollama_model = ollama_model
+        self.semantic_router = semantic_router if semantic_router is not None else JepaAlveoleIntegrationRouter()
         self.theorems: list[IndexedLean4Theorem] = (
             list(indexed_theorems)
             if indexed_theorems is not None
@@ -445,6 +475,7 @@ class JepaLeanLMEngine:
             solution_code=full_code,
         )
         elapsed_ms = (time.perf_counter() - t0) * 1000.0
+        jepa_surprise = self.score_proof_latent_surprise(target_signature, prf_body)
         result: dict[str, Any] = {
             "schema": JEPA_LEANLM_ENDPOINT_SCHEMA,
             "query": theorem_or_prompt,
@@ -457,10 +488,75 @@ class JepaLeanLMEngine:
             "retrieved_context": hits,
             "repl_header_env_sha256": split_info.header_env_sha256,
             "triaxial_epistemic_audit": audit,
+            "jepa_latent_surprise": round(jepa_surprise, 6),
             "elapsed_ms": round(elapsed_ms, 3),
         }
         result["receipt_sha256"] = compute_payload_sha256(result)
         return result
+
+    def score_proof_latent_surprise(self, target_signature: str, proof_term: str) -> float:
+        """Score latent JEPA surprise `||f_phi(z_ctx) - z_tgt||_2^2` via the frozen closed-form predictor."""
+        with torch.no_grad():
+            tensors = build_batch_tensors(
+                [(target_signature, proof_term)],
+                max_view_tokens=96,
+                k_pred=1,
+                device=self.device,
+            )
+            h_a = self.model.forward_hidden(tensors["view_a_ids"])
+            h_b = self.model.forward_hidden(tensors["view_b_ids"])
+            mask_a = tensors["view_a_mask"].unsqueeze(-1).to(h_a.dtype)
+            mask_b = tensors["view_b_mask"].unsqueeze(-1).to(h_b.dtype)
+            z_a = (h_a * mask_a).sum(dim=1) / mask_a.sum(dim=1).clamp(min=1.0)
+            z_b = (h_b * mask_b).sum(dim=1) / mask_b.sum(dim=1).clamp(min=1.0)
+            z_a_u = F.normalize(z_a.detach().to("cpu", dtype=torch.float64), p=2.0, dim=-1)
+            z_b_u = F.normalize(z_b.detach().to("cpu", dtype=torch.float64), p=2.0, dim=-1)
+            pred_b = F.normalize(z_a_u @ self.w_pred.T + self.b_pred.unsqueeze(0), p=2.0, dim=-1)
+            return float(((pred_b - z_b_u) ** 2).sum(dim=-1).mean().item())
+
+    def bank_isotropy_report(self) -> dict[str, Any]:
+        """Compute J1 RankMe and cosine isotropy health over the indexed JEPA theorem bank."""
+        if len(self.theorems) < 2:
+            return {
+                "rankme": 1.0,
+                "normalized_rankme": 1.0,
+                "mean_pairwise_cosine": 0.0,
+                "one_minus_cosine": 1.0,
+                "passed": True,
+                "collapse_reasons": [],
+            }
+        sample = self.z_ctx_bank[: min(128, int(self.z_ctx_bank.shape[0]))]
+        rep = measure_rankme_and_cosine_isotropy(
+            sample,
+            config=NullspaceJepaRescueConfig(min_normalized_rankme=0.05, min_one_minus_cos=0.05),
+        )
+        return {
+            "rankme": round(rep.rankme, 4),
+            "normalized_rankme": round(rep.normalized_rankme, 4),
+            "mean_pairwise_cosine": round(rep.mean_pairwise_cosine, 4),
+            "one_minus_cosine": round(rep.one_minus_cosine, 4),
+            "passed": bool(rep.passed),
+            "collapse_reasons": list(rep.collapse_reasons),
+        }
+
+    def route_semantic_prompt(self, prompt: str) -> dict[str, Any]:
+        """Route a prompt via the integrated J4 `SemanticAlveoleRouter` without storing raw prompt text."""
+        return self.semantic_router.route(prompt).to_dict()
+
+    def release_ollama_vram(self, *, timeout_s: float = 10.0) -> bool:
+        """Ask local loopback Ollama to evict `jepa-leanlm:latest` (`keep_alive: 0`)."""
+        payload = json.dumps({"model": self.ollama_model, "keep_alive": 0}).encode("utf-8")
+        req = urllib.request.Request(
+            f"{self.ollama_url}/api/generate",
+            data=payload,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=timeout_s) as resp:
+                return 200 <= int(getattr(resp, "status", 200)) < 300
+        except Exception:
+            return False
 
     def counts_by_source(self) -> dict[str, int]:
         counts: dict[str, int] = {}
@@ -476,10 +572,23 @@ class RetrieveRequest(BaseModel):
 
 
 class ProveRequest(BaseModel):
-    prompt: str
+    prompt: str | None = None
+    target_signature: str | None = None
     domain_filter: str | None = None
     top_k: int = Field(default=3, ge=1, le=10)
     use_ollama: bool = False
+
+    @model_validator(mode="after")
+    def _ensure_prompt_or_target(self) -> "ProveRequest":
+        effective = (self.prompt or self.target_signature or "").strip()
+        if not effective:
+            raise ValueError("Either 'prompt' or 'target_signature' must be a non-empty string")
+        self.prompt = effective
+        return self
+
+
+class SemanticRouteRequest(BaseModel):
+    prompt: str = Field(min_length=1, max_length=4096)
 
 
 class AuditRequest(BaseModel):
@@ -513,8 +622,8 @@ def create_jepa_leanlm_fastapi_app(
     svc = engine if engine is not None else JepaLeanLMEngine()
     app = FastAPI(
         title="HiveMind JEPA-LeanLM Neuro-Symbolic Endpoint",
-        version="3.5.2",
-        description="Sub-millisecond Lean 4 JEPA retrieval, proof synthesis, and Tri-Axial epistemic verification across String Theory, K3 Dark Matter, Navier-Stokes, and Open Mathematical Frontier corpora.",
+        version="3.5.4",
+        description="Sub-millisecond Lean 4 JEPA retrieval, proof synthesis, J4 semantic routing, and Tri-Axial epistemic verification across HiveMindSpec, String Theory, K3 Dark Matter, Navier-Stokes, and Open Mathematical Frontier corpora.",
     )
 
     @app.get("/health")
@@ -525,6 +634,8 @@ def create_jepa_leanlm_fastapi_app(
             "ollama_model": svc.ollama_model,
             "total_indexed_theorems": len(svc.theorems),
             "counts_by_source": svc.counts_by_source(),
+            "bank_isotropy": svc.bank_isotropy_report(),
+            "semantic_router": svc.semantic_router.health_summary(),
         }
 
     @app.get("/v1/models")
@@ -534,6 +645,11 @@ def create_jepa_leanlm_fastapi_app(
             "data": [
                 {
                     "id": "jepa-leanlm:latest",
+                    "object": "model",
+                    "owned_by": "hivemind-socrateai",
+                },
+                {
+                    "id": "hivemind/jepa-leanlm",
                     "object": "model",
                     "owned_by": "hivemind-socrateai",
                 },
@@ -566,12 +682,17 @@ def create_jepa_leanlm_fastapi_app(
 
     @app.post("/v1/jepa/prove")
     def jepa_prove(req: ProveRequest) -> dict[str, Any]:
+        assert req.prompt is not None
         return svc.prove_and_verify(
             req.prompt,
             domain_filter=req.domain_filter,
             top_k=req.top_k,
             use_ollama=req.use_ollama,
         )
+
+    @app.post("/v1/jepa/route")
+    def jepa_route(req: SemanticRouteRequest) -> dict[str, Any]:
+        return svc.route_semantic_prompt(req.prompt)
 
     @app.post("/v1/jepa/audit")
     def jepa_audit(req: AuditRequest) -> dict[str, Any]:

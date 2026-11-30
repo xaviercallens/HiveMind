@@ -1,5 +1,35 @@
 # Changelog
 
+## v3.5.2 — 2026-11-30 — CI unblocked (45-minute limit), JEPA-LeanLM, paper v4.5.x on Zenodo, Noel onboarding and OFC controllers (about 45 PRs since v3.5.1)
+
+**CI and governance (#1103).** The test and release jobs now time out at 45 minutes instead of 25.
+- The suite (about 6,940 tests, plus Lean and coverage) takes 19–28 minutes, so jobs were cancelled at about 25m15s with no failing test.
+- That had blocked most open PRs, and cancelled the v3.5.1 attestation pipeline twice; it later passed on a rerun.
+- The PR was merged by the owner's admin procedure: `enforce_admins` was suspended for one merge, then restored.
+- Known gap: `pr_security_gate.yml` never passes the author's email to the scanner, so every `.github/workflows` change, including the owner's, fails OWN-01/CB-04. A secure fix is an owner design decision: a commit email alone is spoofable.
+
+**JEPA-LeanLM and the paper.** Summarised from PR titles; see each PR.
+- JEPA-LeanLM Option A/B endpoints, Ollama Modelfile, J1–J4 semantic router, torch-free NumPy runtime and Cloud Run deployment: #1118, #1121, #1125.
+- HiveLean-2026 Lean 4 JEPA-LLM pipeline: #1116.
+- Paired-view JEPA Alveole router: #1115.
+- Frozen latent JEPA critic: #1087.
+- Run 4 factorial study with Lean proofs: #1128.
+- Foundation paper v4.5.0 and v4.5.1 published on Zenodo (DOIs 10.5281/zenodo.24681378 and 10.5281/zenodo.24682681): #1122, #1124.
+
+**Reine-Cortex optimal-feedback (OFC) controllers for NF4/D4 quantisation.** About 15 PRs, summarised from their titles. They are library modules with tests, not trained models: #1088–#1090, #1094, #1099, #1101, #1104–#1106, #1108, #1110, #1113, #1119, #1127.
+- #1094's conflict, in the NeuroController status docs only, was resolved by merging main and restoring its own DYN-55 rows.
+
+**Noel onboarding and scale.** About 20 PRs, summarised from their titles: live quorum/arena parity, Idempotency-Key retries, quickstart, VS Code, gamer, uninstall, rollout and transparency routes. #1085–#1086, #1091–#1092, #1095, #1097–#1098, #1100, #1102, #1107, #1109, #1111–#1112, #1114, #1117, #1120, #1123, #1126, #1129.
+
+**Dependencies.** peft 0.22.0 (#977), transformers 5.24.1 (#1130).
+
+**Ops (not in code).** On 29–30 Nov the T4 was shared between the bl series (OptimalEnergyAI) and JEPA LLM on Lean, which had priority. HiveMind's own T4 services stay stopped. HiveMind inference runs on the RTX 2070.
+
+**Still open.**
+- #945 and #1010: blocked by OWN-01.
+- #957: fails its security check.
+- Older PRs waiting on owner decisions.
+
 ## v3.5.1 — 2026-11-28 — MoE router symmetry break (PR #1093)
 
 - **Seeded router init, opt-in.** `upcycle_crowd_v1_to_sparse_moe(router_init_std=...)` and the worker flag `--router-init-std` exist because a zero router ties every expert, which turns top-k into the device's tie-break (CPU and CUDA pick different experts; LL.md lesson 18).

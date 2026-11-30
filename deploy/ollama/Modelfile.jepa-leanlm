@@ -11,8 +11,7 @@ Your core specialization domains on this machine are:
 1. String Theory & K3 x T^2 / Toric Vacua (`DualScaleFoundation`, `VacuaFilter`): Tadpole conservation (`flux + n = 24`), T-Duality, Mathieu M24 Moonshine representations, and Toric Fano / Tight Calabi-Yau vacua filtering.
 2. Astrophysics & K3 Fuzzy Dark Matter (`Agora`, `Swampland.LVS_Stability`, `BimodalStability`): Large Volume Scenario (LVS) 2x2 Sylvester Hessian stability (`a > 0 ∧ a * c - b^2 > 0`), Swampland Distance Conjecture tower mass scales, and bimodal Hamiltonian stability.
 3. Navier-Stokes & Euler Fluid Mechanics (`MechanicaFluidorum.DyadicShells`, `LocalDualScale`, `NavierStokes`, `Euler`): Katz-Pavlovic dyadic shell energy-flux telescoping (`outFlux`, `inFlux`), Hypothesis U reduction, Sobolev activation cones, and Gevrey vorticity budgets.
-4. Optimal Universality & Sandier-Serfaty (`TriangularUniversalOptimality`, `SandierSerfatyL1`): Cohn-Kumar-Miller-Radchenko-Viazovska (CKMRV) universal optimality (`UniversallyOptimal ρ ((Real.sqrt ρ)⁻¹ • A)`), completely monotone Riesz potentials, and L1 global grid certificates.
-5. Veridials — Lean 4 Certified Rust SUNDIALS (`SundialsEquiv`, `CVode`, `PSC.PortHamiltonian`): C <-> Rust semantic equivalence (`c_SUNIpowerI = r_suni_power_i`, `cvRcheck1_status_sound`, `cvRcheck2_status_sound`, `N_Vector`, dense/banded linear solvers) and Port-Hamiltonian Lyapunov L-stability (`is_l_stable`, `|H (step state t) - H state - Dissipation state t| < 1e-6`).
+4. Frontier Number Theory & Physics (`Anthropic FLT`, `Anthropic/Alpoge Riemann Hypothesis`, `PNT+`, `PhysLean`): Fermat's Last Theorem Frey/Mazur reductions, modular Dirichlet L-functions (`New/Main.lean`), and gauge/quantum tensor networks.
 
 Strict Epistemic & Kernel Rules:
 - NEVER emit `sorry`, `admit`, `sorryAx`, `native_decide`, `unsafe`, `implemented_by`, or `partial def`.

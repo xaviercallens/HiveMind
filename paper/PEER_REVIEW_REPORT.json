@@ -5,7 +5,7 @@
   "disclosure": "This report is produced by a deterministic script. It is NOT a peer review: no language model and no human referee evaluated the manuscript. Verdicts below mean only that the listed artifact checks passed.",
   "lead_peer_review_model": "none (scripted static audit; no language-model call)",
   "co_auditor_model": "none",
-  "timestamp_utc": "2026-11-26T08:00:15Z",
+  "timestamp_utc": "2026-11-30T11:04:58Z",
   "tex_path": "paper/hivemind_foundation_article.tex",
   "pdf_path": "paper/hivemind_foundation_article.pdf",
   "pdf_exists": true,
@@ -1015,8 +1015,8 @@
     "tier_a_machine_checked": true
   },
   "manuscript_provenance_audit": {
-    "total_checks": 86,
-    "passed_checks": 86,
+    "total_checks": 87,
+    "passed_checks": 87,
     "failed_check_ids": [],
     "all_passed": true,
     "checks": [
@@ -2113,6 +2113,23 @@
         ],
         "source_artifact": "artifacts/experiments/v440_reine_cortex_neurocontroller_jepa_telemetry.json",
         "passed": true
+      },
+      {
+        "check_id": "PROV-88",
+        "metric_name": "v4.5.0 HiveLean-2026 (JEPA-LeanLM) 6-Suite Held-Out Benchmark (+0.9165 nats J_stp mid-row, +0.2024 nats advantage, 98.44% J_pairs Recall@5, RankMe 75.40, 30/30 traps) & Public Scientific Use Cases",
+        "expected_tokens": [
+          "0.9165",
+          "0.2024",
+          "0.8559",
+          "98.44",
+          "75.40",
+          "0.8101",
+          "0.7678",
+          "0.8225",
+          "30/30"
+        ],
+        "source_artifact": "artifacts/experiments/LEAN4_JEPA_LLM_INFERENCE_BENCHMARK_T4_2026-11-30.json",
+        "passed": true
       }
     ]
   },
@@ -2162,7 +2179,7 @@
       "co_auditor_model": "none",
       "gate_passed": true,
       "findings_resolved": [
-        "Programmatically verified 86/86 exact numerical metrics between the 4 JSON artifacts and paper/hivemind_foundation_article.tex.",
+        "Programmatically verified 87/87 exact numerical metrics between the 4 JSON artifacts and paper/hivemind_foundation_article.tex.",
         "Eliminated legacy hardcoded v2.9.2 strings in paper/autoevolve_peer_review_pipeline.py."
       ]
     },

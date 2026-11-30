@@ -7,15 +7,13 @@ Ollama `jepa-leanlm:latest` (`DeepSeek-Prover-V2-7B-GGUF:Q8_0`) model into a sin
 retrieval, proof-synthesis, and tri-axial epistemic verification service (`http://127.0.0.1:8094`):
 
 1. **String Theory & $K3 \\times T^2$ / Toric Vacua (`user_string_vacua_dualscale`)**:
-   `DualScaleSimulator-wt-vacua-filter` (`Tadpole.lean`, `TDuality.lean`, `Moonshine.lean`, `K3Lattice.lean`, `VacuaFilter/*`).
+   `SocrateAI-Scientific-DualScaleSimulator` (`Tadpole.lean`, `TDuality.lean`, `Moonshine.lean`, `K3Lattice.lean`, `VacuaFilter/*`).
 2. **Astrophysics & $K3$ Fuzzy Dark Matter (`user_k3_darkmatter_swampland`)**:
-   `K3-DarkMatter-wt-zenodo-v2/lean4_formal_proofs/Agora` (`Swampland/LVS_Stability.lean`, `BimodalStability.lean`, `BlackHole/InformationConservation.lean`).
+   `SocrateAI-Scientific-Agora-K3-DarkMatter/lean4_formal_proofs/Agora` (`Swampland/LVS_Stability.lean`, `BimodalStability.lean`, `BlackHole/InformationConservation.lean`).
 3. **Navier-Stokes & Fluid Mechanics (`user_navierstokes_mechanica`)**:
    `SocrateAI-Scientific-MechanicaFluidorum` (`DyadicShells.lean`, `LocalDualScale.lean`) + `openai-navierstokes` (`NavierStokes/`, `Euler/`).
-4. **Optimal Universality & Sandier-Serfaty (`user_optimal_universality_triangular`)**:
-   `triangular-universal-optimality-lean` (`UniversalOptimality.lean`, `Riesz.lean`, `AnyDensity.lean`) + `SandierSerfatyL1`.
-5. **Veridials — Lean 4 Certified Rust SUNDIALS (`user_veridials_rust_sundials`)**:
-   `rusty-SUNDIALS/proofs/lean4` & `numerica_repo/phase0/lean_gate/stage` (`equiv_sundials_math.lean`, `cvode.lean`, `psc_sop_ph_lyapunov.lean`, `nvector_parallel.lean`, `sundials_matrix.lean`).
+4. **Open Mathematical Frontier (`anthropics_flt`, `anthropics_alpoge_rh`, `openai_navierstokes`, `openai_euler`)**:
+   Anthropic Fermat's Last Theorem, Anthropic/Alpöge Riemann Hypothesis (`New/Main.lean`), and OpenAI PDE blowup suites.
 """
 
 from __future__ import annotations
@@ -58,18 +56,28 @@ JEPA_LEANLM_ENDPOINT_SCHEMA: str = "hivemind.jepa.jepa_leanlm_endpoint/1"
 DEFAULT_OLLAMA_URL: str = "http://127.0.0.1:11434"
 DEFAULT_OLLAMA_MODEL: str = "jepa-leanlm:latest"
 
-USER_LOCAL_RESEARCH_ROOTS: dict[str, Path] = {
-    "user_string_vacua_dualscale": Path("/home/callensxavier_gmail_com/DualScaleSimulator-wt-vacua-filter"),
-    "user_k3_darkmatter_swampland": Path("/home/callensxavier_gmail_com/K3-DarkMatter-wt-zenodo-v2/lean4_formal_proofs"),
-    "user_navierstokes_mechanica": (
-        DEFAULT_DISK2_LEAN_SOURCES_ROOT / "xaviercallens-mechanica-fluidorum"
-    ),
-    "user_optimal_universality_triangular": Path(
-        "/home/callensxavier_gmail_com/triangular-universal-optimality-lean/lean"
-    ),
-    "user_veridials_rust_sundials": Path("/home/callensxavier_gmail_com/rusty-SUNDIALS/proofs/lean4"),
-    "user_veridials_numerica_ph": Path("/home/callensxavier_gmail_com/numerica_repo/phase0/lean_gate/stage"),
-}
+def _load_user_local_research_roots() -> dict[str, Path]:
+    roots: dict[str, Path] = {
+        "user_string_vacua_dualscale": Path.home() / "DualScaleSimulator-wt-vacua-filter",
+        "user_k3_darkmatter_swampland": Path.home() / "K3-DarkMatter-wt-zenodo-v2" / "lean4_formal_proofs",
+        "user_navierstokes_mechanica": (
+            DEFAULT_DISK2_LEAN_SOURCES_ROOT / "xaviercallens-mechanica-fluidorum"
+        ),
+    }
+    private_cfg = Path.home() / ".config" / "hivemind" / "jepa_private_roots.json"
+    if private_cfg.is_file():
+        try:
+            extra = json.loads(private_cfg.read_text(encoding="utf-8"))
+            if isinstance(extra, dict):
+                for key, val in extra.items():
+                    if isinstance(key, str) and isinstance(val, str):
+                        roots[key] = Path(val)
+        except Exception:
+            pass
+    return roots
+
+
+USER_LOCAL_RESEARCH_ROOTS: dict[str, Path] = _load_user_local_research_roots()
 
 _IDENT_TOKEN_RE = re.compile(r"[A-Za-z0-9_₀-₉]{2,}")
 
@@ -506,7 +514,7 @@ def create_jepa_leanlm_fastapi_app(
     app = FastAPI(
         title="HiveMind JEPA-LeanLM Neuro-Symbolic Endpoint",
         version="3.5.2",
-        description="Sub-millisecond Lean 4 JEPA retrieval, proof synthesis, and Tri-Axial epistemic verification across String Theory, K3 Dark Matter, Navier-Stokes, Optimal Universality, and Veridials (Rust SUNDIALS).",
+        description="Sub-millisecond Lean 4 JEPA retrieval, proof synthesis, and Tri-Axial epistemic verification across String Theory, K3 Dark Matter, Navier-Stokes, and Open Mathematical Frontier corpora.",
     )
 
     @app.get("/health")

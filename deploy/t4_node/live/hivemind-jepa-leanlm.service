@@ -8,6 +8,7 @@ Requires=ollama.service
 
 [Service]
 NoNewPrivileges=yes
+ProtectSystem=full
 User=callensxavier_gmail_com
 WorkingDirectory=/home/callensxavier_gmail_com/HiveMind
 Environment=PYTHONPATH=/home/callensxavier_gmail_com/HiveMind/src

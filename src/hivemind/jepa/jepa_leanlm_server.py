@@ -272,6 +272,11 @@ class JepaLeanLMEngine:
             max_seq_len=512,
         ).to(self.device)
         self.model.reset_lora(20261129)
+        self._mlp_fc1_w: torch.Tensor | None = None
+        self._mlp_fc1_b: torch.Tensor | None = None
+        self._mlp_fc2_w: torch.Tensor | None = None
+        self._mlp_fc2_b: torch.Tensor | None = None
+        self._mlp_scale: float = 0.0
 
         if checkpoint_path.is_file():
             try:
@@ -283,10 +288,31 @@ class JepaLeanLMEngine:
                             self.model.lora_A.copy_(
                                 ckpt["lora_A_projected"].to(self.device, dtype=self.model.lora_A.dtype)
                             )
+                if "mlp_fc1_weight" in ckpt and "mlp_fc2_weight" in ckpt:
+                    if ckpt["mlp_fc1_weight"].shape[1] == self.model.d_model:
+                        self._mlp_fc1_w = ckpt["mlp_fc1_weight"].to("cpu", dtype=torch.float64)
+                        self._mlp_fc1_b = ckpt["mlp_fc1_bias"].to("cpu", dtype=torch.float64)
+                        self._mlp_fc2_w = ckpt["mlp_fc2_weight"].to("cpu", dtype=torch.float64)
+                        self._mlp_fc2_b = ckpt["mlp_fc2_bias"].to("cpu", dtype=torch.float64)
+                        self._mlp_scale = float(ckpt.get("residual_scale", 0.25))
             except Exception:
                 pass
 
         self._build_latent_index()
+
+    def _predict_target_latent(self, z_ctx_cpu: torch.Tensor) -> torch.Tensor:
+        lin = z_ctx_cpu @ self.w_pred.T + self.b_pred.unsqueeze(0)
+        if (
+            self._mlp_fc1_w is not None
+            and self._mlp_fc1_b is not None
+            and self._mlp_fc2_w is not None
+            and self._mlp_fc2_b is not None
+            and self._mlp_scale > 0.0
+        ):
+            h = F.gelu(z_ctx_cpu @ self._mlp_fc1_w.T + self._mlp_fc1_b.unsqueeze(0))
+            res = h @ self._mlp_fc2_w.T + self._mlp_fc2_b.unsqueeze(0)
+            lin = lin + self._mlp_scale * res
+        return F.normalize(lin, p=2.0, dim=-1)
 
     def _build_latent_index(self) -> None:
         if not self.theorems:
@@ -337,7 +363,7 @@ class JepaLeanLMEngine:
             mask_f = tensors["view_a_mask"].unsqueeze(-1).to(h_q.dtype)
             z_q = (h_q * mask_f).sum(dim=1) / mask_f.sum(dim=1).clamp(min=1.0)
             z_q_cpu = F.normalize(z_q.detach().to("cpu", dtype=torch.float64), p=2.0, dim=-1)
-            pred_tgt = F.normalize(z_q_cpu @ self.w_pred.T + self.b_pred.unsqueeze(0), p=2.0, dim=-1)
+            pred_tgt = self._predict_target_latent(z_q_cpu)
 
             cos_ctx = (z_q_cpu @ self.z_ctx_bank.T).squeeze(0)
             cos_tgt = (pred_tgt @ self.z_tgt_bank.T).squeeze(0)
@@ -514,7 +540,7 @@ class JepaLeanLMEngine:
             z_b = (h_b * mask_b).sum(dim=1) / mask_b.sum(dim=1).clamp(min=1.0)
             z_a_u = F.normalize(z_a.detach().to("cpu", dtype=torch.float64), p=2.0, dim=-1)
             z_b_u = F.normalize(z_b.detach().to("cpu", dtype=torch.float64), p=2.0, dim=-1)
-            pred_b = F.normalize(z_a_u @ self.w_pred.T + self.b_pred.unsqueeze(0), p=2.0, dim=-1)
+            pred_b = self._predict_target_latent(z_a_u)
             return float(((pred_b - z_b_u) ** 2).sum(dim=-1).mean().item())
 
     def bank_isotropy_report(self) -> dict[str, Any]:

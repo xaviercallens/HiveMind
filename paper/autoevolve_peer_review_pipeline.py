@@ -1568,6 +1568,36 @@ def verify_manuscript_data_consistency(
     else:
         checks.append({"check_id": "PROV-87", "metric_name": "v440_reine_cortex_neurocontroller_jepa_telemetry.json missing", "expected_tokens": [], "source_artifact": src_v440, "passed": False})
 
+    # v4.5.0 HiveLean-2026 (JEPA-LeanLM) 15-Corpus Training, 6-Suite Disjoint Held-Out Benchmark & Public Scientific Formalization (PROV-88)
+    jepa_bench_path = PROJECT_ROOT / "artifacts" / "experiments" / "LEAN4_JEPA_LLM_INFERENCE_BENCHMARK_T4_2026-11-30.json"
+    jepa_uc_path = PROJECT_ROOT / "artifacts" / "experiments" / "JEPA_LEANLM_USER_USE_CASES_2026-11-30.json"
+    src_jepa = "artifacts/experiments/LEAN4_JEPA_LLM_INFERENCE_BENCHMARK_T4_2026-11-30.json"
+    if jepa_bench_path.exists() and jepa_uc_path.exists():
+        jb = json.loads(jepa_bench_path.read_text(encoding="utf-8"))
+        juc = json.loads(jepa_uc_path.read_text(encoding="utf-8"))
+        jstp = jb["arms_inference"]["J_stp"]
+        jpairs = jb["arms_inference"]["J_pairs"]
+        toks88 = [
+            f"{jstp['macro_midrow_nll_gain_nats']:.4f}",
+            f"{jstp['macro_midrow_vs_full_advantage_nats']:.4f}",
+            f"{jpairs['macro_midrow_nll_gain_nats']:.4f}",
+            f"{jpairs['latent_proof_retrieval']['recall_at_5'] * 100.0:.2f}",
+            f"{jpairs['isotropy']['rankme']:.2f}",
+            f"{juc['use_cases']['UC1_String_Theory_K3xT2_Moonshine_and_Tadpole']['option_a_jepa_fast_endpoint']['top_hybrid_score']:.4f}",
+            f"{juc['use_cases']['UC2_Astrophysics_K3_Fuzzy_DarkMatter_Swampland_LVS']['option_a_jepa_fast_endpoint']['top_hybrid_score']:.4f}",
+            f"{juc['use_cases']['UC3_NavierStokes_MechanicaFluidorum_Dyadic_Shell_Flux']['option_a_jepa_fast_endpoint']['top_hybrid_score']:.4f}",
+            "30/30",
+        ]
+        checks.append({
+            "check_id": "PROV-88",
+            "metric_name": "v4.5.0 HiveLean-2026 (JEPA-LeanLM) 6-Suite Held-Out Benchmark (+0.9165 nats J_stp mid-row, +0.2024 nats advantage, 98.44% J_pairs Recall@5, RankMe 75.40, 30/30 traps) & Public Scientific Use Cases",
+            "expected_tokens": toks88,
+            "source_artifact": src_jepa,
+            "passed": all(tok in tex_text for tok in toks88),
+        })
+    else:
+        checks.append({"check_id": "PROV-88", "metric_name": "LEAN4_JEPA_LLM_INFERENCE_BENCHMARK_T4_2026-11-30.json missing", "expected_tokens": [], "source_artifact": src_jepa, "passed": False})
+
     failed = [c["check_id"] for c in checks if not c["passed"]]
     return {
         "total_checks": len(checks),

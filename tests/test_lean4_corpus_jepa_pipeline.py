@@ -299,5 +299,45 @@ def test_jepa_leanlm_endpoint_and_use_cases(tmp_path: Path) -> None:
     ).json()
     assert "JEPA-LeanLM Verified Proof" in chat["choices"][0]["message"]["content"]
 
+    hz = client.get("/healthz").json()
+    assert hz["status"] == "ok" and hz["device"]["estimated_model_vram_mib"] == 0
+    models_data = [m["id"] for m in client.get("/v1/models").json()["data"]]
+    assert "hivemind-jepa-leanlm" in models_data
+
+    chat_ret = client.post(
+        "/v1/chat/completions",
+        json={
+            "model": "hivemind-jepa-leanlm",
+            "messages": [{"role": "user", "content": "sobolev_cone_bound_00"}],
+            "options": {"jepa_mode": "retrieve", "top_k": 2},
+        },
+    ).json()
+    assert len(chat_ret["jepa_retrieval"]["hits"]) == 2
+
+    chat_aud = client.post(
+        "/v1/chat/completions",
+        json={
+            "model": "hivemind-jepa-leanlm",
+            "messages": [{"role": "user", "content": "theorem sobolev_cone_bound_00 (u v : Int) (h : u = v + 1) : u - v = 1 := by omega"}],
+            "options": {
+                "jepa_mode": "audit",
+                "challenge_signature": "theorem sobolev_cone_bound_00 (u v : Int) (h : u = v + 1) : u - v = 1",
+            },
+        },
+    ).json()
+    assert chat_aud["jepa_audit"]["passed"] is True
+
+    sse_resp = client.post(
+        "/v1/chat/completions",
+        json={
+            "model": "hivemind-jepa-leanlm",
+            "messages": [{"role": "user", "content": "theorem sobolev_cone_bound_00 (u v : Int) (h : u = v + 1) : u - v = 1"}],
+            "stream": True,
+        },
+    )
+    assert sse_resp.status_code == 200
+    assert "data: [DONE]" in sse_resp.text
+
+
 
 

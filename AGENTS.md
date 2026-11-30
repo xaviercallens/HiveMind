@@ -25,6 +25,7 @@ Whenever deploying, scaling, or auditing GCP infrastructure, strictly enforce th
    - Keep `darkmatter-k3-db` Cloud SQL stopped (`--activation-policy=NEVER`) when idle, and preserve `socrate-forwarding-rule` (`34.54.227.33`) while `socrate-ai-lab.com` routes through its managed SSL certificate (`socrate-ai-ssl`).
    - Enforce Artifact Registry cleanup policies (`keepCount: 2`, delete older than `7d`) on all container repositories.
 
-## 3. Formal Verification & Testing Standards
+## 3. Formal Verification, JEPA-LeanLM Option B Prover & Testing Standards
 - **Lean 4 Proofs**: All new theorems in [lean4/HiveMindSpec.lean](file:///home/callensxavier_gmail_com/HiveMind/lean4/HiveMindSpec.lean) must compile cleanly via `lake env lean HiveMindSpec.lean` with **zero `sorry` axioms**.
+- **JEPA-LeanLM Option B Local Prover (`jepa-leanlm-prover` Skill)**: Whenever proving Lean 4 theorems, retrieving premises across local scientific repositories (`DualScaleSimulator`, `K3-DarkMatter`, `MechanicaFluidorum`, `triangular-universal-optimality-lean`, `Veridials / rusty-SUNDIALS`), or closing `sorry` obligations in Claude Code or Antigravity sessions, activate [.agents/skills/jepa-leanlm-prover/SKILL.md](file:///home/callensxavier_gmail_com/HiveMind/.agents/skills/jepa-leanlm-prover/SKILL.md) and use **Option B** (`jepa-leanlm:latest` on local Ollama `http://127.0.0.1:11434` in `"raw": true` tactic-completion mode with `"num_gpu": 26, "num_ctx": 2048`, coupled with the Stage-14 `J_pairs` premise retriever and `J_stp` Tri-Axial Epistemic Trap Gate on `http://127.0.0.1:8094/v1/jepa/prove`).
 - **Pytest Suite**: Run `uv run pytest` on all modified modules and verify 100% pass rate before opening or updating pull requests.

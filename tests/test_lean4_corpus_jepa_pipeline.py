@@ -7,6 +7,11 @@ from pathlib import Path
 
 import pytest
 
+from hivemind.jepa.jepa_leanlm_server import (
+    JepaLeanLMEngine,
+    create_jepa_leanlm_fastapi_app,
+    harvest_user_and_frontier_lean4_index,
+)
 from hivemind.jepa.lean4_corpus_jepa_pipeline import (
     DEFAULT_DISK2_LEAN_SOURCES_ROOT,
     Lean4CorpusSpec,
@@ -246,5 +251,53 @@ def test_comprehensive_inference_benchmark_on_synthetic_corpus(tmp_path: Path) -
     )
     assert verify_lean4_jepa_inference_benchmark_receipt(receipt) is True
     assert receipt["triaxial_epistemic_falsification"]["all_30_traps_rejected"] is True
+
+
+def test_jepa_leanlm_endpoint_and_use_cases(tmp_path: Path) -> None:
+    from fastapi.testclient import TestClient
+
+    sources_root = _create_synthetic_lean4_disk2_tree(tmp_path / "lean4basesource")
+    indexed = harvest_user_and_frontier_lean4_index(
+        research_roots={"user_string_vacua": sources_root / "openai-navierstokes" / "NavierStokes"},
+        lean_sources_root=sources_root,
+        output_dir=tmp_path / "out_idx",
+        max_per_user_repo=8,
+        max_per_frontier_repo=8,
+    )
+    assert len(indexed) >= 16
+    engine = JepaLeanLMEngine(
+        indexed_theorems=indexed,
+        checkpoint_path=tmp_path / "nonexistent.pt",
+        d_model=64,
+        n_heads=4,
+        n_layers=2,
+        lora_rank=8,
+        prefer_cuda=False,
+    )
+    app = create_jepa_leanlm_fastapi_app(engine)
+    client = TestClient(app)
+
+    h = client.get("/health").json()
+    assert h["status"] == "ok"
+    assert h["total_indexed_theorems"] == len(indexed)
+
+    ret = client.post("/v1/jepa/retrieve", json={"query": "theorem sobolev_cone_bound_00", "top_k": 3}).json()
+    assert len(ret["hits"]) == 3
+
+    prv = client.post(
+        "/v1/jepa/prove",
+        json={"prompt": "theorem sobolev_cone_bound_00 (u v : Int) (h : u = v + 1) : u - v = 1", "top_k": 2},
+    ).json()
+    assert prv["triaxial_epistemic_audit"]["passed"] is True
+
+    chat = client.post(
+        "/v1/chat/completions",
+        json={
+            "model": "jepa-leanlm:latest",
+            "messages": [{"role": "user", "content": "theorem sobolev_cone_bound_00 (u v : Int) (h : u = v + 1) : u - v = 1"}],
+        },
+    ).json()
+    assert "JEPA-LeanLM Verified Proof" in chat["choices"][0]["message"]["content"]
+
 
 

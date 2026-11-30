@@ -9,6 +9,12 @@
 Design and pre-registered experiment plan: docs/HIVEMIND_JEPA_LLM_PROPOSAL.md.
 """
 
+from hivemind.jepa.jepa_leanlm_server import (
+    IndexedLean4Theorem,
+    JepaLeanLMEngine,
+    create_jepa_leanlm_fastapi_app,
+    harvest_user_and_frontier_lean4_index,
+)
 from hivemind.jepa.latent_jepa_wsp_critic import (
     FrozenLatentJepaPredictor,
     JepaWspCriticConfig,
@@ -44,6 +50,8 @@ __all__ = [
     "ByteLevelLean4CausalLM",
     "Disk2EnvironmentConfig",
     "FrozenLatentJepaPredictor",
+    "IndexedLean4Theorem",
+    "JepaLeanLMEngine",
     "JepaSpec",
     "JepaWspCriticConfig",
     "Lean4CorpusSpec",
@@ -54,8 +62,10 @@ __all__ = [
     "audit_comparator_and_nanoda_safety",
     "build_disk2_lean4_jepa_corpus",
     "configure_disk2_cache_offload",
+    "create_jepa_leanlm_fastapi_app",
     "evaluate_jepa_wsp_operculation",
     "fit_frozen_jepa_predictor_closed_form",
+    "harvest_user_and_frontier_lean4_index",
     "prepare_symlinked_olean_chunk_overlay",
     "run_lean4_jepa_comprehensive_inference_benchmark",
     "run_lean4_jepa_t4_experiment",

@@ -1,0 +1,133 @@
+{
+  "all_5_use_cases_verified": true,
+  "counts_by_source": {
+    "anthropics_alpoge_rh": 120,
+    "anthropics_flt": 120,
+    "openai_euler": 60,
+    "openai_navierstokes": 60,
+    "user_k3_darkmatter_swampland": 207,
+    "user_navierstokes_mechanica": 257,
+    "user_optimal_universality_triangular": 74,
+    "user_string_vacua_dualscale": 143,
+    "user_veridials_rust_sundials": 247
+  },
+  "total_indexed_theorems": 1288,
+  "use_cases": {
+    "UC1_String_Theory_K3xT2_Moonshine_and_Tadpole": {
+      "domain_filter": "user_string_vacua_dualscale",
+      "option_a_jepa_fast_endpoint": {
+        "audit_passed": true,
+        "elapsed_ms": 31.414,
+        "query": "theorem tadpole_conservation (flux n : \u2115) (h : flux + n = 24) : n \u2264 24 \u2227 (flux = 0 \u2192 n = 24)",
+        "receipt_sha256": "1a3799a801510d2531e6401c14ef478c7bf3cbd901d2bcbe95a6c47de0945249",
+        "synthesized_lean4_module": "import Mathlib\n\ntheorem tadpole_conservation (flux n : \u2115) (h : flux + n = 24) : n \u2264 24 \u2227 (flux = 0 \u2192 n = 24) := tadpole_budget flux n h",
+        "top_hybrid_score": 0.8101,
+        "top_jepa_latent_cosine": 0.4576,
+        "top_retrieved_file": "lean_foundation/DualScaleFoundation/Tadpole.lean"
+      },
+      "option_b_ollama_jepa_leanlm_new_corollary": {
+        "audit_passed": true,
+        "elapsed_ms": 10659.463,
+        "new_corollary_signature": "theorem tadpole_flux_bound_24 (flux n : \u2115) (h : flux + n = 24) : flux \u2264 24 \u2227 (n = 0 \u2192 flux = 24)",
+        "ollama_model": "jepa-leanlm:latest",
+        "ollama_raw_response": "constructor\n   \u00b7 -- Show that flux \u2264 24\n    omega\n   \u00b7 -- Show that if n = 0, then flux = 24\n    intro hn\n    omega",
+        "ollama_used": true,
+        "receipt_sha256": "e5a2bffa16a4b7527f85dfc3f5618adcbcfd4196d9234e0c8833b58e68c1fca0",
+        "synthesized_lean4_module": "import Mathlib\n\ntheorem tadpole_flux_bound_24 (flux n : \u2115) (h : flux + n = 24) : flux \u2264 24 \u2227 (n = 0 \u2192 flux = 24) := by\n  constructor\n   \u00b7 -- Show that flux \u2264 24\n    omega\n   \u00b7 -- Show that if n = 0, then flux = 24\n    intro hn\n    omega"
+      }
+    },
+    "UC2_Astrophysics_K3_Fuzzy_DarkMatter_Swampland_LVS": {
+      "domain_filter": "user_k3_darkmatter_swampland",
+      "option_a_jepa_fast_endpoint": {
+        "audit_passed": true,
+        "elapsed_ms": 37.497,
+        "query": "theorem positive_diagonal_of_sylvester (a b c : \u211d) (h : sylvester_criterion_2x2 a b c) : a > 0 \u2227 c > 0",
+        "receipt_sha256": "d75a11bfe5710d437a2e552fbf0f2a09ed80d191796a46e7cda1652776e08f6b",
+        "synthesized_lean4_module": "import Mathlib\n\ntheorem positive_diagonal_of_sylvester (a b c : \u211d) (h : sylvester_criterion_2x2 a b c) : a > 0 \u2227 c > 0 := by\n  constructor\n  \u00b7 exact h.1\n  \u00b7 have h_det : a * c - b^2 > 0 := h.2\n    have h_b2 : b^2 \u2265 0 := by positivity\n    have h_ac : a * c > 0 := by linarith\n    have ha_pos : a > 0 := h.1\n    by_contra hc\n    have hc_nonpos : c \u2264 0 := by linarith\n    nlinarith",
+        "top_hybrid_score": 0.7678,
+        "top_jepa_latent_cosine": 0.3366,
+        "top_retrieved_file": "Agora/Swampland/LVS_Stability.lean"
+      },
+      "option_b_ollama_jepa_leanlm_new_corollary": {
+        "audit_passed": true,
+        "elapsed_ms": 2515.361,
+        "new_corollary_signature": "theorem sylvester_trace_positive (a b c : \u211d) (h : sylvester_criterion_2x2 a b c) : a + c > 0",
+        "ollama_model": "jepa-leanlm:latest",
+        "ollama_raw_response": "have h\u2081 : a + c > 0 := by\n    nlinarith [sq_nonneg (a - c), sq_nonneg (a + c), sq_nonneg (a - b), sq_nonneg (b - c)]\n  exact h\u2081",
+        "ollama_used": true,
+        "receipt_sha256": "fccbd5e2603aaa01366639fe4a785a66f026c4ba1e778a225b04b904a7de6774",
+        "synthesized_lean4_module": "import Mathlib\n\ntheorem sylvester_trace_positive (a b c : \u211d) (h : sylvester_criterion_2x2 a b c) : a + c > 0 := by\n  have h\u2081 : a + c > 0 := by\n    nlinarith [sq_nonneg (a - c), sq_nonneg (a + c), sq_nonneg (a - b), sq_nonneg (b - c)]\n  exact h\u2081"
+      }
+    },
+    "UC3_NavierStokes_MechanicaFluidorum_Dyadic_Shell_Flux": {
+      "domain_filter": "user_navierstokes_mechanica",
+      "option_a_jepa_fast_endpoint": {
+        "audit_passed": true,
+        "elapsed_ms": 30.449,
+        "query": "theorem bounded_partial_sums_iff (f : \u2115 \u2192 \u211d) (C : \u211d) (hf : \u2200 n, 0 \u2264 f n)",
+        "receipt_sha256": "cbf9328e7fe437cfc26571d4e6ec41ba0f7f00bc8e7761ac0870ebab2332a6c3",
+        "synthesized_lean4_module": "import Mathlib\n\ntheorem bounded_partial_sums_iff (f : \u2115 \u2192 \u211d) (C : \u211d) (hf : \u2200 n, 0 \u2264 f n) := by\n  have hall : \u2200 M : \u2115, \u2211 n \u2208 Finset.range M, f n \u2264 C := by\n    intro M\n    cases M with\n    | zero => simpa using le_trans (Finset.sum_nonneg (fun i _ => hf i)) (hbd 0)\n    | succ m => exact hbd m\n  have hs : Summable f := summable_of_sum_range_le hf hall\n  exact \u27e8hs, hs.tsum_le_of_sum_range_le hall\u27e9",
+        "top_hybrid_score": 0.8225,
+        "top_jepa_latent_cosine": 0.4929,
+        "top_retrieved_file": "docs/designs/snippets/task4_bridge.lean"
+      },
+      "option_b_ollama_jepa_leanlm_new_corollary": {
+        "audit_passed": true,
+        "elapsed_ms": 585.387,
+        "new_corollary_signature": "theorem dyadic_shell_flux_telescope_two (f0 f1 f2 : \u211d) : (f0 - f1) + (f1 - f2) = f0 - f2",
+        "ollama_model": "jepa-leanlm:latest",
+        "ollama_raw_response": "ring",
+        "ollama_used": true,
+        "receipt_sha256": "bbe7e4553a6316ffd1606a33235ecaccdec18685663d5f80e8984a407c716e15",
+        "synthesized_lean4_module": "import Mathlib\n\ntheorem dyadic_shell_flux_telescope_two (f0 f1 f2 : \u211d) : (f0 - f1) + (f1 - f2) = f0 - f2 := by\n  ring"
+      }
+    },
+    "UC4_Optimal_Universality_CKMRV_Triangular_Lattice": {
+      "domain_filter": "user_optimal_universality_triangular",
+      "option_a_jepa_fast_endpoint": {
+        "audit_passed": true,
+        "elapsed_ms": 31.4,
+        "query": "theorem triangular_universally_optimal {\u03c1 : \u211d} (h\u03c1 : 0 < \u03c1) : UniversallyOptimal \u03c1 ((Real.sqrt \u03c1)\u207b\u00b9 \u2022 A)",
+        "receipt_sha256": "e3d3eeac03db03c3b786d0833ff0191c7ebb0ee7bcc3fe20578d4d37e09506b0",
+        "synthesized_lean4_module": "import Mathlib\n\ntheorem triangular_universally_optimal {\u03c1 : \u211d} (h\u03c1 : 0 < \u03c1) : UniversallyOptimal \u03c1 ((Real.sqrt \u03c1)\u207b\u00b9 \u2022 A) := by\n  refine \u27e8locallyFinite_smul (inv_pos.2 (Real.sqrt_pos.2 h\u03c1)) A_lf, scaled_density h\u03c1, ?_\u27e9\n  intro g hg C' hC' hd\n  exact (triangular_optimal_any_density g hg h\u03c1).2.2 C' hC' hd",
+        "top_hybrid_score": 0.8249,
+        "top_jepa_latent_cosine": 0.4998,
+        "top_retrieved_file": "Triangular/UniversalOptimality.lean"
+      },
+      "option_b_ollama_jepa_leanlm_new_corollary": {
+        "audit_passed": true,
+        "elapsed_ms": 779.276,
+        "new_corollary_signature": "theorem riesz_energy_lower_bound_refl (E_A E_C : \u211d) (h_opt : E_A \u2264 E_C) (\u03b4 : \u211d) (h\u03b4 : 0 \u2264 \u03b4) : E_A \u2264 E_C + \u03b4",
+        "ollama_model": "jepa-leanlm:latest",
+        "ollama_raw_response": "\u00b7 linarith [h_opt]",
+        "ollama_used": true,
+        "receipt_sha256": "fe23f59796bb6c6bdcc3c0481de7c2dacf51680db243250033e65664dd2cebf4",
+        "synthesized_lean4_module": "import Mathlib\n\ntheorem riesz_energy_lower_bound_refl (E_A E_C : \u211d) (h_opt : E_A \u2264 E_C) (\u03b4 : \u211d) (h\u03b4 : 0 \u2264 \u03b4) : E_A \u2264 E_C + \u03b4 := by\n  \u00b7 linarith [h_opt]"
+      }
+    },
+    "UC5_Veridials_Lean_Certified_Rust_SUNDIALS_CVODE_and_PortHamiltonian": {
+      "domain_filter": "user_veridials_rust_sundials",
+      "option_a_jepa_fast_endpoint": {
+        "audit_passed": true,
+        "elapsed_ms": 30.118,
+        "query": "theorem cvRcheck1_status_sound (p : CVodeMemPtr) : cvRcheck1StatusOK (cvRcheck1_spec p)",
+        "receipt_sha256": "549b7a9eafe80f1bd8c0d5d2fcdb4fb9702d92767fcdea0773f1de0cf488f11c",
+        "synthesized_lean4_module": "import Mathlib\n\ntheorem cvRcheck1_status_sound (p : CVodeMemPtr) : cvRcheck1StatusOK (cvRcheck1_spec p) := by\n  cases p <;> simp [cvRcheck1_spec, cvRcheck1StatusOK, CV_SUCCESS, CV_RTFUNC_FAIL]",
+        "top_hybrid_score": 0.6202,
+        "top_jepa_latent_cosine": -0.085,
+        "top_retrieved_file": "cvode.lean"
+      },
+      "option_b_ollama_jepa_leanlm_new_corollary": {
+        "audit_passed": true,
+        "elapsed_ms": 1593.889,
+        "new_corollary_signature": "theorem veridials_suni_power_equiv (base exponent : Int) : (if exponent < 1 then 1 else base ^ (Int.toNat exponent)) = (if h : exponent < 1 then 1 else base ^ (Int.toNat exponent))",
+        "ollama_model": "jepa-leanlm:latest",
+        "ollama_raw_response": "split_ifs <;> simp_all [Int.toNat_of_nonneg]\n   <;> norm_num\n   <;> omega",
+        "ollama_used": true,
+        "receipt_sha256": "f0335b85110ee60aa1855f04df2d6a4b133c55171ea575d3062a61db32be09ef",
+        "synthesized_lean4_module": "import Mathlib\n\ntheorem veridials_suni_power_equiv (base exponent : Int) : (if exponent < 1 then 1 else base ^ (Int.toNat exponent)) = (if h : exponent < 1 then 1 else base ^ (Int.toNat exponent)) := by\n  split_ifs <;> simp_all [Int.toNat_of_nonneg]\n   <;> norm_num\n   <;> omega"
+      }
+    }
+  },
+  "use_ollama": true
+}

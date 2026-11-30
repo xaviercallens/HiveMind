@@ -2556,24 +2556,36 @@ def create_router_app(
                 if jepa_state["engine"] is not None and hasattr(jepa_state["engine"], "semantic_router"):
                     jepa_state["semantic_router"] = jepa_state["engine"].semantic_router
                 else:
-                    from hivemind.jepa.jepa_leanlm_integration import JepaAlveoleIntegrationRouter
+                    try:
+                        from hivemind.jepa.jepa_leanlm_integration import JepaAlveoleIntegrationRouter
 
-                    jepa_state["semantic_router"] = JepaAlveoleIntegrationRouter()
+                        jepa_state["semantic_router"] = JepaAlveoleIntegrationRouter()
+                    except ModuleNotFoundError:
+                        from hivemind.jepa.jepa_leanlm_lite import LiteJepaSemanticRouter
+
+                        jepa_state["semantic_router"] = LiteJepaSemanticRouter()
             return jepa_state["semantic_router"]
 
     def _get_jepa_leanlm_engine() -> Any:
         with jepa_lock:
             if jepa_state["engine"] is None:
-                from hivemind.jepa.jepa_leanlm_server import JepaLeanLMEngine
+                try:
+                    from hivemind.jepa.jepa_leanlm_server import JepaLeanLMEngine
 
-                jepa_state["engine"] = JepaLeanLMEngine(
-                    d_model=64,
-                    n_heads=4,
-                    n_layers=2,
-                    lora_rank=8,
-                    prefer_cuda=False,
-                    semantic_router=jepa_state["semantic_router"],
-                )
+                    jepa_state["engine"] = JepaLeanLMEngine(
+                        d_model=64,
+                        n_heads=4,
+                        n_layers=2,
+                        lora_rank=8,
+                        prefer_cuda=False,
+                        semantic_router=jepa_state["semantic_router"],
+                    )
+                except ModuleNotFoundError:
+                    from hivemind.jepa.jepa_leanlm_lite import LiteJepaLeanLMEngine
+
+                    jepa_state["engine"] = LiteJepaLeanLMEngine(
+                        semantic_router=jepa_state["semantic_router"],
+                    )
                 if jepa_state["semantic_router"] is None:
                     jepa_state["semantic_router"] = jepa_state["engine"].semantic_router
             return jepa_state["engine"]
@@ -2581,17 +2593,19 @@ def create_router_app(
     @app.get("/v1/hivemind/bees/jepa-leanlm")
     def get_jepa_leanlm_bee() -> dict[str, Any]:
         """Public BYOB descriptor for JEPA-LeanLM (`hivemind/jepa-leanlm` / `hivemind/bee-lean-prover`)."""
-        from hivemind.jepa.jepa_leanlm_integration import jepa_leanlm_bee_descriptor
+        from hivemind.jepa.jepa_leanlm_lite import jepa_leanlm_bee_descriptor_lite
 
         now = clock()
         live_set = set(store.live_models(now, PRODUCER_TTL_S))
-        engine_ref = jepa_state["engine"]
+        engine_ref = _get_jepa_leanlm_engine()
         router_ref = _get_jepa_semantic_router()
-        return jepa_leanlm_bee_descriptor(
-            total_indexed_theorems=len(engine_ref.theorems) if engine_ref is not None else 0,
-            counts_by_source=engine_ref.counts_by_source() if engine_ref is not None else {},
+        backend = "numpy_lite" if type(engine_ref).__name__ == "LiteJepaLeanLMEngine" else "torch"
+        return jepa_leanlm_bee_descriptor_lite(
+            total_indexed_theorems=len(engine_ref.theorems),
+            counts_by_source=engine_ref.counts_by_source(),
             live_on_swarm="bee-lean-prover" in live_set,
             semantic_router_health=router_ref.health_summary(),
+            runtime_backend=backend,
         )
 
     @app.post("/v1/hivemind/bees/jepa-leanlm/retrieve")

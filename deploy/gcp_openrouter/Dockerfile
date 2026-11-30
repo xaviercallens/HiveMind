@@ -25,6 +25,7 @@ COPY src /app/src
 COPY scripts /app/scripts
 COPY artifacts /app/artifacts
 COPY docs /app/docs
+COPY lean4 /app/lean4
 COPY server.py /app/server.py
 COPY entrypoint.sh /app/entrypoint.sh
 

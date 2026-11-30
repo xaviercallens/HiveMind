@@ -5,72 +5,155 @@
 - `stp`: Semantic Tube Prediction (arXiv 2602.22617), single pass, no paired views; document-aware and deterministic.
 - `pairs`: LLM-JEPA on paired views (arXiv 2509.14252), with the anti-collapse defaults measured in HiveMind PR #907.
 - `hf`: one-pass next-token + STP loss for Hugging Face / PEFT causal LMs.
+- `jepa_leanlm_lite`: torch-free pure-NumPy runtime for slim CPU deployments (e.g. Cloud Run OpenRouter).
 
 Design and pre-registered experiment plan: docs/HIVEMIND_JEPA_LLM_PROPOSAL.md.
 """
 
-from hivemind.jepa.jepa_leanlm_integration import (
-    ALVEOLE_TO_JEPA_DOMAIN_FILTER,
-    ALVEOLE_TO_OPENROUTER_TIER,
-    JEPA_LEANLM_INTEGRATION_SCHEMA,
-    JepaAlveoleIntegrationRouter,
-    JepaLeanLMClient,
-    JepaLeanLMClientConfig,
-    JepaTierRoutingDecision,
-    evaluate_jepa_leanlm_governor_promotion,
-    jepa_leanlm_bee_descriptor,
-    load_builtin_hivemind_lean4_theorems,
-    validate_loopback_http_url,
-    verify_jepa_leanlm_integration_receipt,
-)
-from hivemind.jepa.jepa_leanlm_server import (
-    IndexedLean4Theorem,
-    JepaLeanLMEngine,
-    create_jepa_leanlm_fastapi_app,
-    harvest_user_and_frontier_lean4_index,
-)
-from hivemind.jepa.latent_jepa_wsp_critic import (
-    FrozenLatentJepaPredictor,
-    JepaWspCriticConfig,
-    QueenPheromoneDirective,
-    evaluate_jepa_wsp_operculation,
-    fit_frozen_jepa_predictor_closed_form,
-    verify_jepa_wsp_receipt_provenance,
-)
-from hivemind.jepa.lean4_corpus_jepa_pipeline import (
-    ByteLevelLean4CausalLM,
-    Lean4CorpusSpec,
-    build_disk2_lean4_jepa_corpus,
-    run_lean4_jepa_t4_experiment,
-    verify_lean4_jepa_t4_receipt,
-)
-from hivemind.jepa.lean4_jepa_inference_benchmark import (
-    run_lean4_jepa_comprehensive_inference_benchmark,
-    verify_lean4_jepa_inference_benchmark_receipt,
-)
-from hivemind.jepa.lean4_kernel_cache_optimizer import (
-    Disk2EnvironmentConfig,
-    SplitLean4Snippet,
-    audit_comparator_and_nanoda_safety,
-    configure_disk2_cache_offload,
-    prepare_symlinked_olean_chunk_overlay,
-    split_lean4_header_and_body,
-    stage_content_addressed_ltar_cache_entry,
-    summarize_disk2_lean4_kernel_tools,
-)
-from hivemind.jepa.nullspace_jepa_rescuer import (
-    NullspaceJepaRescueConfig,
-    measure_rankme_and_cosine_isotropy,
-)
-from hivemind.jepa.semantic_alveole_router import (
-    CompactPairedViewJepaRouter,
-    SemanticAlveoleRouterConfig,
-    SemanticRoutingReceipt,
-    calibrate_router_temperature_from_prompts,
-    fit_paired_view_jepa_router_from_prompts,
-    verify_routing_receipt_provenance,
-)
-from hivemind.jepa.spec import SPEC_VERSION, JepaSpec, apply_aux, step_uniform
+from __future__ import annotations
+
+import importlib
+from typing import Any
+
+# Lazy export table (PEP 562): avoids eagerly importing PyTorch when lightweight CPU services
+# (such as the 1 GiB Cloud Run `hivemind-openrouter` gateway) import torch-free submodules
+# like `hivemind.jepa.jepa_leanlm_lite` or `hivemind.jepa.lean4_kernel_cache_optimizer`.
+_LAZY_EXPORTS: dict[str, tuple[str, str]] = {
+    # jepa_leanlm_integration
+    "ALVEOLE_TO_JEPA_DOMAIN_FILTER": ("hivemind.jepa.jepa_leanlm_integration", "ALVEOLE_TO_JEPA_DOMAIN_FILTER"),
+    "ALVEOLE_TO_OPENROUTER_TIER": ("hivemind.jepa.jepa_leanlm_integration", "ALVEOLE_TO_OPENROUTER_TIER"),
+    "JEPA_LEANLM_INTEGRATION_SCHEMA": ("hivemind.jepa.jepa_leanlm_integration", "JEPA_LEANLM_INTEGRATION_SCHEMA"),
+    "JepaAlveoleIntegrationRouter": ("hivemind.jepa.jepa_leanlm_integration", "JepaAlveoleIntegrationRouter"),
+    "JepaLeanLMClient": ("hivemind.jepa.jepa_leanlm_integration", "JepaLeanLMClient"),
+    "JepaLeanLMClientConfig": ("hivemind.jepa.jepa_leanlm_integration", "JepaLeanLMClientConfig"),
+    "JepaTierRoutingDecision": ("hivemind.jepa.jepa_leanlm_integration", "JepaTierRoutingDecision"),
+    "evaluate_jepa_leanlm_governor_promotion": (
+        "hivemind.jepa.jepa_leanlm_integration",
+        "evaluate_jepa_leanlm_governor_promotion",
+    ),
+    "jepa_leanlm_bee_descriptor": ("hivemind.jepa.jepa_leanlm_integration", "jepa_leanlm_bee_descriptor"),
+    "load_builtin_hivemind_lean4_theorems": (
+        "hivemind.jepa.jepa_leanlm_integration",
+        "load_builtin_hivemind_lean4_theorems",
+    ),
+    "validate_loopback_http_url": ("hivemind.jepa.jepa_leanlm_integration", "validate_loopback_http_url"),
+    "verify_jepa_leanlm_integration_receipt": (
+        "hivemind.jepa.jepa_leanlm_integration",
+        "verify_jepa_leanlm_integration_receipt",
+    ),
+    # jepa_leanlm_lite (torch-free)
+    "LiteIndexedLean4Theorem": ("hivemind.jepa.jepa_leanlm_lite", "LiteIndexedLean4Theorem"),
+    "LiteJepaLeanLMEngine": ("hivemind.jepa.jepa_leanlm_lite", "LiteJepaLeanLMEngine"),
+    "LiteJepaSemanticRouter": ("hivemind.jepa.jepa_leanlm_lite", "LiteJepaSemanticRouter"),
+    "LiteJepaTierRoutingDecision": ("hivemind.jepa.jepa_leanlm_lite", "LiteJepaTierRoutingDecision"),
+    "LiteSemanticRoutingReceipt": ("hivemind.jepa.jepa_leanlm_lite", "LiteSemanticRoutingReceipt"),
+    "jepa_leanlm_bee_descriptor_lite": ("hivemind.jepa.jepa_leanlm_lite", "jepa_leanlm_bee_descriptor_lite"),
+    "load_builtin_hivemind_lean4_theorems_lite": (
+        "hivemind.jepa.jepa_leanlm_lite",
+        "load_builtin_hivemind_lean4_theorems_lite",
+    ),
+    "verify_lite_routing_receipt": ("hivemind.jepa.jepa_leanlm_lite", "verify_lite_routing_receipt"),
+    # jepa_leanlm_server
+    "IndexedLean4Theorem": ("hivemind.jepa.jepa_leanlm_server", "IndexedLean4Theorem"),
+    "JepaLeanLMEngine": ("hivemind.jepa.jepa_leanlm_server", "JepaLeanLMEngine"),
+    "create_jepa_leanlm_fastapi_app": ("hivemind.jepa.jepa_leanlm_server", "create_jepa_leanlm_fastapi_app"),
+    "harvest_user_and_frontier_lean4_index": (
+        "hivemind.jepa.jepa_leanlm_server",
+        "harvest_user_and_frontier_lean4_index",
+    ),
+    # latent_jepa_wsp_critic
+    "FrozenLatentJepaPredictor": ("hivemind.jepa.latent_jepa_wsp_critic", "FrozenLatentJepaPredictor"),
+    "JepaWspCriticConfig": ("hivemind.jepa.latent_jepa_wsp_critic", "JepaWspCriticConfig"),
+    "QueenPheromoneDirective": ("hivemind.jepa.latent_jepa_wsp_critic", "QueenPheromoneDirective"),
+    "evaluate_jepa_wsp_operculation": ("hivemind.jepa.latent_jepa_wsp_critic", "evaluate_jepa_wsp_operculation"),
+    "fit_frozen_jepa_predictor_closed_form": (
+        "hivemind.jepa.latent_jepa_wsp_critic",
+        "fit_frozen_jepa_predictor_closed_form",
+    ),
+    "verify_jepa_wsp_receipt_provenance": (
+        "hivemind.jepa.latent_jepa_wsp_critic",
+        "verify_jepa_wsp_receipt_provenance",
+    ),
+    # lean4_corpus_jepa_pipeline
+    "ByteLevelLean4CausalLM": ("hivemind.jepa.lean4_corpus_jepa_pipeline", "ByteLevelLean4CausalLM"),
+    "Lean4CorpusSpec": ("hivemind.jepa.lean4_corpus_jepa_pipeline", "Lean4CorpusSpec"),
+    "build_disk2_lean4_jepa_corpus": ("hivemind.jepa.lean4_corpus_jepa_pipeline", "build_disk2_lean4_jepa_corpus"),
+    "run_lean4_jepa_t4_experiment": ("hivemind.jepa.lean4_corpus_jepa_pipeline", "run_lean4_jepa_t4_experiment"),
+    "verify_lean4_jepa_t4_receipt": ("hivemind.jepa.lean4_corpus_jepa_pipeline", "verify_lean4_jepa_t4_receipt"),
+    # lean4_jepa_inference_benchmark
+    "run_lean4_jepa_comprehensive_inference_benchmark": (
+        "hivemind.jepa.lean4_jepa_inference_benchmark",
+        "run_lean4_jepa_comprehensive_inference_benchmark",
+    ),
+    "verify_lean4_jepa_inference_benchmark_receipt": (
+        "hivemind.jepa.lean4_jepa_inference_benchmark",
+        "verify_lean4_jepa_inference_benchmark_receipt",
+    ),
+    # lean4_kernel_cache_optimizer (torch-free)
+    "Disk2EnvironmentConfig": ("hivemind.jepa.lean4_kernel_cache_optimizer", "Disk2EnvironmentConfig"),
+    "SplitLean4Snippet": ("hivemind.jepa.lean4_kernel_cache_optimizer", "SplitLean4Snippet"),
+    "audit_comparator_and_nanoda_safety": (
+        "hivemind.jepa.lean4_kernel_cache_optimizer",
+        "audit_comparator_and_nanoda_safety",
+    ),
+    "configure_disk2_cache_offload": ("hivemind.jepa.lean4_kernel_cache_optimizer", "configure_disk2_cache_offload"),
+    "prepare_symlinked_olean_chunk_overlay": (
+        "hivemind.jepa.lean4_kernel_cache_optimizer",
+        "prepare_symlinked_olean_chunk_overlay",
+    ),
+    "split_lean4_header_and_body": ("hivemind.jepa.lean4_kernel_cache_optimizer", "split_lean4_header_and_body"),
+    "stage_content_addressed_ltar_cache_entry": (
+        "hivemind.jepa.lean4_kernel_cache_optimizer",
+        "stage_content_addressed_ltar_cache_entry",
+    ),
+    "summarize_disk2_lean4_kernel_tools": (
+        "hivemind.jepa.lean4_kernel_cache_optimizer",
+        "summarize_disk2_lean4_kernel_tools",
+    ),
+    # nullspace_jepa_rescuer
+    "NullspaceJepaRescueConfig": ("hivemind.jepa.nullspace_jepa_rescuer", "NullspaceJepaRescueConfig"),
+    "measure_rankme_and_cosine_isotropy": (
+        "hivemind.jepa.nullspace_jepa_rescuer",
+        "measure_rankme_and_cosine_isotropy",
+    ),
+    # semantic_alveole_router
+    "CompactPairedViewJepaRouter": ("hivemind.jepa.semantic_alveole_router", "CompactPairedViewJepaRouter"),
+    "SemanticAlveoleRouterConfig": ("hivemind.jepa.semantic_alveole_router", "SemanticAlveoleRouterConfig"),
+    "SemanticRoutingReceipt": ("hivemind.jepa.semantic_alveole_router", "SemanticRoutingReceipt"),
+    "calibrate_router_temperature_from_prompts": (
+        "hivemind.jepa.semantic_alveole_router",
+        "calibrate_router_temperature_from_prompts",
+    ),
+    "fit_paired_view_jepa_router_from_prompts": (
+        "hivemind.jepa.semantic_alveole_router",
+        "fit_paired_view_jepa_router_from_prompts",
+    ),
+    "verify_routing_receipt_provenance": (
+        "hivemind.jepa.semantic_alveole_router",
+        "verify_routing_receipt_provenance",
+    ),
+    # spec (torch-free)
+    "SPEC_VERSION": ("hivemind.jepa.spec", "SPEC_VERSION"),
+    "JepaSpec": ("hivemind.jepa.spec", "JepaSpec"),
+    "apply_aux": ("hivemind.jepa.spec", "apply_aux"),
+    "step_uniform": ("hivemind.jepa.spec", "step_uniform"),
+}
+
+
+def __getattr__(name: str) -> Any:
+    target = _LAZY_EXPORTS.get(name)
+    if target is None:
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    mod_name, attr_name = target
+    mod = importlib.import_module(mod_name)
+    value = getattr(mod, attr_name)
+    globals()[name] = value
+    return value
+
+
+def __dir__() -> list[str]:
+    return sorted(set(globals()) | set(_LAZY_EXPORTS))
+
 
 __all__ = [
     "ALVEOLE_TO_JEPA_DOMAIN_FILTER",
@@ -90,6 +173,11 @@ __all__ = [
     "JepaTierRoutingDecision",
     "JepaWspCriticConfig",
     "Lean4CorpusSpec",
+    "LiteIndexedLean4Theorem",
+    "LiteJepaLeanLMEngine",
+    "LiteJepaSemanticRouter",
+    "LiteJepaTierRoutingDecision",
+    "LiteSemanticRoutingReceipt",
     "NullspaceJepaRescueConfig",
     "QueenPheromoneDirective",
     "SemanticAlveoleRouterConfig",
@@ -107,7 +195,9 @@ __all__ = [
     "fit_paired_view_jepa_router_from_prompts",
     "harvest_user_and_frontier_lean4_index",
     "jepa_leanlm_bee_descriptor",
+    "jepa_leanlm_bee_descriptor_lite",
     "load_builtin_hivemind_lean4_theorems",
+    "load_builtin_hivemind_lean4_theorems_lite",
     "measure_rankme_and_cosine_isotropy",
     "prepare_symlinked_olean_chunk_overlay",
     "run_lean4_jepa_comprehensive_inference_benchmark",
@@ -121,5 +211,6 @@ __all__ = [
     "verify_jepa_wsp_receipt_provenance",
     "verify_lean4_jepa_inference_benchmark_receipt",
     "verify_lean4_jepa_t4_receipt",
+    "verify_lite_routing_receipt",
     "verify_routing_receipt_provenance",
 ]

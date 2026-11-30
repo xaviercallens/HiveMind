@@ -1,6 +1,6 @@
 # Changelog
 
-## v3.5.2 — 2026-11-30 — CI unblocked (45-minute limit), JEPA-LeanLM, paper v4.5.x on Zenodo, Noel onboarding and OFC controllers (about 45 PRs since v3.5.1)
+## v3.5.4 — 2026-11-30 — CI unblocked (45-minute limit), JEPA-LeanLM, paper v4.5.x on Zenodo, Noel onboarding and OFC controllers (about 45 PRs since v3.5.1)
 
 **CI and governance (#1103).** The test and release jobs now time out at 45 minutes instead of 25.
 - The suite (about 6,940 tests, plus Lean and coverage) takes 19–28 minutes, so jobs were cancelled at about 25m15s with no failing test.
@@ -29,6 +29,14 @@
 - #945 and #1010: blocked by OWN-01.
 - #957: fails its security check.
 - Older PRs waiting on owner decisions.
+
+## v3.5.3 — 2026-11-30 — JEPA-LeanLM Option B prover skill and endpoints for Claude Code and Antigravity
+
+- Published by another session; see the [GitHub release](https://github.com/xaviercallens/HiveMind/releases/tag/v3.5.3).
+
+## v3.5.2 — 2026-11-30 — Lean 4 JEPA-LLM (HiveLean-2026), kernel cache optimizer, held-out T4 inference benchmark
+
+- Published by another session; see the [GitHub release](https://github.com/xaviercallens/HiveMind/releases/tag/v3.5.2).
 
 ## v3.5.1 — 2026-11-28 — MoE router symmetry break (PR #1093)
 

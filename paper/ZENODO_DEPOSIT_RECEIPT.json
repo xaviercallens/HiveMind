@@ -1,49 +1,49 @@
 {
   "stage": "published",
-  "version": "4.5.0",
-  "deposition_id": 24681378,
-  "record_id": 24681378,
-  "doi": "10.5281/zenodo.24681378",
-  "doi_url": "https://doi.org/10.5281/zenodo.24681378",
-  "html": "https://zenodo.org/record/24681378",
+  "version": "4.5.1",
+  "deposition_id": 24682681,
+  "record_id": 24682681,
+  "doi": "10.5281/zenodo.24682681",
+  "doi_url": "https://doi.org/10.5281/zenodo.24682681",
+  "html": "https://zenodo.org/record/24682681",
   "conceptdoi": "10.5281/zenodo.23597697",
   "conceptrecid": "23597697",
-  "parent_version_record_id": 24553269,
+  "parent_version_record_id": 24681378,
   "companion_extension_doi": "10.5281/zenodo.24542441",
   "state": "done",
   "submitted": true,
   "total_file_count": 100,
-  "v450_updated_files": [
+  "v451_updated_files": [
     {
       "filename": "hivemind_foundation_article.pdf",
-      "md5": "76cd05c1ea7d379f226a89678151c7eb",
-      "sha256": "af5c748629c97ec484f4a2bfb0cdf962f1250cb953005323c7f09051a1a3961d",
-      "size_bytes": 1967518,
+      "md5": "6fdae6abf731f24299995d4ae1dac70e",
+      "sha256": "9e3abe57edde39afea866ceb272f9136555b3bedcb5927fd725dc0c36e384724",
+      "size_bytes": 1979203,
       "status": "uploaded"
     },
     {
       "filename": "hivemind_foundation_article.tex",
-      "md5": "1a29d1398e859e9a9282e1531f6acc53",
-      "sha256": "f76c5079f6a06c00e0ae382c73220ab27cddcdbf3e6880d69d036dc5e63aa6b8",
-      "size_bytes": 423704,
+      "md5": "34347bab9f11e2c3ec048bd6ac808817",
+      "sha256": "00abd46b51d969c96283751cc14bf36c72bb5f47ea987cae8f625cb475ec1c73",
+      "size_bytes": 431917,
       "status": "uploaded"
     },
     {
       "filename": "PEER_REVIEW_REPORT.json",
-      "md5": "6a787a8cdfb4541f248fecba017a288f",
-      "sha256": "93bac53957f0e915caaca15da59489edea4a3e06b103d7f6dda72359a30dc423",
+      "md5": "85d36d9efcd992b1549a35d0c170b4b2",
+      "sha256": "3659d1d83a01242eeb27f653053c510f1e11bb43562a6f374507aaddaacccbc9",
       "size_bytes": 150892,
       "status": "uploaded"
     },
     {
       "filename": "v4.4.0_reine_cortex_neurocontroller_jepa_bundle.zip",
-      "md5": "9c0903036a8a6b75b367e425d0e955b1",
-      "sha256": "ae73b698112c5283e2d0c611ecdc925c97b2de9f55e49a35f10068b70330fd4f",
+      "md5": "6e498f7d0474e8cef50ce450adf358bc",
+      "sha256": "bd28c9c656887ca3f036f1cadcde00ce194a9bc2f75615b2d78698b49d86c9de",
       "size_bytes": 48320,
       "status": "uploaded"
     }
   ],
-  "v450_bundle_members": [
+  "v451_bundle_members": [
     "jepa/LEAN4_JEPA_LLM_INFERENCE_BENCHMARK_T4_2026-11-30.json",
     "jepa/JEPA_LEANLM_USER_USE_CASES_2026-11-30.json",
     "telemetry/v440_reine_cortex_neurocontroller_jepa_telemetry.json",
@@ -55,13 +55,10 @@
     "skills/jepa-leanlm-prover/SKILL.md"
   ],
   "remote_md5": {
-    "PEER_REVIEW_REPORT.json": "6a787a8cdfb4541f248fecba017a288f",
-    "hivemind_foundation_article.tex": "1a29d1398e859e9a9282e1531f6acc53",
-    "v4.4.0_reine_cortex_neurocontroller_jepa_bundle.zip": "9c0903036a8a6b75b367e425d0e955b1",
     "VISION_AND_NEXTGEN_SWARM_ROADMAP.md": "445501d4585589483e545936f42a00f8",
     "nocturnal_reddit_vision_moe_report.json": "84a663886afd5036067da16fbd7aa881",
     "CATALOG_SERVED_2026-11-07.json": "3d02911a9a4b0234885ad73fb62b8205",
-    "hivemind_foundation_article.pdf": "76cd05c1ea7d379f226a89678151c7eb",
+    "hivemind_foundation_article.tex": "34347bab9f11e2c3ec048bd6ac808817",
     "FUTURE_DIRECTIONS_2026-11-07.md": "6209d01d36c05e45cadc45a7041b5707",
     "NIGHT_INTENSE_1_probe_results_2026-10-28.json": "d03ae17017bc73ab527769670a82c1a9",
     "CHAIN_STATUS_2026-11-07.json": "fb4c1f96b1ebfdc3cc42f3c036578085",
@@ -154,9 +151,12 @@
     "nocturnal_large_moe_20_campaign_report.json": "96497fb61443f62dae2667a2e6d06ac9",
     "ROADMAP_AMCP_AGENT_MESH_KAFKA_EVOLUTION.md": "017bf23fda8e702e689b0f3c5f2f06d9",
     "HiveMindSpec.lean": "dda622977458844c7578178d873457e0",
-    "CITATION.cff": "fd0315fa2d2932067c7f11b2268756fc"
+    "CITATION.cff": "fd0315fa2d2932067c7f11b2268756fc",
+    "hivemind_foundation_article.pdf": "6fdae6abf731f24299995d4ae1dac70e",
+    "PEER_REVIEW_REPORT.json": "85d36d9efcd992b1549a35d0c170b4b2",
+    "v4.4.0_reine_cortex_neurocontroller_jepa_bundle.zip": "6e498f7d0474e8cef50ce450adf358bc"
   },
   "checksum_mismatches": [],
   "verified": true,
-  "written_utc": "2026-11-30T11:05:15Z"
+  "written_utc": "2026-11-30T11:45:22Z"
 }

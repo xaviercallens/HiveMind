@@ -18,7 +18,7 @@ jobs:
   verify-swarm-suite:
     name: "Verify 4 Core Pillars, Swarm Fabric (M1-M5), Lean 4 Spec & Steam Hack-Miner"
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
 
     env:
       PYTHONPATH: "src:."

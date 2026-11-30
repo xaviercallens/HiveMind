@@ -496,6 +496,97 @@ def cmd_gamer_service(
     return int(main_fn(forwarded_argv, **call_kwargs))
 
 
+def cmd_jepa_leanlm(args: argparse.Namespace) -> int:
+    """Run JEPA-LeanLM Option A/B retrieval, proving, Tri-Axial audit, J4 routing, or local loopback server."""
+    from hivemind.jepa.jepa_leanlm_integration import (
+        JepaAlveoleIntegrationRouter,
+        jepa_leanlm_bee_descriptor,
+    )
+    from hivemind.jepa.jepa_leanlm_server import (
+        JepaLeanLMEngine,
+        create_jepa_leanlm_fastapi_app,
+    )
+    from hivemind.jepa.lean4_kernel_cache_optimizer import (
+        audit_comparator_and_nanoda_safety,
+    )
+
+    def _emit(payload: dict[str, Any]) -> None:
+        if bool(getattr(args, "json_output", False)):
+            sys.stdout.write(json.dumps(payload, indent=2, sort_keys=True) + "\n")
+        else:
+            console.print(json.dumps(payload, indent=2, sort_keys=True))
+
+    if getattr(args, "route", None):
+        router = JepaAlveoleIntegrationRouter()
+        decision = router.route(str(args.route)).to_dict()
+        _emit(decision)
+        return 0
+
+    if bool(getattr(args, "audit", False)):
+        sig = str(getattr(args, "signature", "") or "").strip()
+        code = str(getattr(args, "code", "") or "")
+        if not sig or not code.strip():
+            print("--audit requires both --signature and --code.", file=sys.stderr)
+            return 2
+        rep = audit_comparator_and_nanoda_safety(challenge_signature=sig, solution_code=code)
+        _emit(rep)
+        return 0 if rep["passed"] else 1
+
+    if bool(getattr(args, "serve", False)):
+        import uvicorn
+
+        host_clean = str(getattr(args, "host", "127.0.0.1")).strip()
+        if not host_clean:
+            raise ValueError("host must be a non-empty string.")
+        if host_clean not in ("127.0.0.1", "localhost", "::1") and not bool(getattr(args, "allow_network", False)):
+            print(
+                f"refusing to listen on {host_clean}: JEPA-LeanLM endpoint is loopback-only by default. "
+                "Use --allow-network only on a network you trust.",
+                file=sys.stderr,
+            )
+            return 2
+        engine = JepaLeanLMEngine(prefer_cuda=bool(getattr(args, "prefer_cuda", False)))
+        app = create_jepa_leanlm_fastapi_app(engine)
+        uvicorn.run(app, host=host_clean, port=int(getattr(args, "port", 8094)))
+        return 0
+
+    engine = JepaLeanLMEngine(
+        d_model=64,
+        n_heads=4,
+        n_layers=2,
+        lora_rank=8,
+        prefer_cuda=bool(getattr(args, "prefer_cuda", False)),
+    )
+    if getattr(args, "retrieve", None):
+        res = engine.retrieve(
+            str(args.retrieve),
+            top_k=int(getattr(args, "top_k", 5)),
+            domain_filter=getattr(args, "domain", None),
+        )
+        _emit(res)
+        return 0
+
+    if getattr(args, "prove", None):
+        res = engine.prove_and_verify(
+            str(args.prove),
+            domain_filter=getattr(args, "domain", None),
+            top_k=min(5, int(getattr(args, "top_k", 3))),
+            use_ollama=bool(getattr(args, "use_ollama", False)),
+        )
+        _emit(res)
+        return 0 if res["triaxial_epistemic_audit"]["passed"] else 1
+
+    descriptor = jepa_leanlm_bee_descriptor(
+        total_indexed_theorems=len(engine.theorems),
+        counts_by_source=engine.counts_by_source(),
+        live_on_swarm=False,
+        semantic_router_health=engine.semantic_router.health_summary(),
+    )
+    descriptor["bank_isotropy"] = engine.bank_isotropy_report()
+    _emit(descriptor)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="hivemind",
@@ -747,7 +838,30 @@ def main(argv: list[str] | None = None) -> int:
     p_gamer.add_argument("--markdown", action="store_true", help="Emit Markdown summary.")
     p_gamer.add_argument("--json", action="store_true", dest="json_output", help="Emit JSON report.")
 
+    p_jepa = sub.add_parser(
+        "jepa-leanlm",
+        help="JEPA-LeanLM Option A/B Lean 4 prover, J4 semantic Alveole router, Tri-Axial audit, and loopback server",
+    )
+    p_jepa.add_argument("--status", action="store_true", help="Show JEPA-LeanLM theorem bank, J1 isotropy, and J4 router status.")
+    p_jepa.add_argument("--retrieve", default=None, help="Retrieve top-K verified Lean 4 theorems for a query.")
+    p_jepa.add_argument("--prove", default=None, help="Synthesize and Tri-Axially audit a Lean 4 proof for a signature or prompt.")
+    p_jepa.add_argument("--route", default=None, help="Route a prompt through the J4 Compact Paired-View JEPA Semantic Alveole Router.")
+    p_jepa.add_argument("--audit", action="store_true", help="Run Tri-Axial Epistemic Audit on --signature and --code.")
+    p_jepa.add_argument("--signature", default=None, help="Challenge theorem signature for --audit.")
+    p_jepa.add_argument("--code", default=None, help="Candidate Lean 4 solution code for --audit.")
+    p_jepa.add_argument("--domain", default=None, help="Optional domain_filter for retrieval/proving.")
+    p_jepa.add_argument("--top-k", type=_positive_int, default=5, help="Number of retrieved premises (default: 5).")
+    p_jepa.add_argument("--use-ollama", action="store_true", help="Enable Option B local loopback Ollama raw tactic completion.")
+    p_jepa.add_argument("--prefer-cuda", action="store_true", help="Use local CUDA if available.")
+    p_jepa.add_argument("--serve", action="store_true", help="Serve the FastAPI JEPA-LeanLM endpoint locally.")
+    p_jepa.add_argument("--host", default="127.0.0.1", help="Bind host for --serve (loopback by default).")
+    p_jepa.add_argument("--port", type=_port_int, default=8094, help="Bind port for --serve (default: 8094).")
+    p_jepa.add_argument("--allow-network", action="store_true", help="Allow non-loopback bind for --serve on a trusted network.")
+    p_jepa.add_argument("--json", action="store_true", dest="json_output", help="Emit JSON output.")
+
     args = parser.parse_args(argv)
+    if args.command == "jepa-leanlm":
+        return cmd_jepa_leanlm(args)
     if args.command == "vscode-setup":
         return cmd_vscode_setup(args)
     if args.command == "gamer-service":

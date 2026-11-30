@@ -28,7 +28,8 @@ from typing import Any, Mapping, Sequence
 import urllib.request
 
 from fastapi import FastAPI
-from pydantic import BaseModel, Field
+from fastapi.responses import StreamingResponse
+from pydantic import BaseModel, ConfigDict, Field
 import torch
 import torch.nn.functional as F
 
@@ -384,7 +385,7 @@ class JepaLeanLMEngine:
         *,
         domain_filter: str | None = None,
         top_k: int = 3,
-        use_ollama: bool = False,
+        use_ollama: bool | None = False,
     ) -> dict[str, Any]:
         """Retrieve closest local theorems via JEPA-LeanMM, synthesize a zero-`sorry` proof, and run Tri-Axial Audit."""
         t0 = time.perf_counter()
@@ -408,7 +409,9 @@ class JepaLeanLMEngine:
 
         ollama_used = False
         ollama_raw_response: str | None = None
-        if use_ollama:
+        top_overlap = float(hits[0]["identifier_overlap"]) if hits else 0.0
+        should_call_ollama = bool(use_ollama) if use_ollama is not None else (top_overlap < 0.85)
+        if should_call_ollama:
             context_block = "\n\n".join(
                 f"-- Verified Reference [{h['source']}] ({h['file_path']}):\n{h['theorem_signature']} := {h['proof_term']}"
                 for h in hits[:2]
@@ -488,18 +491,37 @@ class AuditRequest(BaseModel):
 
 
 class ChatMessage(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
     role: str
-    content: str
+    content: str | list[dict[str, Any]] | None = ""
+
+    def text_content(self) -> str:
+        if isinstance(self.content, str):
+            return self.content
+        if isinstance(self.content, list):
+            parts: list[str] = []
+            for item in self.content:
+                if isinstance(item, dict) and isinstance(item.get("text"), str):
+                    parts.append(item["text"])
+            return "\n".join(parts)
+        return ""
 
 
 class OpenAIChatRequest(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
     model: str = "jepa-leanlm:latest"
     messages: list[ChatMessage]
+    stream: bool = False
     domain_filter: str | None = None
-    use_ollama: bool = False
+    use_ollama: bool | None = None
+    options: dict[str, Any] | None = None
 
 
 class OllamaGenerateRequest(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
     model: str = "jepa-leanlm:latest"
     prompt: str
     stream: bool = False
@@ -513,11 +535,12 @@ def create_jepa_leanlm_fastapi_app(
     svc = engine if engine is not None else JepaLeanLMEngine()
     app = FastAPI(
         title="HiveMind JEPA-LeanLM Neuro-Symbolic Endpoint",
-        version="3.5.2",
+        version="3.5.3",
         description="Sub-millisecond Lean 4 JEPA retrieval, proof synthesis, and Tri-Axial epistemic verification across String Theory, K3 Dark Matter, Navier-Stokes, and Open Mathematical Frontier corpora.",
     )
 
     @app.get("/health")
+    @app.get("/healthz")
     def health() -> dict[str, Any]:
         return {
             "status": "ok",
@@ -525,6 +548,7 @@ def create_jepa_leanlm_fastapi_app(
             "ollama_model": svc.ollama_model,
             "total_indexed_theorems": len(svc.theorems),
             "counts_by_source": svc.counts_by_source(),
+            "device": {"estimated_model_vram_mib": 0},
         }
 
     @app.get("/v1/models")
@@ -533,12 +557,17 @@ def create_jepa_leanlm_fastapi_app(
             "object": "list",
             "data": [
                 {
+                    "id": "hivemind-jepa-leanlm",
+                    "object": "model",
+                    "owned_by": "hivemind-socrateai",
+                },
+                {
                     "id": "jepa-leanlm:latest",
                     "object": "model",
                     "owned_by": "hivemind-socrateai",
                 },
                 {
-                    "id": "hivemind-jepa-lean4-v3.5.2",
+                    "id": "hivemind-jepa-lean4-v3.5.3",
                     "object": "model",
                     "owned_by": "hivemind-socrateai",
                 },
@@ -556,7 +585,15 @@ def create_jepa_leanlm_fastapi_app(
                         "family": "jepa-lean4-deepseek-prover",
                         "indexed_theorems": len(svc.theorems),
                     },
-                }
+                },
+                {
+                    "name": "hivemind-jepa-leanlm",
+                    "model": "hivemind-jepa-leanlm",
+                    "details": {
+                        "family": "jepa-lean4-deepseek-prover",
+                        "indexed_theorems": len(svc.theorems),
+                    },
+                },
             ]
         }
 
@@ -580,28 +617,120 @@ def create_jepa_leanlm_fastapi_app(
             solution_code=req.solution_code,
         )
 
-    @app.post("/v1/chat/completions")
-    def openai_chat_completions(req: OpenAIChatRequest) -> dict[str, Any]:
-        user_msg = next((m.content for m in reversed(req.messages) if m.role == "user"), "")
-        res = svc.prove_and_verify(
-            user_msg,
-            domain_filter=req.domain_filter,
-            top_k=3,
-            use_ollama=req.use_ollama,
-        )
-        top_hit = res["retrieved_context"][0] if res["retrieved_context"] else {}
-        formatted = (
-            f"### JEPA-LeanLM Verified Proof (`{top_hit.get('source', 'HiveLean-2026')}` — `{top_hit.get('file_path', 'synthesized')}`)\n\n"
-            f"```lean\n{res['full_lean4_module'].strip()}\n```\n\n"
-            f"- **JEPA Hybrid Score**: `{top_hit.get('hybrid_score', 1.0)}` (`latent_cosine = {top_hit.get('jepa_latent_cosine', 1.0)}`)\n"
-            f"- **Tri-Axial Epistemic Audit**: `passed = {res['triaxial_epistemic_audit']['passed']}` (`0` `sorry`/`admit`)\n"
-            f"- **REPL Header Cache (`env: 0`)**: `{res['repl_header_env_sha256'][:16]}...`\n"
-            f"- **Receipt SHA-256**: `{res['receipt_sha256']}`"
-        )
+    @app.post("/v1/chat/completions", response_model=None)
+    def openai_chat_completions(req: OpenAIChatRequest) -> dict[str, Any] | StreamingResponse:
+        user_msg = next((m.text_content() for m in reversed(req.messages) if m.role == "user"), "")
+        opts = dict(req.options) if isinstance(req.options, dict) else {}
+        jepa_mode = str(opts.get("jepa_mode") or "prove").strip().lower()
+        domain_filter = req.domain_filter if req.domain_filter is not None else opts.get("domain_filter")
+        top_k = int(opts.get("top_k", 3)) if isinstance(opts.get("top_k"), int) else 3
+        if user_msg.startswith("/retrieve "):
+            jepa_mode = "retrieve"
+            user_msg = user_msg[len("/retrieve ") :].strip()
+        elif user_msg.startswith("/audit "):
+            jepa_mode = "audit"
+            user_msg = user_msg[len("/audit ") :].strip()
+
+        extra_fields: dict[str, Any] = {}
+        if jepa_mode == "retrieve":
+            ret = svc.retrieve(user_msg, top_k=max(1, min(25, top_k)), domain_filter=domain_filter)
+            lines = [f"### JEPA-LeanLM Premise Retrieval (`{len(ret['hits'])}` hits in `{ret['elapsed_ms']} ms`)\n"]
+            for h in ret["hits"]:
+                lines.append(
+                    f"#### #{h['rank']} `{h['source']}` (`{h['file_path']}` — `hybrid={h['hybrid_score']}`)\n"
+                    f"```lean\n{h['theorem_signature']} {h['proof_term']}\n```\n"
+                )
+            formatted = "\n".join(lines)
+            cmpl_id = f"chatcmpl-jepa-ret-{int(time.time())}"
+            extra_fields["jepa_retrieval"] = ret
+        elif jepa_mode == "audit":
+            chal_sig = str(opts.get("challenge_signature") or user_msg.splitlines()[0] if user_msg else "theorem audit_goal : True")
+            aud = audit_comparator_and_nanoda_safety(
+                challenge_signature=chal_sig,
+                solution_code=user_msg,
+            )
+            formatted = (
+                f"### JEPA-LeanLM Tri-Axial Epistemic Audit (`passed = {aud['passed']}`)\n\n"
+                f"```json\n{json.dumps(aud, indent=2, sort_keys=True)}\n```"
+            )
+            cmpl_id = f"chatcmpl-jepa-aud-{int(time.time())}"
+            extra_fields["jepa_audit"] = aud
+        else:
+            if req.use_ollama is not None:
+                use_ollama: bool | None = bool(req.use_ollama)
+            elif "use_ollama" in opts:
+                use_ollama = bool(opts["use_ollama"])
+            elif "[option-b]" in user_msg.lower():
+                use_ollama = True
+                user_msg = re.sub(r"\[option-b\]", "", user_msg, flags=re.IGNORECASE).strip()
+            else:
+                use_ollama = None
+            res = svc.prove_and_verify(
+                user_msg,
+                domain_filter=domain_filter,
+                top_k=max(1, min(10, top_k)),
+                use_ollama=use_ollama,
+            )
+            top_hit = res["retrieved_context"][0] if res["retrieved_context"] else {}
+            formatted = (
+                f"### JEPA-LeanLM Verified Proof (`{top_hit.get('source', 'HiveLean-2026')}` — `{top_hit.get('file_path', 'synthesized')}`)\n\n"
+                f"```lean\n{res['full_lean4_module'].strip()}\n```\n\n"
+                f"- **JEPA Hybrid Score**: `{top_hit.get('hybrid_score', 1.0)}` (`latent_cosine = {top_hit.get('jepa_latent_cosine', 1.0)}`)\n"
+                f"- **Option B Ollama (`{res['ollama_model']}`)**: `used = {res['ollama_used']}`\n"
+                f"- **Tri-Axial Epistemic Audit**: `passed = {res['triaxial_epistemic_audit']['passed']}` (`0` `sorry`/`admit`)\n"
+                f"- **REPL Header Cache (`env: 0`)**: `{res['repl_header_env_sha256'][:16]}...`\n"
+                f"- **Receipt SHA-256**: `{res['receipt_sha256']}`"
+            )
+            cmpl_id = f"chatcmpl-{res['receipt_sha256'][:16]}"
+            extra_fields["jepa_receipt"] = res
+
+        created_ts = int(time.time())
+        prompt_toks = max(1, len(user_msg.encode("utf-8")) // 4)
+        compl_toks = max(1, len(formatted.encode("utf-8")) // 4)
+
+        if req.stream:
+            def _sse_stream():
+                chunk1 = {
+                    "id": cmpl_id,
+                    "object": "chat.completion.chunk",
+                    "created": created_ts,
+                    "model": req.model,
+                    "choices": [
+                        {
+                            "index": 0,
+                            "delta": {"role": "assistant", "content": formatted},
+                            "finish_reason": None,
+                        }
+                    ],
+                }
+                chunk2 = {
+                    "id": cmpl_id,
+                    "object": "chat.completion.chunk",
+                    "created": created_ts,
+                    "model": req.model,
+                    "choices": [
+                        {
+                            "index": 0,
+                            "delta": {},
+                            "finish_reason": "stop",
+                        }
+                    ],
+                    "usage": {
+                        "prompt_tokens": prompt_toks,
+                        "completion_tokens": compl_toks,
+                        "total_tokens": prompt_toks + compl_toks,
+                    },
+                }
+                yield f"data: {json.dumps(chunk1)}\n\n".encode("utf-8")
+                yield f"data: {json.dumps(chunk2)}\n\n".encode("utf-8")
+                yield b"data: [DONE]\n\n"
+
+            return StreamingResponse(_sse_stream(), media_type="text/event-stream")
+
         return {
-            "id": f"chatcmpl-{res['receipt_sha256'][:16]}",
+            "id": cmpl_id,
             "object": "chat.completion",
-            "created": int(time.time()),
+            "created": created_ts,
             "model": req.model,
             "choices": [
                 {
@@ -610,7 +739,12 @@ def create_jepa_leanlm_fastapi_app(
                     "finish_reason": "stop",
                 }
             ],
-            "jepa_receipt": res,
+            "usage": {
+                "prompt_tokens": prompt_toks,
+                "completion_tokens": compl_toks,
+                "total_tokens": prompt_toks + compl_toks,
+            },
+            **extra_fields,
         }
 
     @app.post("/api/generate")

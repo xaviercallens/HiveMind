@@ -88,6 +88,46 @@ curl -s http://127.0.0.1:11434/api/generate -d '{
 }'
 ```
 
+### Workflow C — Remote / Local Old Linux Machine via GCP HiveMind OpenRouter (`hivemind/jepa-leanlm`)
+When running **Claude Code** or **Google Antigravity (`agy`)** on any CPU-only or older Linux machine with zero local GPU, route requests through the GCP Cloud Run **HiveMind OpenRouter** (`https://hivemind-openrouter-cfhmhmvv5a-uc.a.run.app`, model `hivemind/jepa-leanlm` or `hivemind/jepa-leanlm-ollama`), which dispatches over HTTPS to the T4 Producer Shield (`:8790`) -> `JEPA-LeanLM` (`:8094`) -> Option B `jepa-leanlm:latest` (`:11434`).
+
+1. **One-Time Prosumer Account Setup on the Old Linux Machine**:
+   ```bash
+   export HIVEMIND_GATEWAY="https://hivemind-openrouter-cfhmhmvv5a-uc.a.run.app"
+   export HIVEMIND_API_KEY="hm-..."   # saved in ~/.hivemind/credentials.json (0600)
+   export OPENAI_BASE_URL="$HIVEMIND_GATEWAY/v1"
+   export OPENAI_API_KEY="$HIVEMIND_API_KEY"
+   ```
+2. **Start the Zero-GPU Local Loopback Bridge (`127.0.0.1:8094`) on the Old Linux Machine**:
+   ```bash
+   python3 scripts/hivemind_jepa_leanlm_client.py serve --host 127.0.0.1 --port 8094 &
+   ```
+   Once running, **Workflow A (`http://127.0.0.1:8094/v1/jepa/prove`, `/v1/jepa/retrieve`, `/v1/jepa/audit`, `/v1/chat/completions`) works identically on the old Linux machine** with zero local GPU!
+3. **Or Invoke `hivemind/jepa-leanlm` Directly via CLI (No Daemon Required)**:
+   ```bash
+   # Retrieve Top-K verified premises across all 1,296 indexed Lean 4 theorems:
+   python3 scripts/hivemind_jepa_leanlm_client.py retrieve "tadpole cancellation K3" --top-k 5
+
+   # Synthesize & verify a new Lean 4 proof via Option B (jepa-leanlm:latest + J_pairs + J_stp):
+   python3 scripts/hivemind_jepa_leanlm_client.py prove "theorem add_zero_right (a b : Nat) (h : a = b) : a + 0 = b" --use-ollama
+
+   # Run J_stp Tri-Axial Epistemic Audit:
+   python3 scripts/hivemind_jepa_leanlm_client.py audit \
+     --signature "theorem add_zero_right (a b : Nat) (h : a = b) : a + 0 = b" \
+     --code "theorem add_zero_right (a b : Nat) (h : a = b) : a + 0 = b := by simp [h]"
+   ```
+4. **Or Call Standard OpenAI `/v1/chat/completions` Directly from Claude Code / Antigravity (`agy`) / Continue.dev**:
+   ```bash
+   curl -s -X POST "$HIVEMIND_GATEWAY/v1/chat/completions" \
+     -H "Authorization: Bearer $HIVEMIND_API_KEY" \
+     -H "Content-Type: application/json" \
+     -d '{
+       "model": "hivemind/jepa-leanlm",
+       "messages": [{"role": "user", "content": "theorem add_zero_right (a b : Nat) (h : a = b) : a + 0 = b"}],
+       "options": {"jepa_mode": "prove", "use_ollama": true, "top_k": 3}
+     }'
+   ```
+
 ---
 
 ## 4. Mandatory Kernel & Axiom Gate Verification

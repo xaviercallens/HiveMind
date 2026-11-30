@@ -1,8 +1,8 @@
-# INSTALLED on 2026-10-25 at the owner's request: a producer shield for the owner's prosumer account. nginx routes /u/ to it.
+# INSTALLED on 2026-10-25 (updated 2026-11-30 for JEPA-LeanLM): producer shield for the owner's prosumer account. nginx routes /u/ to it.
 # /etc/hivemind/t4-user.env (root:root 0600) defines HIVEMIND_API_KEY and HIVEMIND_ENDPOINT_TOKEN (the secret the gateway presents).
 [Unit]
-Description=HiveMind T4: producer shield for the owner's account (loopback :8790)
-After=ollama.service
+Description=HiveMind T4: producer shield for real core, JEPA-LeanLM & Granite MoE models (loopback :8790)
+After=ollama.service hivemind-jepa-leanlm.service
 Requires=ollama.service
 
 [Service]
@@ -11,7 +11,7 @@ ProtectSystem=full
 User=callensxavier_gmail_com
 WorkingDirectory=/home/callensxavier_gmail_com/hivemind-producer
 EnvironmentFile=/etc/hivemind/t4-user.env
-ExecStart=/usr/bin/python3 hivemind_producer_shield.py --upstream http://127.0.0.1:11434 --host 127.0.0.1 --port 8790 --max-concurrent 2 --allow-model qwen2.5-coder:7b-instruct --route hivemind-bee-stars=http://127.0.0.1:8294
+ExecStart=/usr/bin/python3 hivemind_producer_shield.py --upstream http://127.0.0.1:11434 --host 127.0.0.1 --port 8790 --max-concurrent 3 --allow-model qwen2.5-coder:7b-instruct --allow-model qwen2.5-coder:3b --allow-model qwen2.5-coder:1.5b --allow-model gemma3:4b --allow-model qwen3:8b --allow-model mistral:7b-instruct --allow-model deepseek-r1:14b --allow-model gpt-oss:20b --allow-model hf.co/mradermacher/Goedel-Prover-V2-8B-GGUF:Q6_K --allow-model hf.co/unsloth/DeepSeek-Prover-V2-7B-GGUF:Q8_0 --allow-model jepa-leanlm:latest --allow-model hivemind-jepa-leanlm --route hivemind-jepa-leanlm=http://127.0.0.1:8094 --route hivemind-bee-stars=http://127.0.0.1:8294 --route hivemind-granite-moe=http://127.0.0.1:8295 --route granite3.1-moe:3b=http://127.0.0.1:8295
 Restart=on-failure
 RestartSec=5
 

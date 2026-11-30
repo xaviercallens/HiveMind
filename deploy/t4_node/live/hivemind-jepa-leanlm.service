@@ -1,0 +1,19 @@
+# INSTALLED on 2026-11-30: JEPA-LeanLM Neuro-Symbolic Prover & Premise Retriever endpoint (loopback :8094).
+# Serves Stage-14 J_pairs sub-ms premise retrieval across 871+ indexed Lean 4 theorems, Option B raw tactic completion
+# via local Ollama jepa-leanlm:latest (:11434), and J_stp Tri-Axial Epistemic Audit behind hivemind-live-shield-user (:8790).
+[Unit]
+Description=HiveMind T4: JEPA-LeanLM Neuro-Symbolic Lean 4 Prover & Premise Retriever (loopback :8094)
+After=ollama.service network-online.target
+Requires=ollama.service
+
+[Service]
+NoNewPrivileges=yes
+User=callensxavier_gmail_com
+WorkingDirectory=/home/callensxavier_gmail_com/HiveMind
+Environment=PYTHONPATH=/home/callensxavier_gmail_com/HiveMind/src
+ExecStart=/mnt/disks/disk-socrateai-local-1/offload_from_boot/autoevolve-venv/bin/python3.11 /home/callensxavier_gmail_com/HiveMind/scripts/run_jepa_leanlm_endpoint.py --host 127.0.0.1 --port 8094
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

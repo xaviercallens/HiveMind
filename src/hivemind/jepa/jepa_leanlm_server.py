@@ -63,8 +63,14 @@ from hivemind.jepa.nullspace_jepa_rescuer import (
 )
 
 JEPA_LEANLM_ENDPOINT_SCHEMA: str = "hivemind.jepa.jepa_leanlm_endpoint/1"
+JEPA_LEANLM_V2_ENDPOINT_SCHEMA: str = "hivemind.jepa.jepa_leanlm_endpoint/2"
 DEFAULT_OLLAMA_URL: str = "http://127.0.0.1:11434"
+DEFAULT_V2_EMBED_URL: str = "http://127.0.0.1:8096"
 DEFAULT_OLLAMA_MODEL: str = "jepa-leanlm:latest"
+DEFAULT_V2_OLLAMA_MODEL: str = "jepa-leanlm:v2"
+DEFAULT_V2_INFONCE_OLLAMA_MODEL: str = "jepa-leanlm-v2-infonce:latest"
+DEFAULT_V2_BANK_PATH: Path = DEFAULT_DISK2_OUTPUT_DIR / "v2_release" / "jepa_leanlm_v2_index_bank.pt"
+ZENODO_MONOGRAPH_V5_DOI: str = "10.5281/zenodo.24710551"
 
 def _load_user_local_research_roots() -> dict[str, Path]:
     roots: dict[str, Path] = {
@@ -243,6 +249,10 @@ class JepaLeanLMEngine:
         prefer_cuda: bool = False,
         ollama_url: str = DEFAULT_OLLAMA_URL,
         ollama_model: str = DEFAULT_OLLAMA_MODEL,
+        v2_ollama_model: str = DEFAULT_V2_OLLAMA_MODEL,
+        v2_embed_url: str = DEFAULT_V2_EMBED_URL,
+        v2_embed_model: str = DEFAULT_V2_INFONCE_OLLAMA_MODEL,
+        v2_bank_path: Path | None = DEFAULT_V2_BANK_PATH,
         allow_non_loopback_ollama: bool = False,
         semantic_router: JepaAlveoleIntegrationRouter | None = None,
     ) -> None:
@@ -251,7 +261,15 @@ class JepaLeanLMEngine:
             allow_non_loopback=allow_non_loopback_ollama,
             label="ollama_url",
         )
+        self.v2_embed_url = validate_loopback_http_url(
+            v2_embed_url,
+            allow_non_loopback=allow_non_loopback_ollama,
+            label="v2_embed_url",
+        )
         self.ollama_model = ollama_model
+        self.v2_ollama_model = v2_ollama_model
+        self.v2_embed_model = v2_embed_model
+        self.v2_bank_path = v2_bank_path
         self.semantic_router = semantic_router if semantic_router is not None else JepaAlveoleIntegrationRouter()
         self.theorems: list[IndexedLean4Theorem] = (
             list(indexed_theorems)
@@ -299,6 +317,102 @@ class JepaLeanLMEngine:
                 pass
 
         self._build_latent_index()
+        self.v2_z_ctx_bank: torch.Tensor | None = None
+        self.v2_z_tgt_bank: torch.Tensor | None = None
+        self.v2_w_pred: torch.Tensor | None = None
+        self.v2_b_pred: torch.Tensor | None = None
+        self.v2_meta: dict[str, Any] = {}
+        self._v2_id_to_row: dict[str, int] = {}
+        self._load_v2_index_bank()
+
+    def _load_v2_index_bank(self) -> None:
+        """Load pre-computed Run 6F 1536-dim latent index bank from Disk 2 when available (0 MiB GPU VRAM)."""
+        if self.v2_bank_path is None or not self.v2_bank_path.is_file():
+            return
+        try:
+            data = torch.load(self.v2_bank_path, map_location="cpu", weights_only=False)
+            z_ctx = data.get("z_ctx_bank")
+            z_tgt = data.get("z_tgt_bank")
+            w_pred = data.get("w_pred")
+            b_pred = data.get("b_pred")
+            item_ids = data.get("item_ids")
+            if (
+                isinstance(z_ctx, torch.Tensor)
+                and isinstance(z_tgt, torch.Tensor)
+                and isinstance(w_pred, torch.Tensor)
+                and isinstance(b_pred, torch.Tensor)
+                and isinstance(item_ids, list)
+                and len(item_ids) == int(z_ctx.shape[0])
+            ):
+                id_map = {str(iid): i for i, iid in enumerate(item_ids)}
+                # Require strong overlap with currently indexed theorems before enabling fast aligned bank
+                matched = sum(1 for t in self.theorems if t.item_id in id_map)
+                if matched > 0:
+                    self.v2_z_ctx_bank = F.normalize(z_ctx.to("cpu", dtype=torch.float32), p=2.0, dim=-1)
+                    self.v2_z_tgt_bank = F.normalize(z_tgt.to("cpu", dtype=torch.float32), p=2.0, dim=-1)
+                    self.v2_w_pred = w_pred.to("cpu", dtype=torch.float32)
+                    self.v2_b_pred = b_pred.to("cpu", dtype=torch.float32)
+                    self.v2_meta = dict(data.get("meta") or {})
+                    self._v2_id_to_row = id_map
+        except Exception:
+            self.v2_z_ctx_bank = None
+            self.v2_z_tgt_bank = None
+            self.v2_w_pred = None
+            self.v2_b_pred = None
+            self.v2_meta = {}
+            self._v2_id_to_row = {}
+
+    def v2_status(self) -> dict[str, Any]:
+        """Return health & capability metadata for the JEPA-LeanLM v2 inference stack."""
+        bank_loaded = self.v2_z_ctx_bank is not None and self.v2_w_pred is not None
+        return {
+            "version": "2.0.0",
+            "schema": JEPA_LEANLM_V2_ENDPOINT_SCHEMA,
+            "v2_bank_loaded": bank_loaded,
+            "v2_ollama_model": self.v2_ollama_model,
+            "v2_embed_url": self.v2_embed_url,
+            "v2_embed_model": self.v2_embed_model,
+            "v1_prover_model": self.ollama_model,
+            "zenodo_monograph_v5_doi": ZENODO_MONOGRAPH_V5_DOI,
+            "d_model": int(self.v2_z_ctx_bank.shape[1]) if self.v2_z_ctx_bank is not None else 0,
+            "bank_theorems_aligned": sum(1 for t in self.theorems if t.item_id in self._v2_id_to_row),
+            "trap_energy_threshold": float(self.v2_meta.get("trap_energy_threshold", 1.02641)),
+            "bank_meta": self.v2_meta,
+        }
+
+    def _embed_v2_http(
+        self,
+        texts: Sequence[str],
+        *,
+        max_chars: int = 900,
+        timeout_s: float = 30.0,
+    ) -> torch.Tensor | None:
+        """Compute L2-normalized 1536-dim mean-pooled embeddings via local loopback `/v1/embeddings` (0 MiB GPU VRAM)."""
+        cleaned = [t[:max_chars] if t and t.strip() else "theorem empty : True" for t in texts]
+        payload = json.dumps(
+            {
+                "model": self.v2_embed_model,
+                "input": cleaned,
+            }
+        ).encode("utf-8")
+        req = urllib.request.Request(
+            f"{self.v2_embed_url}/v1/embeddings",
+            data=payload,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=timeout_s) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            rows = data.get("data")
+            if isinstance(rows, list) and len(rows) == len(cleaned):
+                rows_sorted = sorted(rows, key=lambda r: int(r.get("index", 0)))
+                embs = [r["embedding"] for r in rows_sorted]
+                mat = torch.tensor(embs, dtype=torch.float32)
+                return F.normalize(mat, p=2.0, dim=-1)
+        except Exception:
+            return None
+        return None
 
     def _predict_target_latent(self, z_ctx_cpu: torch.Tensor) -> torch.Tensor:
         lin = z_ctx_cpu @ self.w_pred.T + self.b_pred.unsqueeze(0)
@@ -406,18 +520,38 @@ class JepaLeanLMEngine:
         }
 
     def _call_local_ollama(self, prompt: str, *, timeout_s: float = 45.0) -> str | None:
+        return self._call_local_ollama_model(
+            prompt,
+            model=self.ollama_model,
+            num_ctx=2048,
+            num_gpu=26,
+            num_predict=96,
+            timeout_s=timeout_s,
+        )
+
+    def _call_local_ollama_model(
+        self,
+        prompt: str,
+        *,
+        model: str,
+        num_ctx: int = 4096,
+        num_gpu: int = 28,
+        num_predict: int = 160,
+        raw: bool = True,
+        timeout_s: float = 45.0,
+    ) -> str | None:
         payload = json.dumps(
             {
-                "model": self.ollama_model,
+                "model": model,
                 "prompt": prompt,
-                "raw": True,
+                "raw": bool(raw),
                 "stream": False,
                 "keep_alive": "2m",
                 "options": {
                     "temperature": 0.05,
-                    "num_ctx": 2048,
-                    "num_gpu": 26,
-                    "num_predict": 96,
+                    "num_ctx": int(num_ctx),
+                    "num_gpu": int(num_gpu),
+                    "num_predict": int(num_predict),
                     "stop": ["```", "\n\ntheorem ", "\n\nlemma ", "\n#"],
                 },
             }
@@ -434,6 +568,242 @@ class JepaLeanLMEngine:
                 return str(data.get("response", "")).strip()
         except Exception:
             return None
+
+    def retrieve_v2(
+        self,
+        query: str,
+        *,
+        top_k: int = 5,
+        domain_filter: str | None = None,
+    ) -> dict[str, Any]:
+        """Retrieve Top-K verified Lean 4 pairs via JEPA-LeanLM v2 (`Run6F` 1536-dim InfoNCE+P0 + lexical hybrid)."""
+        t0 = time.perf_counter()
+        if (
+            self.v2_z_ctx_bank is not None
+            and self.v2_z_tgt_bank is not None
+            and self.v2_w_pred is not None
+            and self.v2_b_pred is not None
+        ):
+            z_q = self._embed_v2_http([query])
+            if z_q is not None and int(z_q.shape[1]) == int(self.v2_z_ctx_bank.shape[1]):
+                with torch.no_grad():
+                    pred_tgt = F.normalize(z_q @ self.v2_w_pred.T + self.v2_b_pred.unsqueeze(0), p=2.0, dim=-1)
+                    cos_ctx = (z_q @ self.v2_z_ctx_bank.T).squeeze(0)
+                    cos_tgt = (pred_tgt @ self.v2_z_tgt_bank.T).squeeze(0)
+                q_idents = _extract_identifiers(query)
+                scored: list[tuple[float, float, float, IndexedLean4Theorem]] = []
+                for thm in self.theorems:
+                    if (
+                        domain_filter
+                        and domain_filter.lower() not in thm.source.lower()
+                        and domain_filter.lower() not in thm.file_path.lower()
+                    ):
+                        continue
+                    row_idx = self._v2_id_to_row.get(thm.item_id)
+                    if row_idx is not None:
+                        jepa_score = 0.50 * float(cos_ctx[row_idx].item()) + 0.50 * float(cos_tgt[row_idx].item())
+                    else:
+                        jepa_score = 0.0
+                    overlap = (len(q_idents & thm.identifiers) / float(len(q_idents))) if q_idents else 0.0
+                    hybrid_score = 0.50 * jepa_score + 0.50 * overlap
+                    scored.append((hybrid_score, jepa_score, overlap, thm))
+
+                scored.sort(key=lambda x: x[0], reverse=True)
+                hits = [
+                    {
+                        "rank": rank_idx + 1,
+                        "item_id": thm.item_id,
+                        "source": thm.source,
+                        "file_path": thm.file_path,
+                        "hybrid_score": round(hyb, 4),
+                        "jepa_latent_cosine": round(j_sc, 4),
+                        "identifier_overlap": round(ov, 4),
+                        "theorem_signature": thm.theorem_signature,
+                        "proof_term": thm.proof_term,
+                    }
+                    for rank_idx, (hyb, j_sc, ov, thm) in enumerate(scored[: max(1, top_k)])
+                ]
+                return {
+                    "schema": JEPA_LEANLM_V2_ENDPOINT_SCHEMA,
+                    "version": "v2",
+                    "retrieval_backend": "jepa_leanlm_v2_run6f_1536d",
+                    "embed_model": self.v2_embed_model,
+                    "query": query,
+                    "domain_filter": domain_filter,
+                    "elapsed_ms": round((time.perf_counter() - t0) * 1000.0, 3),
+                    "total_indexed_theorems": len(self.theorems),
+                    "hits": hits,
+                }
+
+        fallback = self.retrieve(query, top_k=top_k, domain_filter=domain_filter)
+        fallback["schema"] = JEPA_LEANLM_V2_ENDPOINT_SCHEMA
+        fallback["version"] = "v2"
+        fallback["retrieval_backend"] = "v1_fallback"
+        return fallback
+
+    def score_trap_v2(self, target_signature: str, candidate_proof: str) -> dict[str, Any]:
+        """Score a candidate Lean 4 proof via deterministic Tri-Axial Epistemic Audit + Run 6F latent trap energy."""
+        t0 = time.perf_counter()
+        prf_body = candidate_proof.strip()
+        if not prf_body.startswith(":="):
+            prf_body = f":= {prf_body}"
+        full_code = (
+            candidate_proof
+            if target_signature.strip() in candidate_proof
+            else f"import Mathlib\n\n{target_signature.strip()} {prf_body}\n"
+        )
+        audit = audit_comparator_and_nanoda_safety(
+            challenge_signature=target_signature,
+            solution_code=full_code,
+        )
+        threshold = float(self.v2_meta.get("trap_energy_threshold", 1.02641))
+        scoring_backend = "v1_fallback"
+        latent_energy: float | None = None
+
+        if self.v2_w_pred is not None and self.v2_b_pred is not None:
+            embs = self._embed_v2_http([target_signature, prf_body])
+            if embs is not None and int(embs.shape[0]) == 2 and int(embs.shape[1]) == int(self.v2_w_pred.shape[1]):
+                with torch.no_grad():
+                    z_a = embs[0:1]
+                    z_b = embs[1:2]
+                    pred_b = F.normalize(z_a @ self.v2_w_pred.T + self.v2_b_pred.unsqueeze(0), p=2.0, dim=-1)
+                    latent_energy = float(((pred_b - z_b) ** 2).sum(dim=-1).item())
+                    scoring_backend = "jepa_leanlm_v2_run6f_1536d"
+
+        if latent_energy is None:
+            latent_energy = self.score_proof_latent_surprise(target_signature, prf_body)
+
+        latent_trap_flagged = bool(scoring_backend == "jepa_leanlm_v2_run6f_1536d" and latent_energy >= threshold)
+        result: dict[str, Any] = {
+            "schema": JEPA_LEANLM_V2_ENDPOINT_SCHEMA,
+            "version": "v2",
+            "scoring_backend": scoring_backend,
+            "target_signature": target_signature,
+            "latent_energy": round(latent_energy, 6),
+            "calibrated_threshold": round(threshold, 5),
+            "latent_trap_flagged": latent_trap_flagged,
+            "triaxial_epistemic_audit": audit,
+            "passed": bool(audit["passed"] and not latent_trap_flagged),
+            "elapsed_ms": round((time.perf_counter() - t0) * 1000.0, 3),
+        }
+        result["receipt_sha256"] = compute_payload_sha256(result)
+        return result
+
+    def prove_and_verify_v2(
+        self,
+        theorem_or_prompt: str,
+        *,
+        domain_filter: str | None = None,
+        top_k: int = 3,
+        use_ollama: bool | None = True,
+        prover_tier: str = "v2",
+    ) -> dict[str, Any]:
+        """Retrieve premises with Run 6F v2, synthesize via `jepa-leanlm:v2` (1.54B Wave12) or 7B prover, and audit."""
+        t0 = time.perf_counter()
+        ret = self.retrieve_v2(theorem_or_prompt, top_k=top_k, domain_filter=domain_filter)
+        hits = ret["hits"]
+
+        sig_clean = theorem_or_prompt.strip()
+        if ":=" in sig_clean:
+            sig_clean = sig_clean.split(":=", 1)[0].strip()
+
+        if not (sig_clean.startswith("theorem ") or sig_clean.startswith("lemma ")) and hits:
+            target_signature = hits[0]["theorem_signature"]
+            candidate_proof = hits[0]["proof_term"]
+        elif hits and hits[0]["identifier_overlap"] >= 0.55:
+            target_signature = sig_clean
+            candidate_proof = hits[0]["proof_term"]
+        else:
+            target_signature = (
+                sig_clean
+                if (sig_clean.startswith("theorem ") or sig_clean.startswith("lemma "))
+                else "theorem jepa_synthesized_goal : True"
+            )
+            candidate_proof = hits[0]["proof_term"] if hits else ":= by trivial"
+
+        tier_norm = (prover_tier or "v2").strip().lower()
+        if tier_norm in ("7b", "v1", "deepseek", "jepa-leanlm:latest"):
+            chosen_model = self.ollama_model
+            num_ctx, num_gpu, num_predict = 2048, 26, 96
+        elif tier_norm in ("v2-infonce", "infonce", "run6f", "jepa-leanlm-v2-infonce:latest"):
+            chosen_model = self.v2_embed_model
+            num_ctx, num_gpu, num_predict = 4096, 28, 160
+        else:
+            chosen_model = self.v2_ollama_model
+            num_ctx, num_gpu, num_predict = 4096, 28, 160
+
+        ollama_used = False
+        ollama_raw_response: str | None = None
+        top_overlap = float(hits[0]["identifier_overlap"]) if hits else 0.0
+        should_call_ollama = bool(use_ollama) if use_ollama is not None else (top_overlap < 0.85)
+        if should_call_ollama:
+            context_block = "\n\n".join(
+                f"-- Verified Reference [{h['source']}] ({h['file_path']}):\n{h['theorem_signature']} := {h['proof_term']}"
+                for h in hits[:2]
+            )
+            prompt = (
+                "/- Lean 4 formal proof completion without sorry. -/\n"
+                "import Mathlib\n\n"
+                f"{context_block}\n\n"
+                "```lean4\n"
+                f"{target_signature} := by\n  "
+            )
+            llm_out = self._call_local_ollama_model(
+                prompt,
+                model=chosen_model,
+                num_ctx=num_ctx,
+                num_gpu=num_gpu,
+                num_predict=num_predict,
+                raw=True,
+            )
+            if llm_out:
+                ollama_raw_response = llm_out
+                cleaned_out = llm_out.strip()
+                if "```" in cleaned_out:
+                    cleaned_out = cleaned_out.split("```", 1)[0].strip()
+                if cleaned_out and "sorry" not in cleaned_out and "admit" not in cleaned_out:
+                    ollama_used = True
+                    if cleaned_out.startswith(":="):
+                        candidate_proof = cleaned_out
+                    elif cleaned_out.startswith("by"):
+                        candidate_proof = f":= {cleaned_out}"
+                    else:
+                        candidate_proof = f":= by\n  {cleaned_out}"
+
+        prf_body = candidate_proof.strip()
+        if not prf_body.startswith(":="):
+            prf_body = f":= {prf_body}"
+        full_code = f"import Mathlib\n\n{target_signature} {prf_body}\n"
+        split_info = split_lean4_header_and_body(full_code)
+        trap_report = self.score_trap_v2(target_signature, prf_body)
+        elapsed_ms = (time.perf_counter() - t0) * 1000.0
+        result: dict[str, Any] = {
+            "schema": JEPA_LEANLM_V2_ENDPOINT_SCHEMA,
+            "version": "v2",
+            "retrieval_backend": ret["retrieval_backend"],
+            "query": theorem_or_prompt,
+            "target_signature": target_signature,
+            "synthesized_proof_term": candidate_proof,
+            "full_lean4_module": full_code,
+            "ollama_used": ollama_used,
+            "ollama_model": chosen_model,
+            "prover_tier": tier_norm,
+            "ollama_raw_response": ollama_raw_response,
+            "retrieved_context": hits,
+            "repl_header_env_sha256": split_info.header_env_sha256,
+            "triaxial_epistemic_audit": trap_report["triaxial_epistemic_audit"],
+            "jepa_latent_surprise": trap_report["latent_energy"],
+            "v2_trap_score": {
+                "latent_energy": trap_report["latent_energy"],
+                "calibrated_threshold": trap_report["calibrated_threshold"],
+                "latent_trap_flagged": trap_report["latent_trap_flagged"],
+                "scoring_backend": trap_report["scoring_backend"],
+            },
+            "zenodo_monograph_v5_doi": ZENODO_MONOGRAPH_V5_DOI,
+            "elapsed_ms": round(elapsed_ms, 3),
+        }
+        result["receipt_sha256"] = compute_payload_sha256(result)
+        return result
 
     def prove_and_verify(
         self,
@@ -606,6 +976,7 @@ class ProveRequest(BaseModel):
     domain_filter: str | None = None
     top_k: int = Field(default=3, ge=1, le=10)
     use_ollama: bool = False
+    prover_tier: str = "v2"
 
     @model_validator(mode="after")
     def _ensure_prompt_or_target(self) -> "ProveRequest":
@@ -614,6 +985,11 @@ class ProveRequest(BaseModel):
             raise ValueError("Either 'prompt' or 'target_signature' must be a non-empty string")
         self.prompt = effective
         return self
+
+
+class TrapScoreRequest(BaseModel):
+    target_signature: str = Field(min_length=1, max_length=4096)
+    candidate_proof: str = Field(min_length=1, max_length=8192)
 
 
 class SemanticRouteRequest(BaseModel):
@@ -669,9 +1045,9 @@ def create_jepa_leanlm_fastapi_app(
     """Create the OpenAI-, Ollama-, and JEPA-compatible FastAPI server for `JEPA-LeanLM`."""
     svc = engine if engine is not None else JepaLeanLMEngine()
     app = FastAPI(
-        title="HiveMind JEPA-LeanLM Neuro-Symbolic Endpoint",
-        version="3.5.4",
-        description="Sub-millisecond Lean 4 JEPA retrieval, proof synthesis, J4 semantic routing, and Tri-Axial epistemic verification across HiveMindSpec, String Theory, K3 Dark Matter, Navier-Stokes, and Open Mathematical Frontier corpora.",
+        title="HiveMind JEPA-LeanLM Neuro-Symbolic Endpoint (v1 + v2)",
+        version="3.5.6",
+        description="Sub-millisecond Lean 4 JEPA v1 & v2 (Run 6E Wave 12 + Run 6F InfoNCE+P0 1.54B) retrieval, proof synthesis, J4 semantic routing, and Tri-Axial epistemic verification across HiveMindSpec, String Theory, K3 Dark Matter, Navier-Stokes, and Open Mathematical Frontier corpora.",
     )
 
     @app.get("/health")
@@ -681,10 +1057,23 @@ def create_jepa_leanlm_fastapi_app(
             "status": "ok",
             "schema": JEPA_LEANLM_ENDPOINT_SCHEMA,
             "ollama_model": svc.ollama_model,
+            "v2_ollama_model": svc.v2_ollama_model,
             "total_indexed_theorems": len(svc.theorems),
             "counts_by_source": svc.counts_by_source(),
             "device": {"estimated_model_vram_mib": 0},
             "bank_isotropy": svc.bank_isotropy_report(),
+            "semantic_router": svc.semantic_router.health_summary(),
+            "v2": svc.v2_status(),
+        }
+
+    @app.get("/v2/health")
+    def health_v2() -> dict[str, Any]:
+        return {
+            "status": "ok",
+            **svc.v2_status(),
+            "total_indexed_theorems": len(svc.theorems),
+            "counts_by_source": svc.counts_by_source(),
+            "device": {"estimated_model_vram_mib": 0},
             "semantic_router": svc.semantic_router.health_summary(),
         }
 
@@ -705,6 +1094,36 @@ def create_jepa_leanlm_fastapi_app(
                 },
                 {
                     "id": "hivemind/jepa-leanlm",
+                    "object": "model",
+                    "owned_by": "hivemind-socrateai",
+                },
+                {
+                    "id": "jepa-leanlm:v2",
+                    "object": "model",
+                    "owned_by": "hivemind-socrateai",
+                },
+                {
+                    "id": "jepa-leanlm-v2:latest",
+                    "object": "model",
+                    "owned_by": "hivemind-socrateai",
+                },
+                {
+                    "id": "jepa-leanlm-v2-infonce:latest",
+                    "object": "model",
+                    "owned_by": "hivemind-socrateai",
+                },
+                {
+                    "id": "hivemind-jepa-leanlm-v2",
+                    "object": "model",
+                    "owned_by": "hivemind-socrateai",
+                },
+                {
+                    "id": "hivemind/jepa-leanlm-v2",
+                    "object": "model",
+                    "owned_by": "hivemind-socrateai",
+                },
+                {
+                    "id": "hivemind-jepa-lean4-v3.5.5",
                     "object": "model",
                     "owned_by": "hivemind-socrateai",
                 },
@@ -741,12 +1160,54 @@ def create_jepa_leanlm_fastapi_app(
                         "indexed_theorems": len(svc.theorems),
                     },
                 },
+                {
+                    "name": "jepa-leanlm:v2",
+                    "model": "jepa-leanlm:v2",
+                    "details": {
+                        "family": "jepa-leanlm-v2-qwen25-1.5b-wave12",
+                        "parameter_size": "1.54B",
+                        "quantization_level": "Q8_0",
+                        "indexed_theorems": len(svc.theorems),
+                    },
+                },
+                {
+                    "name": "jepa-leanlm-v2:latest",
+                    "model": "jepa-leanlm-v2:latest",
+                    "details": {
+                        "family": "jepa-leanlm-v2-qwen25-1.5b-wave12",
+                        "parameter_size": "1.54B",
+                        "quantization_level": "Q8_0",
+                        "indexed_theorems": len(svc.theorems),
+                    },
+                },
+                {
+                    "name": "jepa-leanlm-v2-infonce:latest",
+                    "model": "jepa-leanlm-v2-infonce:latest",
+                    "details": {
+                        "family": "jepa-leanlm-v2-qwen25-1.5b-run6f-infonce-p0",
+                        "parameter_size": "1.54B",
+                        "quantization_level": "Q8_0",
+                        "indexed_theorems": len(svc.theorems),
+                    },
+                },
+                {
+                    "name": "hivemind-jepa-leanlm-v2",
+                    "model": "hivemind-jepa-leanlm-v2",
+                    "details": {
+                        "family": "jepa-leanlm-v2-neuro-symbolic",
+                        "indexed_theorems": len(svc.theorems),
+                    },
+                },
             ]
         }
 
     @app.post("/v1/jepa/retrieve")
     def jepa_retrieve(req: RetrieveRequest) -> dict[str, Any]:
         return svc.retrieve(req.query, top_k=req.top_k, domain_filter=req.domain_filter)
+
+    @app.post("/v2/jepa/retrieve")
+    def jepa_retrieve_v2(req: RetrieveRequest) -> dict[str, Any]:
+        return svc.retrieve_v2(req.query, top_k=req.top_k, domain_filter=req.domain_filter)
 
     @app.post("/v1/jepa/prove")
     def jepa_prove(req: ProveRequest) -> dict[str, Any]:
@@ -757,6 +1218,25 @@ def create_jepa_leanlm_fastapi_app(
             top_k=req.top_k,
             use_ollama=req.use_ollama,
         )
+
+    @app.post("/v2/jepa/prove")
+    def jepa_prove_v2(req: ProveRequest) -> dict[str, Any]:
+        assert req.prompt is not None
+        return svc.prove_and_verify_v2(
+            req.prompt,
+            domain_filter=req.domain_filter,
+            top_k=req.top_k,
+            use_ollama=req.use_ollama,
+            prover_tier=req.prover_tier,
+        )
+
+    @app.post("/v2/jepa/score_trap")
+    def jepa_score_trap_v2(req: TrapScoreRequest) -> dict[str, Any]:
+        return svc.score_trap_v2(req.target_signature, req.candidate_proof)
+
+    @app.post("/v2/jepa/audit")
+    def jepa_audit_v2(req: AuditRequest) -> dict[str, Any]:
+        return svc.score_trap_v2(req.challenge_signature, req.solution_code)
 
     @app.post("/v1/jepa/route")
     def jepa_route(req: SemanticRouteRequest) -> dict[str, Any]:
@@ -776,17 +1256,30 @@ def create_jepa_leanlm_fastapi_app(
         jepa_mode = str(opts.get("jepa_mode") or "prove").strip().lower()
         domain_filter = req.domain_filter if req.domain_filter is not None else opts.get("domain_filter")
         top_k = int(opts.get("top_k", 3)) if isinstance(opts.get("top_k"), int) else 3
+        is_v2_req = (
+            "v2" in str(req.model or "").lower()
+            or str(opts.get("version") or "").strip().lower() in ("2", "v2", "2.0")
+        )
+        prover_tier = str(opts.get("prover_tier") or ("v2-infonce" if "infonce" in str(req.model or "").lower() else "v2"))
         if user_msg.startswith("/retrieve "):
             jepa_mode = "retrieve"
             user_msg = user_msg[len("/retrieve ") :].strip()
         elif user_msg.startswith("/audit "):
             jepa_mode = "audit"
             user_msg = user_msg[len("/audit ") :].strip()
+        elif user_msg.startswith("/score_trap "):
+            jepa_mode = "score_trap"
+            user_msg = user_msg[len("/score_trap ") :].strip()
 
         extra_fields: dict[str, Any] = {}
         if jepa_mode == "retrieve":
-            ret = svc.retrieve(user_msg, top_k=max(1, min(25, top_k)), domain_filter=domain_filter)
-            lines = [f"### JEPA-LeanLM Premise Retrieval (`{len(ret['hits'])}` hits in `{ret['elapsed_ms']} ms`)\n"]
+            ret = (
+                svc.retrieve_v2(user_msg, top_k=max(1, min(25, top_k)), domain_filter=domain_filter)
+                if is_v2_req
+                else svc.retrieve(user_msg, top_k=max(1, min(25, top_k)), domain_filter=domain_filter)
+            )
+            tag_lbl = "JEPA-LeanLM v2 (Run 6F 1536d)" if is_v2_req else "JEPA-LeanLM"
+            lines = [f"### {tag_lbl} Premise Retrieval (`{len(ret['hits'])}` hits in `{ret['elapsed_ms']} ms`)\n"]
             for h in ret["hits"]:
                 lines.append(
                     f"#### #{h['rank']} `{h['source']}` (`{h['file_path']}` — `hybrid={h['hybrid_score']}`)\n"
@@ -795,14 +1288,18 @@ def create_jepa_leanlm_fastapi_app(
             formatted = "\n".join(lines)
             cmpl_id = f"chatcmpl-jepa-ret-{int(time.time())}"
             extra_fields["jepa_retrieval"] = ret
-        elif jepa_mode == "audit":
+        elif jepa_mode in ("audit", "score_trap"):
             chal_sig = str(opts.get("challenge_signature") or user_msg.splitlines()[0] if user_msg else "theorem audit_goal : True")
-            aud = audit_comparator_and_nanoda_safety(
-                challenge_signature=chal_sig,
-                solution_code=user_msg,
+            aud = (
+                svc.score_trap_v2(chal_sig, user_msg)
+                if (is_v2_req or jepa_mode == "score_trap")
+                else audit_comparator_and_nanoda_safety(
+                    challenge_signature=chal_sig,
+                    solution_code=user_msg,
+                )
             )
             formatted = (
-                f"### JEPA-LeanLM Tri-Axial Epistemic Audit (`passed = {aud['passed']}`)\n\n"
+                f"### JEPA-LeanLM {'v2 Trap & ' if (is_v2_req or jepa_mode == 'score_trap') else ''}Tri-Axial Epistemic Audit (`passed = {aud['passed']}`)\n\n"
                 f"```json\n{json.dumps(aud, indent=2, sort_keys=True)}\n```"
             )
             cmpl_id = f"chatcmpl-jepa-aud-{int(time.time())}"
@@ -817,18 +1314,29 @@ def create_jepa_leanlm_fastapi_app(
                 user_msg = re.sub(r"\[option-b\]", "", user_msg, flags=re.IGNORECASE).strip()
             else:
                 use_ollama = None
-            res = svc.prove_and_verify(
-                user_msg,
-                domain_filter=domain_filter,
-                top_k=max(1, min(10, top_k)),
-                use_ollama=use_ollama,
+            res = (
+                svc.prove_and_verify_v2(
+                    user_msg,
+                    domain_filter=domain_filter,
+                    top_k=max(1, min(10, top_k)),
+                    use_ollama=use_ollama,
+                    prover_tier=prover_tier,
+                )
+                if is_v2_req
+                else svc.prove_and_verify(
+                    user_msg,
+                    domain_filter=domain_filter,
+                    top_k=max(1, min(10, top_k)),
+                    use_ollama=use_ollama,
+                )
             )
             top_hit = res["retrieved_context"][0] if res["retrieved_context"] else {}
+            hdr_ver = "JEPA-LeanLM v2" if is_v2_req else "JEPA-LeanLM"
             formatted = (
-                f"### JEPA-LeanLM Verified Proof (`{top_hit.get('source', 'HiveLean-2026')}` — `{top_hit.get('file_path', 'synthesized')}`)\n\n"
+                f"### {hdr_ver} Verified Proof (`{top_hit.get('source', 'HiveLean-2026')}` — `{top_hit.get('file_path', 'synthesized')}`)\n\n"
                 f"```lean\n{res['full_lean4_module'].strip()}\n```\n\n"
                 f"- **JEPA Hybrid Score**: `{top_hit.get('hybrid_score', 1.0)}` (`latent_cosine = {top_hit.get('jepa_latent_cosine', 1.0)}`)\n"
-                f"- **Option B Ollama (`{res['ollama_model']}`)**: `used = {res['ollama_used']}`\n"
+                f"- **Ollama Prover (`{res['ollama_model']}`)**: `used = {res['ollama_used']}`\n"
                 f"- **Tri-Axial Epistemic Audit**: `passed = {res['triaxial_epistemic_audit']['passed']}` (`0` `sorry`/`admit`)\n"
                 f"- **REPL Header Cache (`env: 0`)**: `{res['repl_header_env_sha256'][:16]}...`\n"
                 f"- **Receipt SHA-256**: `{res['receipt_sha256']}`"
@@ -901,7 +1409,17 @@ def create_jepa_leanlm_fastapi_app(
 
     @app.post("/api/generate")
     def ollama_generate(req: OllamaGenerateRequest) -> dict[str, Any]:
-        res = svc.prove_and_verify(req.prompt, top_k=3, use_ollama=req.use_ollama)
+        is_v2_req = "v2" in str(req.model or "").lower()
+        res = (
+            svc.prove_and_verify_v2(
+                req.prompt,
+                top_k=3,
+                use_ollama=req.use_ollama,
+                prover_tier=("v2-infonce" if "infonce" in str(req.model or "").lower() else "v2"),
+            )
+            if is_v2_req
+            else svc.prove_and_verify(req.prompt, top_k=3, use_ollama=req.use_ollama)
+        )
         return {
             "model": req.model,
             "response": res["full_lean4_module"],

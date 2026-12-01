@@ -1,29 +1,29 @@
 {
   "stage": "published",
-  "version": "3.0.0",
-  "title": "Null-Space-Projected LLM-JEPA, Geodesic Semantic Tube Prediction, and Non-Contrastive VICReg Auxiliary Objectives for Continual Lean 4 Specialization: A Controlled 5x2 Factorial Study",
-  "deposition_id": 24688485,
-  "record_id": 24688485,
-  "parent_record_id": 24683948,
-  "doi": "10.5281/zenodo.24688485",
-  "doi_url": "https://doi.org/10.5281/zenodo.24688485",
-  "html": "https://zenodo.org/record/24688485",
+  "version": "4.0.0",
+  "title": "Null-Space-Projected LLM-JEPA, Geodesic Semantic Tube Prediction, and Non-Contrastive VICReg Auxiliary Objectives for Continual Lean 4 Specialization: Controlled 5x2 Factorial Studies from 2.32M to 596M (Qwen3-0.6B)",
+  "deposition_id": 24698599,
+  "record_id": 24698599,
+  "parent_record_id": 24688485,
+  "doi": "10.5281/zenodo.24698599",
+  "doi_url": "https://doi.org/10.5281/zenodo.24698599",
+  "html": "https://zenodo.org/record/24698599",
   "conceptdoi": "10.5281/zenodo.24683070",
   "state": "done",
   "submitted": true,
   "files": [
     {
       "filename": "jepa_lean4_lecun_tribute.pdf",
-      "md5": "557c898e8ab20238d367b54d4ccdb744",
-      "sha256": "66195645aee587c1033e73f3509a837a2deafc29737f193f53f4d9a9fe208eeb",
-      "size_bytes": 606842,
+      "md5": "bd811e14963770a14b833ba317f6f773",
+      "sha256": "4560a69b1b1d02df5b38ea03e1d29ff403d01e82c01c7a27776d8acfa83f7279",
+      "size_bytes": 649317,
       "status": "uploaded"
     },
     {
       "filename": "jepa_lean4_lecun_tribute.tex",
-      "md5": "e33421f8c2c6c4cf9955b0966ebd312a",
-      "sha256": "5dc52b21e7fd67fb0f6886ac1862dbe7d10a115e3252a374de07c5c3018b484f",
-      "size_bytes": 46647,
+      "md5": "ab21322a7bbfd40ede0f61b9cae26e56",
+      "sha256": "e2039b5d2bbccde33b3584329f613e9ace9815a935e048f303cfe2ce7b5806ff",
+      "size_bytes": 60020,
       "status": "uploaded"
     },
     {
@@ -48,10 +48,31 @@
       "status": "uploaded"
     },
     {
+      "filename": "JEPA_LEANLM_RUN5_QWEN06B_SCALEUP_RECEIPT.json",
+      "md5": "d7becdbb98f3db726061851e1addb370",
+      "sha256": "152fe847e97357d3b0547ca9066cbdc6138d8bc790e955531b88267c2bf58cd7",
+      "size_bytes": 179867,
+      "status": "uploaded"
+    },
+    {
       "filename": "run_jepa_leanlm_factorial_run4.py",
       "md5": "eeb87026d0a0b82ba07bc74fff7ab246",
       "sha256": "e6a2e06181614f6e79a0d2170e0712252e9daa9046cdc490cdfe9ce8108b6c56",
       "size_bytes": 48392,
+      "status": "uploaded"
+    },
+    {
+      "filename": "run_jepa_leanlm_scaleup_run5_t4.py",
+      "md5": "0314a9ab8a75c5ef9bff4e6fda07ab73",
+      "sha256": "63f0b63e5ec4cc6ea68c175afc7014209a23a6eaec1d830c66c3dde76d488e3c",
+      "size_bytes": 92488,
+      "status": "uploaded"
+    },
+    {
+      "filename": "run_jepa_leanlm_overnight_run6_t4.py",
+      "md5": "85417bbe327d058d08a4f28c4490b255",
+      "sha256": "2d6078886fc06a1e6cf10bcd9e7187fe7a7c60b885b0c60e1c08933aa1d30f87",
+      "size_bytes": 107072,
       "status": "uploaded"
     },
     {
@@ -91,19 +112,22 @@
     }
   ],
   "remote_md5": {
-    "jepa_leanlm_v2_optimizer.py": "a5c668bcd8a3fd1464e168531dc78dcc",
-    "jepa_leanlm_server.py": "a722f13dc3acd063657db5b2339c8d03",
-    "run_jepa_leanlm_factorial_run4.py": "eeb87026d0a0b82ba07bc74fff7ab246",
     "hivemind_jepa_leanlm_client.py": "84a56adb9387675d8c6fdea13cae3be2",
-    "jepa_lean4_lecun_tribute.pdf": "557c898e8ab20238d367b54d4ccdb744",
     "lean4_kernel_cache_optimizer.py": "656a3f01017826b790b9d1bafdaddde0",
-    "jepa_lean4_lecun_tribute.tex": "e33421f8c2c6c4cf9955b0966ebd312a",
     "JepaLeanMMLeCunSpec.lean": "2578d73d4cb25b2d7c75c65381c5403d",
+    "jepa_lean4_lecun_tribute.tex": "ab21322a7bbfd40ede0f61b9cae26e56",
     "RESPONSE_TO_REFEREE_REPORT_v3.0.0.md": "686afe6301e257a664771bc5a6efb8d4",
+    "jepa_lean4_lecun_tribute.pdf": "bd811e14963770a14b833ba317f6f773",
     "lean4_corpus_jepa_pipeline.py": "54b2cffb149c5b5eccf5df8dc596ded8",
-    "JEPA_LEANLM_RUN4_FACTORIAL_3SEED_RECEIPT.json": "41ccdc91baf21e1979ae05b51cb5a3ca"
+    "run_jepa_leanlm_factorial_run4.py": "eeb87026d0a0b82ba07bc74fff7ab246",
+    "jepa_leanlm_v2_optimizer.py": "a5c668bcd8a3fd1464e168531dc78dcc",
+    "JEPA_LEANLM_RUN4_FACTORIAL_3SEED_RECEIPT.json": "41ccdc91baf21e1979ae05b51cb5a3ca",
+    "run_jepa_leanlm_overnight_run6_t4.py": "85417bbe327d058d08a4f28c4490b255",
+    "run_jepa_leanlm_scaleup_run5_t4.py": "0314a9ab8a75c5ef9bff4e6fda07ab73",
+    "JEPA_LEANLM_RUN5_QWEN06B_SCALEUP_RECEIPT.json": "d7becdbb98f3db726061851e1addb370",
+    "jepa_leanlm_server.py": "a722f13dc3acd063657db5b2339c8d03"
   },
   "checksum_mismatches": [],
   "verified": true,
-  "written_utc": "2026-11-30T15:16:26Z"
+  "written_utc": "2026-11-30T22:27:20Z"
 }

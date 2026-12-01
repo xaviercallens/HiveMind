@@ -25,7 +25,7 @@ import urllib.request
 ROOT = Path(__file__).resolve().parents[1]
 PAPER_DIR = ROOT / "paper" / "jepa_lean4_lecun_tribute"
 ZENODO_API = "https://zenodo.org/api"
-PARENT_RECORD_ID = 24683948
+PARENT_RECORD_ID = 24688485
 
 BUNDLE_FILES: tuple[Path, ...] = (
     PAPER_DIR / "jepa_lean4_lecun_tribute.pdf",
@@ -33,7 +33,10 @@ BUNDLE_FILES: tuple[Path, ...] = (
     PAPER_DIR / "RESPONSE_TO_REFEREE_REPORT_v3.0.0.md",
     ROOT / "lean4" / "JepaLeanMMLeCunSpec.lean",
     ROOT / "artifacts" / "experiments" / "JEPA_LEANLM_RUN4_FACTORIAL_3SEED_RECEIPT.json",
+    ROOT / "artifacts" / "experiments" / "JEPA_LEANLM_RUN5_QWEN06B_SCALEUP_RECEIPT.json",
     ROOT / "scripts" / "run_jepa_leanlm_factorial_run4.py",
+    ROOT / "scripts" / "run_jepa_leanlm_scaleup_run5_t4.py",
+    ROOT / "scripts" / "run_jepa_leanlm_overnight_run6_t4.py",
     ROOT / "src" / "hivemind" / "jepa" / "jepa_leanlm_v2_optimizer.py",
     ROOT / "src" / "hivemind" / "jepa" / "jepa_leanlm_server.py",
     ROOT / "src" / "hivemind" / "jepa" / "lean4_corpus_jepa_pipeline.py",
@@ -119,7 +122,7 @@ def sha256_hex(path: Path) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--parent-id", type=int, default=PARENT_RECORD_ID)
-    parser.add_argument("--version", default="3.0.0")
+    parser.add_argument("--version", default="4.0.0")
     parser.add_argument("--draft-only", action="store_true")
     args = parser.parse_args()
 
@@ -176,13 +179,13 @@ def main() -> int:
             }
         )
 
-    # 5. Update Zenodo metadata with neutral, peer-review-revised title & description
+    # 5. Update Zenodo metadata with neutral, peer-review-revised & Run 5 scale-up title & description
     metadata = {
         "metadata": {
             "title": (
                 "Null-Space-Projected LLM-JEPA, Geodesic Semantic Tube Prediction, and "
                 "Non-Contrastive VICReg Auxiliary Objectives for Continual Lean 4 Specialization: "
-                "A Controlled 5x2 Factorial Study"
+                "Controlled 5x2 Factorial Studies from 2.32M to 596M (Qwen3-0.6B)"
             ),
             "upload_type": "publication",
             "publication_type": "preprint",
@@ -195,18 +198,19 @@ def main() -> int:
                 }
             ],
             "description": (
-                "Major revision (v3.0.0) responding point-by-point to external peer review (M1-M10). "
-                "Presents a controlled 5x2 factorial study across 3 random seeds (10 trained arms plus frozen "
-                "prose-pretrained base backbone) disentangling orthogonal general-prose null-space projection "
-                "P_0 = I - V_0^T V_0 from auxiliary objectives (NTP, Geodesic STP, InfoNCE LLM-JEPA, "
-                "non-contrastive VICReg + multi-horizon K in {1,2,4} + active epistemic-trap margin, and "
-                "Sattolo derangement controls) on Lean 4 formal proofs. Reports absolute cross-entropy across "
-                "all positional windows with 95% bootstrap CIs, strictly disjoint held-out prose forgetting "
-                "(D_prose_eval disjoint from D_0), pure-latent vs lexical vs hybrid premise retrieval ablations, "
-                "threshold-free AUROC on 20 non-trivial semantic traps across all 11 conditions, controlled "
-                "no-retrieval and tactic-only prover baselines on 8 arithmetic/structural Lean 4 corollaries, "
-                "and genuine finite-dimensional Matrix-level Lean 4 algebraic soundness proofs "
-                "(JepaLeanMMLeCunSpec.lean, 0 sorry, 0 custom axioms)."
+                "Scale-up release (v4.0.0) extending our controlled 3-seed 5x2 factorial study (Run 4, "
+                "2.32M byte-level Transformer) by >250x in model parameters and >16x in corpus size to "
+                "pre-trained Qwen/Qwen3-0.6B (596M, 4-layer rank-32 LoRA + L27-only depth control) across "
+                "25,001 SHA-256 deduplicated multi-domain pairs (17,817 zero-sorry Lean 4 proofs, ProofNet, "
+                "NuminaMath-CoT, AST-verified Python) and strictly disjoint WikiText-2 prose (D_0=96 val vs "
+                "D_prose_eval=96 test). Demonstrates that 4-layer exact associative null-space projection "
+                "(sB)(AP_0) retains 86-88% of Lean 4 plasticity while cutting disjoint WikiText-2 forgetting "
+                "4.8-6.2x and strictly dominating single-layer L27-only; that contrastive InfoNCE rescues "
+                "RankMe collapse (159.9-164.9 vs 58.8 NTP), lifts pure-latent retrieval (25.7% Verbatim R@5, "
+                "8.6% alpha-renamed R@5), and raises 40-trap non-trivial semantic AUROC to 0.8046 (0.775 on "
+                "authentic swapped proofs); and that scale-invariant Flagship_JEPA_InfoNCE_STP_Trap_P0_600s "
+                "eliminates RMSNorm scale distortion observed under unnormalized VICReg (gamma=1.0). "
+                "Includes Matrix-level Lean 4 algebraic soundness proofs (JepaLeanMMLeCunSpec.lean, 0 sorry)."
             ),
             "access_right": "open",
             "license": "cc-by-4.0",

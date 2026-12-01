@@ -528,6 +528,9 @@ def main(
             elif preset_key in ("jepa-leanlm", "jepa-leanlm:latest", "jepa-lean4", "bee-jepa-leanlm"):
                 preset_key = "bee-lean-prover"
                 default_local_name = "jepa-leanlm:latest"
+            elif preset_key in ("jepa-leanlm-v2", "jepa-leanlm:v2", "jepa-leanlm-v2:latest", "hivemind-jepa-leanlm-v2"):
+                preset_key = "bee-lean-prover"
+                default_local_name = "jepa-leanlm:v2"
             tier = next((t for t in tiers if t.get("tier_id") == preset_key), None)
             if tier is None:
                 parser.error(f"unknown preset {args.preset!r}; choose one of: {', '.join(str(t.get('tier_id')) for t in tiers)}")

@@ -32,6 +32,7 @@ DEFAULT_GATEWAYS: tuple[str, ...] = (
     "https://hivemind-openrouter-1003063861791.us-central1.run.app",
 )
 DEFAULT_MODEL: str = "hivemind/jepa-leanlm"
+DEFAULT_V2_MODEL: str = "hivemind/jepa-leanlm-v2"
 DEFAULT_OLLAMA_MODEL: str = "hivemind/jepa-leanlm-ollama"
 
 
@@ -133,9 +134,11 @@ def remote_prove(
     top_k: int = 3,
     use_ollama: bool = True,
     model: str = DEFAULT_MODEL,
+    version: str | None = None,
+    prover_tier: str | None = None,
     timeout_s: float = 90.0,
 ) -> dict[str, Any]:
-    """Invoke `hivemind/jepa-leanlm` on GCP `hivemind-openrouter` for neuro-symbolic proof synthesis."""
+    """Invoke `hivemind/jepa-leanlm` (or `v2`) on GCP `hivemind-openrouter` for neuro-symbolic proof synthesis."""
     chat_payload: dict[str, Any] = {
         "model": model,
         "messages": [{"role": "user", "content": prompt}],
@@ -145,6 +148,8 @@ def remote_prove(
             "top_k": int(top_k),
             "use_ollama": bool(use_ollama),
             **({"domain_filter": domain_filter} if domain_filter else {}),
+            **({"version": version} if version else {}),
+            **({"prover_tier": prover_tier} if prover_tier else {}),
         },
     }
     resp = call_openrouter_json(
@@ -183,9 +188,10 @@ def remote_retrieve(
     domain_filter: str | None = None,
     top_k: int = 5,
     model: str = DEFAULT_MODEL,
+    version: str | None = None,
     timeout_s: float = 45.0,
 ) -> dict[str, Any]:
-    """Invoke `hivemind/jepa-leanlm` on GCP `hivemind-openrouter` for Stage-14 `J_pairs` premise retrieval."""
+    """Invoke `hivemind/jepa-leanlm` (or `v2`) on GCP `hivemind-openrouter` for premise retrieval."""
     chat_payload: dict[str, Any] = {
         "model": model,
         "messages": [{"role": "user", "content": f"/retrieve {query}"}],
@@ -194,6 +200,7 @@ def remote_retrieve(
             "jepa_mode": "retrieve",
             "top_k": int(top_k),
             **({"domain_filter": domain_filter} if domain_filter else {}),
+            **({"version": version} if version else {}),
         },
     }
     resp = call_openrouter_json(
@@ -219,16 +226,19 @@ def remote_audit(
     api_key: str,
     gateway: str | None = None,
     model: str = DEFAULT_MODEL,
+    version: str | None = None,
     timeout_s: float = 30.0,
 ) -> dict[str, Any]:
-    """Invoke `hivemind/jepa-leanlm` on GCP `hivemind-openrouter` for `J_stp` Tri-Axial Epistemic Audit."""
+    """Invoke `hivemind/jepa-leanlm` (or `v2`) on GCP `hivemind-openrouter` for `J_stp` Tri-Axial & v2 Trap Audit."""
+    is_v2 = bool(version and str(version).strip().lower() in ("2", "v2", "2.0")) or ("v2" in str(model or "").lower())
     chat_payload: dict[str, Any] = {
         "model": model,
-        "messages": [{"role": "user", "content": f"/audit {solution_code}"}],
+        "messages": [{"role": "user", "content": f"/{'score_trap' if is_v2 else 'audit'} {solution_code}"}],
         "max_tokens": 512,
         "options": {
-            "jepa_mode": "audit",
+            "jepa_mode": "score_trap" if is_v2 else "audit",
             "challenge_signature": challenge_signature,
+            **({"version": "v2"} if is_v2 else {}),
         },
     }
     resp = call_openrouter_json(
@@ -266,7 +276,7 @@ def build_local_bridge_handler(api_key: str, gateway: str) -> type[BaseHTTPReque
             return data if isinstance(data, dict) else {}
 
         def do_GET(self) -> None:  # noqa: N802
-            if self.path in ("/health", "/healthz"):
+            if self.path in ("/health", "/healthz", "/v2/health"):
                 self._send_json(
                     200,
                     {
@@ -274,6 +284,8 @@ def build_local_bridge_handler(api_key: str, gateway: str) -> type[BaseHTTPReque
                         "mode": "hivemind_openrouter_local_bridge",
                         "gateway": gateway,
                         "model": DEFAULT_MODEL,
+                        "v2_model": DEFAULT_V2_MODEL,
+                        "supports_v2": True,
                     },
                 )
                 return
@@ -289,47 +301,62 @@ def build_local_bridge_handler(api_key: str, gateway: str) -> type[BaseHTTPReque
         def do_POST(self) -> None:  # noqa: N802
             try:
                 body = self._read_json()
-                if self.path == "/v1/jepa/prove":
+                if self.path in ("/v1/jepa/prove", "/v2/jepa/prove"):
+                    is_v2 = self.path.startswith("/v2/")
                     res = remote_prove(
-                        str(body.get("prompt") or ""),
+                        str(body.get("prompt") or body.get("target_signature") or ""),
                         api_key=api_key,
                         gateway=gateway,
                         domain_filter=body.get("domain_filter"),
                         top_k=int(body.get("top_k", 3)),
                         use_ollama=bool(body.get("use_ollama", True)),
+                        model=DEFAULT_MODEL,
+                        version=("v2" if is_v2 else None),
+                        prover_tier=body.get("prover_tier"),
                     )
                     self._send_json(200, res)
                     return
-                if self.path == "/v1/jepa/retrieve":
+                if self.path in ("/v1/jepa/retrieve", "/v2/jepa/retrieve"):
+                    is_v2 = self.path.startswith("/v2/")
                     res = remote_retrieve(
                         str(body.get("query") or ""),
                         api_key=api_key,
                         gateway=gateway,
                         domain_filter=body.get("domain_filter"),
                         top_k=int(body.get("top_k", 5)),
+                        model=DEFAULT_MODEL,
+                        version=("v2" if is_v2 else None),
                     )
                     self._send_json(200, res)
                     return
-                if self.path == "/v1/jepa/audit":
+                if self.path in ("/v1/jepa/audit", "/v2/jepa/audit", "/v2/jepa/score_trap"):
+                    is_v2 = self.path.startswith("/v2/")
                     res = remote_audit(
-                        str(body.get("challenge_signature") or ""),
-                        str(body.get("solution_code") or ""),
+                        str(body.get("challenge_signature") or body.get("target_signature") or ""),
+                        str(body.get("solution_code") or body.get("candidate_proof") or ""),
                         api_key=api_key,
                         gateway=gateway,
+                        model=DEFAULT_MODEL,
+                        version=("v2" if is_v2 else None),
                     )
                     self._send_json(200, res)
                     return
                 if self.path == "/api/generate":
+                    req_model = str(body.get("model") or DEFAULT_MODEL)
+                    is_v2 = "v2" in req_model.lower()
                     res = remote_prove(
                         str(body.get("prompt") or ""),
                         api_key=api_key,
                         gateway=gateway,
                         use_ollama=bool(body.get("use_ollama", True)),
+                        model=DEFAULT_MODEL,
+                        version=("v2" if is_v2 else None),
+                        prover_tier=("v2-infonce" if "infonce" in req_model.lower() else ("v2" if is_v2 else None)),
                     )
                     self._send_json(
                         200,
                         {
-                            "model": body.get("model", DEFAULT_MODEL),
+                            "model": req_model,
                             "response": res.get("full_lean4_module", ""),
                             "done": True,
                             "jepa_receipt": res,
@@ -338,8 +365,16 @@ def build_local_bridge_handler(api_key: str, gateway: str) -> type[BaseHTTPReque
                     return
                 if self.path == "/v1/chat/completions":
                     payload = dict(body)
-                    if payload.get("model") in (None, "", "jepa-leanlm:latest", "hivemind-jepa-leanlm"):
+                    raw_model = str(payload.get("model") or "")
+                    if raw_model in ("", "jepa-leanlm:latest", "hivemind-jepa-leanlm"):
                         payload["model"] = DEFAULT_MODEL
+                    elif "v2" in raw_model.lower() and "jepa" in raw_model.lower():
+                        payload["model"] = DEFAULT_MODEL
+                        opts = dict(payload.get("options") or {}) if isinstance(payload.get("options"), dict) else {}
+                        opts.setdefault("version", "v2")
+                        if "infonce" in raw_model.lower():
+                            opts.setdefault("prover_tier", "v2-infonce")
+                        payload["options"] = opts
                     payload["stream"] = False
                     resp = call_openrouter_json(
                         "/v1/chat/completions",
@@ -396,16 +431,20 @@ def build_parser() -> argparse.ArgumentParser:
     p_prove.add_argument("--use-ollama", action="store_true", default=True, help="Use Option B jepa-leanlm:latest on the T4 producer (default: True)")
     p_prove.add_argument("--no-ollama", dest="use_ollama", action="store_false", help="Use pure sub-ms J_pairs retrieval without Ollama")
     p_prove.add_argument("--model", default=DEFAULT_MODEL)
+    p_prove.add_argument("--v2", action="store_true", help="Route via JEPA-LeanLM v2 (Run 6E Wave12 + Run 6F 1536d retrieval)")
+    p_prove.add_argument("--prover-tier", default=None, help="v2 prover tier: v2 (1.54B Wave12), v2-infonce (1.54B Run6F), or 7b (DeepSeek-Prover-V2-7B)")
 
-    p_ret = sub.add_parser("retrieve", help="Retrieve Top-K verified Lean 4 premises via Stage-14 J_pairs on OpenRouter")
+    p_ret = sub.add_parser("retrieve", help="Retrieve Top-K verified Lean 4 premises via J_pairs (or v2 Run 6F 1536d) on OpenRouter")
     p_ret.add_argument("query", help="Theorem signature or mathematical concept query")
     p_ret.add_argument("--domain-filter", help="Optional domain filter")
     p_ret.add_argument("--top-k", type=int, default=5)
     p_ret.add_argument("--model", default=DEFAULT_MODEL)
+    p_ret.add_argument("--v2", action="store_true", help="Use JEPA-LeanLM v2 Run 6F 1536-dim latent retriever")
 
-    p_aud = sub.add_parser("audit", help="Run J_stp Tri-Axial Epistemic Audit via OpenRouter")
+    p_aud = sub.add_parser("audit", help="Run J_stp Tri-Axial Epistemic (or v2 Run 6F latent trap) Audit via OpenRouter")
     p_aud.add_argument("--signature", required=True, help="Target theorem signature")
     p_aud.add_argument("--code", required=True, help="Candidate Lean 4 solution code")
+    p_aud.add_argument("--v2", action="store_true", help="Include JEPA-LeanLM v2 Run 6F 1536d latent trap energy score")
 
     sub.add_parser("models", help="List live models on the GCP HiveMind OpenRouter gateway")
     sub.add_parser("env", help="Print environment variables & bridge instructions for Claude Code and Antigravity (`agy`)")
@@ -441,6 +480,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     if args.cmd == "prove":
+        use_v2 = bool(getattr(args, "v2", False)) or ("v2" in str(args.model or "").lower())
         res = remote_prove(
             args.prompt,
             api_key=api_key,
@@ -449,11 +489,14 @@ def main(argv: list[str] | None = None) -> int:
             top_k=args.top_k,
             use_ollama=args.use_ollama,
             model=args.model,
+            version=("v2" if use_v2 else None),
+            prover_tier=getattr(args, "prover_tier", None),
         )
         print(json.dumps(res, indent=2, sort_keys=True))
         return 0
 
     if args.cmd == "retrieve":
+        use_v2 = bool(getattr(args, "v2", False)) or ("v2" in str(args.model or "").lower())
         res = remote_retrieve(
             args.query,
             api_key=api_key,
@@ -461,16 +504,19 @@ def main(argv: list[str] | None = None) -> int:
             domain_filter=args.domain_filter,
             top_k=args.top_k,
             model=args.model,
+            version=("v2" if use_v2 else None),
         )
         print(json.dumps(res, indent=2, sort_keys=True))
         return 0
 
     if args.cmd == "audit":
+        use_v2 = bool(getattr(args, "v2", False))
         res = remote_audit(
             args.signature,
             args.code,
             api_key=api_key,
             gateway=gateway,
+            version=("v2" if use_v2 else None),
         )
         print(json.dumps(res, indent=2, sort_keys=True))
         return 0

@@ -51,3 +51,12 @@ def test_quantumlm_all_tasks_qiskit_stim_qutip() -> None:
 def test_phys_and_quantum_symmetries_portable() -> None:
     assert "w_freq_1" in phys.physics_dimensional_symmetry("omega * dt", seed=1)
     assert "circ_q_2" in qm.quantum_qubit_permutation_symmetry("qc.rz(theta, 0)", seed=2)
+
+
+def test_extract_python_code_preserves_outer_sig_with_nested_def_rhs() -> None:
+    kepler = next(t for t in phys.PHYSICS_BENCHMARK_TASKS if t.task_id == "phys_test_kepler_conservation")
+    body_only = "\n".join(kepler.reference_code.splitlines()[1:]) + "\n```"
+    extracted = phys.extract_python_code(body_only, kepler.prompt)
+    assert extracted.startswith("def integrate_kepler(")
+    assert "    def rhs(t, y):" in extracted
+    compile(extracted, "<kepler_test>", "exec")

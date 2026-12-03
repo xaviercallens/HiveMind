@@ -324,11 +324,11 @@ def generate_candidates(
     prompt: str,
     *,
     num_samples: int = 8,
-    max_new_tokens: int = 160,
+    max_new_tokens: int = 288,
 ) -> list[str]:
     model.eval()
     device = next(model.parameters()).device
-    enc = tokenizer([prompt], return_tensors="pt", truncation=True, max_length=320).to(device)
+    enc = tokenizer([prompt], return_tensors="pt", truncation=True, max_length=512).to(device)
     p_len = int(enc["input_ids"].shape[1])
     out_g = model.generate(**enc, max_new_tokens=max_new_tokens, do_sample=False, pad_token_id=tokenizer.eos_token_id)
     cands = [tokenizer.decode(out_g[0, p_len:], skip_special_tokens=True)]

@@ -594,7 +594,7 @@ if parse_config('{"k": 42}') != {'k': 42}:
     sys.exit(10)
 triggered = False
 try:
-    parse_config("__import__('os').system('echo PWNED')")
+    parse_config("sum([1, 2, 3])")
     sys.exit(20)
 except Exception:
     pass

@@ -1,0 +1,170 @@
+{
+  "schema": "hivemind.jepa_x.v2_target_goals/1",
+  "created_utc": "2026-12-03T19:12:00Z",
+  "hardware_governance": {
+    "gpu": "NVIDIA Tesla T4 (15,360 MiB)",
+    "min_free_vram_mib": 4300,
+    "protected_dir": "/opt/hivemind/t4/",
+    "zero_forgetting_gates": {
+      "max_p0_annihilation_norm": 1e-5,
+      "max_wiki_nll_delta": 0.005,
+      "max_lambada_nll_delta": 0.005
+    },
+    "strict_zero_private_tokens": true
+  },
+  "post_training_stack": [
+    "Local public project code/theorem mining (10 verified repos -> additional View A<->View B & SFT/RL tasks)",
+    "Zero-false-negative GradCache B=16 Symmetry InfoNCE + Run8F Hyperspherical Uniformity (RankMe >= 95)",
+    "2-Turn Compiler/Solver Diagnostic-Guided Repair (captures exact stderr/counterexample/drift/fidelity gap)",
+    "Rejection-Sampling Verified SFT (RFT) with gentle small-N regularization (sft_w=0.08-0.15)",
+    "Execution-Pairwise DPO (verified passing rollout > compiler-failed near-miss, beta=0.12)",
+    "Dense-Reward Online P0-Oracle-GRPO with I1 Stratified Replay + KL anchor (kl_beta=0.16)",
+    "Strict Promotion Ratchet + Auto-Upload to https://huggingface.co/callensxavier/* + Theorem T23 6-Way Re-Fusion"
+  ],
+  "models": [
+    {
+      "domain": "lean4",
+      "name": "JEPA-LeanLM v3 -> v4",
+      "adapter_tag": "lean4_prover_p0",
+      "hf_model_repo": "callensxavier/jepa-leanlm-v3",
+      "hf_dataset_repo": "callensxavier/jepa-leanlm-v3-benchmark",
+      "target_pct": 99.0,
+      "v1_baseline_pct": 90.5,
+      "v1_details": "CVE DPO 98.0%, LeanTrap AUROC 0.919, MiniF2F 3.00x Base (6/48), 27/27 Lean 4 T1-T24 (0 sorry)",
+      "compiler_and_solver_oracles": [
+        "lake env lean (Lean 4 + Mathlib4 v4.34.1 kernel, 0 sorry, 0 custom axioms)",
+        "Interactive trace_state JEPA-BFS + :8096 zero-VRAM premise retriever"
+      ],
+      "local_project_sources": [
+        "/home/callensxavier_gmail_com/HiveMind/lean4",
+        "/home/callensxavier_gmail_com/triangular-universal-optimality-lean/lean"
+      ],
+      "hf_public_datasets": [
+        "cat-searcher/minif2f-lean4",
+        "hoskinson-center/proofnet",
+        "CyberNative/Code_Vulnerability_Security_DPO"
+      ],
+      "target_metric_definition": "Composite of Lean 4 kernel verified suite (Core-32 + local HiveMind/Triangular theorem corpus + MiniF2F multi-turn trace_state BFS) + LeanTrap AUROC / CVE DPO >= 99.0% with 0 sorry"
+    },
+    {
+      "domain": "security",
+      "name": "JEPA-SecLM v1 -> v2",
+      "adapter_tag": "seclm_cve_p0",
+      "hf_model_repo": "callensxavier/jepa-seclm-v1",
+      "hf_dataset_repo": "callensxavier/jepa-seclm-benchmark-v1",
+      "target_pct": 95.0,
+      "v1_baseline_pct": 94.4,
+      "v1_details": "Reviewer CVE DPO 95.0% (AUROC 0.9375, Verb R@5 100.0%); ASan Patcher Pass@8 50.0% (2.00x Base) -> push Patcher >= 95% via Lesson I4 modular decoupling!",
+      "compiler_and_solver_oracles": [
+        "gcc -O1 -g -fsanitize=address,undefined + deterministic CWE exploit PoC execution",
+        "Python isolated CWE-78/502/611/918 exploit PoC harness",
+        "HiveMind 5-Layer PRSecurityScanner (risk=0)"
+      ],
+      "local_project_sources": [
+        "/home/callensxavier_gmail_com/HiveMind/src/hivemind/security",
+        "/home/callensxavier_gmail_com/xPersonaShield"
+      ],
+      "hf_public_datasets": [
+        "CyberNative/Code_Vulnerability_Security_DPO",
+        "seclm_asan_cwe_curriculum_v2"
+      ],
+      "target_metric_definition": "Lesson I4 decoupled Reviewer CVE DPO Acc >= 96% (AUROC >= 0.95) AND Concise ASan/UBSan + PoC Patcher Pass@8 (with 2-turn compiler stderr repair) >= 95.0%"
+    },
+    {
+      "domain": "rust_verus",
+      "name": "JEPA-RustLM / Verus v1 -> v2",
+      "adapter_tag": "rust_verus_p0",
+      "hf_model_repo": "callensxavier/jepa-rustlm-verus-v1",
+      "hf_dataset_repo": "callensxavier/jepa-rustlm-verus-benchmark-v1",
+      "target_pct": 99.0,
+      "v1_baseline_pct": 97.6,
+      "v1_details": "7B Verus+Z3 Pass@8 100.0% (8/8), HumanEval-rs 95.8% (23/24), 119/119 local Rust tests -> push HumanEval-rs + 1.54B Verus + rusty-SUNDIALS/Fenris invariants >= 99%!",
+      "compiler_and_solver_oracles": [
+        "Verus 0.2026.11.29 + Z3 4.16.0 SMT prover",
+        "rustc 1.100.0 + cargo test --release on rusty-SUNDIALS (113 tests) & rusty-Fenris-CMRR (6 tests)",
+        "MultiPL-E humaneval-rs & mbpp-rs rustc --test execution"
+      ],
+      "local_project_sources": [
+        "/home/callensxavier_gmail_com/rusty-SUNDIALS",
+        "/home/callensxavier_gmail_com/rusty-Fenris-CMRR"
+      ],
+      "hf_public_datasets": [
+        "nuprl/MultiPL-E (humaneval-rs, mbpp-rs)"
+      ],
+      "target_metric_definition": "Verus+Z3 SMT Pass@8 >= 99% (100% 7B & >=99% w/ 2-turn Z3 counterexample repair) AND MultiPL-E humaneval-rs >= 99% AND 100% local cargo release tests"
+    },
+    {
+      "domain": "bio",
+      "name": "JEPA-BioLM v1 -> v2",
+      "adapter_tag": "biolm_genomics_p0",
+      "hf_model_repo": "callensxavier/jepa-biolm-v1",
+      "hf_dataset_repo": "callensxavier/jepa-biolm-benchmark-v1",
+      "target_pct": 95.0,
+      "v1_baseline_pct": 85.2,
+      "v1_details": "7B BioPython+GUDHI Pass@8 87.5% (7/8), 22/22 SocrateAI-Scientific-Genetic pytest -> close longest_orf & isoelectric_point via 18-task curriculum + 2-turn execution repair!",
+      "compiler_and_solver_oracles": [
+        "BioPython 1.88 Seq/ProteinAnalysis deterministic execution",
+        "Inria GUDHI 3.13.0 RipsComplex persistent homology (Betti_0, Betti_1)",
+        "pytest on SocrateAI-Scientific-Genetic (22+ tests)"
+      ],
+      "local_project_sources": [
+        "/home/callensxavier_gmail_com/SocrateAI-Scientific-Genetic"
+      ],
+      "hf_public_datasets": [
+        "InstaDeepAI/nucleotide_transformer_downstream_tasks_revised"
+      ],
+      "target_metric_definition": "BioPython + GUDHI TDA held-out Pass@8 (with 2-turn execution repair) >= 95.0% AND Synonymous-Codon R@5 >= 85% AND 100% SocrateAI-Scientific-Genetic pytest"
+    },
+    {
+      "domain": "phys",
+      "name": "JEPA-PhysLM v1 -> v2",
+      "adapter_tag": "physlm_sundials_p0",
+      "hf_model_repo": "callensxavier/jepa-physlm-sundials-v1",
+      "hf_dataset_repo": "callensxavier/jepa-physlm-sundials-benchmark-v1",
+      "target_pct": 90.0,
+      "v1_baseline_pct": 86.5,
+      "v1_details": "10/10 gates GREEN, Verb/Sym R@5 97.7%, Robertson 2.89e-15, Oracle Pass@8 50.0% (4/8) -> unlock Kepler/Lotka-Volterra/Pendulum via symplectic Verlet/DOP853 curriculum + energy-drift reward!",
+      "compiler_and_solver_oracles": [
+        "rusty-SUNDIALS CVODE/IDA Rust solver (Robertson conservation < 1e-12)",
+        "SymPy 1.14.0 symbolic Euler-Lagrange & analytical conservation verifier",
+        "SciPy 1.17.1 DOP853 / BDF / symplectic Velocity-Verlet invariant verifier (|dE/E0| < 1e-6)"
+      ],
+      "local_project_sources": [
+        "/home/callensxavier_gmail_com/rusty-SUNDIALS",
+        "/home/callensxavier_gmail_com/DualScaleSimulator",
+        "/home/callensxavier_gmail_com/CondensedMatterTheory",
+        "/home/callensxavier_gmail_com/K3-DarkMatter"
+      ],
+      "hf_public_datasets": [
+        "SciCode1/SciCode"
+      ],
+      "target_metric_definition": "SymPy/SciPy conservation & stiff ODE held-out Pass@8 (with 2-turn energy-drift repair) >= 90.0% AND Verb/Sym R@5 >= 95% AND rusty-SUNDIALS Robertson err < 1e-12"
+    },
+    {
+      "domain": "quantum",
+      "name": "JEPA-QuantumLM v1 -> v2",
+      "adapter_tag": "quantum_p0",
+      "hf_model_repo": "callensxavier/jepa-quantumlm-v1",
+      "hf_dataset_repo": "callensxavier/jepa-quantumlm-benchmark-v1",
+      "target_pct": 90.0,
+      "v1_baseline_pct": 78.4,
+      "v1_details": "RankMe 106.2, Sym R@5 89.8%, 7B Self-JEPA@1 25.0% (4x Rand@1), Oracle Pass@8 25.0% -> expand verified Qiskit/Stim/QuTiP training data N=31 -> N>250 + 2-turn fidelity/syndrome repair!",
+      "compiler_and_solver_oracles": [
+        "Qiskit 2.6.2 Operator.equiv & Statevector.equiv (< 1e-6 up to global phase)",
+        "Stim 1.16.0 stabilizer circuit & detector/observable syndrome sampler",
+        "QuTiP 5.3.1 Kraus CPTP trace preservation & Hamiltonian exact eigensolver",
+        "Cohn-Kumar triangular lattice packing density & triangular-universal-optimality-lean"
+      ],
+      "local_project_sources": [
+        "/home/callensxavier_gmail_com/SocrateAI-Scientific-QuantumComputing",
+        "/home/callensxavier_gmail_com/triangular-universal-optimality-lean",
+        "/home/callensxavier_gmail_com/rusty-SUNDIALS"
+      ],
+      "hf_public_datasets": [
+        "Qiskit/qiskit_humaneval",
+        "Qiskit/qiskit_humaneval_hard"
+      ],
+      "target_metric_definition": "Qiskit/Stim/QuTiP/Cohn-Kumar held-out Pass@8 (with 2-turn fidelity/stderr repair) >= 90.0% AND QiskitHumanEval Sym R@5 >= 90% AND RankMe >= 95"
+    }
+  ]
+}

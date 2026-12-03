@@ -614,11 +614,12 @@ def extract_python_code(raw_text: str, prompt: str) -> str:
     elif "```" in text:
         text = text.split("```", 1)[0]
     text = text.rstrip()
-    if not re.search(r"^\s*def\s+", text, flags=re.MULTILINE):
-        m_sig = re.search(r"(def\s+[A-Za-z_][A-Za-z0-9_]*\([^)]*\)[^:\n]*:)", prompt)
-        if m_sig:
+    sigs = re.findall(r"(def\s+([A-Za-z_][A-Za-z0-9_]*)\([^)]*\)[^:\n]*:)", prompt)
+    if sigs:
+        sig_full, fn_name = sigs[-1]
+        if not re.search(rf"^def\s+{re.escape(fn_name)}\b", text, flags=re.MULTILINE):
             body_lines = [ln if (ln.startswith("    ") or ln.startswith("\t") or not ln.strip()) else ("    " + ln) for ln in text.splitlines()]
-            return m_sig.group(1) + "\n" + "\n".join(body_lines) + "\n"
+            return sig_full + "\n" + "\n".join(body_lines) + "\n"
     return text + "\n"
 
 

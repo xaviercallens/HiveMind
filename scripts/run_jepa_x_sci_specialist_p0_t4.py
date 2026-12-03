@@ -25,6 +25,7 @@ import json
 import math
 import os
 import random
+import re
 import shutil
 import subprocess
 import sys
@@ -87,16 +88,28 @@ import publish_jepa_x_model_bundle_hf as hf_pub
 def _load_domain_spec(domain: str, seed: int = 20261203) -> dict[str, Any]:
     rng = random.Random(seed)
     if domain == "bio":
-        ds_tr = load_dataset("InstaDeepAI/nucleotide_transformer_downstream_tasks_revised", split="train[:1200]")
-        ds_te = load_dataset("InstaDeepAI/nucleotide_transformer_downstream_tasks_revised", split="test[:400]")
+        # Load real NT sequences across multiple diverse genomic tasks and pair each coding DNA ORF
+        # (View A) with its unique BioPython-compatible translated amino-acid sequence & GC/CpG profile
+        # (View B), under exact synonymous-codon substitution symmetry (View A' -> identical protein!).
+        ds_tr = load_dataset("InstaDeepAI/nucleotide_transformer_downstream_tasks_revised", split="train").shuffle(seed=seed).select(range(1200))
+        ds_te = load_dataset("InstaDeepAI/nucleotide_transformer_downstream_tasks_revised", split="test").shuffle(seed=seed + 1).select(range(400))
 
         def _row_to_pair(r: dict[str, Any]) -> dict[str, str]:
-            seq = str(r["sequence"])[:220].upper()
-            gc_frac = (seq.count("G") + seq.count("C")) / float(max(1, len(seq)))
+            raw = re.sub(r"[^ACGT]", "", str(r["sequence"]).upper())
+            # Build a clean in-frame coding ORF from real genomic nucleotides (replace internal stops with TGG)
+            body_codons = []
+            for i in range(0, min(len(raw) - 2, 135), 3):
+                cod = raw[i : i + 3]
+                if len(cod) == 3:
+                    body_codons.append("TGG" if cod in ("TAA", "TAG", "TGA") else cod)
+            orf = "ATG" + "".join(body_codons[:42]) + "TAA"
+            aa = bio_v.translate_dna_pure(orf)
+            gc_frac = (orf.count("G") + orf.count("C")) / float(max(1, len(orf)))
+            cpg = sum(1 for i in range(len(orf) - 1) if orf[i : i + 2] == "CG")
             task_name = str(r["task"])
             lbl = int(r["label"])
-            view_a = f"Genomic Task: {task_name}\nDNA: {seq}"
-            view_b = f"Functional Regulatory Class: {task_name} label={lbl} | length={len(seq)} | GC={gc_frac:.3f}"
+            view_a = f"Genomic Task: {task_name}\nCoding DNA ORF: {orf}"
+            view_b = f"Translated Protein: {aa}\nTask: {task_name} label={lbl} | GC={gc_frac:.3f} | CpG={cpg}"
             return {"source": f"NT/{task_name}", "view_a": view_a, "view_b": view_b}
 
         train_pairs = [_row_to_pair(r) for r in ds_tr]
@@ -412,10 +425,12 @@ def train_stage_a_p0(
             pg["lr"] = cur_lr
         opt.zero_grad(set_to_none=True)
 
-        # 1. Domain SFT Anchor (strictly real Python code tasks when train_pairs are classification labels, e.g. NT!)
+        # 1. Domain SFT Anchor: align completion strictly with prompt ending (`def ...:\n` -> indented body!)
         if step % 2 == 0 or (train_pairs and train_pairs[0].get("source", "").startswith("NT/")):
             tk = train_tasks[rng.randrange(len(train_tasks))]
-            prs, cms = [tk.prompt], [tk.reference_code]
+            ref_lines = tk.reference_code.splitlines()
+            body_only = "\n".join(ref_lines[1:]) + "\n" if (ref_lines and ref_lines[0].lstrip().startswith("def ")) else tk.reference_code
+            prs, cms = [tk.prompt], [body_only]
         else:
             sft_items = [train_pairs[rng.randrange(len(train_pairs))] for _ in range(micro_bs)]
             prs = [r["view_a"] + "\n" for r in sft_items]
@@ -454,7 +469,8 @@ def train_stage_a_p0(
             off_gram = 0.5 * (((za @ za.T) * eye_mask).pow(2).sum() + ((zb @ zb.T) * eye_mask).pow(2).sum()) / float(
                 cache_bs * (cache_bs - 1)
             )
-            l_unif = 0.90 * (mean_cone + off_gram)
+            unif_w = 1.65 if micro_bs == 1 else 0.90
+            l_unif = unif_w * (mean_cone + off_gram)
             l_vic = 0.5 * 0.5 * (compute_vicreg_var_cov_loss(za_l) + compute_vicreg_var_cov_loss(zb_l))
             l_c = 0.55 * l_sp + l_unif + l_vic
             l_c_val = float(l_c.detach().item())

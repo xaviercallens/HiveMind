@@ -1,0 +1,1003 @@
+{
+  "schema": "hivemind.jepa_x.bio_phase3_receipt/1",
+  "domain": "bio",
+  "name": "JEPA-BioLM",
+  "adapter_tag": "biolm_genomics_p0",
+  "started_utc": "2026-12-03T12:10:18Z",
+  "local_project_checks": {
+    "present": true,
+    "repo": "SocrateAI-Scientific-Genetic",
+    "pytest_passed": true,
+    "tests_passed_count": 22,
+    "elapsed_s": 2.03
+  },
+  "scales": {
+    "1.5b": {
+      "backbone": "Qwen/Qwen2.5-Coder-1.5B-Instruct (1.54B fp16 mid_top12 Dual-P0)",
+      "checkpoint_path": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/jepa_biolm_15b_p0.pt",
+      "p0_stats": {
+        "layers.16.o_proj": {
+          "d_in": 1536,
+          "k_protected": 447,
+          "nullspace_dim": 1089,
+          "explained_variance_ratio": 0.950068,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 2.619
+        },
+        "layers.16.gate_proj": {
+          "d_in": 1536,
+          "k_protected": 941,
+          "nullspace_dim": 595,
+          "explained_variance_ratio": 0.950097,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 5.514
+        },
+        "layers.16.up_proj": {
+          "d_in": 1536,
+          "k_protected": 941,
+          "nullspace_dim": 595,
+          "explained_variance_ratio": 0.950097,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 5.514
+        },
+        "layers.17.o_proj": {
+          "d_in": 1536,
+          "k_protected": 495,
+          "nullspace_dim": 1041,
+          "explained_variance_ratio": 0.950054,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 2.9
+        },
+        "layers.17.gate_proj": {
+          "d_in": 1536,
+          "k_protected": 903,
+          "nullspace_dim": 633,
+          "explained_variance_ratio": 0.950039,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 5.291
+        },
+        "layers.17.up_proj": {
+          "d_in": 1536,
+          "k_protected": 903,
+          "nullspace_dim": 633,
+          "explained_variance_ratio": 0.950039,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 5.291
+        },
+        "layers.18.o_proj": {
+          "d_in": 1536,
+          "k_protected": 491,
+          "nullspace_dim": 1045,
+          "explained_variance_ratio": 0.950016,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 2.877
+        },
+        "layers.18.gate_proj": {
+          "d_in": 1536,
+          "k_protected": 899,
+          "nullspace_dim": 637,
+          "explained_variance_ratio": 0.950064,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 5.268
+        },
+        "layers.18.up_proj": {
+          "d_in": 1536,
+          "k_protected": 899,
+          "nullspace_dim": 637,
+          "explained_variance_ratio": 0.950064,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 5.268
+        },
+        "layers.19.o_proj": {
+          "d_in": 1536,
+          "k_protected": 591,
+          "nullspace_dim": 945,
+          "explained_variance_ratio": 0.950076,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 3.463
+        },
+        "layers.19.gate_proj": {
+          "d_in": 1536,
+          "k_protected": 908,
+          "nullspace_dim": 628,
+          "explained_variance_ratio": 0.950035,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 5.32
+        },
+        "layers.19.up_proj": {
+          "d_in": 1536,
+          "k_protected": 908,
+          "nullspace_dim": 628,
+          "explained_variance_ratio": 0.950035,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 5.32
+        },
+        "layers.20.o_proj": {
+          "d_in": 1536,
+          "k_protected": 624,
+          "nullspace_dim": 912,
+          "explained_variance_ratio": 0.95011,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 3.656
+        },
+        "layers.20.gate_proj": {
+          "d_in": 1536,
+          "k_protected": 935,
+          "nullspace_dim": 601,
+          "explained_variance_ratio": 0.950012,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 5.479
+        },
+        "layers.20.up_proj": {
+          "d_in": 1536,
+          "k_protected": 935,
+          "nullspace_dim": 601,
+          "explained_variance_ratio": 0.950012,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 5.479
+        },
+        "layers.21.o_proj": {
+          "d_in": 1536,
+          "k_protected": 451,
+          "nullspace_dim": 1085,
+          "explained_variance_ratio": 0.950123,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 2.643
+        },
+        "layers.21.gate_proj": {
+          "d_in": 1536,
+          "k_protected": 925,
+          "nullspace_dim": 611,
+          "explained_variance_ratio": 0.950085,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 5.42
+        },
+        "layers.21.up_proj": {
+          "d_in": 1536,
+          "k_protected": 925,
+          "nullspace_dim": 611,
+          "explained_variance_ratio": 0.950085,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 5.42
+        },
+        "layers.22.o_proj": {
+          "d_in": 1536,
+          "k_protected": 702,
+          "nullspace_dim": 834,
+          "explained_variance_ratio": 0.950031,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 4.113
+        },
+        "layers.22.gate_proj": {
+          "d_in": 1536,
+          "k_protected": 895,
+          "nullspace_dim": 641,
+          "explained_variance_ratio": 0.95006,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 5.244
+        },
+        "layers.22.up_proj": {
+          "d_in": 1536,
+          "k_protected": 895,
+          "nullspace_dim": 641,
+          "explained_variance_ratio": 0.95006,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 5.244
+        },
+        "layers.23.o_proj": {
+          "d_in": 1536,
+          "k_protected": 631,
+          "nullspace_dim": 905,
+          "explained_variance_ratio": 0.950087,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 3.697
+        },
+        "layers.23.gate_proj": {
+          "d_in": 1536,
+          "k_protected": 907,
+          "nullspace_dim": 629,
+          "explained_variance_ratio": 0.950056,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 5.314
+        },
+        "layers.23.up_proj": {
+          "d_in": 1536,
+          "k_protected": 907,
+          "nullspace_dim": 629,
+          "explained_variance_ratio": 0.950056,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 5.314
+        },
+        "layers.24.o_proj": {
+          "d_in": 1536,
+          "k_protected": 634,
+          "nullspace_dim": 902,
+          "explained_variance_ratio": 0.950098,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 3.715
+        },
+        "layers.24.gate_proj": {
+          "d_in": 1536,
+          "k_protected": 923,
+          "nullspace_dim": 613,
+          "explained_variance_ratio": 0.950136,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 5.408
+        },
+        "layers.24.up_proj": {
+          "d_in": 1536,
+          "k_protected": 923,
+          "nullspace_dim": 613,
+          "explained_variance_ratio": 0.950136,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 5.408
+        },
+        "layers.25.o_proj": {
+          "d_in": 1536,
+          "k_protected": 570,
+          "nullspace_dim": 966,
+          "explained_variance_ratio": 0.950057,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 3.34
+        },
+        "layers.25.gate_proj": {
+          "d_in": 1536,
+          "k_protected": 930,
+          "nullspace_dim": 606,
+          "explained_variance_ratio": 0.950054,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 5.449
+        },
+        "layers.25.up_proj": {
+          "d_in": 1536,
+          "k_protected": 930,
+          "nullspace_dim": 606,
+          "explained_variance_ratio": 0.950054,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 5.449
+        },
+        "layers.26.o_proj": {
+          "d_in": 1536,
+          "k_protected": 440,
+          "nullspace_dim": 1096,
+          "explained_variance_ratio": 0.950079,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 2.578
+        },
+        "layers.26.gate_proj": {
+          "d_in": 1536,
+          "k_protected": 902,
+          "nullspace_dim": 634,
+          "explained_variance_ratio": 0.950006,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 5.285
+        },
+        "layers.26.up_proj": {
+          "d_in": 1536,
+          "k_protected": 902,
+          "nullspace_dim": 634,
+          "explained_variance_ratio": 0.950006,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 5.285
+        },
+        "layers.27.o_proj": {
+          "d_in": 1536,
+          "k_protected": 312,
+          "nullspace_dim": 1224,
+          "explained_variance_ratio": 0.950244,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 1.828
+        },
+        "layers.27.gate_proj": {
+          "d_in": 1536,
+          "k_protected": 821,
+          "nullspace_dim": 715,
+          "explained_variance_ratio": 0.950054,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 4.811
+        },
+        "layers.27.up_proj": {
+          "d_in": 1536,
+          "k_protected": 821,
+          "nullspace_dim": 715,
+          "explained_variance_ratio": 0.950054,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 4.811
+        }
+      },
+      "base": {
+        "latent_retrieval_128": {
+          "n_pairs": 128,
+          "rankme": 12.497,
+          "rankme_normalized": 0.0976,
+          "verbatim_pure_latent": {
+            "recall_at_1": 0.0234,
+            "recall_at_5": 0.0859,
+            "mrr": 0.0762
+          },
+          "symmetry_renamed_pure_latent": {
+            "recall_at_1": 0.0156,
+            "recall_at_5": 0.0859,
+            "mrr": 0.0762
+          }
+        },
+        "oracle_test": {
+          "summary": {
+            "label": "Base_1.5b",
+            "total_tasks": 8,
+            "solved_tasks": 5,
+            "pass_at_k": 0.625,
+            "greedy_at_1": 0.625,
+            "random_at_1": 0.3906,
+            "self_jepa_at_1": 0.25,
+            "mean_dense_reward": 0.5148,
+            "solved_task_ids": [
+              "bio_test_find_tata_positions",
+              "bio_test_melting_temp_wallace",
+              "bio_test_isoelectric_point",
+              "bio_test_gravy_hydropathy",
+              "bio_test_kinetic_proofreading_error"
+            ],
+            "elapsed_s": 143.42
+          },
+          "per_task": [
+            {
+              "task_id": "bio_test_synonymous_check",
+              "any_passed": false,
+              "n_passed": 0,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.0437
+            },
+            {
+              "task_id": "bio_test_find_tata_positions",
+              "any_passed": true,
+              "n_passed": 3,
+              "greedy_passed": true,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.55
+            },
+            {
+              "task_id": "bio_test_melting_temp_wallace",
+              "any_passed": true,
+              "n_passed": 7,
+              "greedy_passed": true,
+              "self_jepa_top1_passed": true,
+              "mean_dense_reward": 0.9187
+            },
+            {
+              "task_id": "bio_test_isoelectric_point",
+              "any_passed": true,
+              "n_passed": 5,
+              "greedy_passed": true,
+              "self_jepa_top1_passed": true,
+              "mean_dense_reward": 0.7125
+            },
+            {
+              "task_id": "bio_test_gravy_hydropathy",
+              "any_passed": true,
+              "n_passed": 4,
+              "greedy_passed": true,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.6312
+            },
+            {
+              "task_id": "bio_test_longest_orf",
+              "any_passed": false,
+              "n_passed": 0,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.1187
+            },
+            {
+              "task_id": "bio_test_kinetic_proofreading_error",
+              "any_passed": true,
+              "n_passed": 6,
+              "greedy_passed": true,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.7937
+            },
+            {
+              "task_id": "bio_test_gudhi_betti1_loop",
+              "any_passed": false,
+              "n_passed": 0,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.35
+            }
+          ]
+        }
+      },
+      "jepa_p0": {
+        "stage_a_log": {
+          "steps": 140,
+          "elapsed_s": 830.1
+        },
+        "stage_b_grpo_log": {
+          "rounds": [
+            {
+              "round": 1,
+              "train_solved": 8,
+              "verified_rollouts": 57,
+              "total_rollouts": 64,
+              "stratified_replay_size": 16,
+              "jepa_pairs": 4,
+              "updates": 18,
+              "max_p0_intrusion": 1.8240147880987934e-07
+            },
+            {
+              "round": 2,
+              "train_solved": 8,
+              "verified_rollouts": 63,
+              "total_rollouts": 64,
+              "stratified_replay_size": 16,
+              "jepa_pairs": 1,
+              "updates": 6,
+              "max_p0_intrusion": 1.8243316901589424e-07
+            },
+            {
+              "round": 3,
+              "train_solved": 8,
+              "verified_rollouts": 63,
+              "total_rollouts": 64,
+              "stratified_replay_size": 16,
+              "jepa_pairs": 1,
+              "updates": 6,
+              "max_p0_intrusion": 1.8322978689866432e-07
+            }
+          ],
+          "total_updates": 30,
+          "elapsed_s": 391.8
+        },
+        "latent_retrieval_128": {
+          "n_pairs": 128,
+          "rankme": 97.969,
+          "rankme_normalized": 0.7654,
+          "verbatim_pure_latent": {
+            "recall_at_1": 0.1484,
+            "recall_at_5": 0.6953,
+            "mrr": 0.3792
+          },
+          "symmetry_renamed_pure_latent": {
+            "recall_at_1": 0.1484,
+            "recall_at_5": 0.6172,
+            "mrr": 0.3667
+          }
+        },
+        "oracle_test": {
+          "summary": {
+            "label": "JEPA-BioLM_1.5b_P0",
+            "total_tasks": 8,
+            "solved_tasks": 5,
+            "pass_at_k": 0.625,
+            "greedy_at_1": 0.625,
+            "random_at_1": 0.5469,
+            "self_jepa_at_1": 0.375,
+            "mean_dense_reward": 0.6453,
+            "solved_task_ids": [
+              "bio_test_synonymous_check",
+              "bio_test_find_tata_positions",
+              "bio_test_melting_temp_wallace",
+              "bio_test_kinetic_proofreading_error",
+              "bio_test_gudhi_betti1_loop"
+            ],
+            "elapsed_s": 130.36
+          },
+          "per_task": [
+            {
+              "task_id": "bio_test_synonymous_check",
+              "any_passed": true,
+              "n_passed": 5,
+              "greedy_passed": true,
+              "self_jepa_top1_passed": true,
+              "mean_dense_reward": 0.7125
+            },
+            {
+              "task_id": "bio_test_find_tata_positions",
+              "any_passed": true,
+              "n_passed": 7,
+              "greedy_passed": true,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.9187
+            },
+            {
+              "task_id": "bio_test_melting_temp_wallace",
+              "any_passed": true,
+              "n_passed": 7,
+              "greedy_passed": true,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.875
+            },
+            {
+              "task_id": "bio_test_isoelectric_point",
+              "any_passed": false,
+              "n_passed": 0,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.2188
+            },
+            {
+              "task_id": "bio_test_gravy_hydropathy",
+              "any_passed": false,
+              "n_passed": 0,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.3063
+            },
+            {
+              "task_id": "bio_test_longest_orf",
+              "any_passed": false,
+              "n_passed": 0,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.1312
+            },
+            {
+              "task_id": "bio_test_kinetic_proofreading_error",
+              "any_passed": true,
+              "n_passed": 8,
+              "greedy_passed": true,
+              "self_jepa_top1_passed": true,
+              "mean_dense_reward": 1.0
+            },
+            {
+              "task_id": "bio_test_gudhi_betti1_loop",
+              "any_passed": true,
+              "n_passed": 8,
+              "greedy_passed": true,
+              "self_jepa_top1_passed": true,
+              "mean_dense_reward": 1.0
+            }
+          ]
+        },
+        "prose_drift": {
+          "prose_wiki_test": {
+            "mean": 0.000221,
+            "ci95_low": -0.000603,
+            "ci95_high": 0.001042,
+            "n": 128
+          },
+          "prose_lambada": {
+            "mean": 0.001562,
+            "ci95_low": 0.000673,
+            "ci95_high": 0.002456,
+            "n": 128
+          }
+        },
+        "max_p0_annihilation_norm": 1.8322978689866432e-07,
+        "promotion_gates": {
+          "G_P0_ANNIHILATION": true,
+          "G_ZERO_PROSE_FORGET": true,
+          "G_LATENT_GEOMETRY": true,
+          "G_REAL_ORACLE_PASSK": true,
+          "G_SELF_JEPA_RERANK": false
+        },
+        "all_gates_passed": false
+      }
+    },
+    "7b": {
+      "backbone": "Qwen/Qwen2.5-Coder-7B-Instruct (7.62B NF4 top6 Dual-P0)",
+      "checkpoint_path": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/jepa_biolm_7b_nf4_p0.pt",
+      "p0_stats": {
+        "layers.22.o_proj": {
+          "d_in": 3584,
+          "k_protected": 1608,
+          "nullspace_dim": 1976,
+          "explained_variance_ratio": 0.950044,
+          "calibration_tokens": 32582,
+          "v0_vram_mib": 21.984
+        },
+        "layers.22.gate_proj": {
+          "d_in": 3584,
+          "k_protected": 2037,
+          "nullspace_dim": 1547,
+          "explained_variance_ratio": 0.950048,
+          "calibration_tokens": 32582,
+          "v0_vram_mib": 27.85
+        },
+        "layers.22.up_proj": {
+          "d_in": 3584,
+          "k_protected": 2037,
+          "nullspace_dim": 1547,
+          "explained_variance_ratio": 0.950048,
+          "calibration_tokens": 32582,
+          "v0_vram_mib": 27.85
+        },
+        "layers.23.o_proj": {
+          "d_in": 3584,
+          "k_protected": 1564,
+          "nullspace_dim": 2020,
+          "explained_variance_ratio": 0.950053,
+          "calibration_tokens": 32582,
+          "v0_vram_mib": 21.383
+        },
+        "layers.23.gate_proj": {
+          "d_in": 3584,
+          "k_protected": 2046,
+          "nullspace_dim": 1538,
+          "explained_variance_ratio": 0.950025,
+          "calibration_tokens": 32582,
+          "v0_vram_mib": 27.973
+        },
+        "layers.23.up_proj": {
+          "d_in": 3584,
+          "k_protected": 2046,
+          "nullspace_dim": 1538,
+          "explained_variance_ratio": 0.950025,
+          "calibration_tokens": 32582,
+          "v0_vram_mib": 27.973
+        },
+        "layers.24.o_proj": {
+          "d_in": 3584,
+          "k_protected": 1652,
+          "nullspace_dim": 1932,
+          "explained_variance_ratio": 0.950058,
+          "calibration_tokens": 32582,
+          "v0_vram_mib": 22.586
+        },
+        "layers.24.gate_proj": {
+          "d_in": 3584,
+          "k_protected": 2073,
+          "nullspace_dim": 1511,
+          "explained_variance_ratio": 0.95001,
+          "calibration_tokens": 32582,
+          "v0_vram_mib": 28.342
+        },
+        "layers.24.up_proj": {
+          "d_in": 3584,
+          "k_protected": 2073,
+          "nullspace_dim": 1511,
+          "explained_variance_ratio": 0.95001,
+          "calibration_tokens": 32582,
+          "v0_vram_mib": 28.342
+        },
+        "layers.25.o_proj": {
+          "d_in": 3584,
+          "k_protected": 1631,
+          "nullspace_dim": 1953,
+          "explained_variance_ratio": 0.950045,
+          "calibration_tokens": 32582,
+          "v0_vram_mib": 22.299
+        },
+        "layers.25.gate_proj": {
+          "d_in": 3584,
+          "k_protected": 2125,
+          "nullspace_dim": 1459,
+          "explained_variance_ratio": 0.950037,
+          "calibration_tokens": 32582,
+          "v0_vram_mib": 29.053
+        },
+        "layers.25.up_proj": {
+          "d_in": 3584,
+          "k_protected": 2125,
+          "nullspace_dim": 1459,
+          "explained_variance_ratio": 0.950037,
+          "calibration_tokens": 32582,
+          "v0_vram_mib": 29.053
+        },
+        "layers.26.o_proj": {
+          "d_in": 3584,
+          "k_protected": 1400,
+          "nullspace_dim": 2184,
+          "explained_variance_ratio": 0.95,
+          "calibration_tokens": 32582,
+          "v0_vram_mib": 19.141
+        },
+        "layers.26.gate_proj": {
+          "d_in": 3584,
+          "k_protected": 2088,
+          "nullspace_dim": 1496,
+          "explained_variance_ratio": 0.950041,
+          "calibration_tokens": 32582,
+          "v0_vram_mib": 28.547
+        },
+        "layers.26.up_proj": {
+          "d_in": 3584,
+          "k_protected": 2088,
+          "nullspace_dim": 1496,
+          "explained_variance_ratio": 0.950041,
+          "calibration_tokens": 32582,
+          "v0_vram_mib": 28.547
+        },
+        "layers.27.o_proj": {
+          "d_in": 3584,
+          "k_protected": 852,
+          "nullspace_dim": 2732,
+          "explained_variance_ratio": 0.950069,
+          "calibration_tokens": 32582,
+          "v0_vram_mib": 11.648
+        },
+        "layers.27.gate_proj": {
+          "d_in": 3584,
+          "k_protected": 1673,
+          "nullspace_dim": 1911,
+          "explained_variance_ratio": 0.950014,
+          "calibration_tokens": 32582,
+          "v0_vram_mib": 22.873
+        },
+        "layers.27.up_proj": {
+          "d_in": 3584,
+          "k_protected": 1673,
+          "nullspace_dim": 1911,
+          "explained_variance_ratio": 0.950014,
+          "calibration_tokens": 32582,
+          "v0_vram_mib": 22.873
+        }
+      },
+      "base": {
+        "latent_retrieval_128": {
+          "n_pairs": 128,
+          "rankme": 15.675,
+          "rankme_normalized": 0.1225,
+          "verbatim_pure_latent": {
+            "recall_at_1": 0.0391,
+            "recall_at_5": 0.0703,
+            "mrr": 0.0787
+          },
+          "symmetry_renamed_pure_latent": {
+            "recall_at_1": 0.0234,
+            "recall_at_5": 0.0547,
+            "mrr": 0.0705
+          }
+        },
+        "oracle_test": {
+          "summary": {
+            "label": "Base_7b",
+            "total_tasks": 8,
+            "solved_tasks": 5,
+            "pass_at_k": 0.625,
+            "greedy_at_1": 0.625,
+            "random_at_1": 0.5938,
+            "self_jepa_at_1": 0.625,
+            "mean_dense_reward": 0.643,
+            "solved_task_ids": [
+              "bio_test_find_tata_positions",
+              "bio_test_melting_temp_wallace",
+              "bio_test_isoelectric_point",
+              "bio_test_gravy_hydropathy",
+              "bio_test_kinetic_proofreading_error"
+            ],
+            "elapsed_s": 278.49
+          },
+          "per_task": [
+            {
+              "task_id": "bio_test_synonymous_check",
+              "any_passed": false,
+              "n_passed": 0,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.0
+            },
+            {
+              "task_id": "bio_test_find_tata_positions",
+              "any_passed": true,
+              "n_passed": 8,
+              "greedy_passed": true,
+              "self_jepa_top1_passed": true,
+              "mean_dense_reward": 1.0
+            },
+            {
+              "task_id": "bio_test_melting_temp_wallace",
+              "any_passed": true,
+              "n_passed": 8,
+              "greedy_passed": true,
+              "self_jepa_top1_passed": true,
+              "mean_dense_reward": 1.0
+            },
+            {
+              "task_id": "bio_test_isoelectric_point",
+              "any_passed": true,
+              "n_passed": 7,
+              "greedy_passed": true,
+              "self_jepa_top1_passed": true,
+              "mean_dense_reward": 0.9187
+            },
+            {
+              "task_id": "bio_test_gravy_hydropathy",
+              "any_passed": true,
+              "n_passed": 8,
+              "greedy_passed": true,
+              "self_jepa_top1_passed": true,
+              "mean_dense_reward": 1.0
+            },
+            {
+              "task_id": "bio_test_longest_orf",
+              "any_passed": false,
+              "n_passed": 0,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.0
+            },
+            {
+              "task_id": "bio_test_kinetic_proofreading_error",
+              "any_passed": true,
+              "n_passed": 7,
+              "greedy_passed": true,
+              "self_jepa_top1_passed": true,
+              "mean_dense_reward": 0.875
+            },
+            {
+              "task_id": "bio_test_gudhi_betti1_loop",
+              "any_passed": false,
+              "n_passed": 0,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.35
+            }
+          ]
+        }
+      },
+      "jepa_p0": {
+        "stage_a_log": {
+          "steps": 110,
+          "elapsed_s": 1600.2
+        },
+        "stage_b_grpo_log": {
+          "rounds": [
+            {
+              "round": 1,
+              "train_solved": 8,
+              "verified_rollouts": 58,
+              "total_rollouts": 64,
+              "stratified_replay_size": 16,
+              "jepa_pairs": 4,
+              "updates": 18,
+              "max_p0_intrusion": 3.8979300143182627e-07
+            },
+            {
+              "round": 2,
+              "train_solved": 8,
+              "verified_rollouts": 60,
+              "total_rollouts": 64,
+              "stratified_replay_size": 16,
+              "jepa_pairs": 3,
+              "updates": 14,
+              "max_p0_intrusion": 3.9335344581559184e-07
+            },
+            {
+              "round": 3,
+              "train_solved": 8,
+              "verified_rollouts": 64,
+              "total_rollouts": 64,
+              "stratified_replay_size": 16,
+              "jepa_pairs": 0,
+              "updates": 1,
+              "max_p0_intrusion": 3.962321386552503e-07
+            }
+          ],
+          "total_updates": 33,
+          "elapsed_s": 815.4
+        },
+        "latent_retrieval_128": {
+          "n_pairs": 128,
+          "rankme": 53.669,
+          "rankme_normalized": 0.4193,
+          "verbatim_pure_latent": {
+            "recall_at_1": 0.1875,
+            "recall_at_5": 0.6406,
+            "mrr": 0.3792
+          },
+          "symmetry_renamed_pure_latent": {
+            "recall_at_1": 0.1406,
+            "recall_at_5": 0.5859,
+            "mrr": 0.3492
+          }
+        },
+        "oracle_test": {
+          "summary": {
+            "label": "JEPA-BioLM_7b_P0",
+            "total_tasks": 8,
+            "solved_tasks": 7,
+            "pass_at_k": 0.875,
+            "greedy_at_1": 0.75,
+            "random_at_1": 0.7031,
+            "self_jepa_at_1": 0.75,
+            "mean_dense_reward": 0.7852,
+            "solved_task_ids": [
+              "bio_test_synonymous_check",
+              "bio_test_find_tata_positions",
+              "bio_test_melting_temp_wallace",
+              "bio_test_isoelectric_point",
+              "bio_test_gravy_hydropathy",
+              "bio_test_kinetic_proofreading_error",
+              "bio_test_gudhi_betti1_loop"
+            ],
+            "elapsed_s": 254.82
+          },
+          "per_task": [
+            {
+              "task_id": "bio_test_synonymous_check",
+              "any_passed": true,
+              "n_passed": 8,
+              "greedy_passed": true,
+              "self_jepa_top1_passed": true,
+              "mean_dense_reward": 1.0
+            },
+            {
+              "task_id": "bio_test_find_tata_positions",
+              "any_passed": true,
+              "n_passed": 6,
+              "greedy_passed": true,
+              "self_jepa_top1_passed": true,
+              "mean_dense_reward": 0.8375
+            },
+            {
+              "task_id": "bio_test_melting_temp_wallace",
+              "any_passed": true,
+              "n_passed": 7,
+              "greedy_passed": true,
+              "self_jepa_top1_passed": true,
+              "mean_dense_reward": 0.9187
+            },
+            {
+              "task_id": "bio_test_isoelectric_point",
+              "any_passed": true,
+              "n_passed": 1,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.4313
+            },
+            {
+              "task_id": "bio_test_gravy_hydropathy",
+              "any_passed": true,
+              "n_passed": 8,
+              "greedy_passed": true,
+              "self_jepa_top1_passed": true,
+              "mean_dense_reward": 1.0
+            },
+            {
+              "task_id": "bio_test_longest_orf",
+              "any_passed": false,
+              "n_passed": 0,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.175
+            },
+            {
+              "task_id": "bio_test_kinetic_proofreading_error",
+              "any_passed": true,
+              "n_passed": 8,
+              "greedy_passed": true,
+              "self_jepa_top1_passed": true,
+              "mean_dense_reward": 1.0
+            },
+            {
+              "task_id": "bio_test_gudhi_betti1_loop",
+              "any_passed": true,
+              "n_passed": 7,
+              "greedy_passed": true,
+              "self_jepa_top1_passed": true,
+              "mean_dense_reward": 0.9187
+            }
+          ]
+        },
+        "prose_drift": {
+          "prose_wiki_test": {
+            "mean": 0.00058,
+            "ci95_low": -0.000145,
+            "ci95_high": 0.001319,
+            "n": 128
+          },
+          "prose_lambada": {
+            "mean": 0.000281,
+            "ci95_low": -0.000473,
+            "ci95_high": 0.000991,
+            "n": 128
+          }
+        },
+        "max_p0_annihilation_norm": 3.962321386552503e-07,
+        "promotion_gates": {
+          "G_P0_ANNIHILATION": true,
+          "G_ZERO_PROSE_FORGET": true,
+          "G_LATENT_GEOMETRY": false,
+          "G_REAL_ORACLE_PASSK": true,
+          "G_SELF_JEPA_RERANK": true
+        },
+        "all_gates_passed": false
+      }
+    }
+  },
+  "completed_utc": "2026-12-03T13:43:56Z",
+  "total_elapsed_s": 5629.4,
+  "receipt_sha256": "97c38fbc5ad8508108e6bd397da2fdf877db2b1cd311f7c24179af3fec0e5d17"
+}

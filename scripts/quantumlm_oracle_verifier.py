@@ -490,10 +490,13 @@ def quantum_qubit_permutation_symmetry(text: str, seed: int = 0) -> str:
 
 
 def extract_python_code(raw_text: str, prompt: str) -> str:
-    text = raw_text.strip()
+    text = raw_text
     m = re.search(r"```(?:python|py)?\s*\n(.*?)```", text, flags=re.DOTALL | re.IGNORECASE)
     if m:
-        text = m.group(1).strip()
+        text = m.group(1)
+    elif "```" in text:
+        text = text.split("```", 1)[0]
+    text = text.rstrip()
     if not re.search(r"^\s*def\s+", text, flags=re.MULTILINE):
         m_sig = re.search(r"(def\s+[A-Za-z_][A-Za-z0-9_]*\([^)]*\)[^:\n]*:)", prompt)
         if m_sig:

@@ -1,0 +1,56 @@
+{
+  "name": "jepa_x_master_expansion_workflow",
+  "description": "Step-by-step multi-agent workflow to harden JEPA-LeanLM (v3->v4) and sequentially build, benchmark, oracle-verify, and fuse JEPA-SecLM, JEPA-RustLM/Verus, JEPA-BioLM, JEPA-PhysLM (rusty-SUNDIALS), and JEPA-QuantumLM strictly inside orthogonal null-space ker(V_0) using local SocrateAI/HiveMind projects and public Hugging Face datasets.",
+  "entry": "jepa_x_master_expansion_workflow.py",
+  "args": {
+    "type": "object",
+    "properties": {
+      "mode": {
+        "type": "string",
+        "enum": ["blueprint_and_audit", "execute_step_by_step"],
+        "default": "blueprint_and_audit",
+        "description": "blueprint_and_audit builds/audits benchmark harnesses, HF dataset manifests, and oracle smoke tests without competing for GPU; execute_step_by_step runs full T4 P_0 training + oracle Pass@8 + promotion gates sequentially."
+      },
+      "phases": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "phase0_jepa_leanlm_v4",
+            "phase1_jepa_seclm",
+            "phase2_jepa_rustlm_verus",
+            "phase3_jepa_biolm",
+            "phase4_jepa_physlm_sundials",
+            "phase5_jepa_quantumlm"
+          ]
+        },
+        "default": [
+          "phase0_jepa_leanlm_v4",
+          "phase1_jepa_seclm",
+          "phase2_jepa_rustlm_verus",
+          "phase3_jepa_biolm",
+          "phase4_jepa_physlm_sundials",
+          "phase5_jepa_quantumlm"
+        ],
+        "description": "Ordered subset of JEPA-X phases to execute sequentially through the 5-gate promotion ratchet."
+      },
+      "scales": {
+        "type": "array",
+        "items": {"type": "string", "enum": ["1.5b", "7b"]},
+        "default": ["1.5b", "7b"],
+        "description": "Model scales to target (1.54B edge fp16/Q8_0 and 7.62B deep NF4/Q4_K_M)."
+      },
+      "run_phase6_fusion": {
+        "type": "boolean",
+        "default": true,
+        "description": "Whether to run Phase 6 Federated Swarm ker(V_0) linear fusion (Theorem T23) and unified zero-VRAM router audit after selected phases complete."
+      },
+      "min_free_vram_mib": {
+        "type": "integer",
+        "default": 4300,
+        "description": "Hard T4 VRAM floor enforced before every GPU step."
+      }
+    },
+    "additionalProperties": false
+  }
+}

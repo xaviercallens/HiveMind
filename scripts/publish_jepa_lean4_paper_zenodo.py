@@ -25,7 +25,7 @@ import urllib.request
 ROOT = Path(__file__).resolve().parents[1]
 PAPER_DIR = ROOT / "paper" / "jepa_lean4_lecun_tribute"
 ZENODO_API = "https://zenodo.org/api"
-PARENT_RECORD_ID = 24698599
+PARENT_RECORD_ID = 24710551
 
 BUNDLE_FILES: tuple[Path, ...] = (
     PAPER_DIR / "jepa_lean4_lecun_tribute.pdf",
@@ -36,10 +36,24 @@ BUNDLE_FILES: tuple[Path, ...] = (
     ROOT / "artifacts" / "experiments" / "JEPA_LEANLM_RUN5_QWEN06B_SCALEUP_RECEIPT.json",
     ROOT / "artifacts" / "experiments" / "JEPA_LEANLM_RUN6_OVERNIGHT_MULTICORPUS_RECEIPT.json",
     ROOT / "artifacts" / "experiments" / "JEPA_LEANLM_RUN6F_CONTROLS_HIRES_RECEIPT.json",
+    ROOT / "artifacts" / "experiments" / "JEPA_LEANLM_V2_VS_V1_BENCHMARK_RECEIPT.json",
+    ROOT / "artifacts" / "experiments" / "JEPA_LEANLM_RUN7_3B_7B_CVE_DPO_RECEIPT.json",
+    ROOT / "artifacts" / "experiments" / "JEPA_LEANLM_RUN8_OVERNIGHT_LIMITS_RECEIPT.json",
+    ROOT / "artifacts" / "experiments" / "JEPA_LEANLM_RUN8_KERNEL_PASSK_RERANK_RECEIPT.json",
+    ROOT / "artifacts" / "experiments" / "JEPA_LEANLM_MINIF2F_PROOFNET_KERNEL_RL_RECEIPT.json",
+    ROOT / "artifacts" / "experiments" / "JEPA_LEANLM_FEDERATED_SWARM_P0_FUSION_RECEIPT.json",
+    ROOT / "artifacts" / "experiments" / "JEPA_LEANLM_PROD_GOAL.json",
+    ROOT / "artifacts" / "experiments" / "JEPA_X_MASTER_PROGRAM_SPEC.json",
     ROOT / "scripts" / "run_jepa_leanlm_factorial_run4.py",
     ROOT / "scripts" / "run_jepa_leanlm_scaleup_run5_t4.py",
     ROOT / "scripts" / "run_jepa_leanlm_overnight_run6_t4.py",
     ROOT / "scripts" / "run_jepa_leanlm_run6f_controls_t4.py",
+    ROOT / "scripts" / "run_jepa_leanlm_run7_t4.py",
+    ROOT / "scripts" / "run_jepa_leanlm_run8_overnight_limits_t4.py",
+    ROOT / "scripts" / "run_jepa_leanlm_minif2f_proofnet_kernel_rl_p0_t4.py",
+    ROOT / "scripts" / "jepa_lean4_interactive_tree_search.py",
+    ROOT / "scripts" / "verify_federated_p0_swarm_fusion.py",
+    ROOT / "scripts" / "jepa_leanlm_daytime_prod_loop.py",
     ROOT / "src" / "hivemind" / "jepa" / "jepa_leanlm_v2_optimizer.py",
     ROOT / "src" / "hivemind" / "jepa" / "jepa_leanlm_server.py",
     ROOT / "src" / "hivemind" / "jepa" / "lean4_corpus_jepa_pipeline.py",
@@ -125,7 +139,7 @@ def sha256_hex(path: Path) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--parent-id", type=int, default=PARENT_RECORD_ID)
-    parser.add_argument("--version", default="5.0.0")
+    parser.add_argument("--version", default="6.0.0")
     parser.add_argument("--draft-only", action="store_true")
     args = parser.parse_args()
 
@@ -182,18 +196,18 @@ def main() -> int:
             }
         )
 
-    # 5. Update Zenodo metadata with v5.0.0 multi-scale 1.54B + 110,631-pair title & description
+    # 5. Update Zenodo metadata with v6.0.0 multi-scale 2.32M -> 7.62B NF4 + P_0-Kernel-GRPO + 27 Lean 4 theorems
     metadata = {
         "metadata": {
             "title": (
-                "Null-Space-Projected LLM-JEPA, Geodesic Semantic Tube Prediction, and "
-                "Non-Contrastive VICReg Auxiliary Objectives for Continual Lean 4 Specialization: "
-                "Controlled Multi-Domain Scale-Up Studies from 2.32M to 1.54B (Qwen2.5-1.5B)"
+                "In Tribute to Yann LeCun: Null-Space-Projected LLM-JEPA, Token-Level CVE DPO, "
+                "and Online Mathlib4 P_0-Kernel-GRPO from 2.32M to 7.62B (Qwen2.5-Coder-7B NF4) "
+                "with 27 Machine-Checked Lean 4 Theorems"
             ),
             "upload_type": "publication",
             "publication_type": "preprint",
             "version": args.version,
-            "publication_date": "2026-12-01",
+            "publication_date": "2026-12-03",
             "creators": [
                 {
                     "name": "Callens, Xavier",
@@ -201,23 +215,24 @@ def main() -> int:
                 }
             ],
             "description": (
-                "Major multi-scale release (v5.0.0) completing our controlled empirical studies from 2.32M "
-                "(Run 4) through 596M Qwen3-0.6B (Run 5) to 1.54B Qwen2.5-Coder-1.5B-Instruct and Qwen2.5-1.5B "
-                "Base (Runs 6 & 6F: 38 trained arms across 110,631 strictly public SHA-256 deduplicated pairs "
-                "in 6 domains: stratified Mathlib4, frontier Lean 4, math reasoning, physics/chemistry, "
-                "biomedical/genomics, and code/security DPO; evaluated on dual disjoint prose suites "
-                "WikiText-2 test + LAMBADA and dual 40-trap suites). Demonstrates that 6-layer shared-Gram "
-                "orthogonal null-space projection (sB)(AP_0) scales cleanly to 1.54B (annihilation <= 2.67e-6), "
-                "cutting prose forgetting 7.3x/15.3x on Base Qwen2.5-1.5B and 9.1x/40.4x under long-horizon "
-                "Run6F NTP+InfoNCE+P0 (2,400 steps: +0.0018 WikiTest, +0.0010 LAMBADA, both 95% CIs including "
-                "zero) while sustaining RankMe=155.5 (1.86x NTP) and reaching 52.3% Verbatim / 19.5% "
-                "alpha-renamed pure-latent R@5 and 0.8781 non-trivial Lean 4 40-trap AUROC at L=256 (Type-I "
-                "0.9337, Type-II 0.8462, authentic swapped-proof Type-III 0.8402). Deep multi-epoch "
-                "continuation (Stage 6E, 12 waves, 12,000 steps / 96,000 pairs) overcomes the null-space "
-                "plasticity tax entirely (+1.2190 Lean 4, +0.7308 6-domain mean vs +1.1385 / +0.7028 "
-                "unprojected NTP) at 2.5x lower WikiTest drift (+0.0066). Honestly documents a negative "
-                "result on localized CyberNative CVE DPO traps (0.550-0.593 AUROC even at L=256). Includes "
-                "all SHA-256 receipts, scripts, and Matrix-level Lean 4 proofs (JepaLeanMMLeCunSpec.lean, 0 sorry)."
+                "Major v6.0.0 release extending our controlled empirical and formal study across >3,280x in scale "
+                "from 2.32M (Run 4) through 596M Qwen3-0.6B (Run 5), 1.54B Qwen2.5-Coder-1.5B (Runs 6/6F/7A/8A/8E), "
+                "and 3.09B Qwen2.5-3B (Run 7B) to 7.62B Qwen2.5-Coder-7B-Instruct NF4 (Runs 7C/8C/8D) on a single "
+                "15 GB Tesla T4 GPU. Key v6.0.0 breakthroughs: (1) Run 7 Thin-V0 P_0 + Token-Level CyberNative CVE DPO "
+                "reaches 98.0% accuracy / 0.9741 AUROC at 7.62B NF4 with negative prose forgetting (-0.0042 WikiTest, "
+                "-0.0309 LAMBADA, ||BAV_0^T|| = 8.44e-7, 5.4M x cleaner than unprojected control); (2) Run 8 GradCache "
+                "B=16 mean-centered + spherical InfoNCE + unit-sphere VICReg solves the latent-vs-token trade-off "
+                "(68.8% Verbatim R@5, 57.8% alpha-renamed R@5 at 7.62B, 0.865 Lean trap AUROC, +0.616 Lean 4 gain, "
+                "zero prose drift), accompanied by honest stale-queue and raw-VICReg ablations plus Pillar 4 mid_top12 "
+                "(layers 16..27) validation; (3) Official Mathlib4 v4.34.1 MiniF2F-Test (48) & ProofNet-Lean4 (32) "
+                "Pass@8 + online P_0-Kernel-GRPO + Kernel-Contrastive JEPA proves that unprojected RL collapses "
+                "MiniF2F-Test (6.2% -> 0.0%) and breaches prose forgetting (+0.0055/+0.0056, ||BAV_0^T||=0.304), "
+                "whereas P_0-Kernel-GRPO improves 1.54B to 8.3% (+33%, 3.61x Rand@1, 307x less WikiTest drift) and "
+                "TRIPLES 7.62B NF4 Pass@8 from 4.2% (2/48) to 12.5% (6/48, 3.00x; ProofNet Rand@1 1.9% -> 3.1%, "
+                "Self-JEPA@1 0.0% -> 3.1%, WikiTest +0.000088, ||BAV_0^T|| = 1.00e-7); (4) Live verified Pillar 3 "
+                "interactive Lean 4 trace_state JEPA-BFS (78% branch pruning) and Pillar 7 3-way Federated HiveMind "
+                "Swarm linear fusion in ker(V_0) (99.99% spectral energy retained on CPU, 0 MiB VRAM); (5) 27 machine-"
+                "checked Lean 4 theorems (T1-T24, 0 sorry, 0 warnings, 0 custom axioms) in JepaLeanMMLeCunSpec.lean."
             ),
             "access_right": "open",
             "license": "cc-by-4.0",

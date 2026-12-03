@@ -1,0 +1,117 @@
+{
+  "elapsed_s": 53.75,
+  "fused_checkpoint_path": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/jepa_leanlm_federated_swarm_3way_fused_15b_p0.pt",
+  "mean_svd_energy_retained": 0.999868,
+  "num_common_modules": 18,
+  "per_module": {
+    "layers.22.gate_proj": {
+      "dense_frob": 10.72415,
+      "rank_k_energy_retained": 0.999953,
+      "recon_frob": 10.7239
+    },
+    "layers.22.o_proj": {
+      "dense_frob": 4.35748,
+      "rank_k_energy_retained": 0.999884,
+      "recon_frob": 4.35723
+    },
+    "layers.22.up_proj": {
+      "dense_frob": 9.91882,
+      "rank_k_energy_retained": 0.999933,
+      "recon_frob": 9.91848
+    },
+    "layers.23.gate_proj": {
+      "dense_frob": 8.59036,
+      "rank_k_energy_retained": 0.999908,
+      "recon_frob": 8.58997
+    },
+    "layers.23.o_proj": {
+      "dense_frob": 3.68799,
+      "rank_k_energy_retained": 0.999751,
+      "recon_frob": 3.68753
+    },
+    "layers.23.up_proj": {
+      "dense_frob": 8.25922,
+      "rank_k_energy_retained": 0.99988,
+      "recon_frob": 8.25873
+    },
+    "layers.24.gate_proj": {
+      "dense_frob": 7.90394,
+      "rank_k_energy_retained": 0.99986,
+      "recon_frob": 7.90339
+    },
+    "layers.24.o_proj": {
+      "dense_frob": 3.4349,
+      "rank_k_energy_retained": 0.99974,
+      "recon_frob": 3.43445
+    },
+    "layers.24.up_proj": {
+      "dense_frob": 7.91937,
+      "rank_k_energy_retained": 0.999868,
+      "recon_frob": 7.91885
+    },
+    "layers.25.gate_proj": {
+      "dense_frob": 7.44573,
+      "rank_k_energy_retained": 0.99983,
+      "recon_frob": 7.4451
+    },
+    "layers.25.o_proj": {
+      "dense_frob": 5.86899,
+      "rank_k_energy_retained": 0.999942,
+      "recon_frob": 5.86882
+    },
+    "layers.25.up_proj": {
+      "dense_frob": 7.13183,
+      "rank_k_energy_retained": 0.999803,
+      "recon_frob": 7.13113
+    },
+    "layers.26.gate_proj": {
+      "dense_frob": 19.11333,
+      "rank_k_energy_retained": 0.999976,
+      "recon_frob": 19.11309
+    },
+    "layers.26.o_proj": {
+      "dense_frob": 2.81519,
+      "rank_k_energy_retained": 0.999604,
+      "recon_frob": 2.81463
+    },
+    "layers.26.up_proj": {
+      "dense_frob": 16.88489,
+      "rank_k_energy_retained": 0.999963,
+      "recon_frob": 16.88458
+    },
+    "layers.27.gate_proj": {
+      "dense_frob": 20.04866,
+      "rank_k_energy_retained": 0.999977,
+      "recon_frob": 20.04844
+    },
+    "layers.27.o_proj": {
+      "dense_frob": 3.10324,
+      "rank_k_energy_retained": 0.999816,
+      "recon_frob": 3.10296
+    },
+    "layers.27.up_proj": {
+      "dense_frob": 12.64212,
+      "rank_k_energy_retained": 0.99994,
+      "recon_frob": 12.64175
+    }
+  },
+  "receipt_sha256": "c037f3ec0e409afbdf5b1921ac0138900acaf92e32a7384ac5a941fab90a95b4",
+  "schema": "hivemind.jepa.federated_swarm_p0_fusion_receipt/1",
+  "specialists": [
+    {
+      "name": "Run6E_Wave12_6DomProver_P0",
+      "weight": 0.5
+    },
+    {
+      "name": "Run6F_InfoNCE_Retriever_P0",
+      "weight": 0.25
+    },
+    {
+      "name": "Run7A_CVE_DPO_Security_P0",
+      "weight": 0.5
+    }
+  ],
+  "target_rank": 64,
+  "theorem_grounded": "T23 (federated_nullspace_lora_linear_closure)",
+  "written_utc": "2026-12-02T06:21:55Z"
+}

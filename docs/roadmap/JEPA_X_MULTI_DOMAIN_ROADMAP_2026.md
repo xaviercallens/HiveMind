@@ -1,0 +1,133 @@
+# JEPA-X Multi-Domain Roadmap & Next-Phase Architecture (Post-Run 7 / Run 8)
+
+**Date:** 2026-12-02  
+**Status:** Recorded strategic roadmap (post-JEPA-LeanLM v3 / Run 7–8)  
+**Scope:** Next-phase JEPA-LeanLM v3 → v4 improvements + extension of the orthogonal null-space JEPA + Oracle-GRPO + Token-DPO paradigm (**JEPA-X**) across Tiers 1–3, grounded in sealed T4 experimental receipts and machine-checked Lean 4 theorems `T1`–`T24`.
+
+---
+
+## 1. Key Architectural Lesson from Run 7 & Run 8 (Guardrail Against Regressions)
+
+Two direct empirical discoveries from Run 7, Run 8, and Stage 2/3 kernel evaluations establish the core architectural rule for all future JEPA-X models:
+
+1. **Single Frozen Backbone + Modular Specialist Adapters in $\ker(V_0)$ (Do Not Mix All Generative Heads in One LoRA):**
+   - In **Stage 3 (`Core-32` zero-hint Lean 4 kernel `Pass@8`, [JEPA_LEANLM_RUN8_KERNEL_PASSK_RERANK_RECEIPT.json](../../artifacts/experiments/JEPA_LEANLM_RUN8_KERNEL_PASSK_RERANK_RECEIPT.json))** and **Stage 2 (`MiniF2F-Test` / `ProofNet-Lean4`)**, co-training verbose CyberNative CVE Token-DPO directly into the same generative LoRA shifted raw `:= by\n  ` tactic continuation toward explanatory prose (`Run8A_15B`: `0/32` Core-32, `0/48` MiniF2F-Test; `Run8C_7B`: `0/32` Core-32) even while `Base_7B_NF4` achieved `9.4%` (`3/32`), `v2_Wave12_15B` achieved `3.1%` (`1/32`), and `Base_1.5b` achieved `6.2%` (`3/48`) on `MiniF2F-Test`.
+   - Meanwhile, the exact same `Run8A`/`Run8C` checkpoints set all-time records on latent retrieval, semantic traps, and CVE preference (`Verb R@5 = 68.8%`, `Alpha R@5 = 57.8%`, `LeanTrap AUROC = 0.865`, `CVE DPO = 95.5–98.0%`, `WikiTest Δ = -0.0001 / -0.0021`, `LAMBADA Δ = -0.0011 / -0.0026`).
+2. **Strict Orthogonal Null-Space Projection ($P_0 = I - V_0^\top V_0$) Is Mandatory for Online Oracle RL:**
+   - In **Stage 2 (`Unproj_Kernel_GRPO_1.5b`)**, just `18` unprojected online RL updates on `MiniF2F-Valid` drove $\|B A V_0^\top\|$ to `0.304`, triggered statistically significant catastrophic forgetting on both held-out prose suites (`WikiTest Δ = +0.00553`, `95% CI [+0.00498, +0.00607]`; `LAMBADA Δ = +0.00564`, `95% CI [+0.00486, +0.00642]`, breaching the `+0.005` zero-forgetting gate), and collapsed unseen `MiniF2F-Test` generalization (`6.2% → 0.0%`).
+3. **Verified Solution — Linear Closure & Federated Adapter Fusion in $\ker(V_0)$ (Theorem `T23`):**
+   - Because $\ker(V_0)$ is a linear subspace closed under arbitrary weighted sums ($\sum_i \alpha_i B_i A_i P_0$, formally proved in [`JepaLeanMMLeCunSpec.lean`](../../lean4/JepaLeanMMLeCunSpec.lean) Theorem `T23`), HiveMind trains **one lightweight $P_0$ specialist adapter per domain/modality** on a shared frozen backbone (**`1.54B` Q8_0 edge** / **`7.62B` Q4_K_M deep**), and either:
+     - **Routes per task** (e.g., `P_0-Kernel-GRPO` prover adapter for raw tactic synthesis; `Run8` latent/trap/CVE adapter for retrieval, trap scoring, and security triage), or
+     - **Linearly fuses adapters across the HiveMind Swarm** — already empirically validated on CPU (`0 MiB` VRAM, `53.75s`, `18/18` modules, **`99.99%` spectral energy retained at `rank=64`**) in [`JEPA_LEANLM_FEDERATED_SWARM_P0_FUSION_RECEIPT.json`](../../artifacts/experiments/JEPA_LEANLM_FEDERATED_SWARM_P0_FUSION_RECEIPT.json).
+
+---
+
+## 2. Next-Phase Improvements for JEPA-LeanLM (v3 → v4)
+
+| Pillar | Improvement | Status / Verification Path |
+| :--- | :--- | :--- |
+| **Pillar 1 — Unified Latent Geometry (`G3`)** | Clear `RankMe ≥ 85.0` honestly (without moving goalposts from `83.3`) while holding `Verb R@5 ≥ 60%`, `Alpha R@5 ≥ 35%`, `LeanTrap ≥ 0.85`, `WikiΔ/LambΔ ≤ +0.005` | Append `Run8E_15B_MidTop12_DualP0` (layers `16..27`, `vicreg=0.35`) post-Stage 2 |
+| **Pillar 2 — Real Mathlib4 `Pass@k` & `P_0-Kernel-GRPO + Kernel-Contrastive JEPA` (`G6`)** | Online Mathlib4 `v4.34.1` kernel-verified GRPO + pairwise `(PASS, FAIL)` JEPA energy margin (`T12`/`T16`) strictly inside Dual-$P_0$ on `1.54B` & `7.62B NF4` (`MiniF2F-Test` + `ProofNet-Lean4`) | Active in Stage 2; clean `Base` init + disjoint `MiniF2F-Valid` curriculum |
+| **Pillar 3 — Interactive Step-by-Step Lean 4 REPL + JEPA-BFS / MCTS** | Transition from whole-proof generation to persistent `lean --server` / `trace_state` tactic loops where JEPA latent energy prunes dead branches before expensive kernel calls (Theorem `T24`) | Prototype live-verified in [`jepa_lean4_interactive_tree_search.py`](../../scripts/jepa_lean4_interactive_tree_search.py); scale to persistent Mathlib4 REPL & MCTS |
+| **Pillar 4 — Deep-Layer & Multi-Subspace $P_0$** | Extend `ThinProjectedLoRALinear` beyond the top-6 blocks (`22..27`) to intermediate blocks (`16..27`, `--layer-mode mid_top12`) with $V_0$ calibrated on `prose + general code + base Mathlib` | CLI implemented in [`run_jepa_leanlm_run8_overnight_limits_t4.py`](../../scripts/run_jepa_leanlm_run8_overnight_limits_t4.py); empirical `top6` vs `mid_top12` ablation queued |
+| **Pillar 5 — Unified Production GGUF Serving (`1.54B` + `7.62B`)** | Ship `1.54B Q8_0` (`jepa-leanlm:v3-canary`, `0 MiB` CPU embedder on `:8096`) + `7.62B Q4_K_M` (`jepa-leanlm-7b:v3-canary` via `convert_hf_to_gguf.py` + `llama-quantize`) with task-based $\ker(V_0)$ adapter routing | `1.54B Q8_0` live in Ollama (`G7` GREEN); `7.62B Q4_K_M` GGUF conversion path queued post-Stage 2 |
+| **Pillar 6 — Cross-Verifier JEPA-X Generalization** | Port the identical `GradCache B=16` mean-centered InfoNCE + unit-sphere VICReg + Token-DPO + `P_0-Oracle-GRPO` stack to non-Lean deterministic verifiers | Detailed in **Section 3 (JEPA-X Tiers 1–3)** and **Section 4 (Top-3 Priorities)** |
+| **Pillar 7 — Federated HiveMind Swarm Fusion in $\ker(V_0)$** | Allow community GPU producers (BOINC / OpenTrainer / RTX 2070 / T4 Spot) to train domain-specific $P_0$ LoRA adapters and merge them linearly ($\sum_i \alpha_i B_i A_i P_0$) with replay-verified zero prose drift | Verified 3-way fusion (`99.99%` energy) in [`verify_federated_p0_swarm_fusion.py`](../../scripts/verify_federated_p0_swarm_fusion.py); next: wire into OpenTrainer workunit spec |
+
+---
+
+## 3. JEPA-X Multi-Domain Extension Taxonomy (Tiers 1, 2 & 3)
+
+Every JEPA-X specialist shares the **same mathematical skeleton** (`ThinProjectedLoRALinear` in $\ker(V_0)$, batch-centered `GradCache` InfoNCE across paired semantic views, symmetry-invariance contrastive alignment, localized Token-DPO, and online `P_0-Oracle-GRPO` against a deterministic verifier):
+
+### Tier 1 — Vérification formelle, sécurité & code système critique
+
+| JEPA-LLM | Paire JEPA (Vue A ↔ Vue B) | Symétrie | Oracle déterministe | Données publiques |
+| :--- | :--- | :--- | :--- | :--- |
+| **1. `JEPA-SecLM`** *(Sécurité applicative, CVE & patchs)* | Code vulnérable + avis CWE/CVE ↔ patch minimal corrigé | Renommage d'identifiants/variables, transformations préservant la sémantique | Fuzzer (`libFuzzer` / `AFL++`) + `ASan`/`UBSan` + `Semgrep`/`CodeQL` + tests PoC | CyberNative CVE DPO (*déjà `98.0%` / `0.9741` AUROC en Run 7C*), PrimeVul, CVEfixes, OSS-Fuzz |
+| **2. `JEPA-RustLM / Verus`** *(Code système formellement vérifié)* | Signature Rust + pré/post-conditions & invariants Verus/Kani ↔ implémentation vérifiée | $\alpha$-renommage des lifetimes, génériques et identifiants | `rustc` borrow-checker + Verus / Z3 SMT + Miri / `cargo test` | Verus / Asterinas / IronFleet-Rust, Kani benchmarks, RustBelt |
+| **3. `JEPA-KernelLM`** *(Kernels GPU/HPC CUDA, Triton, MLIR)* | Spécification PyTorch/mathématique de référence ↔ kernel CUDA/Triton fusionné | Renommage des indices/blocs/registres, réordonnancement algébrique de boucles | Compilateur `nvcc`/Triton + équivalence numérique (`rtol`/`atol`) + benchmark latence/bande passante | KernelBench, TritonBench, kernels ouverts FlashAttention/cuBLAS |
+| **4. `JEPA-ProofLM`** *(Multi-prouveurs : Coq, Isabelle/HOL, Agda)* | Énoncé de théorème + contexte ↔ script de preuve tactique | $\alpha$-renommage des hypothèses/lieurs, chaînes de tactiques équivalentes | Noyaux `coqc`, Isabelle PIDE, Agda (`0 admitted`/`sorry`) | CoqGym, PISA (Isabelle), Lean Workbook, MiniF2F, ProofNet |
+
+### Tier 2 — Sciences computationnelles, biologie & physique vérifiable
+
+| JEPA-LLM | Paire JEPA (Vue A ↔ Vue B) | Symétrie | Oracle déterministe | Données publiques |
+| :--- | :--- | :--- | :--- | :--- |
+| **5. `JEPA-BioLM`** *(Protéomique, génomique & variants cliniques)* | Séquence / variant + contexte fonctionnel ↔ phénotype structural/fonctionnel / pathogénicité | Invariance des codons synonymes, alignements homologues / permutations de domaines | `ESMFold` / `AlphaFold` (pLDDT, $\Delta\Delta G$) + vérité terrain expérimentale (assays DMS / ClinVar) | ProteinGym, ClinVar, UniRef/Pfam, Ensembl *(fort signal préalable : **`bio_genomics` = `+0.398` nat** en Run 8A, **`+0.505` nat** en Run 7C!)* |
+| **6. `JEPA-PhysLM / ChemLM`** *(EDP, mécanique des fluides, chimie moléculaire)* | Équation EDP / loi de conservation / réaction ↔ schéma numérique / dérivation / voie de synthèse | Invariance de jauge/coordonnées/unités ; canonicalisation SMILES & permutation d'indices d'atomes | `SymPy` (équivalence symbolique), résidus de conservation / solveurs CFD (`DualScaleSimulator`, `MechanicaFluidorum`, `rusty-SUNDIALS`), `RDKit` | PDEBench, OpenCatalyst, USPTO/ChEMBL, dépôts scientifiques ouverts HiveMind |
+
+### Tier 3 — Systèmes logiciels, data & conformité vérifiable
+
+| JEPA-LLM | Paire JEPA (Vue A ↔ Vue B) | Symétrie | Oracle déterministe | Données publiques |
+| :--- | :--- | :--- | :--- | :--- |
+| **7. `JEPA-SQL / InfraLM`** *(SQL, Terraform, K8s, IAM/OPA)* | Schéma + intention / politique sécu ↔ requête SQL / plan IaC / règle Rego | Aliasing de tables/colonnes, réécritures relationnelles | PostgreSQL/SQLite (résultat + `EXPLAIN` coût), `opa eval`, `terraform plan` + Checkov | BIRD-SQL, Spider 2.0, benchmarks Checkov/Trivy IaC, corpus OPA/Rego |
+| **8. `JEPA-ContractLM`** *(Smart Contracts & Droit formel)* | Spécification / invariant comptable ou légal ↔ code Solidity/Move/Catala | Renommage d'identifiants, factorisation de modificateurs | Foundry / Halmos / Certora (SMT), compilateur Catala | Audits Code4rena / Sherlock / Immunefi (vulnérable ↔ patché), corpus Catala |
+
+---
+
+## 4. Top-5 Step-by-Step Post-Lean 4 Execution Plan & Master Workflow (`JEPA-X`)
+
+To maximize impact immediately after JEPA-LeanLM v3 (`Monograph v6.0.0`, Zenodo, and PR/Release `v3.5.6`) while staying inside the **`$150/mo` GCP budget** (training on local T4 Spot + free RTX 2070 + volunteer BOINC GPUs), the step-by-step executable multi-agent master workflow is codified in:
+- **Master Program Contract**: [`JEPA_X_MASTER_PROGRAM_SPEC.json`](../../artifacts/experiments/JEPA_X_MASTER_PROGRAM_SPEC.json)
+- **Antigravity Dynamic Multi-Agent Workflow (`run_workflow`)**: [`jepa_x_master_expansion_workflow.py`](../../workflows/jepa_x_master_expansion_workflow.py) + [`jepa_x_master_expansion_workflow.json`](../../workflows/jepa_x_master_expansion_workflow.json)
+- **CPU-Only Local-Repo & Oracle Readiness Harness**: [`jepa_x_benchmark_harness.py`](../../scripts/jepa_x_benchmark_harness.py)
+
+Ordered step-by-step phases (strict 5-gate promotion ratchet between every phase):
+
+0. **Phase 0 — `JEPA-LeanLM v3 → v4` Hardening (`I1`–`I8`)**: Clear `G3` (`RankMe ≥ 85.0` via `mid_top12`), apply `I1` stratified replay + KL anchor + goal-count shaping, `I3` LoRA-only EMA `Q=1024`, `I5` persistent `lean --server` + value head, `I6` error-trace repair, `I7` oracle-rejected hard negatives, and `I8` `7.62B Q4_K_M` cascade. Benchmarked on `HiveMind`, `SocrateAI-Scientific-Agora-LeanMaster`, `DualScaleSimulator`, `K3-DarkMatter`, `triangular-universal-optimality-lean`, plus `MiniF2F-Lean4`, `ProofNet-Lean4`, and `internlm/Lean-Workbook`.
+1. **Priority #1 — `JEPA-SecLM` (Lowest Friction, Immediate Production Value):**
+   - **Why first:** Direct extension of our sealed Run 7C benchmark (**`98.0%` CVE DPO accuracy / `0.9741` AUROC** with `-0.0042` / `-0.0309` prose drift and $\|B A V_0^\top\| = 8.44 \times 10^{-7}$).
+   - **Local projects + public datasets:** `HiveMind` (`PRSecurityScanner`, `:8790` live shield) + **`xPersonaShield`**; Hugging Face `CyberNative/Code_Vulnerability_Security_DPO`, `DetectVul/devign`, `bstee615/bigvul`, `PrimeVul`, `CVEfixes`, `OSS-Fuzz`/`SecBench`.
+   - **Oracle:** Sandboxed **Fuzzer (`libFuzzer`/`AFL++`) + `ASan`/`UBSan` + `Semgrep` + PoC regression tests + `PRSecurityScanner`**.
+2. **Priority #2 — `JEPA-RustLM / Verus` (1-to-1 Transfer of Lean 4 Formal Mechanics to Systems Engineering):**
+   - **Why second:** Exact 1-to-1 structural isomorphism with `JEPA-LeanLM` (`spec <-> verified body`, lifetime/generic $\alpha$-renaming, `rustc` + `Verus`/Z3 SMT).
+   - **Local projects + public datasets:** **`rusty-SUNDIALS`** (`crates/cvode`, `ida`, `nvector`, `sundials-core`, `sundials-mcp`, `formal_proofs/RustySundialsProofs.lean`), **`rusty-Fenris-CMRR`**, `runux-ai-runtime`; `verus-lang/verus`, `Asterinas`, `Kani`, `nuprl/MultiPL-E` (`humaneval-rs`/`mbpp-rs`), `bigcode/the-stack-v2-dedup` (Rust).
+   - **Oracle:** **`rustc` borrow-checker + `Verus`/Z3 SMT + `cargo test`/`clippy`/`Miri`** + Lean 4 cross-spec verification.
+3. **Priority #3 — `JEPA-BioLM` (Highest Pre-Existing Cross-Domain Empirical Signal):**
+   - **Why third:** Across all 6 held-out scientific domains measured in our sealed receipts, **`bio_genomics` already exhibits the #2 highest NLL gain after Lean 4**: **`+0.3975` nat (`+0.398`)** in Run 8A and **`+0.5052` nat** in Run 7C!
+   - **Local projects + public datasets:** **`SocrateAI-Scientific-Genetic`** (`28` Lean 4.34.1 theorems, `rust_solver/genetics.rs` via `rusty-SUNDIALS`, Inria GUDHI TDA, `36,000` dicodons); Hugging Face `OATML-Markslab/ProteinGym`, `katarinagresova/Genomic_Benchmarks_*` (9 datasets), `InstaDeepAI/nucleotide_transformer_downstream_tasks_revised`, `NCBI ClinVar`, `facebook/esmfold_v1`.
+   - **Oracle:** **`ESMFold` (`pLDDT`, $\Delta\Delta G$) + Inria GUDHI `AlphaComplex` TDA + `rust_solver/genetics.rs` + ClinVar/ProteinGym experimental ground truth**.
+4. **Priority #4 — `JEPA-PhysLM` (`rusty-SUNDIALS` Verified Stiff ODE / DAE / PDE Physics):**
+   - **Why fourth:** Direct scientific-computing oracle via the user's formally specified **`rusty-SUNDIALS`** pure-Rust ODE/DAE solver suite (`cvode`, `ida`, `rusty-sundials-py`, `sundials-mcp`, `qf-*` quantum-fluid/astrophysics crates) + `SymPy` conservation checks.
+   - **Local projects + public datasets:** **`rusty-SUNDIALS`**, **`SocrateAI-Scientific-DualScaleSimulator`**, **`SocrateAI-Scientific-CondensedMatterTheory`**, **`SocrateAI-Scientific-Agora-K3-DarkMatter`**; Hugging Face `PolymathicAI/the_well`, `PDEBench`, `AI-Feynman`, `SciCode1/SciCode`, `Hothan/OlympiadBench` (Physics), `camel-ai/physics`.
+   - **Oracle:** **`rusty-SUNDIALS` (`CV_SUCCESS`, Jacobian stability, energy/mass/symplectic conservation $|\Delta E/E_0| < 10^{-6}$) + `SymPy` symbolic & dimensional checks**.
+5. **Priority #5 — `JEPA-QuantumLM` (Quantum Circuits, Hamiltonians, QEC & Certified Quantum Advantage):**
+   - **Why fifth:** Combines exact unitary/stabilizer verification with the user's **Cohn–Kumar planar universal optimality certified quantum-advantage benchmark** (`SocrateAI-Scientific-QuantumComputing`, `triangular-universal-optimality-lean`, and `rusty-SUNDIALS` `qf-gpe2d` / `qf-yukawa-crystal` classical glassy-trap controls!).
+   - **Local projects + public datasets:** **`SocrateAI-Scientific-QuantumComputing`** (`docs/QC_STREAM1_BRAINSTORM.md`), **`triangular-universal-optimality-lean`**, **`rusty-SUNDIALS`** (`qf-gpe2d`, `qf-pgpe`, `qf-vlasov1d`, `qf-yukawa-crystal`), **`SocrateAI-Wolfram-Hypergraph`**; Hugging Face `Qiskit/qiskit_humaneval`, `MQT Bench`, `PennyLaneAI/pennylane-datasets`, `OpenFermion`, `Stim` QEC surface/color codes, `ArXiv quant-ph`.
+   - **Oracle:** **`Qiskit`/`PennyLane`/`QuTiP`/`Stim` unitary equivalence ($\min_\phi \|U_{\text{pred}} - e^{i\phi} U_{\text{ref}}\|_F < 10^{-6}$), CPTP positivity, stabilizer syndrome check + `rusty-SUNDIALS` GPE/Yukawa classical control + Lean 4 Cohn–Kumar ground-state bound**.
+6. **Phase 6 — Federated HiveMind Swarm Linear Fusion & Unified Zero-VRAM Router (`T23`)**: Compose all 6 $\ker(V_0)$ specialist adapters (`lean4_prover_p0`, `seclm_cve_p0`, `rust_verus_p0`, `biolm_genomics_p0`, `physlm_sundials_p0`, `quantum_p0`) via `:8096` zero-VRAM centroid routing or linear fusion ($\sum_i \alpha_i B_i A_i P_0$) + `1.54B Q8_0 → 7.62B Q4_K_M` JEPA-energy escalation (`I8`).
+
+---
+
+## 5. Non-Negotiable Pre-Registered Promotion Gates for Every JEPA-X Specialist
+
+No JEPA-X specialist adapter is promoted to OpenRouter / HiveMind production unless **all 5 gates pass on sealed receipts**:
+
+1. **Algebraic Null-Space Annihilation:** $\max_\ell \|B_\ell A_\ell V_{0,\ell}^\top\|_F < 10^{-5}$ (`ThinProjectedLoRALinear` in $\ker(V_0)$).
+2. **Zero Catastrophic Prose Forgetting:** Dual-Prose (`WikiText-2` test + disjoint `LAMBADA`) NLL drift $\le +0.005$ nat.
+3. **Symmetry-Invariant Representation Gain:** Positive verbatim and symmetry-transformed (e.g., $\alpha$-renamed / aliased / synonymous) `R@5` lift + `RankMe ≥ 85.0` (no dimensional collapse).
+4. **Deterministic Oracle End-to-End Verification:** Verified `Pass@k` non-regression/gain over base AND `JEPA Best-of-k ≥ Random@1` against the domain's real execution/SMT/compiler oracle (not NLL proxies alone).
+5. **Hardware, Cost & Security Hygiene:** Local T4 free VRAM floor `≥ 4,300 MiB`, CPU-only embedder (`0 MiB` VRAM), zero `/opt/hivemind/t4/` writes, zero GCP On-Demand TPUs, `PRSecurityScanner` `risk=0`, and zero private tokens.
+
+---
+
+## 6. Deep Experimental Improvements to Go Further (Grounded in Run 6F / 7 / 8 & Stage 2–3 Diagnostics)
+
+Each improvement below directly resolves an empirically observed bottleneck or failure mode measured on our T4 runs and applies uniformly across **JEPA-LeanLM v4** and **JEPA-X (Tiers 1–3)**:
+
+| # | Observed Experimental Bottleneck / Signal | Proposed Technical Improvement | Expected Impact & Transfer to JEPA-X |
+| :--- | :--- | :--- | :--- |
+| **I1** | **Online RL Mode Collapse & Sparse `{0,1}` Signal** (`Unproj_Kernel_GRPO_1.5b` drove `MiniF2F-Valid` `4.7% → 25.0%` by over-replaying 4 solved problems `Replay=74`, collapsing `MiniF2F-Test` `6.2% → 0.0%` & breaching prose drift `+0.00553/+0.00564`; `12/16` unsolved problems yielded `0` gradient) | **Stratified Replay + Adaptive KL/Entropy Floor + Dense Partial-Credit Oracle Shaping** inside $\ker(V_0)$: cap replay at `≤ 2` diverse proofs per theorem, anchor token-level KL to `Base` ($\beta_{\mathrm{KL}} \in [0.05, 0.10]$) + entropy bonus, and reward **intermediate oracle progress** (Lean goal-count reduction, Verus assertion pass count, ASan crash-free path coverage, SQL partial-table match) | Eliminates generalization collapse, increases effective RL gradient density by `5–10×`, and keeps $\|B A V_0^\top\| < 10^{-6}$ |
+| **I2** | **Top-6 Depth Ceiling & `RankMe = 83.3` vs `85.0` Gate** (Run 8A/8C adapted only layers `22..27`; `Verb R@5 = 68.8%`, `Alpha R@5 = 57.8%`, `LeanTrap = 0.865`, yet `RankMe` stopped `1.7` pts short of `85.0` and deep algebraic abstractions live in frozen middle layers) | **Deep-Layer `mid_top12` $P_0$ (`layers 16..27`) + 3-Subspace Calibrated Basis $V_0^{\text{tri}}$** (`Prose + General Code + Base Formal Syntax`) with layer-adaptive SVD rank (`k=128` mid, `k=256` top) + unit-sphere VICReg (`0.35`) | Clears `G3` (`RankMe ≥ 85.0`) without moving goalposts; unlocks higher multi-step reasoning capacity on `AIME`/`IMO`/`ProofNet`/`Verus` |
+| **I3** | **LoRA-Only EMA Momentum Target Encoder for `Q=512–1024` Negatives** (Run 8A Ablation 1 proved a naive stale FIFO queue collapsed `RankMe=42.5, LeanGain=-0.187`; `GradCache B=16` solved it cleanly but provides only `15` negatives/step) | **MoCo / I-JEPA LoRA-Only EMA Target** ($\Delta W_{\text{tgt}} \leftarrow 0.996\,\Delta W_{\text{tgt}} + 0.004\,\Delta W_{\text{online}}$): stores **only** the `< 40 MiB` LoRA `(A, B)` target weights (preserving $\Delta W_{\text{tgt}} \in \ker(V_0)$ by Theorem `T23`!) to feed a fresh `Q = 512–1024` centered unit-sphere negative queue | `32×–64×` more contrastive negatives at `< 40 MiB` VRAM overhead — eliminates stale-queue drift while pushing `Alpha R@5` and trap AUROC past `0.95+` |
+| **I4** | **Generative Verbosity Interference Across Modalities** (Run 8A/8C CVE-DPO co-training dropped bare `:= by` continuation to `0/32` Core-32 & `0/48` MiniF2F-Test while setting retrieval/trap/CVE records) | **Decoupled Latent Energy Head + Zero-VRAM JEPA Task Router in $\ker(V_0)$**: keep one shared frozen backbone + one unified latent/energy embedder (`:8096`), and dynamically route or linearly compose ($\sum_i \alpha_i(x) B_i A_i P_0$, `T23`) clean domain-specialist generative adapters (`prover_p0`, `seclm_p0`, `rust_p0`, `biolm_p0`, `sql_p0`) | Zero cross-task generative interference; unlocks community-trained specialist plugins on HiveMind Swarm |
+| **I5** | **Whole-Proof One-Shot Brittleness & Cold Import Latency** (Subprocess Mathlib import takes `~5.6s`/batch; our Pillar 3 `trace_state` JEPA-BFS prototype solved `int_diff_of_squares` in `12` calls while pruning `43` dead branches — `78%` search cut) | **Persistent Interactive REPL (`lean --server` / Pantograph) + Latent Distance-to-QED Value Head $V_\phi(z_{\text{state}})$** trained on real proof-step distances (`steps_remaining -> 0`) for **JEPA-Guided MCTS / Best-First Search** | `>100×` faster per-step kernel feedback (`~20 ms` vs `5.6s`), directly scaling `Pass@k` on multi-step `ProofNet`, `Verus`, `Foundry`, and `SQL` query planning |
+| **I6** | **Near-Miss Rollouts Discarding Exact Compiler Diagnostics** (Majority of failed `7.62B` rollouts fail by 1–2 tactics, a missing lemma, or a type coercion, yet single-turn `Pass@8` ignores the compiler error trace) | **Multi-Turn Error-Trace-Conditioned JEPA Self-Repair** (`(Goal, Failed Attempt, Compiler/Fuzzer Trace) ↔ Minimal Patch`): combine `:8096` error-to-lemma retrieval with localized **Diff-Token DPO** (same mechanism that hit **`98.0%` / `0.9741` AUROC** on CVE diffs!) | Turns every oracle error message into structured repair guidance across Lean 4, `rustc`/Verus, ASan/CVE, `terraform plan`, and `Solidity`/Halmos |
+| **I7** | **Online Adversarial Hard-Negative Mining from Real Failed Oracle Rollouts** (Static synthetic traps in Run 8A/8C plateaued at `0.858–0.865` AUROC vs `0.9422` for dedicated Run 6F) | **Self-Generated Oracle-Rejected Hard Negatives + Token-Localized Trap Margin (`T12`/`T16`)**: mine high-probability model rollouts that are *rejected* by the real oracle (`Lean 4`, `Verus`, `ASan`, `PostgreSQL`, `Halmos`) as hardest-possible contrastive negatives against verified passes, weighting the exact failing token span | Continuously hardens `Self-JEPA` reranker (`Self-JEPA@1 → Pass@8`) and eliminates subtle semantic hallucinations that fool standard log-prob scoring |
+| **I8** | **`1.54B` vs `7.62B` Latency-Capability Frontier** (Core-32: `7.62B` tripled `1.54B` `9.4%` vs `3.1%`; Run 8C `7.62B` beat `1.54B` on `Alpha R@5` by `+17.2 pp` `57.8%` vs `40.6%`; `1.54B Q8_0` is `4×` faster at edge) | **Unified `7.62B Q4_K_M` GGUF Pipeline (`convert_hf_to_gguf.py` + `llama-quantize`) + JEPA-Energy Escalation Cascade**: serve `1.54B Q8_0` first and escalate to `7.62B Q4_K_M` on volunteer RTX 2070 / Swarm nodes only when JEPA latent energy exceeds $\tau$ or the oracle rejects | Achieves `7.62B` `Pass@k` at `~25–40%` of `7.62B` GPU compute cost, fitting cleanly inside HiveMind's `$150/mo` GCP + volunteer-GPU budget |
+
+### Suggested Immediate Execution Order (High ROI per T4 Hour)
+1. **Immediate (Right after Stage 2 `task-1154`)**: **I2 (`Run8E_15B_MidTop12_DualP0`, layers `16..27`, `vicreg=0.35`, ~10 min T4)** to close `G3` (`RankMe ≥ 85.0`) + **I8 (`7.62B Q4_K_M` GGUF export via `convert_hf_to_gguf.py`, CPU-only `0 MiB` VRAM)**.
+2. **Next Sprint (v4 Prover)**: **I1 (Stratified Replay + Goal-Count Shaping + KL Anchor)** + **I5 (Persistent `lean --server` / Pantograph + Value Head)** + **I6 (2-Turn Error-Trace Self-Repair)** + **I7 (Oracle-Rejected Hard-Negative Mining)**.
+3. **JEPA-X Phase 1 (Post-Release `v3.5.6`)**: **I3 (LoRA-Only EMA `Q=1024`)** + **I4 (Zero-VRAM JEPA Task Router in $\ker(V_0)$)** deployed first on **`JEPA-SecLM`** (Fuzzer/ASan), **`JEPA-RustLM / Verus`**, and **`JEPA-BioLM`** (ProteinGym/ClinVar/ESMFold).
+

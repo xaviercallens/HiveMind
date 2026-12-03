@@ -1,0 +1,88 @@
+{
+  "schema": "hivemind.jepa.jepa_leanlm_prod_goal/1",
+  "goal_id": "JEPA-LeanLM-v3-T4-Production-Readiness",
+  "owner_objective": "Continuously improve JEPA-LeanLM during the day on the local Tesla T4 (15,360 MiB) until all 9 scientific, kernel-verified reasoning, security, and live-serving production gates pass with zero catastrophic forgetting.",
+  "hardware_invariants": {
+    "min_free_vram_mib": 4300,
+    "protected_readonly_paths": ["/opt/hivemind/t4/"],
+    "cpu_embedder_port": 8096,
+    "cpu_embedder_max_vram_mib": 0,
+    "endpoint_port": 8094,
+    "shield_port": 8790,
+    "zero_private_tokens": true
+  },
+  "gates": {
+    "G1_ZERO_FORGET": {
+      "title": "Zero Catastrophic Prose Forgetting (Dual-Prose P_0)",
+      "criteria": {
+        "max_wiki_test_nll_drift": 0.005,
+        "max_lambada_nll_drift": 0.005,
+        "max_p0_annihilation_norm": 1e-5
+      }
+    },
+    "G2_CVE_SECURITY": {
+      "title": "CyberNative CVE Token-Level DPO Security Alignment",
+      "criteria": {
+        "min_cve_dpo_pref_acc": 0.96,
+        "min_cve_reward_auroc": 0.94
+      }
+    },
+    "G3_UNIFIED_LATENT_GEOMETRY": {
+      "title": "Unified Latent Retrieval & Trap Geometry (Limitation 1 Solved via Q=256 FIFO Queue-InfoNCE)",
+      "criteria": {
+        "min_rankme": 85.0,
+        "min_verbatim_r5": 0.60,
+        "min_alpha_renamed_r5": 0.35,
+        "min_lean4_trap_auroc": 0.85
+      }
+    },
+    "G4_MULTI_DOMAIN_GEN": {
+      "title": "6-Domain Scientific & Lean 4 Generative NLL Gain",
+      "criteria": {
+        "min_lean4_gain": 0.45,
+        "min_6domain_gain": 0.25
+      }
+    },
+    "G5_CORE32_KERNEL_PASSK": {
+      "title": "Zero-Hint 32-Theorem Core Lean 4 Kernel Pass@8 & Dual JEPA Reranking",
+      "criteria": {
+        "require_pass8_beats_base": true,
+        "require_jepa_rerank_ge_random": true,
+        "require_zero_sorry_std_axioms": true
+      }
+    },
+    "G6_MINIF2F_PROOFNET_P0_RL": {
+      "title": "Official MiniF2F-Test & ProofNet-Lean4 Mathlib4 Pass@8 + Online P_0-Kernel-GRPO RL (Limitation 2 Solved)",
+      "criteria": {
+        "require_minif2f_test_verified": true,
+        "require_proofnet_verified": true,
+        "require_p0_rl_non_regression_vs_base": true,
+        "max_rl_p0_annihilation_norm": 1e-5
+      }
+    },
+    "G7_PROD_GGUF_CANARY_SERVE": {
+      "title": "Production GGUF Canary Export, Ollama Registration & Live :8094/:8096/:8790 Smoke",
+      "criteria": {
+        "require_gguf_export_verified": true,
+        "require_live_v2_or_v3_health_ok": true,
+        "require_embedder_zero_vram": true
+      }
+    },
+    "G8_FORMAL_TESTS_SECURITY": {
+      "title": "25/25 Machine-Checked Lean 4 Theorems (T1-T22) + Pytest + PRSecurityScanner",
+      "criteria": {
+        "min_lean4_theorems_zero_sorry": 25,
+        "require_pytest_100_pass": true,
+        "require_zero_private_tokens": true
+      }
+    },
+    "G9_MONOGRAPH_ZENODO_PR": {
+      "title": "Monograph v6.0.0 PDF + Zenodo 100% MD5 + PR Merged + Release + Memory",
+      "criteria": {
+        "require_pdf_zero_errors": true,
+        "require_zenodo_md5_verified": true,
+        "require_pr_merged": true
+      }
+    }
+  }
+}

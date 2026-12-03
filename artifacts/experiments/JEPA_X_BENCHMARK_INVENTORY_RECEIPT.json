@@ -1,0 +1,629 @@
+{
+  "schema": "hivemind.jepa_x.benchmark_inventory_receipt/1",
+  "generated_utc": "2026-12-03T02:39:27Z",
+  "program_id": "JEPA-X-StepByStep-Master-Expansion-2026",
+  "spec_path": "/mnt/disks/disk-socrateai-local-1/hivemind_work/wt-jepa-run7/artifacts/experiments/JEPA_X_MASTER_PROGRAM_SPEC.json",
+  "hardware_snapshot": {
+    "free_vram_mib": 14909,
+    "min_free_vram_mib": 4300,
+    "vram_floor_ok": true,
+    "cpu_only_harness_vram_mib": 0
+  },
+  "cli_toolchains": {
+    "lean": true,
+    "lake": true,
+    "rustc": true,
+    "cargo": true,
+    "verus": false,
+    "kani": false,
+    "gcc": true,
+    "clang": true,
+    "semgrep": false,
+    "ollama": true,
+    "pytest": true
+  },
+  "python_oracle_modules": {
+    "datasets": true,
+    "huggingface_hub": true,
+    "torch": true,
+    "transformers": true,
+    "sympy": true,
+    "scipy": true,
+    "numpy": true,
+    "gudhi": false,
+    "Bio": false,
+    "qiskit": false,
+    "pennylane": false,
+    "stim": false,
+    "qutip": false,
+    "semgrep": false
+  },
+  "phases": [
+    {
+      "phase_id": "phase0_jepa_leanlm_v4",
+      "order": 0,
+      "name": "JEPA-LeanLM v3 -> v4 Hardening & Promotion",
+      "adapter_tag": "lean4_prover_p0",
+      "local_projects_present": 5,
+      "local_projects_total": 5,
+      "local_benchmark_files_total": 472083,
+      "local_projects": [
+        {
+          "repo": "HiveMind",
+          "path": "/home/callensxavier_gmail_com/HiveMind",
+          "exists": true,
+          "file_counts": {
+            "lean": 118,
+            "rust": 97,
+            "python": 19243,
+            "c_cpp": 0,
+            "qasm": 0,
+            "data_json": 8181
+          },
+          "total_benchmark_files": 27639,
+          "key_assets": [
+            "lean4/JepaLeanMMLeCunSpec.lean",
+            "lean4/HiveMindSpec.lean",
+            "scripts/jepa_lean4_interactive_tree_search.py"
+          ]
+        },
+        {
+          "repo": "SocrateAI-Scientific-Agora-LeanMaster",
+          "path": "/home/callensxavier_gmail_com/SocrateAI-Scientific-Agora-LeanMaster",
+          "exists": true,
+          "file_counts": {
+            "lean": 428512,
+            "rust": 25,
+            "python": 472,
+            "c_cpp": 21,
+            "qasm": 0,
+            "data_json": 865
+          },
+          "total_benchmark_files": 429895,
+          "key_assets": [
+            "Lean 4 formal theorem benchmarks"
+          ]
+        },
+        {
+          "repo": "SocrateAI-Scientific-DualScaleSimulator",
+          "path": "/home/callensxavier_gmail_com/SocrateAI-Scientific-DualScaleSimulator",
+          "exists": true,
+          "file_counts": {
+            "lean": 424,
+            "rust": 180,
+            "python": 1790,
+            "c_cpp": 0,
+            "qasm": 0,
+            "data_json": 1653
+          },
+          "total_benchmark_files": 4047,
+          "key_assets": [
+            "lean_foundation/DualScaleFoundation.lean",
+            "proofs/MukaiLatticeK3.lean"
+          ]
+        },
+        {
+          "repo": "SocrateAI-Scientific-Agora-K3-DarkMatter",
+          "path": "/home/callensxavier_gmail_com/SocrateAI-Scientific-Agora-K3-DarkMatter",
+          "exists": true,
+          "file_counts": {
+            "lean": 64,
+            "rust": 0,
+            "python": 9919,
+            "c_cpp": 254,
+            "qasm": 0,
+            "data_json": 187
+          },
+          "total_benchmark_files": 10424,
+          "key_assets": [
+            "Lean 4 K3 algebraic geometry theorems"
+          ]
+        },
+        {
+          "repo": "triangular-universal-optimality-lean",
+          "path": "/home/callensxavier_gmail_com/triangular-universal-optimality-lean",
+          "exists": true,
+          "file_counts": {
+            "lean": 18,
+            "rust": 0,
+            "python": 5,
+            "c_cpp": 0,
+            "qasm": 0,
+            "data_json": 55
+          },
+          "total_benchmark_files": 78,
+          "key_assets": [
+            "Cohn-Kumar planar universal optimality Lean 4 proofs"
+          ]
+        }
+      ],
+      "public_datasets_count": 5,
+      "public_datasets": [
+        "yangky11/miniF2F-lean4",
+        "rahul3613/ProofNet-lean4",
+        "internlm/Lean-Workbook",
+        "Salesforce/wikitext",
+        "EleutherAI/lambada_openai"
+      ],
+      "missing_required_cli": [],
+      "installed_oracle_python_modules": [
+        "datasets",
+        "torch",
+        "transformers"
+      ],
+      "missing_optional_python_modules": [],
+      "oracle_toolchain_ready": true
+    },
+    {
+      "phase_id": "phase1_jepa_seclm",
+      "order": 1,
+      "name": "Step 1 \u2014 JEPA-SecLM (CVE Patching, Static/Dynamic Security & Adversarial Defense)",
+      "adapter_tag": "seclm_cve_p0",
+      "local_projects_present": 2,
+      "local_projects_total": 2,
+      "local_benchmark_files_total": 27875,
+      "local_projects": [
+        {
+          "repo": "HiveMind",
+          "path": "/home/callensxavier_gmail_com/HiveMind",
+          "exists": true,
+          "file_counts": {
+            "lean": 118,
+            "rust": 97,
+            "python": 19243,
+            "c_cpp": 0,
+            "qasm": 0,
+            "data_json": 8181
+          },
+          "total_benchmark_files": 27639,
+          "key_assets": [
+            "artifacts/experiments/JEPA_LEANLM_RUN7_3B_7B_CVE_DPO_RECEIPT.json",
+            "src/hivemind/security/ (PRSecurityScanner)",
+            "hivemind-live-shield (:8790)"
+          ]
+        },
+        {
+          "repo": "xPersonaShield",
+          "path": "/home/callensxavier_gmail_com/xPersonaShield",
+          "exists": true,
+          "file_counts": {
+            "lean": 0,
+            "rust": 0,
+            "python": 168,
+            "c_cpp": 0,
+            "qasm": 0,
+            "data_json": 68
+          },
+          "total_benchmark_files": 236,
+          "key_assets": [
+            "Adversarial policy & multimodal safety defense benchmark suites",
+            "API_GUIDE.md"
+          ]
+        }
+      ],
+      "public_datasets_count": 5,
+      "public_datasets": [
+        "CyberNative/Code_Vulnerability_Security_DPO",
+        "DetectVul/devign",
+        "bstee615/bigvul",
+        "PrimeVul / CVEfixes",
+        "google/oss-fuzz (SecBench / ARVO)"
+      ],
+      "missing_required_cli": [],
+      "installed_oracle_python_modules": [
+        "datasets"
+      ],
+      "missing_optional_python_modules": [
+        "semgrep"
+      ],
+      "oracle_toolchain_ready": true
+    },
+    {
+      "phase_id": "phase2_jepa_rustlm_verus",
+      "order": 2,
+      "name": "Step 2 \u2014 JEPA-RustLM / Verus (Formally Verified Systems & Numerical Rust Code)",
+      "adapter_tag": "rust_verus_p0",
+      "local_projects_present": 3,
+      "local_projects_total": 3,
+      "local_benchmark_files_total": 758,
+      "local_projects": [
+        {
+          "repo": "rusty-SUNDIALS",
+          "path": "/home/callensxavier_gmail_com/rusty-SUNDIALS",
+          "exists": true,
+          "file_counts": {
+            "lean": 74,
+            "rust": 104,
+            "python": 75,
+            "c_cpp": 0,
+            "qasm": 0,
+            "data_json": 173
+          },
+          "total_benchmark_files": 426,
+          "key_assets": [
+            "crates/cvode",
+            "crates/ida",
+            "crates/nvector",
+            "crates/sundials-core",
+            "crates/sundials-mcp",
+            "formal_proofs/RustySundials.lean",
+            "formal_proofs/RustySundialsProofs.lean"
+          ]
+        },
+        {
+          "repo": "rusty-Fenris-CMRR",
+          "path": "/home/callensxavier_gmail_com/fenris-cmrr",
+          "exists": true,
+          "file_counts": {
+            "lean": 0,
+            "rust": 18,
+            "python": 1,
+            "c_cpp": 2,
+            "qasm": 0,
+            "data_json": 2
+          },
+          "total_benchmark_files": 23,
+          "key_assets": [
+            "Rust finite-element solver crates & test suites"
+          ]
+        },
+        {
+          "repo": "runux-ai-runtime",
+          "path": "/home/callensxavier_gmail_com/runux-ai-runtime",
+          "exists": true,
+          "file_counts": {
+            "lean": 16,
+            "rust": 37,
+            "python": 147,
+            "c_cpp": 0,
+            "qasm": 0,
+            "data_json": 109
+          },
+          "total_benchmark_files": 309,
+          "key_assets": [
+            "Systems runtime Rust benchmarks"
+          ]
+        }
+      ],
+      "public_datasets_count": 5,
+      "public_datasets": [
+        "verus-lang/verus",
+        "asterinas/asterinas",
+        "model-checking/kani",
+        "nuprl/MultiPL-E",
+        "bigcode/the-stack-v2-dedup"
+      ],
+      "missing_required_cli": [],
+      "installed_oracle_python_modules": [
+        "datasets"
+      ],
+      "missing_optional_python_modules": [],
+      "oracle_toolchain_ready": true
+    },
+    {
+      "phase_id": "phase3_jepa_biolm",
+      "order": 3,
+      "name": "Step 3 \u2014 JEPA-BioLM (Computational Proteomics, Genomics & Structural TDA)",
+      "adapter_tag": "biolm_genomics_p0",
+      "local_projects_present": 2,
+      "local_projects_total": 2,
+      "local_benchmark_files_total": 27877,
+      "local_projects": [
+        {
+          "repo": "SocrateAI-Scientific-Genetic",
+          "path": "/home/callensxavier_gmail_com/SocrateAI-Scientific-Genetic-pr",
+          "exists": true,
+          "file_counts": {
+            "lean": 45,
+            "rust": 15,
+            "python": 43,
+            "c_cpp": 0,
+            "qasm": 0,
+            "data_json": 135
+          },
+          "total_benchmark_files": 238,
+          "key_assets": [
+            "formal/ANSE/GeneticAutoresearch.lean",
+            "formal/ANSE/StochasticThermodynamics.lean",
+            "rust_solver/genetics.rs",
+            "xgudhi_tda/xgudhi_leanflow_sundials_bridge.py",
+            "data/elenchus_humanitarian_closed_loop_v3.json"
+          ]
+        },
+        {
+          "repo": "HiveMind",
+          "path": "/home/callensxavier_gmail_com/HiveMind",
+          "exists": true,
+          "file_counts": {
+            "lean": 118,
+            "rust": 97,
+            "python": 19243,
+            "c_cpp": 0,
+            "qasm": 0,
+            "data_json": 8181
+          },
+          "total_benchmark_files": 27639,
+          "key_assets": [
+            "Run 7C (+0.505 nat) & Run 8A (+0.398 nat) bio_genomics receipts"
+          ]
+        }
+      ],
+      "public_datasets_count": 5,
+      "public_datasets": [
+        "OATML-Markslab/ProteinGym",
+        "katarinagresova/Genomic_Benchmarks_human_nontata_promoters",
+        "InstaDeepAI/nucleotide_transformer_downstream_tasks_revised",
+        "NCBI ClinVar",
+        "facebook/esmfold_v1"
+      ],
+      "missing_required_cli": [],
+      "installed_oracle_python_modules": [
+        "datasets",
+        "numpy",
+        "scipy"
+      ],
+      "missing_optional_python_modules": [
+        "gudhi",
+        "Bio"
+      ],
+      "oracle_toolchain_ready": true
+    },
+    {
+      "phase_id": "phase4_jepa_physlm_sundials",
+      "order": 4,
+      "name": "Step 4 \u2014 JEPA-PhysLM (rusty-SUNDIALS Verified Stiff ODE / DAE / PDE Physics)",
+      "adapter_tag": "physlm_sundials_p0",
+      "local_projects_present": 5,
+      "local_projects_total": 5,
+      "local_benchmark_files_total": 16062,
+      "local_projects": [
+        {
+          "repo": "rusty-SUNDIALS",
+          "path": "/home/callensxavier_gmail_com/rusty-SUNDIALS",
+          "exists": true,
+          "file_counts": {
+            "lean": 74,
+            "rust": 104,
+            "python": 75,
+            "c_cpp": 0,
+            "qasm": 0,
+            "data_json": 173
+          },
+          "total_benchmark_files": 426,
+          "key_assets": [
+            "crates/cvode",
+            "crates/ida",
+            "crates/rusty-sundials-py",
+            "crates/sundials-mcp",
+            "examples/brusselator1d.rs",
+            "examples/double_pendulum.rs",
+            "formal_proofs/RustySundialsProofs.lean"
+          ]
+        },
+        {
+          "repo": "rusty-SUNDIALS-wt-p2",
+          "path": "/home/callensxavier_gmail_com/rusty-SUNDIALS-wt-p2",
+          "exists": true,
+          "file_counts": {
+            "lean": 75,
+            "rust": 161,
+            "python": 141,
+            "c_cpp": 0,
+            "qasm": 0,
+            "data_json": 356
+          },
+          "total_benchmark_files": 733,
+          "key_assets": [
+            "crates/qf-gpe2d",
+            "crates/qf-pgpe",
+            "crates/qf-vlasov1d",
+            "crates/qf-yukawa-crystal",
+            "crates/qf-bao-distances",
+            "crates/qf-cmb-cascade",
+            "crates/qf-shell-cascade",
+            "examples/exp1_dynamic_imex.rs",
+            "examples/exp5_fogno_xmhd.rs"
+          ]
+        },
+        {
+          "repo": "SocrateAI-Scientific-DualScaleSimulator",
+          "path": "/home/callensxavier_gmail_com/SocrateAI-Scientific-DualScaleSimulator",
+          "exists": true,
+          "file_counts": {
+            "lean": 424,
+            "rust": 180,
+            "python": 1790,
+            "c_cpp": 0,
+            "qasm": 0,
+            "data_json": 1653
+          },
+          "total_benchmark_files": 4047,
+          "key_assets": [
+            "Dual-scale stiff ODE/fluid simulation benchmarks"
+          ]
+        },
+        {
+          "repo": "SocrateAI-Scientific-CondensedMatterTheory",
+          "path": "/home/callensxavier_gmail_com/SocrateAI-Scientific-CondensedMatterTheory",
+          "exists": true,
+          "file_counts": {
+            "lean": 5,
+            "rust": 0,
+            "python": 126,
+            "c_cpp": 0,
+            "qasm": 0,
+            "data_json": 301
+          },
+          "total_benchmark_files": 432,
+          "key_assets": [
+            "Condensed matter / Wigner / exciton physical models"
+          ]
+        },
+        {
+          "repo": "SocrateAI-Scientific-Agora-K3-DarkMatter",
+          "path": "/home/callensxavier_gmail_com/SocrateAI-Scientific-Agora-K3-DarkMatter",
+          "exists": true,
+          "file_counts": {
+            "lean": 64,
+            "rust": 0,
+            "python": 9919,
+            "c_cpp": 254,
+            "qasm": 0,
+            "data_json": 187
+          },
+          "total_benchmark_files": 10424,
+          "key_assets": [
+            "Cosmology / BAO / dark-matter dynamical equations"
+          ]
+        }
+      ],
+      "public_datasets_count": 6,
+      "public_datasets": [
+        "PolymathicAI/the_well",
+        "PDEBench",
+        "AI-Feynman",
+        "SciCode1/SciCode",
+        "Hothan/OlympiadBench",
+        "camel-ai/physics"
+      ],
+      "missing_required_cli": [],
+      "installed_oracle_python_modules": [
+        "datasets",
+        "sympy",
+        "scipy",
+        "numpy"
+      ],
+      "missing_optional_python_modules": [],
+      "oracle_toolchain_ready": true
+    },
+    {
+      "phase_id": "phase5_jepa_quantumlm",
+      "order": 5,
+      "name": "Step 5 \u2014 JEPA-QuantumLM (Quantum Circuits, Hamiltonians, QEC & Certified Quantum Advantage)",
+      "adapter_tag": "quantum_p0",
+      "local_projects_present": 5,
+      "local_projects_total": 5,
+      "local_benchmark_files_total": 1275,
+      "local_projects": [
+        {
+          "repo": "SocrateAI-Scientific-QuantumComputing",
+          "path": "/home/callensxavier_gmail_com/SocrateAI-Scientific-QuantumComputing",
+          "exists": true,
+          "file_counts": {
+            "lean": 0,
+            "rust": 0,
+            "python": 0,
+            "c_cpp": 0,
+            "qasm": 0,
+            "data_json": 0
+          },
+          "total_benchmark_files": 0,
+          "key_assets": [
+            "docs/QC_STREAM1_BRAINSTORM.md (Cohn-Kumar certified quantum advantage, passive triangular self-assembly, vacancy topological braiding, color codes)"
+          ]
+        },
+        {
+          "repo": "triangular-universal-optimality-lean",
+          "path": "/home/callensxavier_gmail_com/triangular-universal-optimality-lean",
+          "exists": true,
+          "file_counts": {
+            "lean": 18,
+            "rust": 0,
+            "python": 5,
+            "c_cpp": 0,
+            "qasm": 0,
+            "data_json": 55
+          },
+          "total_benchmark_files": 78,
+          "key_assets": [
+            "Lean 4 Cohn-Kumar planar universal optimality & vacancy theorem D3 proofs"
+          ]
+        },
+        {
+          "repo": "rusty-SUNDIALS-wt-p2",
+          "path": "/home/callensxavier_gmail_com/rusty-SUNDIALS-wt-p2",
+          "exists": true,
+          "file_counts": {
+            "lean": 75,
+            "rust": 161,
+            "python": 141,
+            "c_cpp": 0,
+            "qasm": 0,
+            "data_json": 356
+          },
+          "total_benchmark_files": 733,
+          "key_assets": [
+            "crates/qf-gpe2d",
+            "crates/qf-pgpe",
+            "crates/qf-vlasov1d",
+            "crates/qf-yukawa-crystal (classical glassy-trap baselines for quantum tunneling benchmarks)"
+          ]
+        },
+        {
+          "repo": "SocrateAI-Wolfram-Hypergraph",
+          "path": "/home/callensxavier_gmail_com/SocrateAI-Wolfram-Hypergraph",
+          "exists": true,
+          "file_counts": {
+            "lean": 4,
+            "rust": 0,
+            "python": 28,
+            "c_cpp": 0,
+            "qasm": 0,
+            "data_json": 0
+          },
+          "total_benchmark_files": 32,
+          "key_assets": [
+            "Discrete causal/quantum graph benchmarks"
+          ]
+        },
+        {
+          "repo": "SocrateAI-Scientific-CondensedMatterTheory",
+          "path": "/home/callensxavier_gmail_com/SocrateAI-Scientific-CondensedMatterTheory",
+          "exists": true,
+          "file_counts": {
+            "lean": 5,
+            "rust": 0,
+            "python": 126,
+            "c_cpp": 0,
+            "qasm": 0,
+            "data_json": 301
+          },
+          "total_benchmark_files": 432,
+          "key_assets": [
+            "2D Wigner crystal / exciton fluid quantum hardware substrate models"
+          ]
+        }
+      ],
+      "public_datasets_count": 6,
+      "public_datasets": [
+        "Qiskit/qiskit_humaneval",
+        "cda-tum/mqt-bench",
+        "PennyLaneAI/pennylane-datasets",
+        "quantumlib/OpenFermion",
+        "quantumlib/Stim",
+        "arxiv_quant_ph / SciEval-Quantum"
+      ],
+      "missing_required_cli": [],
+      "installed_oracle_python_modules": [
+        "datasets",
+        "numpy",
+        "scipy"
+      ],
+      "missing_optional_python_modules": [
+        "qiskit",
+        "pennylane",
+        "stim",
+        "qutip"
+      ],
+      "oracle_toolchain_ready": true
+    }
+  ],
+  "summary": {
+    "phases_total": 6,
+    "phases_toolchain_ready": 6,
+    "total_local_projects_present": 22,
+    "total_local_benchmark_files": 545930,
+    "total_public_datasets": 32
+  },
+  "receipt_sha256": "5b04c34b04026251b9e6182f1580f028e397d4657f6856dd30342f09484e7d92"
+}

@@ -1,0 +1,114 @@
+{
+  "schema": "hivemind.jepa_x.zenodo_suite_receipt/1",
+  "stage": "published",
+  "version": "1.0.0",
+  "deposition_id": 24794366,
+  "doi": "10.5281/zenodo.24794366",
+  "doi_url": "https://doi.org/10.5281/zenodo.24794366",
+  "html_url": "https://zenodo.org/records/24794366",
+  "conceptdoi": "10.5281/zenodo.24794365",
+  "files_count": 16,
+  "total_bytes": 575427924,
+  "zero_private_tokens": true,
+  "checksum_mismatches": [],
+  "verified_100pct_md5": true,
+  "files": [
+    {
+      "filename": "JEPA_X_FOUNDATION_SUITE_v1.0.0.pdf",
+      "md5": "bd16456d9e33b01c787765db0499709a",
+      "sha256": "771a1488216072ec0610d6b2e4ca2dea3d18d5b6b1d4d6ac2eda9166ad337dd8",
+      "size_bytes": 333592
+    },
+    {
+      "filename": "JEPA_X_FOUNDATION_SUITE_v1.0.0.tex",
+      "md5": "65a1d89d279821adff4baf1f104988da",
+      "sha256": "ff8009cd14812eeb2b732229d9d76eaafbc4a16bcadc88c65003697d07451fda",
+      "size_bytes": 15984
+    },
+    {
+      "filename": "RETRAINING_AND_RESEARCH_DIRECTIONS_JEPA_X_v1.0.0.md",
+      "md5": "17fec7ca753661033f6ac3f88bc74da4",
+      "sha256": "94925b2fc527beaeb1b229b46b4b0eb404fd978d05014c61c80a709540f4c34c",
+      "size_bytes": 13790
+    },
+    {
+      "filename": "paper_0_jepa_leanlm_v3_monograph_v6.pdf",
+      "md5": "b765b57db2789bc9622d811a53fc45ec",
+      "sha256": "71d75efd83276e2719fcfb690bb28774ff3af111714e46db37381a62b12abf0e",
+      "size_bytes": 795483
+    },
+    {
+      "filename": "paper_1_jepa_seclm.pdf",
+      "md5": "6fdbe979107bdf4961e154bc978c1e7b",
+      "sha256": "b0c661eb2ba5fa0ea863a8c90e11245ce0d25fc34304d2fb60a42a586f99af0a",
+      "size_bytes": 305992
+    },
+    {
+      "filename": "paper_2_jepa_rustlm_verus.pdf",
+      "md5": "de751ac31aea2d39642028464db0a3cd",
+      "sha256": "4cfcf9e7dea1712846ef35ffb60de527a93cda8fec9614ed0842f9b09e3ce663",
+      "size_bytes": 305691
+    },
+    {
+      "filename": "paper_3_jepa_biolm.pdf",
+      "md5": "ffda4264c0e628f9314d0a39a57a22f9",
+      "sha256": "2c4b9c0056321e356dc45221f8adab694edd945113fe256f5205d8ac9afb8307",
+      "size_bytes": 306374
+    },
+    {
+      "filename": "paper_4_jepa_physlm_sundials.pdf",
+      "md5": "d9f1f3355dcd8843668969688b22a2ad",
+      "sha256": "a6de7e61b7cbf375ba079a5ac5523a4511ff6edd7f18ae6fb712352615a09b4a",
+      "size_bytes": 307797
+    },
+    {
+      "filename": "paper_5_jepa_quantumlm.pdf",
+      "md5": "30fd4641567154b336ecd52dd37eea32",
+      "sha256": "d5d357af3c1811c17deb1838b5f6b46a3c6970627228802db06de75bcabaebb0",
+      "size_bytes": 306304
+    },
+    {
+      "filename": "paper_6_jepa_x_6way_federated_fusion.pdf",
+      "md5": "dc5fe890c605c16cf81a5eac1cce84ed",
+      "sha256": "817d0f726691425bf7ea5624c32462bb66dcd6cafd6bea3ec9041c6ccd558552",
+      "size_bytes": 308270
+    },
+    {
+      "filename": "JepaLeanMMLeCunSpec.lean",
+      "md5": "af5053f9b143dd0956860b81e472baa8",
+      "sha256": "a6734a4eb927d2715801d3e9abf3cbfebb97b1657b098090e8e92f8a2db568cb",
+      "size_bytes": 39880
+    },
+    {
+      "filename": "jepa_x_datasets_and_receipts_v1.0.0.tar.gz",
+      "md5": "78bb15b8a59a5862f20c84978ca45d19",
+      "sha256": "acf992e361bf14b03b3c009e0146e9c22232f1b850b94ca9c84c19ac6baf14ed",
+      "size_bytes": 78080
+    },
+    {
+      "filename": "jepa_x_training_and_oracle_scripts_v1.0.0.tar.gz",
+      "md5": "cd0ced4800fa67ea16cb5015a86a1be3",
+      "sha256": "ff352e0c6d2098dc2e24edcc67af8c63c099768487eed960a40c21bb289e0dc6",
+      "size_bytes": 124104
+    },
+    {
+      "filename": "jepa_x_models_15b_p0_v1.0.0.tar.gz",
+      "md5": "a6833983983b6536bab6a52016e55e92",
+      "sha256": "df640cb1629358d42ccc4aa5831916630f0040cf4769eefb2d8f333a4833c009",
+      "size_bytes": 274600660
+    },
+    {
+      "filename": "jepa_x_models_7b_nf4_p0_v1.0.0.tar.gz",
+      "md5": "5ce280edb5a94b3eceee6d4b17ee4964",
+      "sha256": "20d82398cd9603d94a60fa442702dea5bcc8d84eb1800b521b4fb743cf6134c9",
+      "size_bytes": 297584404
+    },
+    {
+      "filename": "SHA256SUMS_JEPA_X_v1.0.0.txt",
+      "md5": "a3d32f76373f1a89becd0e26ececd59a",
+      "sha256": "c8d561a33105f3dd2ba02d66656dd2ad80562736fc17d9b0576591d17e1f5b62",
+      "size_bytes": 1519
+    }
+  ],
+  "written_utc": "2026-12-03T19:20:21Z"
+}

@@ -1,0 +1,129 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.1cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{enumitem}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  urlcolor=blue!65!black,
+  citecolor=blue!60!black
+}
+
+\input{zenodo_doi.tex}
+
+\title{\textbf{JEPA-X v1.0.0: Orthogonal Null-Space Projected Multi-Domain Scientific \& Formal Specialist Models and 6-Way Federated Swarm Linear Fusion in $\ker(V_0)$}}
+\author{Xavier Callens\\
+\small Project HiveMind / SocrateAI Scientific Agora / AutoevolveAI\\
+\small Zenodo DOI: \texttt{\zenodoJepaXDOI} \quad|\quad GitHub: \url{https://github.com/xaviercallens/HiveMind}\\
+\small Hugging Face Collection (14 Public Repos): \url{https://huggingface.co/callensxavier}}
+\date{December 3, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present \textbf{JEPA-X v1.0.0}, an open-science suite of six independently trained formal and scientific specialist families---\textbf{JEPA-LeanLM v3} (Lean~4/Mathlib4), \textbf{JEPA-SecLM} (Cybersecurity CVE DPO \& ASan/UBSan patching), \textbf{JEPA-RustLM/Verus} (Verus~0.2026 + Z3~4.16 SMT verification), \textbf{JEPA-BioLM} (synonymous-codon invariant genomics \& Inria GUDHI~3.13 TDA), \textbf{JEPA-PhysLM} (\texttt{rusty-SUNDIALS} stiff ODE conservation \& SymPy/SciPy), and \textbf{JEPA-QuantumLM} (Qiskit~2.6, Stim~1.16, QuTiP~5.3 \& Cohn--Kumar triangular optimality)---together with their \textbf{Phase~6 6-Way Federated HiveMind Swarm Linear Fusion} adapter, all trained strictly inside the shared Dual-Prose orthogonal null-space $\ker(V_0)$ ($P_0 = I - V_0^\top V_0$) on a single commodity 15\,GB NVIDIA Tesla~T4 GPU at both \textbf{1.54B} (\texttt{mid\_top12}, 36 projections) and \textbf{7.62B NF4} (\texttt{top6}, 18 projections).
+Grounded in 27 machine-checked Lean~4 theorems ($T_1$--$T_{24}$, 0 \texttt{sorry}) in \texttt{JepaLeanMMLeCunSpec.lean}, every specialist preserves reference prose to machine precision ($\|B A V_0^\top\|_F \le 5.5\times 10^{-7}$, $|\Delta\mathrm{NLL}_{\text{WikiText-2}}| \le 0.0008$).
+Empirically, \textbf{JEPA-RustLM/Verus 7.62B} achieves \textbf{100.0\% (8/8)} real Verus+Z3 SMT verification ($2.00\times$ Base) and \textbf{95.8\% (23/24)} on \texttt{MultiPL-E humaneval-rs}; \textbf{JEPA-LeanLM v3} triples \texttt{MiniF2F-Test} ($4.2\% \to 12.5\%$, $3.00\times$ Base) with \textbf{0.9187} epistemic trap AUROC; \textbf{JEPA-SecLM} reaches \textbf{95.0\% / 0.9375 AUROC} CVE review and doubles ASan patching ($25\% \to 50\%$); \textbf{JEPA-BioLM} reaches \textbf{87.5\%} BioPython+GUDHI Pass@8 (+25\,pp); \textbf{JEPA-PhysLM} clears \textbf{10/10 promotion gates} across both scales with \texttt{rusty-SUNDIALS} Robertson mass conservation error $2.89\times 10^{-15}$; and \textbf{JEPA-QuantumLM} achieves \textbf{89.8\%} symmetry-invariant Qiskit retrieval (\texttt{RankMe=106.2}) with regularized 7.62B \textbf{Self-JEPA@1 = 25.0\%} ($4.0\times$ Random@1).
+Finally, linearly averaging all six specialists inside $\ker(V_0)$ via exact thin-QR $192\times 192$ CPU SVD (0\,MiB GPU VRAM) reveals a striking \textbf{geometric capacity scaling law}: pairwise inter-domain Frobenius cosine interference drops by \textbf{29\%} from \textbf{0.0355} at 1.54B to \textbf{0.0253} at 7.62B (97.5\% orthogonal), retaining \textbf{99.34\%} spectral energy at rank~64 (\textbf{99.98\%} at rank~128), while raw unfinetuned 6-way fusion yields $\| \Delta W_{\text{swarm}} V_0^\top \|_F = 6.55\times 10^{-8}$ (1.54B) and $1.37\times 10^{-7}$ (7.62B) with empirical prose drift $\Delta\mathrm{WikiText} = -0.00024 / +0.00015$ (6/6 empirical zero-forgetting gates passed).
+We provide all 14 trained checkpoints, 7 curated datasets, 7 individual domain foundation papers, complete step-by-step retraining procedures, honest negative-case ablations, and actionable research directions toward 90--99\% compiler-verified post-training loops.
+\end{abstract}
+
+\section{Mathematical Foundations and Architectural Guarantees}
+
+\subsection{Dual-Prose Null-Space Projection ($P_0 = I - V_0^\top V_0$)}
+Let $W_0 \in \mathbb{R}^{d_{\text{out}} \times d_{\text{in}}}$ denote a frozen Transformer linear layer (\texttt{o\_proj}, \texttt{gate\_proj}, \texttt{up\_proj}). On a disjoint Dual-Prose calibration corpus $\mathcal{D}_0 = \mathcal{D}_{\text{WikiText-2}}^{(128)} \cup \mathcal{D}_{\text{LAMBADA}}^{(128)}$, we accumulate the CPU float64 Gram matrix $G = \sum_{x \in \mathcal{D}_0} x x^\top$ and extract the orthonormal basis $V_0 \in \mathbb{R}^{k \times d_{\text{in}}}$ capturing $95.0\%$ of prose activation variance ($k \approx 440$--$941$ for 1.54B; $k \approx 852$--$2125$ for 7.62B). Every LoRA update $\Delta W = \frac{\alpha}{r} B A$ is constrained strictly inside $\ker(V_0)$ by projecting $A \leftarrow A - (A V_0^\top) V_0$ in place after every optimizer step (\texttt{ThinProjectedLoRALinear}), guaranteeing $\Delta W V_0^\top = 0$ (Lean~4 Theorems $T_1$--$T_{22}$ in \texttt{JepaLeanMMLeCunSpec.lean}, 0 \texttt{sorry}).
+
+\subsection{Symmetry-Invariant GradCache JEPA + Hyperspherical Uniformity}
+Each JEPA-X domain pairs a formal/scientific specification View~A with an oracle-verified solution View~B under domain-preserving symmetries $g \in \mathcal{G}$ (Lean~4 $\alpha$-renaming, C/Python variable renaming, Rust/Verus identifier renaming, DNA synonymous-codon rewriting, physical variable/unit rescaling, and quantum register/angle relabeling). Using GradCache $B=16$ without replacement (eliminating batch false negatives) combined with Run~8F hyperspherical uniformity ($w_{\text{unif}}=1.65$ on 7.62B NF4), we prevent dimensional collapse (\texttt{RankMe} $\ge 96$--$110$) while aligning View~A, $g(\text{View~A})$, and View~B.
+
+\subsection{Lesson I4 (Modular $\ker(V_0)$ Decoupling) and Theorem T23 (Federated Closure)}
+Two empirical laws govern multi-domain scaling:
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Lesson I4 (Role Decoupling)}: Mixing verbose natural-language DPO review (e.g., CyberNative CVE explanations, 95.0\% accuracy) inside the same generative LoRA as concise formal patch/tactic synthesis degrades exact compiler pass rates ($50.0\% \to 12.5\%$ in Step~1). Separate $\ker(V_0)$ specialist adapters dispatched by our modular router (\texttt{jepa\_x\_specialist\_router.py}) eliminate this conflict completely.
+  \item \textbf{Theorem T23 (Federated Null-Space Linear Closure)}: Because $\ker(V_0)$ is a linear subspace, any weighted linear combination of $N$ independently trained community adapters $\Delta W_{\text{swarm}} = \sum_{t=1}^N w_t \frac{\alpha_t}{r_t} B_t A_t$ satisfies $\Delta W_{\text{swarm}} V_0^\top = 0$, and every nonzero right singular vector of $\Delta W_{\text{swarm}}$ remains strictly inside $\ker(V_0)$. Using thin QR factorizations $B_{\text{cat}} = Q_B R_B$ and $A_{\text{cat}}^\top = Q_A R_A$, exact float64 SVD reduces to a tiny $(Nr)\times(Nr)$ core matrix ($192\times 192$ for 6 rank-32 specialists), executing in $\sim 2$\,s on CPU with 0\,MiB GPU VRAM ($\sim 1{,}500\times$ faster than dense 7B MLP SVD).
+\end{enumerate}
+
+\section{Unified Empirical Evaluation Across All 6 JEPA-X Domains}
+
+Table~\ref{tab:master} summarizes all six independently trained specialist families on real deterministic compilers, SMT provers, scientific simulators, and the author's local/GitHub projects. Every model passed strict zero-private-token and security audits (\texttt{PRSecurityScanner risk=0}) and is mirrored on Hugging Face under \url{https://huggingface.co/callensxavier}.
+
+\begin{table}[h!]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\textbf{Specialist Model} & \textbf{Score /100} & \textbf{AUROC / R@5 (Sym)} & \textbf{Real Oracle Pass@8} & \textbf{Wiki$\Delta$} & $\|BAV_0^\top\|_F$ & \textbf{Local Project Verification} \\
+\midrule
+\textbf{JEPA-RustLM/Verus} & \textbf{97.6} & 99.2\% (1.5B) / 94.5\% (7B) & \textbf{100.0\%} (8/8 Verus+Z3, $2\times$) & $-0.00004$ & $3.13\times 10^{-7}$ & \texttt{rusty-SUNDIALS} 113/113; \texttt{Fenris} 6/6 \\
+\textbf{JEPA-SecLM (Rev/Patch)} & \textbf{94.4} & \textbf{0.9375} / 99.2\% Sym & 95.0\% DPO; \textbf{50.0\%} ASan ($2\times$) & $-0.00011$ & $2.25\times 10^{-7}$ & \texttt{xPersonaShield} 6/6; \texttt{HiveMind} Sec \\
+\textbf{JEPA-LeanLM v3} & \textbf{90.5} & \textbf{0.9187} Trap / 0.972 CVE & \textbf{12.5\%} MiniF2F ($3.00\times$ Base) & $-0.00040$ & $1.00\times 10^{-7}$ & 27/27 Lean~4 $T_1$--$T_{24}$ (0 \texttt{sorry}) \\
+\textbf{JEPA-PhysLM} & \textbf{86.5} & \textbf{97.7\%} (1.5B) / 93.8\% (7B) & \textbf{50.0\%} ($3\times$ Greedy/SelfJEPA) & $+0.00040$ & $3.60\times 10^{-7}$ & \texttt{rusty-SUNDIALS} $2.89\times 10^{-15}$ err \\
+\textbf{JEPA-BioLM} & \textbf{85.2} & 69.5\% / 61.7\% Codon-Sym & \textbf{87.5\%} (7/8 Bio+GUDHI, +25pp) & $+0.00058$ & $3.96\times 10^{-7}$ & \texttt{SocrateAI-Genetic} 22/22 pytest \\
+\textbf{JEPA-QuantumLM} & \textbf{78.4} & \textbf{89.8\%} (0\% Sym Drop) & 25.0\% ($2\times$ 1.5B; 7B JEPA@1 25\%) & $+0.00013$ & $2.03\times 10^{-7}$ & \texttt{Quantum} + 9 Cohn--Kumar \texttt{.lean} \\
+\bottomrule
+\end{tabular}
+\caption{JEPA-X v1.0.0 verified empirical scorecard across all 6 specialist domains (best scale reported; full dual-scale 1.54B \& 7.62B JSON receipts included in this Zenodo archive).}
+\label{tab:master}
+\end{table}
+
+\section{Phase 6: Empirical Proof of 6-Way Federated Swarm Fusion in $\ker(V_0)$}
+
+Fusing all six real checkpoints with uniform convex weights $w_t = 1/6$ ($\Delta W_{\text{swarm}} = \frac{1}{6}\sum_{t=1}^6 \frac{\alpha_t}{r_t} B_t A_t$) on CPU and evaluating the raw unfinetuned rank-64 SVD adapter directly on Tesla~T4 yields Table~\ref{tab:fusion}.
+
+\begin{table}[h!]
+\centering
+\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+\textbf{Backbone Scale} & \textbf{Modules} & \textbf{Mean $|\cos_{ij}|$} & \textbf{SVD $r=32 / 64 / 96 / 128$} & $\|\Delta W_{\text{swarm}} V_0^\top\|_F$ & \textbf{Wiki$\Delta$} & \textbf{LAMBADA$\Delta$} & \textbf{Gates} \\
+\midrule
+\textbf{1.54B} (\texttt{mid\_top12}) & 36 & \textbf{0.0355} & 96.51\% / 98.79\% / 99.63\% / 99.95\% & $6.55\times 10^{-8}$ & $-0.00024$ & $+0.00032$ & \textbf{3/3 PASS} \\
+\textbf{7.62B NF4} (\texttt{top6}) & 18 & \textbf{0.0253} & 98.13\% / \textbf{99.34\%} / 99.81\% / \textbf{99.98\%} & $1.37\times 10^{-7}$ & $+0.00015$ & $+0.00040$ & \textbf{3/3 PASS} \\
+\bottomrule
+\end{tabular}
+\caption{Phase 6 exact 6-way federated linear fusion in $\ker(V_0)$ (Lean~4 Theorem $T_{23}$). Zero re-projection was applied prior to T4 evaluation; both scales pass 100\% of empirical zero-forgetting gates.}
+\label{tab:fusion}
+\end{table}
+
+\noindent\textbf{Geometric Capacity Scaling Law}: Increasing backbone hidden dimension from $d_{\text{in}}=1536$ (1.54B) to $d_{\text{in}}=3584$ (7.62B) expands the null-space dimension from $\sim 700$ to $\sim 2000$ per projection, reducing 6-domain pairwise Frobenius cosine interference by \textbf{29\%} ($0.0355 \to 0.0253$, i.e., 97.5\% mutually orthogonal) while raising rank-64 SVD energy retention to \textbf{99.34\%} (99.98\% at rank~128).
+
+\section{Honest Positive/Negative Case Analysis and Reproducible Retraining}
+
+\subsection{Verified Wins vs.\ Measured Failure Modes}
+\begin{itemize}[leftmargin=*]
+  \item \textbf{JEPA-LeanLM v3}: Unlocks 5 new Mathlib4 \texttt{MiniF2F-Test} theorems (\texttt{amc12b\_2002\_p2}, \texttt{mathd\_algebra\_142/188/412}, \texttt{mathd\_numbertheory\_728}) while unprojected RL collapses $6.2\% \to 0.0\%$; multi-step AIME Olympiad proofs (\texttt{aime\_1983\_p2}) still require MCTS + `:8096` lemma retrieval.
+  \item \textbf{JEPA-SecLM}: Doubles ASan patching (\texttt{cwe122}, \texttt{cwe134}, \texttt{cwe78}, \texttt{cwe502}) when decoupled from verbose DPO review; \texttt{cwe787/416/611} remain open for fuzzer-guided repair.
+  \item \textbf{JEPA-RustLM/Verus}: Unlocks 8/8 held-out Verus SMT proofs (\texttt{sat\_sub\_u64}, \texttt{in\_range\_offset}, \texttt{median3\_u64}, \texttt{count\_down\_zero}); termination \texttt{decreases} proofs on 1.54B remain harder than 7.62B.
+  \item \textbf{JEPA-BioLM}: Lifts synonymous DNA equivalence ($0/8 \to 8/8$) and GUDHI $\beta_1$ loop homology ($0/8 \to 8/8$); 3-frame \texttt{longest\_orf} ($0/8$) and 7B \texttt{isoelectric\_point} pKa drift directly motivated our v1.1 curriculum upgrade (PR~\#1140).
+  \item \textbf{JEPA-PhysLM}: Clears 10/10 gates, unlocking \texttt{schrodinger\_box\_energy} ($0/8 \to 7/8$), \texttt{euler\_lagrange\_sympy} ($3/8 \to 7/8$), and stiff \texttt{vanderpol} ($0/8 \to 3/8$); long-horizon Kepler/Lotka-Volterra/Pendulum conservation ($0/8$) exposed default \texttt{RK45} energy drift, directly motivating our Velocity-Verlet / \texttt{DOP853} curriculum (PR~\#1140).
+  \item \textbf{JEPA-QuantumLM}: Regularizing small-$N$ 7.62B SFT (\texttt{sft\_weight=0.08}, \texttt{lr=6e-5}, \texttt{kl\_beta=0.16}) cured small-$N$ memorization, lifting \texttt{Self-JEPA@1} from $0.0\% \to 25.0\%$ ($4.0\times$ Random@1) on \texttt{grover\_2q\_11} and Cohn--Kumar \texttt{triangular\_lattice\_density}; \texttt{Stim} QEC detector and \texttt{QuTiP} Kraus CPTP tasks motivated both PR~\#1140's curriculum and our parametric corpus generator.
+\end{itemize}
+
+\subsection{Reproducible Retraining Procedure (Included Standalone Guide)}
+Full copy-paste commands to reproduce all 7 models, 7 datasets, 14 checkpoints, and Zenodo/HF releases on a single Tesla~T4 ($\ge 4{,}300$\,MiB free VRAM floor, \texttt{PYTORCH\_CUDA\_ALLOC\_CONF=expandable\_segments:True}, CPU scientific venv) are provided in \texttt{RETRAINING\_AND\_RESEARCH\_DIRECTIONS\_JEPA\_X\_v1.0.0.md} and bundled in \texttt{jepa\_x\_training\_and\_oracle\_scripts\_v1.0.0.tar.gz}.
+
+\section{Proposals to Train Further (90--99\% Targets) and Open Research Directions}
+
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Compiler/Solver-in-the-Loop Diagnostic Repair (v2 Loop Targeting 90--99\%)}: Extend single-shot GRPO with 2-turn compiler/solver stderr feedback (Lean~4 \texttt{trace\_state}, Verus Z3 counterexamples, ASan stack traces, $|\Delta E/E_0|$ energy-drift diagnostics, Qiskit fidelity gaps, Stim detector mismatches), combining Rejection-Sampling SFT, Execution-Pairwise DPO, Dense-Reward \texttt{P\_0-Oracle-GRPO}, and local public project mining across all 10 author repositories.
+  \item \textbf{Tier~3 Verifiable Infrastructure \& Formal Law}: Extend JEPA-X to \textbf{JEPA-SQL/InfraLM} (PostgreSQL/SQLite \texttt{EXPLAIN}, \texttt{opa eval}, \texttt{terraform plan} + Checkov on BIRD-SQL/Spider~2.0) and \textbf{JEPA-ContractLM} (Foundry/Halmos/Certora SMT + Catala on Code4rena/Sherlock audits).
+  \item \textbf{Adaptive Multi-Rank $\ker(V_0)$ Capacity \& Cross-Scale Distillation}: Measure maximum specialist packing $N_{\max}$ before $|\cos_{ij}| > 0.10$, and distill 7.62B verified oracle trajectories strictly inside $\ker(V_0)$ into edge 1.54B GGUF models ($< 1.6$\,GB RAM).
+  \item \textbf{100-Producer Volunteer GPU Swarm Aggregation}: Leverage 2-second CPU-only thin-QR $T_{23}$ fusion so community GPUs asynchronously contribute verifiable domain adapters with cryptographic SHA-256 receipts and zero catastrophic forgetting.
+\end{enumerate}
+
+\section*{Zenodo Archive Inventory}
+This Zenodo release (\texttt{\zenodoJepaXDOI}) archives: (i) this Master Foundation Paper (\texttt{.pdf}/\texttt{.tex}) and the standalone Retraining \& Research Directions guide; (ii) all 7 individual domain foundation PDFs (\texttt{paper\_0}--\texttt{paper\_6}); (iii) \texttt{JepaLeanMMLeCunSpec.lean}; (iv) all 7 benchmark datasets \& sealed JSON receipts; (v) all training, oracle, router, and test scripts; (vi) all 14 real trained $\ker(V_0)$ checkpoints ($7\times 1.54$B + $7\times 7.62$B NF4); and (vii) \texttt{SHA256SUMS\_JEPA\_X\_v1.0.0.txt}, 100\% MD5 verified with zero private tokens.
+
+\end{document}

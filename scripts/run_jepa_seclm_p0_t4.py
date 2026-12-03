@@ -148,8 +148,9 @@ def _encode_mean_raw(
     grad: bool = False,
 ) -> torch.Tensor:
     device = next(model.parameters()).device
+    safe_texts = [t if (t and t.strip()) else " " for t in texts]
     enc = tokenizer(
-        list(texts),
+        safe_texts,
         return_tensors="pt",
         padding=True,
         truncation=True,

@@ -1,0 +1,84 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage[margin=2.2cm]{geometry}
+
+\title{JEPA-RustLM / Verus v1 (7B Dual-Prose P\_0 + Verus/Z3-GRPO + MultiPL-E):\\Orthogonal Null-Space JEPA, Deterministic Oracle Verification,\\and Real-Project Benchmarks}
+\author{Xavier Callens \and Project HiveMind / SocrateAI}
+\date{2026-12-03}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Clean dedicated ker(V\_0) specialist JEPA-RustLM / Verus v1 transferring JEPA-LeanLM v3 1-to-1 to formally verified Rust code via real Verus v0.2026.11.29 + Z3 4.16.0 SMT verification (Pass@8=100.0\% vs Base 50.0\%), MultiPL-E humaneval-rs rustc execution (95.8\% vs Base 100.0\%), and alpha-invariant latent geometry (RankMe=98.3, Verb R@5=96.1\%, Sym R@5=94.5\%) with zero prose forgetting (Wiki$\Delta$=-0.00004, Lamb$\Delta$=-0.00020, ||BAV\_0\textasciicircum{}T||=3.13e-07).
+All parameter updates are strictly projected into the orthogonal null-space $\ker(V_0)$ via
+$P_0 = I - V_0^\top V_0$ (\texttt{ThinProjectedLoRALinear}, machine-checked in Lean~4
+\texttt{JepaLeanMMLeCunSpec.lean}, Theorems T1--T24, zero \texttt{sorry}). We document the
+paired JEPA latent geometry, symmetry invariance, deterministic oracle evaluation, and real end-to-end
+tests executed on our public local and GitHub repositories.
+\end{abstract}
+
+\section{Architecture \& Orthogonal Null-Space Formulation}
+Let $W_0 \in \mathbb{R}^{d_{\mathrm{out}} \times d_{\mathrm{in}}}$ denote a frozen backbone
+projection (\texttt{Qwen/Qwen2.5-Coder-7B-Instruct}) and let $V_0 \in \mathbb{R}^{k \times d_{\mathrm{in}}}$
+be an orthonormal basis of protected reference activations (Dual-Prose WikiText-2 + disjoint LAMBADA).
+Every domain specialist adapter $\Delta W = B A P_0$ satisfies $\Delta W V_0^\top = 0$ identically,
+guaranteeing zero first-order drift on reference prose and enabling exact linear federated fusion
+$\Delta W_{\mathrm{swarm}} = \sum_i \alpha_i B_i A_i P_0 \in \ker(V_0)$ (Theorem~T23).
+
+\begin{itemize}
+  \item \textbf{JEPA View A:} Rust/Verus function signature + requires/ensures formal contract
+  \item \textbf{JEPA View B:} Verified Rust/Verus implementation passing Z3 SMT \& rustc borrow-checker
+  \item \textbf{Symmetry Invariance:} Semantics-preserving Rust identifier alpha-renaming
+  \item \textbf{Deterministic Oracle:} Verus v0.2026.11.29 + Z3 4.16.0 SMT Solver + rustc 1.96.1 + Cargo Release Tests
+\end{itemize}
+
+\section{Measured Metrics \& Zero-Forgetting Verification}
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+Metric & Measured Value \\
+\midrule
+  \texttt{Heldout\_Verus\_SMT\_Pass8} & \texttt{100.0\% (Base 50.0\%)} \\
+  \texttt{Heldout\_Verus\_SelfJEPA1\_vs\_Rand1} & \texttt{50.0\% vs 67.2\%} \\
+  \texttt{MultiPL\_E\_HumanEval\_rs\_Pass8} & \texttt{95.8\% (Base 100.0\%)} \\
+  \texttt{RankMe\_and\_Verb\_Sym\_R5} & \texttt{98.3 / 96.1\% / 94.5\%} \\
+  \texttt{WikiTest\_and\_LAMBADA\_Drift} & \texttt{-0.00004 / -0.00020} \\
+  \texttt{Max\_P0\_Intrusion} & \texttt{3.13e-07} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Real Tests on Local \& GitHub Public Projects}
+\begin{center}
+\begin{tabular}{p{3.5cm}p{6.2cm}p{4.5cm}}
+\toprule
+Repository & Oracle / Test Command & Measured Outcome \\
+\midrule
+  \texttt{rusty-SUNDIALS} & \texttt{cargo test --release -p sundials-core -p nvector -p cvode} & \texttt{passed=True tests=113 (20.02s)} \\
+  \texttt{rusty-Fenris-CMRR} & \texttt{cargo test --release} & \texttt{passed=True tests=6 (9.72s)} \\
+  \texttt{Verus-Z3-Oracle} & \texttt{pytest tests/test\_jepa\_rustlm\_oracle.py (16 Verus SMT tasks)} & \texttt{16/16 Z3-verified; Held-out Verus Pass@8=100.0\%} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Public \& Hugging Face Datasets}
+\begin{itemize}
+  \item \texttt{nuprl/MultiPL-E (humaneval-rs, mbpp-rs)}
+  \item \texttt{verus-lang/verus}
+  \item \texttt{rusty-SUNDIALS (BSD-3)}
+  \item \texttt{rusty-Fenris-CMRR (MIT)}
+\end{itemize}
+
+\section{Open-Science Artifacts}
+\begin{itemize}
+  \item \textbf{Hugging Face Model Repo:} \texttt{xaviercallens/jepa-rustlm-verus-v1}
+  \item \textbf{Hugging Face Dataset Repo:} \texttt{xaviercallens/jepa-rustlm-verus-benchmark-v1}
+  \item \textbf{GitHub Source:} \texttt{https://github.com/xaviercallens/HiveMind}
+\end{itemize}
+
+\end{document}

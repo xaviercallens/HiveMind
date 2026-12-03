@@ -199,28 +199,52 @@ def _load_domain_spec(domain: str, seed: int = 20261203) -> dict[str, Any]:
 
     if domain == "quantum":
         qhe = load_dataset("Qiskit/qiskit_humaneval", split="test")
+        hard_by_id: dict[str, str] = {}
+        try:
+            qhe_hard = load_dataset("Qiskit/qiskit_humaneval_hard", split="test")
+            for hr in qhe_hard:
+                tid = str(hr.get("task_id", ""))
+                hpr = str(hr.get("prompt", "")).strip()
+                if tid and len(hpr) >= 20:
+                    hard_by_id[tid] = hpr[:380]
+        except Exception:
+            hard_by_id = {}
         all_pairs = []
         for r in qhe:
+            tid = str(r.get("task_id", ""))
             pr = str(r.get("prompt", "")).strip()
             sol = str(r.get("canonical_solution", "")).strip()
             if len(pr) >= 20 and len(sol) >= 10:
-                all_pairs.append({"source": f"QiskitHumanEval/{r.get('task_id','')}", "view_a": pr[:320], "view_b": sol[:420]})
-        # 151 items -> split cleanly: first 128 retrieval eval (or 80 eval + 71 train + quantum tasks!)
-        # Wait: keep 128 eval items for RankMe (same denominator across all domains!) by adding non-overlapping
-        # Qiskit/Stim/QuTiP variants to train_pairs so train & eval_128 have zero leakage!
+                item: dict[str, str] = {
+                    "source": f"QiskitHumanEval/{tid}",
+                    "view_a": pr[:380],
+                    "view_b": sol[:420],
+                }
+                if tid in hard_by_id:
+                    item["view_a_alt"] = hard_by_id[tid]
+                all_pairs.append(item)
+        # Keep 128 strictly held-out items for RankMe & retrieval eval (same denominator across all domains),
+        # and keep ONLY the remaining 23 strictly disjoint QiskitHumanEval pairs (with multi-view hard prompts!)
+        # plus the 8 unique quantum_train tasks (1 copy each -> zero duplicate view_b false negatives in B=16 InfoNCE!).
         rng.shuffle(all_pairs)
         eval_128 = all_pairs[:128]
-        train_pairs = all_pairs[128:]
+        train_pairs = list(all_pairs[128:])
         for t in qm_v.QUANTUM_BENCHMARK_TASKS:
             if t.split == "train":
-                for rep in range(4):
-                    train_pairs.append(
-                        {
-                            "source": "quantum_train",
-                            "view_a": qm_v.quantum_qubit_permutation_symmetry(t.prompt, rep) if rep else t.prompt,
-                            "view_b": t.reference_code,
-                        }
-                    )
+                ref_lines = t.reference_code.splitlines()
+                body_only = (
+                    "\n".join(ref_lines[1:]) + "\n"
+                    if (ref_lines and ref_lines[0].lstrip().startswith("def "))
+                    else t.reference_code
+                )
+                train_pairs.append(
+                    {
+                        "source": "quantum_train",
+                        "view_a": t.prompt,
+                        "view_a_alt": qm_v.quantum_qubit_permutation_symmetry(t.prompt, 1),
+                        "view_b": body_only,
+                    }
+                )
         return {
             "step_num": 5,
             "name": "JEPA-QuantumLM",
@@ -241,9 +265,14 @@ def _load_domain_spec(domain: str, seed: int = 20261203) -> dict[str, Any]:
             "jepa_views": {
                 "view_a": "Quantum circuit unitary spec, QEC syndrome contract, or Hamiltonian problem",
                 "view_b": "Verified Qiskit/Stim/QuTiP circuit or exact solver passing fidelity < 1e-6",
-                "symmetry": "Circuit register & rotation-angle equivalence relabeling",
+                "symmetry": "Circuit register & rotation-angle equivalence relabeling + QiskitHumanEval-Hard paraphrase",
             },
-            "hf_datasets": ["Qiskit/qiskit_humaneval", "SocrateAI-Scientific-QuantumComputing", "triangular-universal-optimality-lean"],
+            "hf_datasets": [
+                "Qiskit/qiskit_humaneval",
+                "Qiskit/qiskit_humaneval_hard",
+                "SocrateAI-Scientific-QuantumComputing",
+                "triangular-universal-optimality-lean",
+            ],
             "tags": ["quantum", "qiskit", "stim", "qec", "qutip", "grpo"],
         }
 
@@ -399,6 +428,7 @@ def train_stage_a_p0(
     micro_bs: int,
     seed: int,
     label: str,
+    sft_weight: float = 0.35,
 ) -> dict[str, Any]:
     t0 = time.perf_counter()
     torch.manual_seed(seed)
@@ -437,15 +467,23 @@ def train_stage_a_p0(
             cms = [r["view_b"] for r in sft_items]
         _, mean_lp = completion_logprob_stats(model, tokenizer, prs, cms, max_prompt_tokens=224, max_comp_tokens=160)
         l_sft = -mean_lp.mean()
-        (0.35 * l_sft).backward()
+        (float(sft_weight) * l_sft).backward()
 
         # 2. GradCache B=16 Domain Symmetry InfoNCE + Run8F Hyperspherical Uniformity
         # On 7B NF4 (micro_bs==1), run GradCache every 2 steps for 2x throughput while preserving RankMe >= 90!
         l_c_val = 0.0
         if micro_bs > 1 or (step % 2 == 1) or step == steps:
-            gc_items = [train_pairs[rng.randrange(len(train_pairs))] for _ in range(cache_bs)]
-            va_raw = [r["view_a"] for r in gc_items]
-            va = va_raw if ((step // max(1, 2 if micro_bs == 1 else 1)) % 2 == 1) else [symmetry_fn(x, i + step) for i, x in enumerate(va_raw)]
+            if len(train_pairs) >= cache_bs:
+                gc_items = rng.sample(list(train_pairs), k=cache_bs)
+            else:
+                gc_items = [train_pairs[rng.randrange(len(train_pairs))] for _ in range(cache_bs)]
+            mode = (step // max(1, 2 if micro_bs == 1 else 1)) % 3
+            if mode == 0:
+                va = [r["view_a"] for r in gc_items]
+            elif mode == 1:
+                va = [r.get("view_a_alt", r["view_a"]) for r in gc_items]
+            else:
+                va = [symmetry_fn(r["view_a"], i + step) for i, r in enumerate(gc_items)]
             vb = [r["view_b"] for r in gc_items]
 
             za_ng = _encode_chunked_nograd(model, tokenizer, va, batch_size=micro_bs, max_len=128)
@@ -661,8 +699,12 @@ def main() -> int:
     parser.add_argument("--scales", nargs="+", default=["1.5b", "7b"], choices=["1.5b", "7b"])
     parser.add_argument("--steps-15b", type=int, default=160)
     parser.add_argument("--steps-7b", type=int, default=120)
+    parser.add_argument("--lr-7b", type=float, default=1.2e-4)
+    parser.add_argument("--sft-weight", type=float, default=0.35)
+    parser.add_argument("--grpo-lr", type=float, default=3.5e-5)
     parser.add_argument("--rl-rounds", type=int, default=3)
     parser.add_argument("--num-samples", type=int, default=8)
+    parser.add_argument("--merge-existing", action="store_true")
     args = parser.parse_args()
 
     t_global = time.perf_counter()
@@ -684,6 +726,13 @@ def main() -> int:
         flush=True,
     )
 
+    existing_scales: dict[str, Any] = {}
+    repo_receipt_prev = REPO_ROOT / "artifacts" / "experiments" / spec["receipt_name"]
+    if args.merge_existing and repo_receipt_prev.is_file():
+        prev_data = json.loads(repo_receipt_prev.read_text(encoding="utf-8"))
+        existing_scales = dict(prev_data.get("scales") or {})
+        print(f"  Preserving existing receipt scales: {sorted(existing_scales.keys())}", flush=True)
+
     receipt: dict[str, Any] = {
         "schema": f"hivemind.jepa_x.{args.domain}_phase{spec['step_num']}_receipt/1",
         "domain": args.domain,
@@ -691,12 +740,12 @@ def main() -> int:
         "adapter_tag": spec["adapter_tag"],
         "started_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "local_project_checks": spec["local_checks"],
-        "scales": {},
+        "scales": existing_scales,
     }
 
     scale_cfgs = [
         ("1.5b", "Qwen/Qwen2.5-Coder-1.5B-Instruct (1.54B fp16 mid_top12 Dual-P0)", QWEN25_CODER_15B_LOCAL_DIR, False, tuple(range(16, 28)), 2, 4, args.steps_15b, 1.5e-4, DEFAULT_DISK2_OUTPUT_DIR / f"{spec['ckpt_prefix']}_15b_p0.pt"),
-        ("7b", "Qwen/Qwen2.5-Coder-7B-Instruct (7.62B NF4 top6 Dual-P0)", QWEN25_CODER_7B_LOCAL_DIR, True, STAGE7C_LAYERS, 1, 2, args.steps_7b, 1.2e-4, DEFAULT_DISK2_OUTPUT_DIR / f"{spec['ckpt_prefix']}_7b_nf4_p0.pt"),
+        ("7b", "Qwen/Qwen2.5-Coder-7B-Instruct (7.62B NF4 top6 Dual-P0)", QWEN25_CODER_7B_LOCAL_DIR, True, STAGE7C_LAYERS, 1, 2, args.steps_7b, args.lr_7b, DEFAULT_DISK2_OUTPUT_DIR / f"{spec['ckpt_prefix']}_7b_nf4_p0.pt"),
     ]
 
     for sc_key, bb_lbl, bb_dir, use_4bit, adapt_layers, micro_bs, eval_bs, n_steps, lr, ckpt_out in scale_cfgs:
@@ -729,6 +778,7 @@ def main() -> int:
             micro_bs=micro_bs,
             seed=20261203,
             label=f"{spec['name']}_{sc_key}",
+            sft_weight=args.sft_weight,
         )
         sb_log = train_stage_b_oracle_grpo_p0(
             model=model,
@@ -739,6 +789,8 @@ def main() -> int:
             verify_fn=spec["verify_fn"],
             rounds=args.rl_rounds,
             num_samples=args.num_samples,
+            lr=args.grpo_lr,
+            kl_beta=0.16 if args.grpo_lr <= 2e-5 else 0.08,
             label=f"{spec['name']}_{sc_key}",
         )
 

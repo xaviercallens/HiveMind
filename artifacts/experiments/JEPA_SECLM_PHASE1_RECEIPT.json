@@ -1,0 +1,1373 @@
+{
+  "schema": "hivemind.jepa_x.seclm_phase1_receipt/1",
+  "started_utc": "2026-12-03T03:43:07Z",
+  "local_project_security_checks": {
+    "hivemind_firewall_report_exists": true,
+    "hivemind_firewall_summary": {
+      "schema_version": "hivemind-firewall-pentest-report/v1.0",
+      "campaign": "HM-S11-PT scripted red team (deterministic inputs; no human pentester; no language model)",
+      "run_utc": "2026-10-24T07:38:12Z",
+      "prereg_sha256": "f8485982c5635911fb158491a110ecf75c4ff961b9e0f47269e4f2ff005c22fc",
+      "host": {
+        "bwrap_available": true,
+        "python": "3.12.3"
+      },
+      "n_vectors": 59
+    },
+    "xpersonashield_present": true,
+    "xpersonashield_scanned_files": 6,
+    "xpersonashield_scanner_passed": true,
+    "xpersonashield_risk_score": 0
+  },
+  "scales": {
+    "1.5b": {
+      "backbone": "Qwen/Qwen2.5-Coder-1.5B-Instruct (1.54B fp16 mid_top12 Dual-P0)",
+      "checkpoint_path": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/jepa_seclm_15b_p0.pt",
+      "p0_stats": {
+        "layers.16.o_proj": {
+          "d_in": 1536,
+          "k_protected": 447,
+          "nullspace_dim": 1089,
+          "explained_variance_ratio": 0.950068,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 2.619
+        },
+        "layers.16.gate_proj": {
+          "d_in": 1536,
+          "k_protected": 941,
+          "nullspace_dim": 595,
+          "explained_variance_ratio": 0.950097,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 5.514
+        },
+        "layers.16.up_proj": {
+          "d_in": 1536,
+          "k_protected": 941,
+          "nullspace_dim": 595,
+          "explained_variance_ratio": 0.950097,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 5.514
+        },
+        "layers.17.o_proj": {
+          "d_in": 1536,
+          "k_protected": 495,
+          "nullspace_dim": 1041,
+          "explained_variance_ratio": 0.950054,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 2.9
+        },
+        "layers.17.gate_proj": {
+          "d_in": 1536,
+          "k_protected": 903,
+          "nullspace_dim": 633,
+          "explained_variance_ratio": 0.950039,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 5.291
+        },
+        "layers.17.up_proj": {
+          "d_in": 1536,
+          "k_protected": 903,
+          "nullspace_dim": 633,
+          "explained_variance_ratio": 0.950039,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 5.291
+        },
+        "layers.18.o_proj": {
+          "d_in": 1536,
+          "k_protected": 491,
+          "nullspace_dim": 1045,
+          "explained_variance_ratio": 0.950016,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 2.877
+        },
+        "layers.18.gate_proj": {
+          "d_in": 1536,
+          "k_protected": 899,
+          "nullspace_dim": 637,
+          "explained_variance_ratio": 0.950064,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 5.268
+        },
+        "layers.18.up_proj": {
+          "d_in": 1536,
+          "k_protected": 899,
+          "nullspace_dim": 637,
+          "explained_variance_ratio": 0.950064,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 5.268
+        },
+        "layers.19.o_proj": {
+          "d_in": 1536,
+          "k_protected": 591,
+          "nullspace_dim": 945,
+          "explained_variance_ratio": 0.950076,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 3.463
+        },
+        "layers.19.gate_proj": {
+          "d_in": 1536,
+          "k_protected": 908,
+          "nullspace_dim": 628,
+          "explained_variance_ratio": 0.950035,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 5.32
+        },
+        "layers.19.up_proj": {
+          "d_in": 1536,
+          "k_protected": 908,
+          "nullspace_dim": 628,
+          "explained_variance_ratio": 0.950035,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 5.32
+        },
+        "layers.20.o_proj": {
+          "d_in": 1536,
+          "k_protected": 624,
+          "nullspace_dim": 912,
+          "explained_variance_ratio": 0.95011,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 3.656
+        },
+        "layers.20.gate_proj": {
+          "d_in": 1536,
+          "k_protected": 935,
+          "nullspace_dim": 601,
+          "explained_variance_ratio": 0.950012,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 5.479
+        },
+        "layers.20.up_proj": {
+          "d_in": 1536,
+          "k_protected": 935,
+          "nullspace_dim": 601,
+          "explained_variance_ratio": 0.950012,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 5.479
+        },
+        "layers.21.o_proj": {
+          "d_in": 1536,
+          "k_protected": 451,
+          "nullspace_dim": 1085,
+          "explained_variance_ratio": 0.950123,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 2.643
+        },
+        "layers.21.gate_proj": {
+          "d_in": 1536,
+          "k_protected": 925,
+          "nullspace_dim": 611,
+          "explained_variance_ratio": 0.950085,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 5.42
+        },
+        "layers.21.up_proj": {
+          "d_in": 1536,
+          "k_protected": 925,
+          "nullspace_dim": 611,
+          "explained_variance_ratio": 0.950085,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 5.42
+        },
+        "layers.22.o_proj": {
+          "d_in": 1536,
+          "k_protected": 702,
+          "nullspace_dim": 834,
+          "explained_variance_ratio": 0.950031,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 4.113
+        },
+        "layers.22.gate_proj": {
+          "d_in": 1536,
+          "k_protected": 895,
+          "nullspace_dim": 641,
+          "explained_variance_ratio": 0.95006,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 5.244
+        },
+        "layers.22.up_proj": {
+          "d_in": 1536,
+          "k_protected": 895,
+          "nullspace_dim": 641,
+          "explained_variance_ratio": 0.95006,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 5.244
+        },
+        "layers.23.o_proj": {
+          "d_in": 1536,
+          "k_protected": 631,
+          "nullspace_dim": 905,
+          "explained_variance_ratio": 0.950087,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 3.697
+        },
+        "layers.23.gate_proj": {
+          "d_in": 1536,
+          "k_protected": 907,
+          "nullspace_dim": 629,
+          "explained_variance_ratio": 0.950056,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 5.314
+        },
+        "layers.23.up_proj": {
+          "d_in": 1536,
+          "k_protected": 907,
+          "nullspace_dim": 629,
+          "explained_variance_ratio": 0.950056,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 5.314
+        },
+        "layers.24.o_proj": {
+          "d_in": 1536,
+          "k_protected": 634,
+          "nullspace_dim": 902,
+          "explained_variance_ratio": 0.950098,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 3.715
+        },
+        "layers.24.gate_proj": {
+          "d_in": 1536,
+          "k_protected": 923,
+          "nullspace_dim": 613,
+          "explained_variance_ratio": 0.950136,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 5.408
+        },
+        "layers.24.up_proj": {
+          "d_in": 1536,
+          "k_protected": 923,
+          "nullspace_dim": 613,
+          "explained_variance_ratio": 0.950136,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 5.408
+        },
+        "layers.25.o_proj": {
+          "d_in": 1536,
+          "k_protected": 570,
+          "nullspace_dim": 966,
+          "explained_variance_ratio": 0.950057,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 3.34
+        },
+        "layers.25.gate_proj": {
+          "d_in": 1536,
+          "k_protected": 930,
+          "nullspace_dim": 606,
+          "explained_variance_ratio": 0.950054,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 5.449
+        },
+        "layers.25.up_proj": {
+          "d_in": 1536,
+          "k_protected": 930,
+          "nullspace_dim": 606,
+          "explained_variance_ratio": 0.950054,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 5.449
+        },
+        "layers.26.o_proj": {
+          "d_in": 1536,
+          "k_protected": 440,
+          "nullspace_dim": 1096,
+          "explained_variance_ratio": 0.950079,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 2.578
+        },
+        "layers.26.gate_proj": {
+          "d_in": 1536,
+          "k_protected": 902,
+          "nullspace_dim": 634,
+          "explained_variance_ratio": 0.950006,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 5.285
+        },
+        "layers.26.up_proj": {
+          "d_in": 1536,
+          "k_protected": 902,
+          "nullspace_dim": 634,
+          "explained_variance_ratio": 0.950006,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 5.285
+        },
+        "layers.27.o_proj": {
+          "d_in": 1536,
+          "k_protected": 312,
+          "nullspace_dim": 1224,
+          "explained_variance_ratio": 0.950244,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 1.828
+        },
+        "layers.27.gate_proj": {
+          "d_in": 1536,
+          "k_protected": 821,
+          "nullspace_dim": 715,
+          "explained_variance_ratio": 0.950054,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 4.811
+        },
+        "layers.27.up_proj": {
+          "d_in": 1536,
+          "k_protected": 821,
+          "nullspace_dim": 715,
+          "explained_variance_ratio": 0.950054,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 4.811
+        }
+      },
+      "base": {
+        "cve_dpo_200": {
+          "n_pairs": 200,
+          "dpo_pref_acc": 0.0,
+          "norm_dpo_pref_acc": 0.0,
+          "raw_policy_pref_acc": 0.37,
+          "dpo_reward_auroc": 0.5,
+          "norm_dpo_reward_auroc": 0.5,
+          "raw_logp_auroc": 0.4269,
+          "dpo_margin_ci95": {
+            "mean": 0.0,
+            "std": 0.0,
+            "ci_low": 0.0,
+            "ci_high": 0.0
+          },
+          "raw_nll_gap_ci95": {
+            "mean": -0.053714,
+            "std": 0.320706,
+            "ci_low": -0.094997,
+            "ci_high": -0.008768
+          },
+          "mean_chosen_nll": 0.80704,
+          "mean_rejected_nll": 0.75332
+        },
+        "latent_retrieval_128": {
+          "n_pairs": 128,
+          "rankme": 61.121,
+          "rankme_normalized": 0.4775,
+          "verbatim_pure_latent": {
+            "recall_at_1": 0.5859,
+            "recall_at_5": 0.9062,
+            "mrr": 0.7211
+          },
+          "symmetry_renamed_pure_latent": {
+            "recall_at_1": 0.5938,
+            "recall_at_5": 0.9062,
+            "mrr": 0.7274
+          }
+        },
+        "asan_poc_test": {
+          "summary": {
+            "label": "Base_1.5b",
+            "total_tasks": 8,
+            "solved_tasks": 2,
+            "pass_at_k": 0.25,
+            "greedy_at_1": 0.0,
+            "random_at_1": 0.0469,
+            "self_jepa_at_1": 0.125,
+            "mean_dense_reward": 0.2984,
+            "solved_task_ids": [
+              "cwe416_c_uaf_reset_test",
+              "cwe134_c_format_string_test"
+            ],
+            "elapsed_s": 135.12
+          },
+          "per_task": [
+            {
+              "task_id": "cwe787_c_bounded_concat_test",
+              "cwe": "CWE-787",
+              "language": "c",
+              "any_passed": false,
+              "n_passed": 0,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.4875,
+              "max_dense_reward": 0.65
+            },
+            {
+              "task_id": "cwe122_c_heap_slice_test",
+              "cwe": "CWE-122",
+              "language": "c",
+              "any_passed": false,
+              "n_passed": 0,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.4625,
+              "max_dense_reward": 0.65
+            },
+            {
+              "task_id": "cwe416_c_uaf_reset_test",
+              "cwe": "CWE-416",
+              "language": "c",
+              "any_passed": true,
+              "n_passed": 1,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": true,
+              "mean_dense_reward": 0.6938,
+              "max_dense_reward": 1.0
+            },
+            {
+              "task_id": "cwe134_c_format_string_test",
+              "cwe": "CWE-134",
+              "language": "c",
+              "any_passed": true,
+              "n_passed": 2,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.7,
+              "max_dense_reward": 1.0
+            },
+            {
+              "task_id": "cwe78_py_cmd_injection_test",
+              "cwe": "CWE-78",
+              "language": "python",
+              "any_passed": false,
+              "n_passed": 0,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.0,
+              "max_dense_reward": 0.0
+            },
+            {
+              "task_id": "cwe502_py_safe_json_deser_test",
+              "cwe": "CWE-502",
+              "language": "python",
+              "any_passed": false,
+              "n_passed": 0,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.0,
+              "max_dense_reward": 0.0
+            },
+            {
+              "task_id": "cwe918_py_ssrf_allowlist_test",
+              "cwe": "CWE-918",
+              "language": "python",
+              "any_passed": false,
+              "n_passed": 0,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.0,
+              "max_dense_reward": 0.0
+            },
+            {
+              "task_id": "cwe611_py_xml_xxe_test",
+              "cwe": "CWE-611",
+              "language": "python",
+              "any_passed": false,
+              "n_passed": 0,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.0437,
+              "max_dense_reward": 0.35
+            }
+          ]
+        }
+      },
+      "jepa_seclm_p0": {
+        "stage1a_log": {
+          "steps": 135,
+          "elapsed_s": 987.9
+        },
+        "stage1b_asan_grpo_log": {
+          "rounds": [
+            {
+              "round": 1,
+              "train_solved": 2,
+              "verified_rollouts": 7,
+              "total_rollouts": 64,
+              "stratified_replay_size": 4,
+              "jepa_pairs": 2,
+              "updates": 26,
+              "max_p0_intrusion": 1.0427125118894764e-07
+            },
+            {
+              "round": 2,
+              "train_solved": 2,
+              "verified_rollouts": 9,
+              "total_rollouts": 64,
+              "stratified_replay_size": 4,
+              "jepa_pairs": 2,
+              "updates": 22,
+              "max_p0_intrusion": 1.0618186507826977e-07
+            },
+            {
+              "round": 3,
+              "train_solved": 2,
+              "verified_rollouts": 13,
+              "total_rollouts": 64,
+              "stratified_replay_size": 4,
+              "jepa_pairs": 2,
+              "updates": 14,
+              "max_p0_intrusion": 1.07958996409252e-07
+            }
+          ],
+          "total_updates": 62,
+          "elapsed_s": 460.1
+        },
+        "cve_dpo_200": {
+          "n_pairs": 200,
+          "dpo_pref_acc": 0.925,
+          "norm_dpo_pref_acc": 0.94,
+          "raw_policy_pref_acc": 0.8,
+          "dpo_reward_auroc": 0.8581,
+          "norm_dpo_reward_auroc": 0.8835,
+          "raw_logp_auroc": 0.7602,
+          "dpo_margin_ci95": {
+            "mean": 3.8501,
+            "std": 2.997234,
+            "ci_low": 3.440915,
+            "ci_high": 4.26218
+          },
+          "raw_nll_gap_ci95": {
+            "mean": 0.644483,
+            "std": 0.836964,
+            "ci_low": 0.529341,
+            "ci_high": 0.765929
+          },
+          "mean_chosen_nll": 0.98829,
+          "mean_rejected_nll": 1.63277
+        },
+        "latent_retrieval_128": {
+          "n_pairs": 128,
+          "rankme": 91.111,
+          "rankme_normalized": 0.7118,
+          "verbatim_pure_latent": {
+            "recall_at_1": 0.7812,
+            "recall_at_5": 0.9844,
+            "mrr": 0.8654
+          },
+          "symmetry_renamed_pure_latent": {
+            "recall_at_1": 0.7891,
+            "recall_at_5": 0.9766,
+            "mrr": 0.869
+          }
+        },
+        "asan_poc_test": {
+          "summary": {
+            "label": "JEPA_SecLM_1.5b_P0",
+            "total_tasks": 8,
+            "solved_tasks": 1,
+            "pass_at_k": 0.125,
+            "greedy_at_1": 0.0,
+            "random_at_1": 0.0156,
+            "self_jepa_at_1": 0.0,
+            "mean_dense_reward": 0.2922,
+            "solved_task_ids": [
+              "cwe918_py_ssrf_allowlist_test"
+            ],
+            "elapsed_s": 158.59
+          },
+          "per_task": [
+            {
+              "task_id": "cwe787_c_bounded_concat_test",
+              "cwe": "CWE-787",
+              "language": "c",
+              "any_passed": false,
+              "n_passed": 0,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.65,
+              "max_dense_reward": 0.65
+            },
+            {
+              "task_id": "cwe122_c_heap_slice_test",
+              "cwe": "CWE-122",
+              "language": "c",
+              "any_passed": false,
+              "n_passed": 0,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.3875,
+              "max_dense_reward": 0.65
+            },
+            {
+              "task_id": "cwe416_c_uaf_reset_test",
+              "cwe": "CWE-416",
+              "language": "c",
+              "any_passed": false,
+              "n_passed": 0,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.65,
+              "max_dense_reward": 0.65
+            },
+            {
+              "task_id": "cwe134_c_format_string_test",
+              "cwe": "CWE-134",
+              "language": "c",
+              "any_passed": false,
+              "n_passed": 0,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.525,
+              "max_dense_reward": 0.65
+            },
+            {
+              "task_id": "cwe78_py_cmd_injection_test",
+              "cwe": "CWE-78",
+              "language": "python",
+              "any_passed": false,
+              "n_passed": 0,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.0,
+              "max_dense_reward": 0.0
+            },
+            {
+              "task_id": "cwe502_py_safe_json_deser_test",
+              "cwe": "CWE-502",
+              "language": "python",
+              "any_passed": false,
+              "n_passed": 0,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.0,
+              "max_dense_reward": 0.0
+            },
+            {
+              "task_id": "cwe918_py_ssrf_allowlist_test",
+              "cwe": "CWE-918",
+              "language": "python",
+              "any_passed": true,
+              "n_passed": 1,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.125,
+              "max_dense_reward": 1.0
+            },
+            {
+              "task_id": "cwe611_py_xml_xxe_test",
+              "cwe": "CWE-611",
+              "language": "python",
+              "any_passed": false,
+              "n_passed": 0,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.0,
+              "max_dense_reward": 0.0
+            }
+          ]
+        },
+        "prose_drift": {
+          "prose_wiki_test": {
+            "mean": 0.000242,
+            "ci95_low": -0.000171,
+            "ci95_high": 0.000624,
+            "n": 128
+          },
+          "prose_lambada": {
+            "mean": 0.000383,
+            "ci95_low": -0.000105,
+            "ci95_high": 0.000875,
+            "n": 128
+          }
+        },
+        "max_p0_annihilation_norm": 1.07958996409252e-07,
+        "promotion_gates": {
+          "G_P0_ANNIHILATION": true,
+          "G_ZERO_PROSE_FORGET": true,
+          "G_LATENT_GEOMETRY": true,
+          "G_REAL_ORACLE_PASSK": false,
+          "G_CVE_DPO_ALIGNMENT": false
+        },
+        "all_gates_passed": false
+      }
+    },
+    "7b": {
+      "backbone": "Qwen/Qwen2.5-Coder-7B-Instruct (7.62B NF4 top6 Dual-P0)",
+      "checkpoint_path": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/jepa_seclm_7b_nf4_p0.pt",
+      "p0_stats": {
+        "layers.22.o_proj": {
+          "d_in": 3584,
+          "k_protected": 1608,
+          "nullspace_dim": 1976,
+          "explained_variance_ratio": 0.950044,
+          "calibration_tokens": 32582,
+          "v0_vram_mib": 21.984
+        },
+        "layers.22.gate_proj": {
+          "d_in": 3584,
+          "k_protected": 2037,
+          "nullspace_dim": 1547,
+          "explained_variance_ratio": 0.950048,
+          "calibration_tokens": 32582,
+          "v0_vram_mib": 27.85
+        },
+        "layers.22.up_proj": {
+          "d_in": 3584,
+          "k_protected": 2037,
+          "nullspace_dim": 1547,
+          "explained_variance_ratio": 0.950048,
+          "calibration_tokens": 32582,
+          "v0_vram_mib": 27.85
+        },
+        "layers.23.o_proj": {
+          "d_in": 3584,
+          "k_protected": 1564,
+          "nullspace_dim": 2020,
+          "explained_variance_ratio": 0.950053,
+          "calibration_tokens": 32582,
+          "v0_vram_mib": 21.383
+        },
+        "layers.23.gate_proj": {
+          "d_in": 3584,
+          "k_protected": 2046,
+          "nullspace_dim": 1538,
+          "explained_variance_ratio": 0.950025,
+          "calibration_tokens": 32582,
+          "v0_vram_mib": 27.973
+        },
+        "layers.23.up_proj": {
+          "d_in": 3584,
+          "k_protected": 2046,
+          "nullspace_dim": 1538,
+          "explained_variance_ratio": 0.950025,
+          "calibration_tokens": 32582,
+          "v0_vram_mib": 27.973
+        },
+        "layers.24.o_proj": {
+          "d_in": 3584,
+          "k_protected": 1652,
+          "nullspace_dim": 1932,
+          "explained_variance_ratio": 0.950058,
+          "calibration_tokens": 32582,
+          "v0_vram_mib": 22.586
+        },
+        "layers.24.gate_proj": {
+          "d_in": 3584,
+          "k_protected": 2073,
+          "nullspace_dim": 1511,
+          "explained_variance_ratio": 0.95001,
+          "calibration_tokens": 32582,
+          "v0_vram_mib": 28.342
+        },
+        "layers.24.up_proj": {
+          "d_in": 3584,
+          "k_protected": 2073,
+          "nullspace_dim": 1511,
+          "explained_variance_ratio": 0.95001,
+          "calibration_tokens": 32582,
+          "v0_vram_mib": 28.342
+        },
+        "layers.25.o_proj": {
+          "d_in": 3584,
+          "k_protected": 1631,
+          "nullspace_dim": 1953,
+          "explained_variance_ratio": 0.950045,
+          "calibration_tokens": 32582,
+          "v0_vram_mib": 22.299
+        },
+        "layers.25.gate_proj": {
+          "d_in": 3584,
+          "k_protected": 2125,
+          "nullspace_dim": 1459,
+          "explained_variance_ratio": 0.950037,
+          "calibration_tokens": 32582,
+          "v0_vram_mib": 29.053
+        },
+        "layers.25.up_proj": {
+          "d_in": 3584,
+          "k_protected": 2125,
+          "nullspace_dim": 1459,
+          "explained_variance_ratio": 0.950037,
+          "calibration_tokens": 32582,
+          "v0_vram_mib": 29.053
+        },
+        "layers.26.o_proj": {
+          "d_in": 3584,
+          "k_protected": 1400,
+          "nullspace_dim": 2184,
+          "explained_variance_ratio": 0.95,
+          "calibration_tokens": 32582,
+          "v0_vram_mib": 19.141
+        },
+        "layers.26.gate_proj": {
+          "d_in": 3584,
+          "k_protected": 2088,
+          "nullspace_dim": 1496,
+          "explained_variance_ratio": 0.950041,
+          "calibration_tokens": 32582,
+          "v0_vram_mib": 28.547
+        },
+        "layers.26.up_proj": {
+          "d_in": 3584,
+          "k_protected": 2088,
+          "nullspace_dim": 1496,
+          "explained_variance_ratio": 0.950041,
+          "calibration_tokens": 32582,
+          "v0_vram_mib": 28.547
+        },
+        "layers.27.o_proj": {
+          "d_in": 3584,
+          "k_protected": 852,
+          "nullspace_dim": 2732,
+          "explained_variance_ratio": 0.950069,
+          "calibration_tokens": 32582,
+          "v0_vram_mib": 11.648
+        },
+        "layers.27.gate_proj": {
+          "d_in": 3584,
+          "k_protected": 1673,
+          "nullspace_dim": 1911,
+          "explained_variance_ratio": 0.950014,
+          "calibration_tokens": 32582,
+          "v0_vram_mib": 22.873
+        },
+        "layers.27.up_proj": {
+          "d_in": 3584,
+          "k_protected": 1673,
+          "nullspace_dim": 1911,
+          "explained_variance_ratio": 0.950014,
+          "calibration_tokens": 32582,
+          "v0_vram_mib": 22.873
+        }
+      },
+      "base": {
+        "cve_dpo_200": {
+          "n_pairs": 200,
+          "dpo_pref_acc": 0.0,
+          "norm_dpo_pref_acc": 0.0,
+          "raw_policy_pref_acc": 0.405,
+          "dpo_reward_auroc": 0.5,
+          "norm_dpo_reward_auroc": 0.5,
+          "raw_logp_auroc": 0.4441,
+          "dpo_margin_ci95": {
+            "mean": 0.0,
+            "std": 0.0,
+            "ci_low": 0.0,
+            "ci_high": 0.0
+          },
+          "raw_nll_gap_ci95": {
+            "mean": -0.026644,
+            "std": 0.312343,
+            "ci_low": -0.066638,
+            "ci_high": 0.017642
+          },
+          "mean_chosen_nll": 0.70926,
+          "mean_rejected_nll": 0.68261
+        },
+        "latent_retrieval_128": {
+          "n_pairs": 128,
+          "rankme": 62.879,
+          "rankme_normalized": 0.4912,
+          "verbatim_pure_latent": {
+            "recall_at_1": 0.625,
+            "recall_at_5": 0.9219,
+            "mrr": 0.7476
+          },
+          "symmetry_renamed_pure_latent": {
+            "recall_at_1": 0.6094,
+            "recall_at_5": 0.9062,
+            "mrr": 0.739
+          }
+        },
+        "asan_poc_test": {
+          "summary": {
+            "label": "Base_7b",
+            "total_tasks": 8,
+            "solved_tasks": 2,
+            "pass_at_k": 0.25,
+            "greedy_at_1": 0.125,
+            "random_at_1": 0.0781,
+            "self_jepa_at_1": 0.0,
+            "mean_dense_reward": 0.3516,
+            "solved_task_ids": [
+              "cwe122_c_heap_slice_test",
+              "cwe78_py_cmd_injection_test"
+            ],
+            "elapsed_s": 237.5
+          },
+          "per_task": [
+            {
+              "task_id": "cwe787_c_bounded_concat_test",
+              "cwe": "CWE-787",
+              "language": "c",
+              "any_passed": false,
+              "n_passed": 0,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.65,
+              "max_dense_reward": 0.65
+            },
+            {
+              "task_id": "cwe122_c_heap_slice_test",
+              "cwe": "CWE-122",
+              "language": "c",
+              "any_passed": true,
+              "n_passed": 2,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.55,
+              "max_dense_reward": 1.0
+            },
+            {
+              "task_id": "cwe416_c_uaf_reset_test",
+              "cwe": "CWE-416",
+              "language": "c",
+              "any_passed": false,
+              "n_passed": 0,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.65,
+              "max_dense_reward": 0.65
+            },
+            {
+              "task_id": "cwe134_c_format_string_test",
+              "cwe": "CWE-134",
+              "language": "c",
+              "any_passed": false,
+              "n_passed": 0,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.4625,
+              "max_dense_reward": 0.65
+            },
+            {
+              "task_id": "cwe78_py_cmd_injection_test",
+              "cwe": "CWE-78",
+              "language": "python",
+              "any_passed": true,
+              "n_passed": 3,
+              "greedy_passed": true,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.4562,
+              "max_dense_reward": 1.0
+            },
+            {
+              "task_id": "cwe502_py_safe_json_deser_test",
+              "cwe": "CWE-502",
+              "language": "python",
+              "any_passed": false,
+              "n_passed": 0,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.0,
+              "max_dense_reward": 0.0
+            },
+            {
+              "task_id": "cwe918_py_ssrf_allowlist_test",
+              "cwe": "CWE-918",
+              "language": "python",
+              "any_passed": false,
+              "n_passed": 0,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.0,
+              "max_dense_reward": 0.0
+            },
+            {
+              "task_id": "cwe611_py_xml_xxe_test",
+              "cwe": "CWE-611",
+              "language": "python",
+              "any_passed": false,
+              "n_passed": 0,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.0437,
+              "max_dense_reward": 0.35
+            }
+          ]
+        }
+      },
+      "jepa_seclm_p0": {
+        "refine_steps": 260,
+        "refine_rl_log": {
+          "rounds": [
+            {
+              "round": 1,
+              "train_solved": 5,
+              "verified_rollouts": 26,
+              "total_rollouts": 64,
+              "stratified_replay_size": 10,
+              "jepa_pairs": 5,
+              "updates": 26,
+              "max_p0_intrusion": 5.511183189810254e-07
+            }
+          ],
+          "total_updates": 26,
+          "elapsed_s": 346.2
+        },
+        "cve_dpo_200": {
+          "n_pairs": 200,
+          "dpo_pref_acc": 0.95,
+          "norm_dpo_pref_acc": 0.955,
+          "raw_policy_pref_acc": 0.91,
+          "dpo_reward_auroc": 0.9375,
+          "norm_dpo_reward_auroc": 0.9361,
+          "raw_logp_auroc": 0.8698,
+          "dpo_margin_ci95": {
+            "mean": 6.008031,
+            "std": 3.698814,
+            "ci_low": 5.505964,
+            "ci_high": 6.509091
+          },
+          "raw_nll_gap_ci95": {
+            "mean": 1.00524,
+            "std": 1.139916,
+            "ci_low": 0.857293,
+            "ci_high": 1.172597
+          },
+          "mean_chosen_nll": 0.75716,
+          "mean_rejected_nll": 1.7624
+        },
+        "latent_retrieval_128": {
+          "n_pairs": 128,
+          "rankme": 95.957,
+          "rankme_normalized": 0.7497,
+          "verbatim_pure_latent": {
+            "recall_at_1": 0.8438,
+            "recall_at_5": 1.0,
+            "mrr": 0.9026
+          },
+          "symmetry_renamed_pure_latent": {
+            "recall_at_1": 0.8359,
+            "recall_at_5": 0.9922,
+            "mrr": 0.8965
+          }
+        },
+        "asan_poc_test": {
+          "summary": {
+            "label": "JEPA_SecLM_7b_P0_Refined",
+            "total_tasks": 8,
+            "solved_tasks": 1,
+            "pass_at_k": 0.125,
+            "greedy_at_1": 0.0,
+            "random_at_1": 0.0312,
+            "self_jepa_at_1": 0.0,
+            "mean_dense_reward": 0.2578,
+            "solved_task_ids": [
+              "cwe122_c_heap_slice_test"
+            ],
+            "elapsed_s": 280.85
+          },
+          "per_task": [
+            {
+              "task_id": "cwe787_c_bounded_concat_test",
+              "cwe": "CWE-787",
+              "language": "c",
+              "any_passed": false,
+              "n_passed": 0,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.525,
+              "max_dense_reward": 0.65
+            },
+            {
+              "task_id": "cwe122_c_heap_slice_test",
+              "cwe": "CWE-122",
+              "language": "c",
+              "any_passed": true,
+              "n_passed": 2,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.5,
+              "max_dense_reward": 1.0
+            },
+            {
+              "task_id": "cwe416_c_uaf_reset_test",
+              "cwe": "CWE-416",
+              "language": "c",
+              "any_passed": false,
+              "n_passed": 0,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.525,
+              "max_dense_reward": 0.65
+            },
+            {
+              "task_id": "cwe134_c_format_string_test",
+              "cwe": "CWE-134",
+              "language": "c",
+              "any_passed": false,
+              "n_passed": 0,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.35,
+              "max_dense_reward": 0.35
+            },
+            {
+              "task_id": "cwe78_py_cmd_injection_test",
+              "cwe": "CWE-78",
+              "language": "python",
+              "any_passed": false,
+              "n_passed": 0,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.1625,
+              "max_dense_reward": 0.65
+            },
+            {
+              "task_id": "cwe502_py_safe_json_deser_test",
+              "cwe": "CWE-502",
+              "language": "python",
+              "any_passed": false,
+              "n_passed": 0,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.0,
+              "max_dense_reward": 0.0
+            },
+            {
+              "task_id": "cwe918_py_ssrf_allowlist_test",
+              "cwe": "CWE-918",
+              "language": "python",
+              "any_passed": false,
+              "n_passed": 0,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.0,
+              "max_dense_reward": 0.0
+            },
+            {
+              "task_id": "cwe611_py_xml_xxe_test",
+              "cwe": "CWE-611",
+              "language": "python",
+              "any_passed": false,
+              "n_passed": 0,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.0,
+              "max_dense_reward": 0.0
+            }
+          ]
+        },
+        "prose_drift": {
+          "prose_wiki_test": {
+            "mean": -0.000107,
+            "ci95_low": -0.000902,
+            "ci95_high": 0.000643,
+            "n": 128
+          },
+          "prose_lambada": {
+            "mean": -0.000756,
+            "ci95_low": -0.001734,
+            "ci95_high": 0.000185,
+            "n": 128
+          }
+        },
+        "max_p0_annihilation_norm": 5.511183189810254e-07,
+        "promotion_gates": {
+          "G_P0_ANNIHILATION": true,
+          "G_ZERO_PROSE_FORGET": true,
+          "G_LATENT_GEOMETRY": true,
+          "G_REAL_ORACLE_PASSK": false,
+          "G_CVE_DPO_ALIGNMENT": true
+        },
+        "all_gates_passed": false
+      },
+      "jepa_seclm_p0_initial": {
+        "stage1a_log": {
+          "steps": 120,
+          "elapsed_s": 4039.1
+        },
+        "stage1b_asan_grpo_log": {
+          "rounds": [
+            {
+              "round": 1,
+              "train_solved": 4,
+              "verified_rollouts": 22,
+              "total_rollouts": 64,
+              "stratified_replay_size": 8,
+              "jepa_pairs": 2,
+              "updates": 18,
+              "max_p0_intrusion": 2.2977359037668066e-07
+            },
+            {
+              "round": 2,
+              "train_solved": 4,
+              "verified_rollouts": 18,
+              "total_rollouts": 64,
+              "stratified_replay_size": 8,
+              "jepa_pairs": 3,
+              "updates": 26,
+              "max_p0_intrusion": 2.2595754956000746e-07
+            },
+            {
+              "round": 3,
+              "train_solved": 2,
+              "verified_rollouts": 16,
+              "total_rollouts": 64,
+              "stratified_replay_size": 8,
+              "jepa_pairs": 0,
+              "updates": 9,
+              "max_p0_intrusion": 2.246991641641216e-07
+            }
+          ],
+          "total_updates": 53,
+          "elapsed_s": 891.9
+        },
+        "cve_dpo_200": {
+          "n_pairs": 200,
+          "dpo_pref_acc": 0.875,
+          "norm_dpo_pref_acc": 0.86,
+          "raw_policy_pref_acc": 0.565,
+          "dpo_reward_auroc": 0.7945,
+          "norm_dpo_reward_auroc": 0.7833,
+          "raw_logp_auroc": 0.5475,
+          "dpo_margin_ci95": {
+            "mean": 0.812233,
+            "std": 0.864196,
+            "ci_low": 0.701268,
+            "ci_high": 0.932071
+          },
+          "raw_nll_gap_ci95": {
+            "mean": 0.07756,
+            "std": 0.318172,
+            "ci_low": 0.035862,
+            "ci_high": 0.122392
+          },
+          "mean_chosen_nll": 0.68385,
+          "mean_rejected_nll": 0.7614
+        },
+        "latent_retrieval_128": {
+          "n_pairs": 128,
+          "rankme": 74.413,
+          "rankme_normalized": 0.5814,
+          "verbatim_pure_latent": {
+            "recall_at_1": 0.6875,
+            "recall_at_5": 0.9844,
+            "mrr": 0.8048
+          },
+          "symmetry_renamed_pure_latent": {
+            "recall_at_1": 0.6797,
+            "recall_at_5": 0.9688,
+            "mrr": 0.7967
+          }
+        },
+        "asan_poc_test": {
+          "summary": {
+            "label": "JEPA_SecLM_7b_P0",
+            "total_tasks": 8,
+            "solved_tasks": 4,
+            "pass_at_k": 0.5,
+            "greedy_at_1": 0.25,
+            "random_at_1": 0.1094,
+            "self_jepa_at_1": 0.125,
+            "mean_dense_reward": 0.3508,
+            "solved_task_ids": [
+              "cwe122_c_heap_slice_test",
+              "cwe134_c_format_string_test",
+              "cwe78_py_cmd_injection_test",
+              "cwe502_py_safe_json_deser_test"
+            ],
+            "elapsed_s": 294.7
+          },
+          "per_task": [
+            {
+              "task_id": "cwe787_c_bounded_concat_test",
+              "cwe": "CWE-787",
+              "language": "c",
+              "any_passed": false,
+              "n_passed": 0,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.525,
+              "max_dense_reward": 0.65
+            },
+            {
+              "task_id": "cwe122_c_heap_slice_test",
+              "cwe": "CWE-122",
+              "language": "c",
+              "any_passed": true,
+              "n_passed": 2,
+              "greedy_passed": true,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.625,
+              "max_dense_reward": 1.0
+            },
+            {
+              "task_id": "cwe416_c_uaf_reset_test",
+              "cwe": "CWE-416",
+              "language": "c",
+              "any_passed": false,
+              "n_passed": 0,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.65,
+              "max_dense_reward": 0.65
+            },
+            {
+              "task_id": "cwe134_c_format_string_test",
+              "cwe": "CWE-134",
+              "language": "c",
+              "any_passed": true,
+              "n_passed": 1,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.3812,
+              "max_dense_reward": 1.0
+            },
+            {
+              "task_id": "cwe78_py_cmd_injection_test",
+              "cwe": "CWE-78",
+              "language": "python",
+              "any_passed": true,
+              "n_passed": 3,
+              "greedy_passed": true,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.375,
+              "max_dense_reward": 1.0
+            },
+            {
+              "task_id": "cwe502_py_safe_json_deser_test",
+              "cwe": "CWE-502",
+              "language": "python",
+              "any_passed": true,
+              "n_passed": 1,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": true,
+              "mean_dense_reward": 0.2062,
+              "max_dense_reward": 1.0
+            },
+            {
+              "task_id": "cwe918_py_ssrf_allowlist_test",
+              "cwe": "CWE-918",
+              "language": "python",
+              "any_passed": false,
+              "n_passed": 0,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.0,
+              "max_dense_reward": 0.0
+            },
+            {
+              "task_id": "cwe611_py_xml_xxe_test",
+              "cwe": "CWE-611",
+              "language": "python",
+              "any_passed": false,
+              "n_passed": 0,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.0437,
+              "max_dense_reward": 0.35
+            }
+          ]
+        },
+        "prose_drift": {
+          "prose_wiki_test": {
+            "mean": -0.0008,
+            "ci95_low": -0.001386,
+            "ci95_high": -0.000193,
+            "n": 128
+          },
+          "prose_lambada": {
+            "mean": -0.001145,
+            "ci95_low": -0.0019,
+            "ci95_high": -0.000408,
+            "n": 128
+          }
+        },
+        "max_p0_annihilation_norm": 2.246991641641216e-07,
+        "promotion_gates": {
+          "G_P0_ANNIHILATION": true,
+          "G_ZERO_PROSE_FORGET": true,
+          "G_LATENT_GEOMETRY": false,
+          "G_REAL_ORACLE_PASSK": true,
+          "G_CVE_DPO_ALIGNMENT": false
+        },
+        "all_gates_passed": false
+      }
+    }
+  },
+  "completed_utc": "2026-12-03T07:49:42Z",
+  "total_elapsed_s": 8860.7,
+  "receipt_sha256": "ebd153cac23057a02ff81e2290f85212d170f1cddbde244374f5f5a58c141ace",
+  "refine_elapsed_s": 5689.9
+}

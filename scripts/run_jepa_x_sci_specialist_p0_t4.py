@@ -412,8 +412,8 @@ def train_stage_a_p0(
             pg["lr"] = cur_lr
         opt.zero_grad(set_to_none=True)
 
-        # 1. Domain SFT Anchor (mix HF corpus & domain train oracle tasks)
-        if step % 3 == 0:
+        # 1. Domain SFT Anchor (strictly real Python code tasks when train_pairs are classification labels, e.g. NT!)
+        if step % 2 == 0 or (train_pairs and train_pairs[0].get("source", "").startswith("NT/")):
             tk = train_tasks[rng.randrange(len(train_tasks))]
             prs, cms = [tk.prompt], [tk.reference_code]
         else:
@@ -422,7 +422,7 @@ def train_stage_a_p0(
             cms = [r["view_b"] for r in sft_items]
         _, mean_lp = completion_logprob_stats(model, tokenizer, prs, cms, max_prompt_tokens=224, max_comp_tokens=160)
         l_sft = -mean_lp.mean()
-        (0.50 * l_sft).backward()
+        (0.35 * l_sft).backward()
 
         # 2. GradCache B=16 Domain Symmetry InfoNCE + Run8F Hyperspherical Uniformity
         # On 7B NF4 (micro_bs==1), run GradCache every 2 steps for 2x throughput while preserving RankMe >= 90!

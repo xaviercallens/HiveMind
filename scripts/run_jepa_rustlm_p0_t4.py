@@ -214,7 +214,11 @@ def eval_verus_smt_passk(
     mean_rews = []
 
     for task in tasks:
-        cands = generate_rust_candidates(model, tokenizer, task.prompt, num_samples=num_samples, max_new_tokens=160)
+        # Open the function block explicitly so Qwen2.5-Coder immediately synthesizes Rust/Verus code
+        p_open = task.prompt.rstrip()
+        if p_open.endswith("```"):
+            p_open = p_open[:-3].rstrip() + "\n"
+        cands = generate_rust_candidates(model, tokenizer, p_open, num_samples=num_samples, max_new_tokens=160)
         verdicts = [verify_verus_proof(task, c) for c in cands]
         passes = [bool(v["passed"]) for v in verdicts]
         rews = [float(v["dense_reward"]) for v in verdicts]
@@ -347,6 +351,10 @@ def train_rustlm_stage2a_p0(
     opt = torch.optim.AdamW(params, lr=lr, weight_decay=0.01)
     model.train()
 
+    # Keep ONLY real Rust/Verus implementations for generative SFT (never train SFT to emit mbpp-rs unit tests!
+    # All train_pairs incl. mbpp-rs spec<->tests remain in GradCache contrastive JEPA!).
+    sft_pool = [r for r in train_pairs if r.get("source") != "MultiPL-E/mbpp-rs"] or list(train_pairs)
+
     cache_bs = 16
     temp = 0.08
     for step in range(1, steps + 1):
@@ -359,11 +367,14 @@ def train_rustlm_stage2a_p0(
 
         opt.zero_grad(set_to_none=True)
 
-        # 1. Concise Formal Rust/Verus SFT Anchor (zero verbosity! strict I4 separation)
-        sft_items = [train_pairs[rng.randrange(len(train_pairs))] for _ in range(micro_bs)]
+        # 1. Concise Formal Rust/Verus SFT Anchor (strictly real Rust bodies, zero mbpp-rs test leakage!)
+        sft_items = [sft_pool[rng.randrange(len(sft_pool))] for _ in range(micro_bs)]
         if step % 3 == 0:
             vt = verus_train_tasks[rng.randrange(len(verus_train_tasks))]
-            prs = [vt.prompt]
+            p_open = vt.prompt.rstrip()
+            if p_open.endswith("```"):
+                p_open = p_open[:-3].rstrip() + "\n"
+            prs = [p_open]
             cms = [vt.reference_body]
         else:
             prs = [r["view_a"] + "\n" for r in sft_items]
@@ -465,7 +476,10 @@ def train_rustlm_stage2b_verus_grpo_p0(
         jepa_pairs: list[tuple[str, str, str]] = []
 
         for task in train_tasks:
-            cands = generate_rust_candidates(model, tokenizer, task.prompt, num_samples=num_samples, max_new_tokens=160)
+            p_open = task.prompt.rstrip()
+            if p_open.endswith("```"):
+                p_open = p_open[:-3].rstrip() + "\n"
+            cands = generate_rust_candidates(model, tokenizer, p_open, num_samples=num_samples, max_new_tokens=160)
             verdicts = [verify_verus_proof(task, c) for c in cands]
             rews = [float(v["dense_reward"]) for v in verdicts]
             passes = [bool(v["passed"]) for v in verdicts]
@@ -478,7 +492,7 @@ def train_rustlm_stage2b_verus_grpo_p0(
             seen = stratified_replay.setdefault(task.task_id, [])
             for c, ok in zip(cands, passes):
                 if ok and len(seen) < 2 and all(c != prev[1] for prev in seen):
-                    seen.append((task.prompt, c))
+                    seen.append((p_open, c))
 
             pass_c = [c for c, ok in zip(cands, passes) if ok]
             fail_c = [c for c, ok in zip(cands, passes) if not ok]
@@ -496,13 +510,13 @@ def train_rustlm_stage2b_verus_grpo_p0(
                     for j in range(0, len(cands), 2):
                         sub_c = cands[j : j + 2]
                         r_s, _ = completion_logprob_stats(
-                            model, tokenizer, [task.prompt] * len(sub_c), sub_c, max_prompt_tokens=256, max_comp_tokens=160
+                            model, tokenizer, [p_open] * len(sub_c), sub_c, max_prompt_tokens=256, max_comp_tokens=160
                         )
                         ref_list.extend(float(x) for x in r_s.cpu().tolist())
                     for m in lora_modules.values():
                         m.active = True
                 for c, adv, rsum in zip(cands, advs, ref_list):
-                    grpo_items.append((task.prompt, c, float(adv), float(rsum)))
+                    grpo_items.append((p_open, c, float(adv), float(rsum)))
 
         evict_vram()
         model.train()

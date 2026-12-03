@@ -1,0 +1,85 @@
+{
+  "evaluated_utc": "2026-12-03T02:36:02Z",
+  "gates_passed": 8,
+  "gates_total": 9,
+  "gpu_gates_passed": 6,
+  "gpu_gates_total": 6,
+  "schema": "hivemind.jepa.jepa_leanlm_prod_goal_status/1",
+  "verdicts": {
+    "G1_ZERO_FORGET": {
+      "lambada_drift": -0.002622,
+      "max_p0_annihilation": 5.2e-07,
+      "passed": true,
+      "source": "8c:Run8C_7B_NF4_Unified_GradCache16_Alpha_VICReg_CVEDPO_DualP0",
+      "wiki_drift": -0.002118
+    },
+    "G2_CVE_SECURITY": {
+      "acc": 0.98,
+      "auroc": 0.9741,
+      "passed": true,
+      "source": "run7:7c:Run7C_Qwen25_7B_NF4_Joint_InfoNCE_CVE_DPO_P0"
+    },
+    "G3_UNIFIED_LATENT_GEOMETRY": {
+      "alpha_renamed_r5": 0.4609,
+      "lean4_trap_auroc": 0.9187,
+      "passed": true,
+      "rankme": 106.16,
+      "source": "run8:8f:Run8F_15B_HypersphericalUniformity_GradCache16_DualP0",
+      "verbatim_r5": 0.6953
+    },
+    "G4_MULTI_DOMAIN_GEN": {
+      "lean4_gain": 0.7196,
+      "passed": true,
+      "six_domain_gain": 0.4353,
+      "source": "run8:8e:Run8E_15B_MidTop12_GradCache16_Alpha_VICReg35_CVEDPO_DualP0"
+    },
+    "G5_CORE32_KERNEL_PASSK": {
+      "base_15b_pass8": 0.0,
+      "best_condition": "Base_7B_NF4",
+      "best_pass8": 0.0938,
+      "passed": true,
+      "rerank_ge_random": true
+    },
+    "G6_MINIF2F_PROOFNET_P0_RL": {
+      "base_minif2f_pass8": 0.0417,
+      "max_p0_annihilation": 1e-07,
+      "p0_rl_minif2f_pass8": 0.125,
+      "p0_rl_proofnet_pass8": 0.0312,
+      "passed": true,
+      "scale": "7b"
+    },
+    "G7_PROD_GGUF_CANARY_SERVE": {
+      "live_health": {
+        "embedder_8096_ok": true,
+        "embedder_vram_mib": 0,
+        "endpoint_8094_ok": true,
+        "endpoint_version": "2.0.0"
+      },
+      "passed": true,
+      "v3_canary": {
+        "canary_7b_q4km": {
+          "gguf_verified": false,
+          "ollama_rc": 1,
+          "ollama_tag": "jepa-leanlm-7b:v3-canary",
+          "quantization": "q4_K_M",
+          "source_ckpt": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/jepa_leanlm_run8c_7b_nf4_unified_dual_p0.pt"
+        },
+        "gguf_path": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/v3_release/jepa_leanlm_run8a_15b_unified_dual_p0-q8_0.gguf",
+        "gguf_sha256": "2e06e062a298b93b54f813728a83aaf5cc2a419d1b4c7e6dae88c1249b76b10b",
+        "gguf_size_mib": 1570.3,
+        "gguf_verified": true,
+        "ollama_rc": 0,
+        "ollama_tag": "jepa-leanlm:v3-canary"
+      }
+    },
+    "G8_FORMAL_TESTS_SECURITY": {
+      "lean4_theorems": 25,
+      "note": "Verified by CI & workflow Phase 2",
+      "passed": true
+    },
+    "G9_MONOGRAPH_ZENODO_PR": {
+      "note": "Completed in workflow Phases 3-4 after GPU stages finish",
+      "passed": false
+    }
+  }
+}

@@ -1,0 +1,292 @@
+{
+  "schema": "hivemind.jepa_x.master_program_spec/1",
+  "program_id": "JEPA-X-StepByStep-Master-Expansion-2026",
+  "created_utc": "2026-12-02T20:25:00Z",
+  "architectural_invariants": {
+    "shared_frozen_backbones": {
+      "edge": "Qwen/Qwen2.5-Coder-1.5B-Instruct (1.54B Q8_0 GGUF)",
+      "deep": "Qwen/Qwen2.5-Coder-7B-Instruct (7.62B NF4 train -> Q4_K_M GGUF)"
+    },
+    "adapter_architecture": "ThinProjectedLoRALinear strictly inside orthogonal null-space ker(V_0) (P_0 = I - V_0^T V_0), layers 16..27 (mid_top12)",
+    "latent_recipe": "GradCache B=16 Run-6F batch mean-centered + spherical InfoNCE + LoRA-only EMA target (Q=512-1024) + unit-sphere VICReg (0.35) + symmetry-invariance contrastive alignment",
+    "rl_recipe": "P_0-Oracle-GRPO with problem-stratified replay (<=2/problem), token-level KL anchor to Base (beta=0.05-0.10), dense partial-credit oracle shaping, and Kernel-Contrastive JEPA energy margin (T12/T16)",
+    "modular_routing_rule": "Never co-train verbose domain DPO into raw formal synthesis LoRAs; maintain one unified zero-VRAM JEPA latent head (:8096) and route or linearly fuse specialist ker(V_0) adapters via Theorem T23 (sum alpha_i B_i A_i P_0)",
+    "hardware_and_cost_guards": {
+      "min_free_vram_mib": 4300,
+      "protected_readonly_paths": ["/opt/hivemind/t4/"],
+      "cpu_embedder_port": 8096,
+      "cpu_embedder_max_vram_mib": 0,
+      "monthly_gcp_budget_usd": 150,
+      "training_compute": "Local T4 Spot + free RTX 2070 + volunteer HiveMind/BOINC GPUs (zero On-Demand Cloud TPUs)",
+      "zero_private_tokens": true
+    }
+  },
+  "universal_promotion_gates": {
+    "G_P0_ANNIHILATION": "max_layer ||B_l A_l V_{0,l}^T||_F < 1e-5",
+    "G_ZERO_PROSE_FORGET": "WikiText-2 test NLL drift <= +0.005 AND disjoint LAMBADA NLL drift <= +0.005",
+    "G_LATENT_GEOMETRY": "RankMe >= 85.0 AND positive verbatim + symmetry-transformed R@5 lift over Base",
+    "G_REAL_ORACLE_PASSK": "Deterministic domain oracle Pass@k >= Base AND Self-JEPA@1 >= Random@1",
+    "G_SECURITY_AND_HYGIENE": "PRSecurityScanner risk=0, 0 private tokens, 100% pytest pass, free T4 VRAM >= 4,300 MiB"
+  },
+  "huggingface_and_github_release_policy": {
+    "publisher_script": "scripts/publish_jepa_x_model_bundle_hf.py",
+    "staging_root": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/hf_release_bundles",
+    "trigger": "Automatically executed on every domain phase that passes all 5 universal promotion gates",
+    "deliverables_per_promoted_model": [
+      "Hugging Face Model Repo (<hf_user>/jepa-<domain>-<version>): P_0 adapter weights / GGUF canary + HF Model Card (README.md) + SHA-256 manifest",
+      "Hugging Face Dataset Repo (<hf_user>/jepa-<domain>-benchmark-<version>): Public View A <-> View B & symmetry benchmark dataset + HF Dataset Card (README.md)",
+      "Explanatory Scientific Paper (paper.tex + compiled paper.pdf, 0 pdflatex errors) committed to both HF Model Repo and GitHub HiveMind",
+      "Real End-to-End Local & GitHub Project Test Suite Receipts (Lean 4, rusty-SUNDIALS, SocrateAI-Scientific-Genetic, xPersonaShield, DualScaleSimulator, QuantumComputing)"
+    ],
+    "auth_behavior": "Uploads automatically via HfApi when HF_TOKEN or ~/.cache/huggingface/token is present; otherwise stages SHA-256 verified bundles cleanly as STAGED_AWAITING_HF_TOKEN and auto-pushes via --push-all-staged on the next hourly tick after login."
+  },
+  "phases": [
+    {
+      "id": "phase0_jepa_leanlm_v4",
+      "order": 0,
+      "name": "JEPA-LeanLM v3 -> v4 Hardening & Promotion",
+      "adapter_tag": "lean4_prover_p0",
+      "objective": "Close all 9 v3 gates (G3 RankMe >= 85 via mid_top12 I2, G6 MiniF2F/ProofNet P_0-Kernel-GRPO) and apply v4 improvements I1 (stratified replay + KL anchor + goal-count shaping), I3 (LoRA-only EMA Q=1024), I5 (persistent lean --server + value head), I6 (2-turn error-trace repair), I7 (oracle-rejected hard negatives), and I8 (7.62B Q4_K_M + 1.54B->7.62B cascade).",
+      "jepa_views": {
+        "view_a": "Formal theorem statement + local hypotheses / Lean goal state",
+        "view_b": "Verified Lean 4 tactic proof / next tactic transition",
+        "symmetry": "Alpha-renaming of bound variables/hypotheses & equivalent tactic chains"
+      },
+      "deterministic_oracle": {
+        "name": "Lean 4 v4.34.1 + Prebuilt Mathlib4 .olean Kernel & Persistent lean --server",
+        "verifier_cmd": "lean4 v4.34.1 via /home/callensxavier_gmail_com/a1l1_oleans/lean_path_cache.txt (0 sorry, standard axioms only)",
+        "dense_reward": "Goal-count reduction + compilation error-position progress + exact QED pass"
+      },
+      "local_projects": [
+        {"repo": "HiveMind", "path": "/home/callensxavier_gmail_com/HiveMind", "assets": ["lean4/JepaLeanMMLeCunSpec.lean", "lean4/HiveMindSpec.lean", "scripts/jepa_lean4_interactive_tree_search.py"]},
+        {"repo": "SocrateAI-Scientific-Agora-LeanMaster", "path": "/home/callensxavier_gmail_com/SocrateAI-Scientific-Agora-LeanMaster", "assets": ["Lean 4 formal theorem benchmarks"]},
+        {"repo": "SocrateAI-Scientific-DualScaleSimulator", "path": "/home/callensxavier_gmail_com/SocrateAI-Scientific-DualScaleSimulator", "assets": ["lean_foundation/DualScaleFoundation.lean", "proofs/MukaiLatticeK3.lean"]},
+        {"repo": "SocrateAI-Scientific-Agora-K3-DarkMatter", "path": "/home/callensxavier_gmail_com/SocrateAI-Scientific-Agora-K3-DarkMatter", "assets": ["Lean 4 K3 algebraic geometry theorems"]},
+        {"repo": "triangular-universal-optimality-lean", "path": "/home/callensxavier_gmail_com/triangular-universal-optimality-lean", "assets": ["Cohn-Kumar planar universal optimality Lean 4 proofs"]}
+      ],
+      "public_datasets": [
+        {"source": "HuggingFace/GitHub", "id": "yangky11/miniF2F-lean4", "split": "valid (244 RL) + test (244 eval, v4.34.1 verified)"},
+        {"source": "GitHub", "id": "rahul3613/ProofNet-lean4", "split": "229/374 v4.34.1 verified undergraduate math theorems"},
+        {"source": "HuggingFace", "id": "internlm/Lean-Workbook", "split": "Lean 4 formalization pairs & tactic trajectories"},
+        {"source": "HuggingFace", "id": "Salesforce/wikitext", "split": "wikitext-2-raw-v1 (Dual-P0 basis & zero-forget eval)"},
+        {"source": "HuggingFace", "id": "EleutherAI/lambada_openai", "split": "disjoint prose zero-forget eval"}
+      ],
+      "baseline_reference": "Run 8A/8C (Verb R@5 68.8%, Alpha R@5 57.8%, LeanTrap 0.865) + P0_Kernel_GRPO_1.5b MiniF2F-Test Pass@8 8.3% (3.61x Rand@1, 307x less WikiText drift than Unproj)",
+      "target_metrics": {
+        "rankme_min": 85.0,
+        "minif2f_test_pass8_gain_over_base": "> 0 pp on 1.54B & 7.62B NF4",
+        "proofnet_non_regression": "Preserve Base ProofNet Pass@8 via I1 KL anchor",
+        "p0_intrusion_max": 1e-5
+      }
+    },
+    {
+      "id": "phase1_jepa_seclm",
+      "order": 1,
+      "name": "Step 1 — JEPA-SecLM (CVE Patching, Static/Dynamic Security & Adversarial Defense)",
+      "adapter_tag": "seclm_cve_p0",
+      "objective": "Extend our sealed Run 7C 98.0% Acc / 0.9741 AUROC CyberNative CVE Token-Level DPO benchmark with a live sandboxed fuzzer + ASan/UBSan + PoC execution oracle and ship a dedicated ker(V_0) security adapter paired with HiveMind Live Shield (:8790) and xPersonaShield.",
+      "jepa_views": {
+        "view_a": "Vulnerable source/function + CWE/CVE advisory & crash/fuzzer trace",
+        "view_b": "Minimal security patch diff + invariant-preserving fixed function",
+        "symmetry": "Identifier/variable/function renaming and semantics-preserving control-flow refactoring"
+      },
+      "deterministic_oracle": {
+        "name": "Sandboxed libFuzzer/AFL++ + ASan/UBSan + Semgrep/CodeQL + PoC Regression Tests + PRSecurityScanner",
+        "verifier_cmd": "Isolated compile with -fsanitize=address,undefined + PoC exploit replay (must NOT crash) + functional unit tests (must PASS) + Semgrep/PRSecurityScanner risk=0",
+        "dense_reward": "Compiles (+0.2) + Functional tests pass (+0.3) + Static rule cleared (+0.2) + ASan/PoC exploit neutralized (+0.3)"
+      },
+      "local_projects": [
+        {"repo": "HiveMind", "path": "/home/callensxavier_gmail_com/HiveMind", "assets": ["artifacts/experiments/JEPA_LEANLM_RUN7_3B_7B_CVE_DPO_RECEIPT.json", "src/hivemind/security/ (PRSecurityScanner)", "hivemind-live-shield (:8790)"]},
+        {"repo": "xPersonaShield", "path": "/home/callensxavier_gmail_com/xPersonaShield", "assets": ["Adversarial policy & multimodal safety defense benchmark suites", "API_GUIDE.md"]}
+      ],
+      "public_datasets": [
+        {"source": "HuggingFace", "id": "CyberNative/Code_Vulnerability_Security_DPO", "split": "Train + 200 held-out CVE DPO benchmark"},
+        {"source": "HuggingFace", "id": "DetectVul/devign", "split": "C/C++ vulnerability detection"},
+        {"source": "HuggingFace", "id": "bstee615/bigvul", "split": "Real-world C/C++ CVE vulnerable <-> patched commits"},
+        {"source": "Public/HF", "id": "PrimeVul / CVEfixes", "split": "Deduplicated multi-language CVE patches with CWE labels"},
+        {"source": "Public", "id": "google/oss-fuzz (SecBench / ARVO)", "split": "Executable ASan PoC crash reproducers"}
+      ],
+      "baseline_reference": "Run 7C 7.62B NF4 Joint Dual-P0: 98.0% CVE DPO Acc, 0.9741 AUROC, WikiΔ=-0.0042, LambΔ=-0.0309, ||BAV0^T||=8.44e-7",
+      "target_metrics": {
+        "cve_dpo_acc_min": 0.98,
+        "cve_dpo_auroc_min": 0.975,
+        "sandboxed_asan_poc_fix_pass8_beats_base": true,
+        "pr_security_scanner_false_negative_rate": "< 0.02",
+        "p0_intrusion_max": 1e-5
+      }
+    },
+    {
+      "id": "phase2_jepa_rustlm_verus",
+      "order": 2,
+      "name": "Step 2 — JEPA-RustLM / Verus (Formally Verified Systems & Numerical Rust Code)",
+      "adapter_tag": "rust_verus_p0",
+      "objective": "Execute a 1-to-1 transfer of JEPA-LeanLM's orthogonal P_0 + alpha-renaming GradCache InfoNCE + P_0-Oracle-GRPO + error-trace self-repair (I6) from Lean 4 to formally verified Rust/Verus systems and numerical solver code, benchmarked directly on rusty-SUNDIALS, rusty-Fenris-CMRR, and public Verus/Kani suites.",
+      "jepa_views": {
+        "view_a": "Rust function signature + Verus requires/ensures/invariant spec (or Kani proof harness / trait contract)",
+        "view_b": "Borrow-checked, Verus-verified Rust implementation & proof annotations",
+        "symmetry": "Alpha-renaming of lifetimes ('a <-> 'b), generic type parameters (T <-> U), and local variable identifiers"
+      },
+      "deterministic_oracle": {
+        "name": "rustc Borrow-Checker + Verus (Z3 SMT) + cargo test + cargo clippy + Miri",
+        "verifier_cmd": "verus --verify-module (0 SMT errors) + cargo test --workspace + cargo clippy -- -D warnings + Lean 4 cross-spec check in rusty-SUNDIALS/formal_proofs/",
+        "dense_reward": "rustc type/borrow-check pass (+0.3) + fraction of Verus/Z3 assertions verified (+0.4) + full SMT & cargo test pass (+0.3)"
+      },
+      "local_projects": [
+        {"repo": "rusty-SUNDIALS", "path": "/home/callensxavier_gmail_com/rusty-SUNDIALS", "assets": ["crates/cvode", "crates/ida", "crates/nvector", "crates/sundials-core", "crates/sundials-mcp", "formal_proofs/RustySundials.lean", "formal_proofs/RustySundialsProofs.lean"]},
+        {"repo": "rusty-Fenris-CMRR", "path": "/home/callensxavier_gmail_com/fenris-cmrr", "assets": ["Rust finite-element solver crates & test suites"]},
+        {"repo": "runux-ai-runtime", "path": "/home/callensxavier_gmail_com/runux-ai-runtime", "assets": ["Systems runtime Rust benchmarks"]}
+      ],
+      "public_datasets": [
+        {"source": "GitHub", "id": "verus-lang/verus", "split": "Verified Rust examples, stdlib specs & proof tutorials"},
+        {"source": "GitHub", "id": "asterinas/asterinas", "split": "Framekernel safe/verified Rust OS modules"},
+        {"source": "GitHub", "id": "model-checking/kani", "split": "Kani Rust bounded model-checking proof harnesses"},
+        {"source": "HuggingFace", "id": "nuprl/MultiPL-E", "split": "humaneval-rs & mbpp-rs executable Rust benchmarks"},
+        {"source": "HuggingFace", "id": "bigcode/the-stack-v2-dedup", "split": "Permissive Rust subset filtered by cargo-checkable crates"}
+      ],
+      "baseline_reference": "Qwen2.5-Coder 1.5B/7B zero-shot rustc/Verus Pass@8 + rusty-SUNDIALS Lean4/Rust parity",
+      "target_metrics": {
+        "verus_pass8_gain_over_base": ">= +5.0 pp on 7.62B NF4",
+        "rust_alpha_renamed_r5_min": 0.55,
+        "rusty_sundials_cargo_test_pass_rate": 1.0,
+        "p0_intrusion_max": 1e-5
+      }
+    },
+    {
+      "id": "phase3_jepa_biolm",
+      "order": 3,
+      "name": "Step 3 — JEPA-BioLM (Computational Proteomics, Genomics & Structural TDA)",
+      "adapter_tag": "biolm_genomics_p0",
+      "objective": "Capitalize on bio_genomics achieving our #2 highest non-Lean NLL gain (+0.398 nat in Run 8A, +0.505 nat in Run 7C) by pairing ProteinGym/Genomic_Benchmarks/Nucleotide_Transformer with ESMFold structural folding confidence (pLDDT), Inria GUDHI persistent homology TDA, and SocrateAI-Scientific-Genetic's 28 Lean 4 theorems + rusty-SUNDIALS biophysics solver.",
+      "jepa_views": {
+        "view_a": "Amino-acid or nucleotide sequence with genomic promoter/codon context (or chromatin biophysical state)",
+        "view_b": "3D structural folding confidence (pLDDT), GUDHI persistent homology signature, or benchmark classification/regression score",
+        "symmetry": "Synonymous codon substitution invariance, reverse-complement DNA symmetry, homologous alignment & E8 dicodon lattice equivalence"
+      },
+      "deterministic_oracle": {
+        "name": "ESMFold (pLDDT structural confidence) + Inria GUDHI AlphaComplex TDA + SocrateAI-Scientific-Genetic rusty-SUNDIALS genetics.rs + Genomic_Benchmarks / ProteinGym Metrics",
+        "verifier_cmd": "BioPython ORF/codon translation consistency + ESMFold pLDDT folding stability check + GUDHI H1 persistence diagram check + SocrateAI-Scientific-Genetic Lean 4 / rust_solver tests",
+        "dense_reward": "Valid biological sequence/ORF syntax (+0.2) + ESMFold/GUDHI structural & topological consistency (+0.3) + benchmark classification/Spearman accuracy (+0.5)"
+      },
+      "local_projects": [
+        {"repo": "SocrateAI-Scientific-Genetic", "path": "/home/callensxavier_gmail_com/SocrateAI-Scientific-Genetic-pr", "assets": ["formal/ANSE/GeneticAutoresearch.lean", "formal/ANSE/StochasticThermodynamics.lean", "rust_solver/genetics.rs", "xgudhi_tda/xgudhi_leanflow_sundials_bridge.py", "data/elenchus_humanitarian_closed_loop_v3.json"]},
+        {"repo": "HiveMind", "path": "/home/callensxavier_gmail_com/HiveMind", "assets": ["Run 7C (+0.505 nat) & Run 8A (+0.398 nat) bio_genomics receipts"]}
+      ],
+      "public_datasets": [
+        {"source": "HuggingFace", "id": "OATML-Markslab/ProteinGym", "split": "Public protein stability & fitness regression benchmarks"},
+        {"source": "HuggingFace", "id": "katarinagresova/Genomic_Benchmarks_human_nontata_promoters", "split": "All 9 Genomic_Benchmarks_* cross-species promoter/enhancer datasets (36,000 dicodons)"},
+        {"source": "HuggingFace", "id": "InstaDeepAI/nucleotide_transformer_downstream_tasks_revised", "split": "18 chromatin/promoter/splice-site genomic classification benchmarks"},
+        {"source": "Public/NCBI", "id": "NCBI ClinVar", "split": "Public curated variant annotation classification benchmark"},
+        {"source": "HuggingFace", "id": "facebook/esmfold_v1", "split": "Reference protein folding structure prediction weights"}
+      ],
+      "baseline_reference": "Run 8A bio_genomics NLL gain +0.398 nat (1.54B) & Run 7C +0.505 nat (7.62B NF4); SocrateAI-Scientific-Genetic 28/28 Lean4 & 103/103 Rust tests",
+      "target_metrics": {
+        "bio_genomics_nll_gain_min": 0.45,
+        "genomic_benchmarks_auroc_beats_base": true,
+        "proteingym_spearman_beats_base": true,
+        "synonymous_codon_invariance_r5_min": 0.60,
+        "p0_intrusion_max": 1e-5
+      }
+    },
+    {
+      "id": "phase4_jepa_physlm_sundials",
+      "order": 4,
+      "name": "Step 4 — JEPA-PhysLM (rusty-SUNDIALS Verified Stiff ODE / DAE / PDE Physics)",
+      "adapter_tag": "physlm_sundials_p0",
+      "objective": "Train a physics & scientific-computing specialist verified end-to-end by the user's rusty-SUNDIALS solver ecosystem (CVODE, IDA, ARKODE, rusty-sundials-py, sundials-mcp, qf-* crates) plus SymPy symbolic conservation checks, DualScaleSimulator, CondensedMatterTheory, and K3-DarkMatter.",
+      "jepa_views": {
+        "view_a": "Physical governing PDE/ODE/DAE specification + boundary/initial conditions & conservation laws",
+        "view_b": "Executable rusty-SUNDIALS / Python-CVODE / numerical solver formulation + Jacobian & stiff-integration recipe",
+        "symmetry": "Coordinate/unit/gauge rescaling invariance, Buckingham-Pi nondimensionalization, and equivalent first-order ODE state-space rewrites"
+      },
+      "deterministic_oracle": {
+        "name": "rusty-SUNDIALS (cvode/ida/rusty-sundials-py/sundials-mcp) + SymPy Conservation & Dimensional Checker",
+        "verifier_cmd": "Execute candidate RHS/DAE/Jacobian via rusty-SUNDIALS (cargo / rusty-sundials-py / sundials-mcp); verify convergence (CV_SUCCESS), energy/mass/symplectic residual |dE/E0| < 1e-6, stiffness stability, and SymPy symbolic residual == 0",
+        "dense_reward": "Valid RHS/SymPy dimensional match (+0.25) + rusty-SUNDIALS solver convergence without step failure (+0.35) + conservation-law & reference trajectory accuracy < 1e-4 (+0.40)"
+      },
+      "local_projects": [
+        {"repo": "rusty-SUNDIALS", "path": "/home/callensxavier_gmail_com/rusty-SUNDIALS", "assets": ["crates/cvode", "crates/ida", "crates/rusty-sundials-py", "crates/sundials-mcp", "examples/brusselator1d.rs", "examples/double_pendulum.rs", "formal_proofs/RustySundialsProofs.lean"]},
+        {"repo": "rusty-SUNDIALS-wt-p2", "path": "/home/callensxavier_gmail_com/rusty-SUNDIALS-wt-p2", "assets": ["crates/qf-gpe2d", "crates/qf-pgpe", "crates/qf-vlasov1d", "crates/qf-yukawa-crystal", "crates/qf-bao-distances", "crates/qf-cmb-cascade", "crates/qf-shell-cascade", "examples/exp1_dynamic_imex.rs", "examples/exp5_fogno_xmhd.rs"]},
+        {"repo": "SocrateAI-Scientific-DualScaleSimulator", "path": "/home/callensxavier_gmail_com/SocrateAI-Scientific-DualScaleSimulator", "assets": ["Dual-scale stiff ODE/fluid simulation benchmarks"]},
+        {"repo": "SocrateAI-Scientific-CondensedMatterTheory", "path": "/home/callensxavier_gmail_com/SocrateAI-Scientific-CondensedMatterTheory", "assets": ["Condensed matter / Wigner / exciton physical models"]},
+        {"repo": "SocrateAI-Scientific-Agora-K3-DarkMatter", "path": "/home/callensxavier_gmail_com/SocrateAI-Scientific-Agora-K3-DarkMatter", "assets": ["Cosmology / BAO / dark-matter dynamical equations"]}
+      ],
+      "public_datasets": [
+        {"source": "HuggingFace", "id": "PolymathicAI/the_well", "split": "Multi-physics PDE trajectory metadata & governing equations"},
+        {"source": "Public/HF", "id": "PDEBench", "split": "Advection, Burgers, Reaction-Diffusion, Navier-Stokes, Shallow-Water"},
+        {"source": "Public/MIT", "id": "AI-Feynman", "split": "100 symbolic physics equations with exact dimensional laws"},
+        {"source": "HuggingFace", "id": "SciCode1/SciCode", "split": "Executable scientific computing physics/numerics tasks"},
+        {"source": "HuggingFace", "id": "Hothan/OlympiadBench", "split": "Physics reasoning & derivation benchmarks"},
+        {"source": "HuggingFace", "id": "camel-ai/physics", "split": "Structured physics problem-derivation pairs"}
+      ],
+      "baseline_reference": "Run 7C physics_chem_sci NLL gain +0.204 nat (7.62B NF4); rusty-SUNDIALS CVODE/IDA reference solver trajectories",
+      "target_metrics": {
+        "rusty_sundials_oracle_pass8_beats_base": true,
+        "conservation_residual_max": 1e-6,
+        "physics_nll_gain_min": 0.30,
+        "unit_rescaling_symmetry_r5_min": 0.55,
+        "p0_intrusion_max": 1e-5
+      }
+    },
+    {
+      "id": "phase5_jepa_quantumlm",
+      "order": 5,
+      "name": "Step 5 — JEPA-QuantumLM (Quantum Circuits, Hamiltonians, QEC & Certified Quantum Advantage)",
+      "adapter_tag": "quantum_p0",
+      "objective": "Build a formally & numerically verified quantum computing specialist unifying Qiskit/PennyLane/Stim circuit & Hamiltonian verification with SocrateAI-Scientific-QuantumComputing's Cohn-Kumar certified triangular ground-state quantum advantage benchmark, triangular/hexagonal color-code QEC, and rusty-SUNDIALS quantum-fluid (GPE/Yukawa) controls.",
+      "jepa_views": {
+        "view_a": "Quantum target unitary / Hamiltonian / QEC stabilizer specification or analog neutral-atom lattice problem",
+        "view_b": "Verified quantum circuit (Qiskit/OpenQASM/PennyLane/Stim) / VQE-QAOA ansatz / certified triangular lattice ground-state protocol",
+        "symmetry": "Qubit index relabeling/permutation, global phase invariance (exp(i*phi)*U), Clifford conjugation, and equivalent gate/ZX decompositions"
+      },
+      "deterministic_oracle": {
+        "name": "Qiskit / PennyLane / QuTiP / Stim Statevector-Unitary-Stabilizer Oracle + rusty-SUNDIALS GPE/Yukawa Classical Control + Lean 4 Cohn-Kumar Ground-State Bound",
+        "verifier_cmd": "Verify circuit compilation + min_phi ||U_pred - e^{i*phi} U_ref||_F < 1e-6 (or state fidelity >= 0.9999) + CPTP trace/positivity (Tr(rho)=1, eig>=0) + Stim stabilizer syndrome check + triangular-universal-optimality-lean energy lower bound",
+        "dense_reward": "Valid OpenQASM/Qiskit/Stim syntax (+0.2) + exact qubit/CPTP/stabilizer constraint satisfaction (+0.3) + unitary/eigenvalue fidelity >= 0.999 (+0.5)"
+      },
+      "local_projects": [
+        {"repo": "SocrateAI-Scientific-QuantumComputing", "path": "/home/callensxavier_gmail_com/SocrateAI-Scientific-QuantumComputing", "assets": ["docs/QC_STREAM1_BRAINSTORM.md (Cohn-Kumar certified quantum advantage, passive triangular self-assembly, vacancy topological braiding, color codes)"]},
+        {"repo": "triangular-universal-optimality-lean", "path": "/home/callensxavier_gmail_com/triangular-universal-optimality-lean", "assets": ["Lean 4 Cohn-Kumar planar universal optimality & vacancy theorem D3 proofs"]},
+        {"repo": "rusty-SUNDIALS-wt-p2", "path": "/home/callensxavier_gmail_com/rusty-SUNDIALS-wt-p2", "assets": ["crates/qf-gpe2d", "crates/qf-pgpe", "crates/qf-vlasov1d", "crates/qf-yukawa-crystal (classical glassy-trap baselines for quantum tunneling benchmarks)"]},
+        {"repo": "SocrateAI-Wolfram-Hypergraph", "path": "/home/callensxavier_gmail_com/SocrateAI-Wolfram-Hypergraph", "assets": ["Discrete causal/quantum graph benchmarks"]},
+        {"repo": "SocrateAI-Scientific-CondensedMatterTheory", "path": "/home/callensxavier_gmail_com/SocrateAI-Scientific-CondensedMatterTheory", "assets": ["2D Wigner crystal / exciton fluid quantum hardware substrate models"]}
+      ],
+      "public_datasets": [
+        {"source": "HuggingFace", "id": "Qiskit/qiskit_humaneval", "split": "Executable Qiskit circuit synthesis & transpilation benchmark"},
+        {"source": "GitHub/TUM", "id": "cda-tum/mqt-bench", "split": "MQT Bench cross-level quantum circuit compilation & optimization suites"},
+        {"source": "HuggingFace/Web", "id": "PennyLaneAI/pennylane-datasets", "split": "Molecular Hamiltonians (H2, LiH, BeH2, H2O), spin chains & QML benchmarks"},
+        {"source": "GitHub", "id": "quantumlib/OpenFermion", "split": "Fermionic-to-qubit Jordan-Wigner / Bravyi-Kitaev Hamiltonian benchmarks"},
+        {"source": "GitHub", "id": "quantumlib/Stim", "split": "Surface code & triangular/hexagonal color-code QEC stabilizer circuits"},
+        {"source": "HuggingFace", "id": "arxiv_quant_ph / SciEval-Quantum", "split": "Quantum information & many-body physics derivations"}
+      ],
+      "baseline_reference": "Qwen2.5-Coder 1.5B/7B zero-shot Qiskit-HumanEval Pass@8 + rusty-SUNDIALS Yukawa classical local-minimum energy baseline",
+      "target_metrics": {
+        "qiskit_humaneval_pass8_beats_base": true,
+        "unitary_fidelity_error_max": 1e-6,
+        "qubit_permutation_symmetry_r5_min": 0.55,
+        "qec_stabilizer_verification_pass_rate": ">= 0.95",
+        "p0_intrusion_max": 1e-5
+      }
+    }
+  ],
+  "phase6_federated_swarm_integration": {
+    "id": "phase6_jepa_x_federated_fusion",
+    "name": "Phase 6 — Unified Zero-VRAM JEPA Router & Federated Swarm ker(V_0) Linear Fusion (T23)",
+    "adapters_combined": [
+      "lean4_prover_p0",
+      "seclm_cve_p0",
+      "rust_verus_p0",
+      "biolm_genomics_p0",
+      "physlm_sundials_p0",
+      "quantum_p0"
+    ],
+    "fusion_formula": "Delta W_merged = sum_i alpha_i B_i A_i P_0 (guaranteed in ker(V_0) by Lean 4 Theorem T23)",
+    "routing_mechanism": "Zero-VRAM CPU embedder (:8096) cosine centroid routing -> hot-swapped or linearly composed ker(V_0) specialist adapters + JEPA-energy 1.54B -> 7.62B escalation cascade (I8)",
+    "acceptance_gates": [
+      "Zero cross-domain generative interference on Lean 4 bare := by continuation",
+      "All 6 domain deterministic oracles pass regression floor simultaneously",
+      "Spectral energy retention >= 99.5% on SVD-compressed fused adapter",
+      "Dual-Prose WikiText-2 & LAMBADA drift <= +0.005 and max ||BAV_0^T|| < 1e-5",
+      "Monograph update + Zenodo 100% MD5 verification + PRSecurityScanner risk=0 + GitHub Release"
+    ]
+  }
+}

@@ -55,3 +55,25 @@ def test_parametric_quantum_generator_and_privacy_filter() -> None:
         assert miner._is_clean(row["view_a"])
         assert miner._is_clean(row["view_b"])
     assert not miner._is_clean("this mentions " + "runux-ai" + "-runtime internally")
+
+
+def test_organon_biosymbolicum_null_calibration_and_epistemic_tiers() -> None:
+    mw = v2_loop.compute_mann_whitney_auroc_and_null_p([0.9, 1.0, 0.95, 0.88], [0.0, 0.1, 0.2, 0.05], n_perm=200)
+    assert mw["auroc"] == 1.0
+    assert mw["null_p_value"] < 0.05
+    tier_b = v2_loop.assign_organon_epistemic_tier(
+        promoted=True,
+        zero_forget_ok=True,
+        adversarial_faults_trapped=True,
+        local_project_ok=True,
+        opposite_findings_recorded=True,
+    )
+    assert tier_b.startswith("[B]")
+    tier_c = v2_loop.assign_organon_epistemic_tier(
+        promoted=False,
+        zero_forget_ok=True,
+        adversarial_faults_trapped=True,
+        local_project_ok=True,
+        opposite_findings_recorded=True,
+    )
+    assert tier_c.startswith("[C]")

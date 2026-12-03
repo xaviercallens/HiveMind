@@ -313,6 +313,72 @@ BIO_BENCHMARK_TASKS: tuple[BioBenchmarkTask, ...] = (
             "assert rips_betti0(pts, 12.0) == 1\n"
         ),
     ),
+    # Data-driven curriculum additions addressing Step 3 held-out failures
+    # (3-frame ORF scanning & pKa Henderson-Hasselbalch charge convention).
+    BioBenchmarkTask(
+        task_id="bio_train_three_frame_start_count",
+        split="train",
+        category="orf_reading_frames",
+        title="Count in-frame ATG-to-stop ORFs across all 3 forward reading frames",
+        prompt=(
+            "Write `count_three_frame_orfs(dna: str) -> int` scanning frames 0, 1, and 2 in steps of 3 for non-overlapping "
+            "coding regions starting at `'ATG'` and terminated by an in-frame stop codon (`TAA`, `TAG`, or `TGA`).\n"
+            "```python\ndef count_three_frame_orfs(dna: str) -> int:\n"
+        ),
+        reference_code=(
+            "def count_three_frame_orfs(dna: str) -> int:\n"
+            "    s = dna.upper()\n"
+            "    stops = {'TAA', 'TAG', 'TGA'}\n"
+            "    total = 0\n"
+            "    for frame in range(3):\n"
+            "        i = frame\n"
+            "        while i + 3 <= len(s):\n"
+            "            if s[i : i + 3] == 'ATG':\n"
+            "                j = i + 3\n"
+            "                found = False\n"
+            "                while j + 3 <= len(s):\n"
+            "                    if s[j : j + 3] in stops:\n"
+            "                        total += 1\n"
+            "                        i = j + 3\n"
+            "                        found = True\n"
+            "                        break\n"
+            "                    j += 3\n"
+            "                if not found:\n"
+            "                    i += 3\n"
+            "            else:\n"
+            "                i += 3\n"
+            "    return total\n"
+        ),
+        wrong_code="def count_three_frame_orfs(dna: str) -> int:\n    return dna.upper().count('ATG')\n",
+        test_harness=(
+            "assert count_three_frame_orfs('ATGAAATAA') == 1\n"
+            "assert count_three_frame_orfs('CATGAAATAA') == 1\n"
+            "assert count_three_frame_orfs('ATGAAACCC') == 0\n"
+        ),
+    ),
+    BioBenchmarkTask(
+        task_id="bio_train_net_charge_ph7",
+        split="train",
+        category="biophysics_protparam",
+        title="Protein net charge at specified pH via BioPython ProteinAnalysis",
+        prompt=(
+            "Write `protein_charge_at_ph(aa_seq: str, ph: float = 7.0) -> float` using "
+            "`Bio.SeqUtils.ProtParam.ProteinAnalysis(aa_seq.upper()).charge_at_pH(ph)`.\n"
+            "```python\ndef protein_charge_at_ph(aa_seq: str, ph: float = 7.0) -> float:\n"
+        ),
+        reference_code=(
+            "def protein_charge_at_ph(aa_seq: str, ph: float = 7.0) -> float:\n"
+            "    from Bio.SeqUtils.ProtParam import ProteinAnalysis\n"
+            "    return float(ProteinAnalysis(aa_seq.upper()).charge_at_pH(float(ph)))\n"
+        ),
+        wrong_code="def protein_charge_at_ph(aa_seq: str, ph: float = 7.0) -> float:\n    return 0.0\n",
+        test_harness=(
+            "from Bio.SeqUtils.ProtParam import ProteinAnalysis\n"
+            "ref = ProteinAnalysis('KKKKKDDDD').charge_at_pH(7.0)\n"
+            "assert abs(protein_charge_at_ph('KKKKKDDDD', 7.0) - ref) < 1e-4\n"
+            "assert protein_charge_at_ph('KKKKKK', 7.0) > 4.0\n"
+        ),
+    ),
     # ---------------- HELD-OUT TEST SPLIT (8 computational genomics / proteomics / TDA tasks) ----------------
     BioBenchmarkTask(
         task_id="bio_test_synonymous_check",

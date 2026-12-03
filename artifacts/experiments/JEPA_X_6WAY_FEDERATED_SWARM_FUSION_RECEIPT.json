@@ -1,0 +1,281 @@
+{
+  "schema": "hivemind.jepa_x.federated_6way_swarm_fusion_receipt/1",
+  "theorem_grounded": "T23 (federated_nullspace_lora_linear_closure)",
+  "started_utc": "2026-12-03T18:53:19Z",
+  "target_rank": 64,
+  "scales": {
+    "1.5b": {
+      "fused_checkpoint_path": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/jepa_x_federated_swarm_6way_fused_15b_p0.pt",
+      "specialists": [
+        {
+          "name": "JEPA-LeanLM_v3",
+          "file": "jepa_leanlm_run8e_15b_midtop12_dual_p0.pt",
+          "weight": 0.166667
+        },
+        {
+          "name": "JEPA-SecLM",
+          "file": "jepa_seclm_15b_p0.pt",
+          "weight": 0.166667
+        },
+        {
+          "name": "JEPA-RustLM_Verus",
+          "file": "jepa_rustlm_15b_p0.pt",
+          "weight": 0.166667
+        },
+        {
+          "name": "JEPA-BioLM",
+          "file": "jepa_biolm_15b_p0.pt",
+          "weight": 0.166667
+        },
+        {
+          "name": "JEPA-PhysLM",
+          "file": "jepa_physlm_15b_p0.pt",
+          "weight": 0.166667
+        },
+        {
+          "name": "JEPA-QuantumLM",
+          "file": "jepa_quantumlm_15b_p0.pt",
+          "weight": 0.166667
+        }
+      ],
+      "cpu_algebraic_analysis": {
+        "num_common_modules": 36,
+        "specialist_names": [
+          "JEPA-LeanLM_v3",
+          "JEPA-SecLM",
+          "JEPA-RustLM_Verus",
+          "JEPA-BioLM",
+          "JEPA-PhysLM",
+          "JEPA-QuantumLM"
+        ],
+        "mean_individual_frob": {
+          "JEPA-LeanLM_v3": 2.26702,
+          "JEPA-SecLM": 0.86174,
+          "JEPA-RustLM_Verus": 1.18984,
+          "JEPA-BioLM": 1.47934,
+          "JEPA-PhysLM": 1.28873,
+          "JEPA-QuantumLM": 1.37088
+        },
+        "mean_fused_frob": 0.64815,
+        "mean_abs_offdiag_cosine": 0.035452,
+        "max_abs_offdiag_cosine": 0.152556,
+        "pairwise_cosine_matrix": {
+          "JEPA-LeanLM_v3": {
+            "JEPA-LeanLM_v3": 1.0,
+            "JEPA-SecLM": 0.0572,
+            "JEPA-RustLM_Verus": 0.01581,
+            "JEPA-BioLM": 0.00459,
+            "JEPA-PhysLM": 0.01187,
+            "JEPA-QuantumLM": 0.01363
+          },
+          "JEPA-SecLM": {
+            "JEPA-LeanLM_v3": 0.0572,
+            "JEPA-SecLM": 1.0,
+            "JEPA-RustLM_Verus": 0.04089,
+            "JEPA-BioLM": 0.0102,
+            "JEPA-PhysLM": 0.02102,
+            "JEPA-QuantumLM": 0.02264
+          },
+          "JEPA-RustLM_Verus": {
+            "JEPA-LeanLM_v3": 0.01581,
+            "JEPA-SecLM": 0.04089,
+            "JEPA-RustLM_Verus": 1.0,
+            "JEPA-BioLM": 0.01355,
+            "JEPA-PhysLM": 0.05047,
+            "JEPA-QuantumLM": 0.05194
+          },
+          "JEPA-BioLM": {
+            "JEPA-LeanLM_v3": 0.00459,
+            "JEPA-SecLM": 0.0102,
+            "JEPA-RustLM_Verus": 0.01355,
+            "JEPA-BioLM": 1.0,
+            "JEPA-PhysLM": 0.02752,
+            "JEPA-QuantumLM": 0.03789
+          },
+          "JEPA-PhysLM": {
+            "JEPA-LeanLM_v3": 0.01187,
+            "JEPA-SecLM": 0.02102,
+            "JEPA-RustLM_Verus": 0.05047,
+            "JEPA-BioLM": 0.02752,
+            "JEPA-PhysLM": 1.0,
+            "JEPA-QuantumLM": 0.15256
+          },
+          "JEPA-QuantumLM": {
+            "JEPA-LeanLM_v3": 0.01363,
+            "JEPA-SecLM": 0.02264,
+            "JEPA-RustLM_Verus": 0.05194,
+            "JEPA-BioLM": 0.03789,
+            "JEPA-PhysLM": 0.15256,
+            "JEPA-QuantumLM": 1.0
+          }
+        },
+        "svd_energy_retention_by_rank": {
+          "32": 0.965093,
+          "64": 0.987901,
+          "96": 0.996287,
+          "128": 0.999492
+        }
+      },
+      "rank_r_fusion_mean_energy": 0.987901,
+      "t4_empirical_verification": {
+        "max_t23_annihilation_norm": 6.551810657657409e-08,
+        "prose_wiki_test_drift": {
+          "mean": -0.000241,
+          "ci95_low": -0.000572,
+          "ci95_high": 8.8e-05,
+          "n": 128
+        },
+        "prose_lambada_drift": {
+          "mean": 0.000317,
+          "ci95_low": -0.000144,
+          "ci95_high": 0.000822,
+          "n": 128
+        },
+        "min_free_vram_mib": 6854.8,
+        "gates": {
+          "G_T23_ANNIHILATION_LT_1E5": true,
+          "G_ZERO_WIKI_FORGET": true,
+          "G_ZERO_LAMBADA_FORGET": true
+        }
+      }
+    },
+    "7b": {
+      "fused_checkpoint_path": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/jepa_x_federated_swarm_6way_fused_7b_p0.pt",
+      "specialists": [
+        {
+          "name": "JEPA-LeanLM_v3_GRPO",
+          "file": "jepa_leanlm_run8d_7b_p0_kernel_grpo.pt",
+          "weight": 0.166667
+        },
+        {
+          "name": "JEPA-SecLM",
+          "file": "jepa_seclm_7b_nf4_p0.pt",
+          "weight": 0.166667
+        },
+        {
+          "name": "JEPA-RustLM_Verus",
+          "file": "jepa_rustlm_7b_nf4_p0.pt",
+          "weight": 0.166667
+        },
+        {
+          "name": "JEPA-BioLM",
+          "file": "jepa_biolm_7b_nf4_p0.pt",
+          "weight": 0.166667
+        },
+        {
+          "name": "JEPA-PhysLM",
+          "file": "jepa_physlm_7b_nf4_p0.pt",
+          "weight": 0.166667
+        },
+        {
+          "name": "JEPA-QuantumLM",
+          "file": "jepa_quantumlm_7b_nf4_p0.pt",
+          "weight": 0.166667
+        }
+      ],
+      "cpu_algebraic_analysis": {
+        "num_common_modules": 18,
+        "specialist_names": [
+          "JEPA-LeanLM_v3_GRPO",
+          "JEPA-SecLM",
+          "JEPA-RustLM_Verus",
+          "JEPA-BioLM",
+          "JEPA-PhysLM",
+          "JEPA-QuantumLM"
+        ],
+        "mean_individual_frob": {
+          "JEPA-LeanLM_v3_GRPO": 0.33482,
+          "JEPA-SecLM": 3.87777,
+          "JEPA-RustLM_Verus": 1.61225,
+          "JEPA-BioLM": 1.95275,
+          "JEPA-PhysLM": 1.80428,
+          "JEPA-QuantumLM": 0.83803
+        },
+        "mean_fused_frob": 0.8774,
+        "mean_abs_offdiag_cosine": 0.025348,
+        "max_abs_offdiag_cosine": 0.151242,
+        "pairwise_cosine_matrix": {
+          "JEPA-LeanLM_v3_GRPO": {
+            "JEPA-LeanLM_v3_GRPO": 1.0,
+            "JEPA-SecLM": -9e-05,
+            "JEPA-RustLM_Verus": -0.00135,
+            "JEPA-BioLM": -0.00025,
+            "JEPA-PhysLM": -0.00159,
+            "JEPA-QuantumLM": -0.00052
+          },
+          "JEPA-SecLM": {
+            "JEPA-LeanLM_v3_GRPO": -9e-05,
+            "JEPA-SecLM": 1.0,
+            "JEPA-RustLM_Verus": 0.01859,
+            "JEPA-BioLM": 0.00855,
+            "JEPA-PhysLM": 0.0199,
+            "JEPA-QuantumLM": 0.01467
+          },
+          "JEPA-RustLM_Verus": {
+            "JEPA-LeanLM_v3_GRPO": -0.00135,
+            "JEPA-SecLM": 0.01859,
+            "JEPA-RustLM_Verus": 1.0,
+            "JEPA-BioLM": 0.01218,
+            "JEPA-PhysLM": 0.0526,
+            "JEPA-QuantumLM": 0.03521
+          },
+          "JEPA-BioLM": {
+            "JEPA-LeanLM_v3_GRPO": -0.00025,
+            "JEPA-SecLM": 0.00855,
+            "JEPA-RustLM_Verus": 0.01218,
+            "JEPA-BioLM": 1.0,
+            "JEPA-PhysLM": 0.03789,
+            "JEPA-QuantumLM": 0.02559
+          },
+          "JEPA-PhysLM": {
+            "JEPA-LeanLM_v3_GRPO": -0.00159,
+            "JEPA-SecLM": 0.0199,
+            "JEPA-RustLM_Verus": 0.0526,
+            "JEPA-BioLM": 0.03789,
+            "JEPA-PhysLM": 1.0,
+            "JEPA-QuantumLM": 0.15124
+          },
+          "JEPA-QuantumLM": {
+            "JEPA-LeanLM_v3_GRPO": -0.00052,
+            "JEPA-SecLM": 0.01467,
+            "JEPA-RustLM_Verus": 0.03521,
+            "JEPA-BioLM": 0.02559,
+            "JEPA-PhysLM": 0.15124,
+            "JEPA-QuantumLM": 1.0
+          }
+        },
+        "svd_energy_retention_by_rank": {
+          "32": 0.981301,
+          "64": 0.993386,
+          "96": 0.998088,
+          "128": 0.999783
+        }
+      },
+      "rank_r_fusion_mean_energy": 0.993386,
+      "t4_empirical_verification": {
+        "max_t23_annihilation_norm": 1.3744152120861779e-07,
+        "prose_wiki_test_drift": {
+          "mean": 0.000148,
+          "ci95_low": -0.00034,
+          "ci95_high": 0.000636,
+          "n": 128
+        },
+        "prose_lambada_drift": {
+          "mean": 0.000404,
+          "ci95_low": -0.000273,
+          "ci95_high": 0.001088,
+          "n": 128
+        },
+        "min_free_vram_mib": 6340.8,
+        "gates": {
+          "G_T23_ANNIHILATION_LT_1E5": true,
+          "G_ZERO_WIKI_FORGET": true,
+          "G_ZERO_LAMBADA_FORGET": true
+        }
+      }
+    }
+  },
+  "completed_utc": "2026-12-03T19:12:05Z",
+  "elapsed_s": 1126.05,
+  "receipt_sha256": "c17fcaedf9092a96103e240b795bf00966cc94e9268dab0a10589a97e1402f1d"
+}

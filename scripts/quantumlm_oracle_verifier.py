@@ -249,6 +249,56 @@ QUANTUM_BENCHMARK_TASKS: tuple[QuantumBenchmarkTask, ...] = (
             "assert Operator(qft2_circuit()).equiv(Operator(QFTGate(2)), atol=1e-6)\n"
         ),
     ),
+    # Data-driven curriculum additions addressing Step 5 held-out Stim QEC & QuTiP CPTP failures.
+    QuantumBenchmarkTask(
+        task_id="q_train_stim_x_error_detector",
+        split="train",
+        category="stim_qec_detectors",
+        title="Stim 2-qubit parity detector firing on a deterministic X error",
+        prompt=(
+            "Write `stim_x_detector_rate() -> float` building a `stim.Circuit` that prepares a 2-qubit Bell pair "
+            "(`H 0; CX 0 1`), injects Pauli noise `X_ERROR(1.0) 0`, measures `M 0 1`, defines `DETECTOR rec[-1] rec[-2]`, "
+            "and returns the mean detector trigger rate over 256 shots (must be 1.0).\n"
+            "```python\ndef stim_x_detector_rate() -> float:\n"
+        ),
+        reference_code=(
+            "def stim_x_detector_rate() -> float:\n"
+            "    import stim\n"
+            "    c = stim.Circuit('H 0\\nCX 0 1\\nX_ERROR(1.0) 0\\nM 0 1\\nDETECTOR rec[-1] rec[-2]')\n"
+            "    samples = c.compile_detector_sampler(seed=42).sample(shots=256)\n"
+            "    return float(samples.mean())\n"
+        ),
+        wrong_code="def stim_x_detector_rate() -> float:\n    return 0.0\n",
+        test_harness="assert abs(stim_x_detector_rate() - 1.0) < 1e-6\n",
+    ),
+    QuantumBenchmarkTask(
+        task_id="q_train_qutip_dephasing_kraus",
+        split="train",
+        category="qutip_cptp_kraus",
+        title="QuTiP 1-qubit phase-damping (dephasing) Kraus CPTP channel",
+        prompt=(
+            "Write `qutip_dephase_plus(p: float)` applying the phase-flip channel "
+            "`E(rho) = (1 - p) * rho + p * Z * rho * Z` in `qutip` to `|+><+|` and returning the output `Qobj`.\n"
+            "```python\ndef qutip_dephase_plus(p: float):\n"
+        ),
+        reference_code=(
+            "def qutip_dephase_plus(p: float):\n"
+            "    import qutip as qt\n"
+            "    plus = (qt.basis(2, 0) + qt.basis(2, 1)).unit()\n"
+            "    rho = plus * plus.dag()\n"
+            "    z = qt.sigmaz()\n"
+            "    return (1.0 - float(p)) * rho + float(p) * (z * rho * z)\n"
+        ),
+        wrong_code="def qutip_dephase_plus(p: float):\n    import qutip as qt\n    return qt.ket2dm(qt.basis(2, 0))\n",
+        test_harness=(
+            "import qutip as qt\n"
+            "out = qutip_dephase_plus(0.5)\n"
+            "assert abs(out.tr() - 1.0) < 1e-9\n"
+            "assert abs(complex(out.full()[0, 1])) < 1e-9\n"
+            "out0 = qutip_dephase_plus(0.0)\n"
+            "assert abs(complex(out0.full()[0, 1]) - 0.5) < 1e-9\n"
+        ),
+    ),
     # ---------------- HELD-OUT TEST SPLIT (8 Qiskit / Stim / QuTiP / Cohn-Kumar tasks) ----------------
     QuantumBenchmarkTask(
         task_id="q_test_bell_psi_minus",

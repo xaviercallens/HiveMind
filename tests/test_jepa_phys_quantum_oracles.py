@@ -16,8 +16,9 @@ import quantumlm_oracle_verifier as qm  # noqa: E402
 
 
 @pytest.mark.skipif(not phys.SCI_VENV_PYTHON.is_file(), reason="Disk-2 SymPy/SciPy scientific venv only on local T4 host")
-def test_physlm_all_16_tasks_and_rusty_sundials_robertson() -> None:
-    assert len(phys.PHYSICS_BENCHMARK_TASKS) == 16
+def test_physlm_all_tasks_and_rusty_sundials_robertson() -> None:
+    assert len(phys.PHYSICS_BENCHMARK_TASKS) == 19
+    assert sum(1 for t in phys.PHYSICS_BENCHMARK_TASKS if t.split == "test") == 8
     for task in phys.PHYSICS_BENCHMARK_TASKS:
         good = phys.verify_physlm_task(task, task.reference_code)
         assert good["passed"] is True, f"Reference failed for {task.task_id}: {good}"
@@ -31,8 +32,9 @@ def test_physlm_all_16_tasks_and_rusty_sundials_robertson() -> None:
 
 
 @pytest.mark.skipif(not qm.SCI_VENV_PYTHON.is_file(), reason="Disk-2 Qiskit/Stim/QuTiP scientific venv only on local T4 host")
-def test_quantumlm_all_16_tasks_qiskit_stim_qutip() -> None:
-    assert len(qm.QUANTUM_BENCHMARK_TASKS) == 16
+def test_quantumlm_all_tasks_qiskit_stim_qutip() -> None:
+    assert len(qm.QUANTUM_BENCHMARK_TASKS) == 18
+    assert sum(1 for t in qm.QUANTUM_BENCHMARK_TASKS if t.split == "test") == 8
     for task in qm.QUANTUM_BENCHMARK_TASKS:
         good = qm.verify_quantum_task(task, task.reference_code)
         assert good["passed"] is True, f"Reference failed for {task.task_id}: {good}"

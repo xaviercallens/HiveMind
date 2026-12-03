@@ -1,0 +1,322 @@
+#!/usr/bin/env python3
+# Copyright (c) 2024-2026 Xavier Callens / Project HiveMind. Licensed under the AGPL-3.0.
+"""Modular ker(V_0) Specialist Task Router for the JEPA-X Scientific & Formal Suite.
+
+Grounded directly in our experimental findings across Phase 0 (JEPA-LeanLM v3) and
+JEPA-X Steps 1–5:
+  - Lesson I4 (Modular ker(V_0) Decoupling): Co-supervising verbose natural-language
+    DPO review (CyberNative CVE 95.0% / 0.9375 AUROC) inside the same generative LoRA
+    as concise patch/tactic synthesis hurts exact code/proof pass rates (50% -> 12.5%).
+  - Theorem T23 (Federated Linear Closure in ker(V_0)): Because every specialist adapter
+    satisfies ||B_i A_i V_0^T||_F < 1e-6 on the same Dual-Prose calibration basis V_0,
+    prompts can either route cleanly to a single specialist adapter or compose linearly
+    (Delta W = sum_i w_i B_i A_i P_0) for cross-domain scientific queries with zero
+    catastrophic prose forgetting.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+import re
+from typing import Any
+
+
+@dataclass(frozen=True)
+class JepaXSpecialistSpec:
+    """Immutable metadata & verified empirical scorecard for one promoted ker(V_0) adapter."""
+
+    adapter_id: str
+    domain: str
+    sub_role: str
+    display_name: str
+    hf_repo_id: str
+    ckpt_15b: str
+    ckpt_7b: str
+    recommended_scale: str
+    score_out_of_100: float
+    primary_metric: str
+    wiki_prose_delta: float
+    max_p0_annihilation: float
+    local_projects: tuple[str, ...]
+    keywords: tuple[str, ...] = field(default_factory=tuple)
+
+
+JEPA_X_SPECIALIST_REGISTRY: dict[str, JepaXSpecialistSpec] = {
+    "lean4_prover_p0": JepaXSpecialistSpec(
+        adapter_id="lean4_prover_p0",
+        domain="lean4",
+        sub_role="prover",
+        display_name="JEPA-LeanLM v3 Prover (P0-Kernel-GRPO)",
+        hf_repo_id="xaviercallens/jepa-leanlm-v3",
+        ckpt_15b="jepa_leanlm_run8d_1.5b_p0_kernel_grpo.pt",
+        ckpt_7b="jepa_leanlm_run8d_7b_p0_kernel_grpo.pt",
+        recommended_scale="7b",
+        score_out_of_100=89.0,
+        primary_metric="MiniF2F-Test 3.00x Base (6/48 vs 2/48), 27/27 Lean4 T1-T24 0 sorry",
+        wiki_prose_delta=-0.0005,
+        max_p0_annihilation=1.00e-7,
+        local_projects=("HiveMind/lean4", "triangular-universal-optimality-lean"),
+        keywords=(
+            "lean4", "lean 4", "mathlib", "theorem ", "lemma ", ":= by", "omega",
+            "linarith", "ring", "simp", "sorry", "minif2f", "proofnet",
+        ),
+    ),
+    "lean4_trap_scorer_p0": JepaXSpecialistSpec(
+        adapter_id="lean4_trap_scorer_p0",
+        domain="lean4",
+        sub_role="trap_scorer",
+        display_name="JEPA-LeanLM v3 Epistemic Trap Scorer & Premise Retriever (Run8F)",
+        hf_repo_id="xaviercallens/jepa-leanlm-v3",
+        ckpt_15b="jepa_leanlm_run8f_15b_uniformity_dual_p0.pt",
+        ckpt_7b="jepa_leanlm_run8c_7b_nf4_unified_dual_p0.pt",
+        recommended_scale="1.5b",
+        score_out_of_100=91.9,
+        primary_metric="LeanTrap AUROC=0.9187, RankMe=106.2, Verb R@5=69.5%, Alpha R@5=46.1%",
+        wiki_prose_delta=-0.0004,
+        max_p0_annihilation=2.43e-7,
+        local_projects=("HiveMind/src/hivemind/jepa",),
+        keywords=(
+            "epistemic trap", "trap score", "leantrap", "rankme", "premise retrieval",
+            "alpha-renaming", "rerank", "false lemma", "hallucinated proof",
+        ),
+    ),
+    "seclm_reviewer_p0": JepaXSpecialistSpec(
+        adapter_id="seclm_reviewer_p0",
+        domain="security",
+        sub_role="reviewer",
+        display_name="JEPA-SecLM Reviewer & CVE Triage (7.62B NF4 Dual-P0)",
+        hf_repo_id="xaviercallens/jepa-seclm-v1",
+        ckpt_15b="jepa_seclm_15b_p0.pt",
+        ckpt_7b="jepa_seclm_7b_nf4_p0.pt",
+        recommended_scale="7b",
+        score_out_of_100=94.4,
+        primary_metric="CVE DPO Acc=95.0% (AUROC=0.9375), RankMe=96.0, Verb/Sym R@5=100.0%/99.2%",
+        wiki_prose_delta=-0.00011,
+        max_p0_annihilation=5.51e-7,
+        local_projects=("HiveMind/src/hivemind/security", "xPersonaShield"),
+        keywords=(
+            "cve", "cwe", "vulnerability", "audit", "triage", "security review",
+            "personashield", "ssrf", "xxe", "sql injection", "deserialization", "exploit",
+        ),
+    ),
+    "seclm_asan_patcher_p0": JepaXSpecialistSpec(
+        adapter_id="seclm_asan_patcher_p0",
+        domain="security",
+        sub_role="patcher",
+        display_name="JEPA-SecLM Concise ASan/UBSan Patcher (Stage 1B P0-GRPO)",
+        hf_repo_id="xaviercallens/jepa-seclm-v1",
+        ckpt_15b="jepa_seclm_15b_p0.pt",
+        ckpt_7b="jepa_seclm_7b_nf4_p0.pt",
+        recommended_scale="7b",
+        score_out_of_100=78.0,
+        primary_metric="Held-out gcc -fsanitize=address,undefined + PoC Pass@8=50.0% (2.00x Base)",
+        wiki_prose_delta=-0.00011,
+        max_p0_annihilation=2.25e-7,
+        local_projects=("HiveMind/src/hivemind/security", "xPersonaShield"),
+        keywords=(
+            "asan", "ubsan", "fsanitize", "buffer overflow", "use-after-free", "heap slice",
+            "format string", "patch c function", "fix vulnerability", "cwe-787", "cwe-416",
+            "cwe-122", "cwe-134", "cwe-502", "cwe-78",
+        ),
+    ),
+    "rust_verus_p0": JepaXSpecialistSpec(
+        adapter_id="rust_verus_p0",
+        domain="rust_verus",
+        sub_role="verifier",
+        display_name="JEPA-RustLM / Verus (Verus 0.2026 + Z3 4.16 SMT)",
+        hf_repo_id="xaviercallens/jepa-rustlm-verus-v1",
+        ckpt_15b="jepa_rustlm_15b_p0.pt",
+        ckpt_7b="jepa_rustlm_7b_nf4_p0.pt",
+        recommended_scale="7b",
+        score_out_of_100=97.6,
+        primary_metric="Verus+Z3 Pass@8=100.0% (8/8, 2.00x Base), HumanEval-rs=95.8% (23/24), 5/5 gates",
+        wiki_prose_delta=-0.00004,
+        max_p0_annihilation=3.13e-7,
+        local_projects=("rusty-SUNDIALS", "rusty-Fenris-CMRR"),
+        keywords=(
+            "verus", "vstd", "ensures", "requires", "decreases", "rust", "cargo",
+            "borrow checker", "unsafe ", "fn ", "u64", "usize", "fenris", "humaneval-rs",
+        ),
+    ),
+    "biolm_genomics_p0": JepaXSpecialistSpec(
+        adapter_id="biolm_genomics_p0",
+        domain="biology",
+        sub_role="genomics_tda",
+        display_name="JEPA-BioLM (BioPython 1.88 + Inria GUDHI 3.13 TDA)",
+        hf_repo_id="xaviercallens/jepa-biolm-v1",
+        ckpt_15b="jepa_biolm_15b_p0.pt",
+        ckpt_7b="jepa_biolm_7b_nf4_p0.pt",
+        recommended_scale="7b",
+        score_out_of_100=85.2,
+        primary_metric="BioPython+GUDHI Pass@8=87.5% (7/8, +25pp vs Base), 22/22 local genetic pytest",
+        wiki_prose_delta=0.00058,
+        max_p0_annihilation=3.96e-7,
+        local_projects=("SocrateAI-Scientific-Genetic",),
+        keywords=(
+            "dna", "rna", "codon", "orf", "protein", "amino acid", "biopython", "gudhi",
+            "betti", "rips", "genomic", "tata", "cpg", "isoelectric", "hydropathy", "clinvar",
+        ),
+    ),
+    "physlm_sundials_p0": JepaXSpecialistSpec(
+        adapter_id="physlm_sundials_p0",
+        domain="physics",
+        sub_role="conservation_ode",
+        display_name="JEPA-PhysLM (rusty-SUNDIALS + SymPy/SciPy Conservation)",
+        hf_repo_id="xaviercallens/jepa-physlm-sundials-v1",
+        ckpt_15b="jepa_physlm_15b_p0.pt",
+        ckpt_7b="jepa_physlm_7b_nf4_p0.pt",
+        recommended_scale="7b",
+        score_out_of_100=86.5,
+        primary_metric="10/10 gates GREEN (1.54B & 7.62B), Verb/Sym R@5=97.7%, Robertson err=2.89e-15",
+        wiki_prose_delta=0.00040,
+        max_p0_annihilation=3.60e-7,
+        local_projects=("rusty-SUNDIALS", "DualScaleSimulator", "CondensedMatterTheory", "K3-DarkMatter"),
+        keywords=(
+            "sundials", "cvode", "ode", "pde", "hamiltonian", "symplectic", "verlet",
+            "euler-lagrange", "kepler", "lotka-volterra", "van der pol", "schrodinger",
+            "friedmann", "hubble", "conservation", "solve_ivp", "dop853", "robertson",
+        ),
+    ),
+    "quantum_p0": JepaXSpecialistSpec(
+        adapter_id="quantum_p0",
+        domain="quantum",
+        sub_role="circuits_qec_qutip",
+        display_name="JEPA-QuantumLM (Qiskit 2.6 + Stim 1.16 + QuTiP 5.3)",
+        hf_repo_id="xaviercallens/jepa-quantumlm-v1",
+        ckpt_15b="jepa_quantumlm_15b_p0.pt",
+        ckpt_7b="jepa_quantumlm_7b_nf4_p0.pt",
+        recommended_scale="1.5b",
+        score_out_of_100=78.4,
+        primary_metric="RankMe=106.2, Verb/Sym R@5=89.8%/89.8% (0% symmetry drop), 1.54B Pass@8 2.00x Base",
+        wiki_prose_delta=0.00048,
+        max_p0_annihilation=1.57e-7,
+        local_projects=("SocrateAI-Scientific-QuantumComputing", "triangular-universal-optimality-lean"),
+        keywords=(
+            "qiskit", "quantumcircuit", "qubit", "stim", "qutip", "grover", "qft",
+            "bell state", "unitary", "cptp", "kraus", "syndrome", "stabilizer", "ising",
+            "von neumann", "cohn-kumar", "triangular lattice",
+        ),
+    ),
+}
+
+
+@dataclass(frozen=True)
+class RoutingDecision:
+    """Routing decision returned by `route_jepa_x_prompt`."""
+
+    mode: str  # "single_specialist" | "federated_linear_fusion" | "fallback_swarm"
+    primary_adapter_id: str
+    adapter_weights: dict[str, float]
+    recommended_scale: str
+    matched_signals: dict[str, list[str]]
+    rationale: str
+
+
+def _score_adapter_matches(prompt: str) -> dict[str, list[str]]:
+    text = (prompt or "").lower()
+    matches: dict[str, list[str]] = {}
+    for adapter_id, spec in JEPA_X_SPECIALIST_REGISTRY.items():
+        hits: list[str] = []
+        for kw in spec.keywords:
+            if len(kw) <= 4 and kw.isalnum():
+                if re.search(rf"\b{re.escape(kw)}\b", text):
+                    hits.append(kw)
+            elif kw in text:
+                hits.append(kw)
+        if hits:
+            matches[adapter_id] = hits
+    return matches
+
+
+def route_jepa_x_prompt(
+    prompt: str,
+    *,
+    prefer_edge_15b: bool = False,
+    allow_linear_fusion: bool = True,
+) -> RoutingDecision:
+    """Route any formal/scientific prompt to the optimal ker(V_0) adapter or T23 linear blend.
+
+    Explicitly enforces Lesson I4:
+      - Security prompts requesting code/C/Python patching or ASan fixes dispatch to
+        `seclm_asan_patcher_p0`, whereas CVE audit/triage prompts dispatch to `seclm_reviewer_p0`.
+      - Lean 4 prompts asking for trap scoring or premise reranking dispatch to
+        `lean4_trap_scorer_p0`, whereas tactic/proof synthesis dispatches to `lean4_prover_p0`.
+      - Multi-domain prompts (2+ distinct top domains with strong hits) return an exact
+        convex linear fusion recipe in ker(V_0) (Theorem T23).
+    """
+    matches = _score_adapter_matches(prompt)
+    if not matches:
+        return RoutingDecision(
+            mode="fallback_swarm",
+            primary_adapter_id="jepa_x_6way_swarm_fused_p0",
+            adapter_weights={"jepa_x_6way_swarm_fused_p0": 1.0},
+            recommended_scale="1.5b" if prefer_edge_15b else "7b",
+            matched_signals={},
+            rationale="No single-domain trigger matched; using 6-way ker(V_0) federated swarm adapter (Theorem T23).",
+        )
+
+    # Apply Lesson I4 tie-breaking inside security & lean4 sub-roles
+    ranked = sorted(
+        matches.items(),
+        key=lambda kv: (len(kv[1]), JEPA_X_SPECIALIST_REGISTRY[kv[0]].score_out_of_100),
+        reverse=True,
+    )
+
+    # Collapse sub-roles within the same domain to the winning sub-role for cross-domain detection
+    best_per_domain: dict[str, tuple[str, list[str]]] = {}
+    for aid, hits in ranked:
+        dom = JEPA_X_SPECIALIST_REGISTRY[aid].domain
+        if dom not in best_per_domain:
+            best_per_domain[dom] = (aid, hits)
+
+    top_domains = sorted(best_per_domain.values(), key=lambda x: len(x[1]), reverse=True)
+    primary_id, primary_hits = top_domains[0]
+    primary_spec = JEPA_X_SPECIALIST_REGISTRY[primary_id]
+
+    # Trigger Theorem T23 federated linear fusion when a second distinct domain also has >= 2 strong hits
+    if allow_linear_fusion and len(top_domains) >= 2 and len(top_domains[1][1]) >= 2:
+        active = [(aid, len(hits)) for aid, hits in top_domains if len(hits) >= 2][:3]
+        total_w = float(sum(c for _, c in active))
+        weights = {aid: round(c / total_w, 4) for aid, c in active}
+        return RoutingDecision(
+            mode="federated_linear_fusion",
+            primary_adapter_id=primary_id,
+            adapter_weights=weights,
+            recommended_scale="1.5b" if prefer_edge_15b else "7b",
+            matched_signals={aid: hits for aid, hits in top_domains[: len(active)]},
+            rationale=(
+                f"Cross-domain prompt detected across {', '.join(weights.keys())}; "
+                "composing linearly inside ker(V_0) via Theorem T23."
+            ),
+        )
+
+    scale = "1.5b" if prefer_edge_15b else primary_spec.recommended_scale
+    return RoutingDecision(
+        mode="single_specialist",
+        primary_adapter_id=primary_id,
+        adapter_weights={primary_id: 1.0},
+        recommended_scale=scale,
+        matched_signals={primary_id: primary_hits},
+        rationale=(
+            f"Routed to {primary_spec.display_name} (score={primary_spec.score_out_of_100}/100, "
+            f"||BAV_0^T||={primary_spec.max_p0_annihilation:.2e})."
+        ),
+    )
+
+
+def summarize_registry_scorecard() -> list[dict[str, Any]]:
+    """Return structured /100 scorecard rows for dashboards & CLI reporting."""
+    return [
+        {
+            "adapter_id": s.adapter_id,
+            "domain": s.domain,
+            "display_name": s.display_name,
+            "score_out_of_100": s.score_out_of_100,
+            "recommended_scale": s.recommended_scale,
+            "wiki_prose_delta": s.wiki_prose_delta,
+            "max_p0_annihilation": s.max_p0_annihilation,
+            "primary_metric": s.primary_metric,
+            "local_projects": list(s.local_projects),
+        }
+        for s in JEPA_X_SPECIALIST_REGISTRY.values()
+    ]

@@ -15,8 +15,9 @@ import biolm_oracle_verifier as bio  # noqa: E402
 
 
 @pytest.mark.skipif(not bio.SCI_VENV_PYTHON.is_file(), reason="Disk-2 BioPython/GUDHI scientific venv only on local T4 host")
-def test_biolm_oracle_all_16_tasks_and_local_genetic_tests() -> None:
-    assert len(bio.BIO_BENCHMARK_TASKS) == 16
+def test_biolm_oracle_all_tasks_and_local_genetic_tests() -> None:
+    assert len(bio.BIO_BENCHMARK_TASKS) == 18
+    assert sum(1 for t in bio.BIO_BENCHMARK_TASKS if t.split == "test") == 8
     for task in bio.BIO_BENCHMARK_TASKS:
         good = bio.verify_biolm_code_task(task, task.reference_code)
         assert good["passed"] is True, f"Reference failed for {task.task_id}: {good}"

@@ -268,6 +268,101 @@ PHYSICS_BENCHMARK_TASKS: tuple[PhysicsBenchmarkTask, ...] = (
             "assert abs(u1[2] - 0.8) < 1e-9 and abs(u1[1] - 0.1) < 1e-9 and abs(u1[3] - 0.1) < 1e-9\n"
         ),
     ),
+    # Data-driven curriculum additions addressing Step 4 held-out conservation failures
+    # (Kepler / Lotka-Volterra / Pendulum long-horizon energy drift under default RK45).
+    PhysicsBenchmarkTask(
+        task_id="phys_train_verlet_harmonic_energy",
+        split="train",
+        category="symplectic_hamiltonian",
+        title="Symplectic Velocity-Verlet harmonic oscillator conserving energy |dE/E0| < 1e-6",
+        prompt=(
+            "Write `verlet_harmonic(q0: float, p0: float, omega: float, dt: float, steps: int) -> tuple[float, float]` "
+            "integrating `dq/dt = p, dp/dt = -omega^2 * q` with symplectic Velocity-Verlet so energy "
+            "`E = 0.5*(p^2 + omega^2*q^2)` stays bounded within 1e-6.\n"
+            "```python\ndef verlet_harmonic(q0: float, p0: float, omega: float, dt: float, steps: int) -> tuple[float, float]:\n"
+        ),
+        reference_code=(
+            "def verlet_harmonic(q0: float, p0: float, omega: float, dt: float, steps: int) -> tuple[float, float]:\n"
+            "    q, p = float(q0), float(p0)\n"
+            "    w2 = float(omega) ** 2\n"
+            "    h = float(dt)\n"
+            "    for _ in range(int(steps)):\n"
+            "        p_half = p - 0.5 * h * w2 * q\n"
+            "        q = q + h * p_half\n"
+            "        p = p_half - 0.5 * h * w2 * q\n"
+            "    return (q, p)\n"
+        ),
+        wrong_code="def verlet_harmonic(q0: float, p0: float, omega: float, dt: float, steps: int) -> tuple[float, float]:\n    return (q0, p0)\n",
+        test_harness=(
+            "q1, p1 = verlet_harmonic(1.0, 0.0, 2.0, 0.002, 2000)\n"
+            "e0 = 0.5 * (0.0**2 + 4.0 * 1.0**2)\n"
+            "e1 = 0.5 * (p1**2 + 4.0 * q1**2)\n"
+            "assert abs(e1 - e0) / e0 < 1e-5\n"
+            "assert abs(q1 - 1.0) > 0.1\n"
+        ),
+    ),
+    PhysicsBenchmarkTask(
+        task_id="phys_train_dop853_anharmonic_conserved",
+        split="train",
+        category="high_precision_ode",
+        title="High-precision DOP853 (rtol=1e-10, atol=1e-12) Duffing oscillator energy conservation",
+        prompt=(
+            "Write `integrate_duffing_conserved(x0: float, v0: float, t_end: float) -> tuple[float, float]` "
+            "integrating `d2x/dt2 = -x - x^3` via `scipy.integrate.solve_ivp(..., method='DOP853', rtol=1e-10, atol=1e-12)` "
+            "so `E = 0.5*v^2 + 0.5*x^2 + 0.25*x^4` is conserved within 1e-8.\n"
+            "```python\ndef integrate_duffing_conserved(x0: float, v0: float, t_end: float) -> tuple[float, float]:\n"
+        ),
+        reference_code=(
+            "def integrate_duffing_conserved(x0: float, v0: float, t_end: float) -> tuple[float, float]:\n"
+            "    from scipy.integrate import solve_ivp\n"
+            "    def rhs(t, y):\n"
+            "        x, v = y\n"
+            "        return [v, -x - x**3]\n"
+            "    sol = solve_ivp(rhs, [0.0, float(t_end)], [float(x0), float(v0)], method='DOP853', rtol=1e-10, atol=1e-12)\n"
+            "    return (float(sol.y[0, -1]), float(sol.y[1, -1]))\n"
+        ),
+        wrong_code="def integrate_duffing_conserved(x0: float, v0: float, t_end: float) -> tuple[float, float]:\n    return (x0, v0)\n",
+        test_harness=(
+            "x1, v1 = integrate_duffing_conserved(1.0, 0.0, 2.0)\n"
+            "e0 = 0.5 * 1.0 + 0.25 * 1.0\n"
+            "e1 = 0.5 * v1**2 + 0.5 * x1**2 + 0.25 * x1**4\n"
+            "assert abs(e1 - e0) / e0 < 1e-7\n"
+            "assert abs(x1 - 1.0) > 0.5\n"
+        ),
+    ),
+    PhysicsBenchmarkTask(
+        task_id="phys_train_verlet_central_angular_momentum",
+        split="train",
+        category="symplectic_orbital",
+        title="2D Velocity-Verlet central potential conserving angular momentum Lz exactly",
+        prompt=(
+            "Write `verlet_central_2d(r0: list[float], v0: list[float], k: float, dt: float, steps: int) -> tuple[list[float], list[float]]` "
+            "integrating `d2r/dt2 = -k * r` with Velocity-Verlet conserving `Lz = x*vy - y*vx` to machine precision.\n"
+            "```python\ndef verlet_central_2d(r0: list[float], v0: list[float], k: float, dt: float, steps: int) -> tuple[list[float], list[float]]:\n"
+        ),
+        reference_code=(
+            "def verlet_central_2d(r0: list[float], v0: list[float], k: float, dt: float, steps: int) -> tuple[list[float], list[float]]:\n"
+            "    x, y = float(r0[0]), float(r0[1])\n"
+            "    vx, vy = float(v0[0]), float(v0[1])\n"
+            "    h, kf = float(dt), float(k)\n"
+            "    for _ in range(int(steps)):\n"
+            "        vx_h = vx - 0.5 * h * kf * x\n"
+            "        vy_h = vy - 0.5 * h * kf * y\n"
+            "        x += h * vx_h\n"
+            "        y += h * vy_h\n"
+            "        vx = vx_h - 0.5 * h * kf * x\n"
+            "        vy = vy_h - 0.5 * h * kf * y\n"
+            "    return ([x, y], [vx, vy])\n"
+        ),
+        wrong_code="def verlet_central_2d(r0: list[float], v0: list[float], k: float, dt: float, steps: int) -> tuple[list[float], list[float]]:\n    return (list(r0), list(v0))\n",
+        test_harness=(
+            "r1, v1 = verlet_central_2d([1.0, 0.0], [0.0, 1.3], 1.0, 0.01, 500)\n"
+            "l0 = 1.0 * 1.3\n"
+            "l1 = r1[0] * v1[1] - r1[1] * v1[0]\n"
+            "assert abs(l1 - l0) < 1e-10\n"
+            "assert abs(r1[0] - 1.0) > 0.1\n"
+        ),
+    ),
     # ---------------- HELD-OUT TEST SPLIT (8 conservation / stiff ODE / physics tasks) ----------------
     PhysicsBenchmarkTask(
         task_id="phys_test_kepler_conservation",

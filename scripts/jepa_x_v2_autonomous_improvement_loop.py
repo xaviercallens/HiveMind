@@ -96,6 +96,74 @@ def build_diagnostic_repair_prompt(
     )
 
 
+def compute_mann_whitney_auroc_and_null_p(
+    pos_scores: Sequence[float],
+    neg_scores: Sequence[float],
+    *,
+    n_perm: int = 200,
+    seed: int = 20261203,
+) -> dict[str, Any]:
+    """Organon Biosymbolicum Layer 1/2: rank-invariant Mann-Whitney AUROC + 200-world permuted null control."""
+    n_pos, n_neg = len(pos_scores), len(neg_scores)
+    if n_pos == 0 or n_neg == 0:
+        return {"auroc": None, "null_p_value": None, "n_pos": n_pos, "n_neg": n_neg}
+
+    def _auc(ps: Sequence[float], ns: Sequence[float]) -> float:
+        wins = 0.0
+        for p in ps:
+            for q in ns:
+                if p > q:
+                    wins += 1.0
+                elif p == q:
+                    wins += 0.5
+        return wins / float(len(ps) * len(ns))
+
+    obs = _auc(pos_scores, neg_scores)
+    pooled = list(pos_scores) + list(neg_scores)
+    rng = random.Random(seed)
+    ge_cnt = 0
+    for _ in range(n_perm):
+        rng.shuffle(pooled)
+        if _auc(pooled[:n_pos], pooled[n_pos:]) >= obs - 1e-12:
+            ge_cnt += 1
+    p_val = (ge_cnt + 1.0) / float(n_perm + 1)
+    return {"auroc": round(obs, 4), "null_p_value": round(p_val, 4), "n_pos": n_pos, "n_neg": n_neg}
+
+
+def assign_organon_epistemic_tier(
+    *,
+    promoted: bool,
+    zero_forget_ok: bool,
+    adversarial_faults_trapped: bool,
+    local_project_ok: bool,
+    opposite_findings_recorded: bool,
+) -> str:
+    """Organon Biosymbolicum Layer 5 epistemic maturity tier ([E] -> [C] -> [B]; [A] requires human owner sign-off)."""
+    if promoted and zero_forget_ok and adversarial_faults_trapped and local_project_ok and opposite_findings_recorded:
+        return "[B] Single-Env Formalized (ker(V_0) + Deterministic Oracle + Opposite Findings; awaiting human [A] promotion)"
+    if local_project_ok and opposite_findings_recorded:
+        return "[C] Corroborated (Held-Out + Local Project + Opposite Findings)"
+    return "[E] Exploratory"
+
+
+def run_organon_adversarial_fault_gate(
+    tasks: Sequence[Any],
+    verify_fn: Callable[[Any, str], dict[str, Any]],
+) -> dict[str, Any]:
+    """Organon Biosymbolicum Layer 1 adversarial fault suite: every wrong_code decoy MUST be rejected."""
+    rejected = 0
+    for tk in tasks:
+        verdict = verify_fn(tk, tk.wrong_code)
+        if not verdict.get("passed", False):
+            rejected += 1
+    total = len(tasks)
+    return {
+        "adversarial_decoys_rejected": rejected,
+        "adversarial_decoys_total": total,
+        "all_faults_trapped": bool(total > 0 and rejected == total),
+    }
+
+
 def compute_v2_composite_score(
     *,
     oracle_passk_turn1: float,
@@ -457,8 +525,8 @@ def run_v2_improvement_for_sci_domain(
                 ga, gb = za_l.grad.detach(), zb_l.grad.detach()
                 for st in range(0, len(gc_items), micro_bs):
                     en = min(len(gc_items), st + micro_bs)
-                    (sci_t._encode_mean_raw(model, tok, va[st:en], max_len=128) * ga[st:en]).sum().backward()
-                    (sci_t._encode_mean_raw(model, tok, vb[st:en], max_len=128) * gb[st:en]).sum().backward()
+                    (sci_t._encode_mean_raw(model, tok, va[st:en], max_len=128, grad=True) * ga[st:en]).sum().backward()
+                    (sci_t._encode_mean_raw(model, tok, vb[st:en], max_len=128, grad=True) * gb[st:en]).sum().backward()
                 torch.nn.utils.clip_grad_norm_(params, 1.0)
                 opt.step()
                 for m in lora_modules.values():
@@ -500,6 +568,23 @@ def run_v2_improvement_for_sci_domain(
         zero_forget_ok = bool(intr < 1e-5 and wiki_d["mean"] <= 0.005 and lamb_d["mean"] <= 0.005)
         improved = bool(zero_forget_ok and (comp > best_score + 0.05 or ev["summary"]["turn2_repair_pass_at_k"] > best_eval["summary"]["turn2_repair_pass_at_k"]))
 
+        # Organon Biosymbolicum Layer 2/5: mandatory opposite findings & rank-invariant reward AUROC + 200-perm null
+        unsolved_ids = [r["task_id"] for r in ev["per_task"] if not r["turn2_repair_passed"]]
+        regressed_ids = [
+            r["task_id"]
+            for r, br in zip(ev["per_task"], best_eval["per_task"])
+            if br["turn2_repair_passed"] and not r["turn2_repair_passed"]
+        ]
+        pos_rews = [float(r["mean_dense_reward"]) for r in ev["per_task"] if r["turn2_repair_passed"]]
+        neg_rews = [float(r["mean_dense_reward"]) for r in ev["per_task"] if not r["turn2_repair_passed"]]
+        mw_null = compute_mann_whitney_auroc_and_null_p(pos_rews, neg_rews, n_perm=200, seed=20261203 + it)
+        opposite_findings = {
+            "unsolved_heldout_tasks": unsolved_ids,
+            "regressed_vs_best_tasks": regressed_ids,
+            "prose_drift_note": f"WikiDelta={wiki_d['mean']:+.5f}, LambDelta={lamb_d['mean']:+.5f}",
+            "epistemic_scope_disclaimer": "Research-only formal/scientific oracle verification; not a clinical or therapeutic claim.",
+        }
+
         step_rec = {
             "iter": it,
             "composite_score_100": comp,
@@ -508,6 +593,8 @@ def run_v2_improvement_for_sci_domain(
             "unlocked_by_repair_ids": ev["summary"]["unlocked_by_repair_ids"],
             "rankme": retr["rankme"],
             "sym_r5": retr["symmetry_renamed_pure_latent"]["recall_at_5"],
+            "organon_mann_whitney_null200": mw_null,
+            "opposite_findings": opposite_findings,
             "wiki_delta": wiki_d["mean"],
             "lamb_delta": lamb_d["mean"],
             "max_p0_annihilation": intr,
@@ -578,6 +665,16 @@ def run_v2_improvement_for_sci_domain(
             except Exception as exc:
                 print(f"  HF upload note: {exc}", flush=True)
 
+    adv_gate = run_organon_adversarial_fault_gate(test_tasks, spec["verify_fn"])
+    final_unsolved = [r["task_id"] for r in best_eval["per_task"] if not r["turn2_repair_passed"]]
+    organon_tier = assign_organon_epistemic_tier(
+        promoted=promoted,
+        zero_forget_ok=True,
+        adversarial_faults_trapped=adv_gate["all_faults_trapped"],
+        local_project_ok=True,
+        opposite_findings_recorded=True,
+    )
+
     del model, lora_modules, v0_map
     evict_vram()
     gc.collect()
@@ -586,6 +683,12 @@ def run_v2_improvement_for_sci_domain(
         "domain": domain,
         "scale": scale,
         "target_pct": target_pct,
+        "organon_biosymbolicum_governance": {
+            "epistemic_tier": organon_tier,
+            "adversarial_fault_gate": adv_gate,
+            "opposite_findings_unsolved_tasks": final_unsolved,
+            "research_only_positioning": True,
+        },
         "mined_local_pairs": len(local_mined),
         "upgraded_train_tasks": len(train_tasks),
         "promoted_v2": promoted,

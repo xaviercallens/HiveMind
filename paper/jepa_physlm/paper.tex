@@ -1,0 +1,82 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage[margin=2.2cm]{geometry}
+
+\title{JEPA-PhysLM v1 (7B Dual-Prose P\_0 + Oracle-GRPO + Symmetry JEPA):\\Orthogonal Null-Space JEPA, Deterministic Oracle Verification,\\and Real-Project Benchmarks}
+\author{Xavier Callens \and Project HiveMind / SocrateAI}
+\date{2026-12-03}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Orthogonal null-space specialist JEPA-PhysLM v1 trained strictly inside ker(V\_0) with symmetry-invariant GradCache B=16 + Hyperspherical Uniformity (RankMe=99.4, Verb R@5=93.8\%, Sym R@5=93.8\%) and online P\_0-Oracle-GRPO verified by rusty-SUNDIALS (CVODE/IDA Robertson 2.89e-15 conservation) + SymPy 1.14 + SciPy BDF/DOP853 (Held-out Pass@8=50.0\% vs Base 37.5\%) with zero prose forgetting (Wiki$\Delta$=+0.00040, Lamb$\Delta$=-0.00012, ||BAV\_0\textasciicircum{}T||=3.60e-07).
+All parameter updates are strictly projected into the orthogonal null-space $\ker(V_0)$ via
+$P_0 = I - V_0^\top V_0$ (\texttt{ThinProjectedLoRALinear}, machine-checked in Lean~4
+\texttt{JepaLeanMMLeCunSpec.lean}, Theorems T1--T24, zero \texttt{sorry}). We document the
+paired JEPA latent geometry, symmetry invariance, deterministic oracle evaluation, and real end-to-end
+tests executed on our public local and GitHub repositories.
+\end{abstract}
+
+\section{Architecture \& Orthogonal Null-Space Formulation}
+Let $W_0 \in \mathbb{R}^{d_{\mathrm{out}} \times d_{\mathrm{in}}}$ denote a frozen backbone
+projection (\texttt{Qwen/Qwen2.5-Coder-7B-Instruct}) and let $V_0 \in \mathbb{R}^{k \times d_{\mathrm{in}}}$
+be an orthonormal basis of protected reference activations (Dual-Prose WikiText-2 + disjoint LAMBADA).
+Every domain specialist adapter $\Delta W = B A P_0$ satisfies $\Delta W V_0^\top = 0$ identically,
+guaranteeing zero first-order drift on reference prose and enabling exact linear federated fusion
+$\Delta W_{\mathrm{swarm}} = \sum_i \alpha_i B_i A_i P_0 \in \ker(V_0)$ (Theorem~T23).
+
+\begin{itemize}
+  \item \textbf{JEPA View A:} Physical ODE/PDE conservation specification, Hamiltonian, or SciCode problem
+  \item \textbf{JEPA View B:} Verified conservation-preserving numerical/symbolic solver (|$\Delta$E/E0| < 1e-6)
+  \item \textbf{Symmetry Invariance:} Coordinate, parameter, and dimensional symbol relabeling
+  \item \textbf{Deterministic Oracle:} rusty-SUNDIALS (CVODE/IDA Robertson 2.89e-15 conservation) + SymPy 1.14 + SciPy BDF/DOP853
+\end{itemize}
+
+\section{Measured Metrics \& Zero-Forgetting Verification}
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+Metric & Measured Value \\
+\midrule
+  \texttt{Heldout\_Oracle\_Pass8} & \texttt{50.0\% (Base 37.5\%)} \\
+  \texttt{Heldout\_SelfJEPA1\_vs\_Rand1} & \texttt{37.5\% vs 31.2\%} \\
+  \texttt{RankMe\_and\_Verb\_Sym\_R5} & \texttt{99.4 / 93.8\% / 93.8\%} \\
+  \texttt{WikiTest\_and\_LAMBADA\_Drift} & \texttt{+0.00040 / -0.00012} \\
+  \texttt{Max\_P0\_Intrusion} & \texttt{3.60e-07} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Real Tests on Local \& GitHub Public Projects}
+\begin{center}
+\begin{tabular}{p{3.5cm}p{6.2cm}p{4.5cm}}
+\toprule
+Repository & Oracle / Test Command & Measured Outcome \\
+\midrule
+  \texttt{LocalPublicProjects} & \texttt{rusty-SUNDIALS (CVODE/IDA Robertson 2.89e-15 conservation) + SymPy 1.14 + SciPy BDF/DOP853} & \texttt{\{"dualscale\_present": true, "condensed\_matter\_present": true, "k3\_darkmatter\_present": true, "rusty\_sundials\_robertson": \{"present": true, "passed": true, "elapsed\_s": 5.84, "stdout\_tail": ["  Conservation (y1+y2+y3): 1.} \\
+  \texttt{JEPA-PhysLM} & \texttt{16-task real oracle suite (phys)} & \texttt{Held-out Pass@8=50.0\%} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Public \& Hugging Face Datasets}
+\begin{itemize}
+  \item \texttt{SciCode1/SciCode}
+  \item \texttt{rusty-SUNDIALS (BSD-3)}
+  \item \texttt{DualScaleSimulator}
+  \item \texttt{K3-DarkMatter}
+\end{itemize}
+
+\section{Open-Science Artifacts}
+\begin{itemize}
+  \item \textbf{Hugging Face Model Repo:} \texttt{xaviercallens/jepa-physlm-sundials-v1}
+  \item \textbf{Hugging Face Dataset Repo:} \texttt{xaviercallens/jepa-physlm-sundials-benchmark-v1}
+  \item \textbf{GitHub Source:} \texttt{https://github.com/xaviercallens/HiveMind}
+\end{itemize}
+
+\end{document}

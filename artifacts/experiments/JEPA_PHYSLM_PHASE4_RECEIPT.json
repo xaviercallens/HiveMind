@@ -1,0 +1,1003 @@
+{
+  "schema": "hivemind.jepa_x.phys_phase4_receipt/1",
+  "domain": "phys",
+  "name": "JEPA-PhysLM",
+  "adapter_tag": "physlm_sundials_p0",
+  "started_utc": "2026-12-03T13:46:50Z",
+  "local_project_checks": {
+    "dualscale_present": true,
+    "condensed_matter_present": true,
+    "k3_darkmatter_present": true,
+    "rusty_sundials_robertson": {
+      "present": true,
+      "passed": true,
+      "elapsed_s": 5.84,
+      "stdout_tail": [
+        "  Conservation (y1+y2+y3): 1.000000000000003e0 (should be 1.0)",
+        "  Conservation error: 2.89e-15  (threshold 1e-12)",
+        "  Conservation: PASS \u2713"
+      ]
+    }
+  },
+  "scales": {
+    "1.5b": {
+      "backbone": "Qwen/Qwen2.5-Coder-1.5B-Instruct (1.54B fp16 mid_top12 Dual-P0)",
+      "checkpoint_path": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/jepa_physlm_15b_p0.pt",
+      "p0_stats": {
+        "layers.16.o_proj": {
+          "d_in": 1536,
+          "k_protected": 447,
+          "nullspace_dim": 1089,
+          "explained_variance_ratio": 0.950068,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 2.619
+        },
+        "layers.16.gate_proj": {
+          "d_in": 1536,
+          "k_protected": 941,
+          "nullspace_dim": 595,
+          "explained_variance_ratio": 0.950097,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 5.514
+        },
+        "layers.16.up_proj": {
+          "d_in": 1536,
+          "k_protected": 941,
+          "nullspace_dim": 595,
+          "explained_variance_ratio": 0.950097,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 5.514
+        },
+        "layers.17.o_proj": {
+          "d_in": 1536,
+          "k_protected": 495,
+          "nullspace_dim": 1041,
+          "explained_variance_ratio": 0.950054,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 2.9
+        },
+        "layers.17.gate_proj": {
+          "d_in": 1536,
+          "k_protected": 903,
+          "nullspace_dim": 633,
+          "explained_variance_ratio": 0.950039,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 5.291
+        },
+        "layers.17.up_proj": {
+          "d_in": 1536,
+          "k_protected": 903,
+          "nullspace_dim": 633,
+          "explained_variance_ratio": 0.950039,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 5.291
+        },
+        "layers.18.o_proj": {
+          "d_in": 1536,
+          "k_protected": 491,
+          "nullspace_dim": 1045,
+          "explained_variance_ratio": 0.950016,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 2.877
+        },
+        "layers.18.gate_proj": {
+          "d_in": 1536,
+          "k_protected": 899,
+          "nullspace_dim": 637,
+          "explained_variance_ratio": 0.950064,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 5.268
+        },
+        "layers.18.up_proj": {
+          "d_in": 1536,
+          "k_protected": 899,
+          "nullspace_dim": 637,
+          "explained_variance_ratio": 0.950064,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 5.268
+        },
+        "layers.19.o_proj": {
+          "d_in": 1536,
+          "k_protected": 591,
+          "nullspace_dim": 945,
+          "explained_variance_ratio": 0.950076,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 3.463
+        },
+        "layers.19.gate_proj": {
+          "d_in": 1536,
+          "k_protected": 908,
+          "nullspace_dim": 628,
+          "explained_variance_ratio": 0.950035,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 5.32
+        },
+        "layers.19.up_proj": {
+          "d_in": 1536,
+          "k_protected": 908,
+          "nullspace_dim": 628,
+          "explained_variance_ratio": 0.950035,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 5.32
+        },
+        "layers.20.o_proj": {
+          "d_in": 1536,
+          "k_protected": 624,
+          "nullspace_dim": 912,
+          "explained_variance_ratio": 0.95011,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 3.656
+        },
+        "layers.20.gate_proj": {
+          "d_in": 1536,
+          "k_protected": 935,
+          "nullspace_dim": 601,
+          "explained_variance_ratio": 0.950012,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 5.479
+        },
+        "layers.20.up_proj": {
+          "d_in": 1536,
+          "k_protected": 935,
+          "nullspace_dim": 601,
+          "explained_variance_ratio": 0.950012,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 5.479
+        },
+        "layers.21.o_proj": {
+          "d_in": 1536,
+          "k_protected": 451,
+          "nullspace_dim": 1085,
+          "explained_variance_ratio": 0.950123,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 2.643
+        },
+        "layers.21.gate_proj": {
+          "d_in": 1536,
+          "k_protected": 925,
+          "nullspace_dim": 611,
+          "explained_variance_ratio": 0.950085,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 5.42
+        },
+        "layers.21.up_proj": {
+          "d_in": 1536,
+          "k_protected": 925,
+          "nullspace_dim": 611,
+          "explained_variance_ratio": 0.950085,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 5.42
+        },
+        "layers.22.o_proj": {
+          "d_in": 1536,
+          "k_protected": 702,
+          "nullspace_dim": 834,
+          "explained_variance_ratio": 0.950031,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 4.113
+        },
+        "layers.22.gate_proj": {
+          "d_in": 1536,
+          "k_protected": 895,
+          "nullspace_dim": 641,
+          "explained_variance_ratio": 0.95006,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 5.244
+        },
+        "layers.22.up_proj": {
+          "d_in": 1536,
+          "k_protected": 895,
+          "nullspace_dim": 641,
+          "explained_variance_ratio": 0.95006,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 5.244
+        },
+        "layers.23.o_proj": {
+          "d_in": 1536,
+          "k_protected": 631,
+          "nullspace_dim": 905,
+          "explained_variance_ratio": 0.950087,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 3.697
+        },
+        "layers.23.gate_proj": {
+          "d_in": 1536,
+          "k_protected": 907,
+          "nullspace_dim": 629,
+          "explained_variance_ratio": 0.950056,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 5.314
+        },
+        "layers.23.up_proj": {
+          "d_in": 1536,
+          "k_protected": 907,
+          "nullspace_dim": 629,
+          "explained_variance_ratio": 0.950056,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 5.314
+        },
+        "layers.24.o_proj": {
+          "d_in": 1536,
+          "k_protected": 634,
+          "nullspace_dim": 902,
+          "explained_variance_ratio": 0.950098,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 3.715
+        },
+        "layers.24.gate_proj": {
+          "d_in": 1536,
+          "k_protected": 923,
+          "nullspace_dim": 613,
+          "explained_variance_ratio": 0.950136,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 5.408
+        },
+        "layers.24.up_proj": {
+          "d_in": 1536,
+          "k_protected": 923,
+          "nullspace_dim": 613,
+          "explained_variance_ratio": 0.950136,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 5.408
+        },
+        "layers.25.o_proj": {
+          "d_in": 1536,
+          "k_protected": 570,
+          "nullspace_dim": 966,
+          "explained_variance_ratio": 0.950057,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 3.34
+        },
+        "layers.25.gate_proj": {
+          "d_in": 1536,
+          "k_protected": 930,
+          "nullspace_dim": 606,
+          "explained_variance_ratio": 0.950054,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 5.449
+        },
+        "layers.25.up_proj": {
+          "d_in": 1536,
+          "k_protected": 930,
+          "nullspace_dim": 606,
+          "explained_variance_ratio": 0.950054,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 5.449
+        },
+        "layers.26.o_proj": {
+          "d_in": 1536,
+          "k_protected": 440,
+          "nullspace_dim": 1096,
+          "explained_variance_ratio": 0.950079,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 2.578
+        },
+        "layers.26.gate_proj": {
+          "d_in": 1536,
+          "k_protected": 902,
+          "nullspace_dim": 634,
+          "explained_variance_ratio": 0.950006,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 5.285
+        },
+        "layers.26.up_proj": {
+          "d_in": 1536,
+          "k_protected": 902,
+          "nullspace_dim": 634,
+          "explained_variance_ratio": 0.950006,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 5.285
+        },
+        "layers.27.o_proj": {
+          "d_in": 1536,
+          "k_protected": 312,
+          "nullspace_dim": 1224,
+          "explained_variance_ratio": 0.950244,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 1.828
+        },
+        "layers.27.gate_proj": {
+          "d_in": 1536,
+          "k_protected": 821,
+          "nullspace_dim": 715,
+          "explained_variance_ratio": 0.950054,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 4.811
+        },
+        "layers.27.up_proj": {
+          "d_in": 1536,
+          "k_protected": 821,
+          "nullspace_dim": 715,
+          "explained_variance_ratio": 0.950054,
+          "calibration_tokens": 35044,
+          "v0_vram_mib": 4.811
+        }
+      },
+      "base": {
+        "latent_retrieval_128": {
+          "n_pairs": 128,
+          "rankme": 72.518,
+          "rankme_normalized": 0.5666,
+          "verbatim_pure_latent": {
+            "recall_at_1": 0.2734,
+            "recall_at_5": 0.5391,
+            "mrr": 0.3975
+          },
+          "symmetry_renamed_pure_latent": {
+            "recall_at_1": 0.2734,
+            "recall_at_5": 0.5312,
+            "mrr": 0.3965
+          }
+        },
+        "oracle_test": {
+          "summary": {
+            "label": "Base_1.5b",
+            "total_tasks": 8,
+            "solved_tasks": 3,
+            "pass_at_k": 0.375,
+            "greedy_at_1": 0.125,
+            "random_at_1": 0.1562,
+            "self_jepa_at_1": 0.25,
+            "mean_dense_reward": 0.2328,
+            "solved_task_ids": [
+              "phys_test_schrodinger_box_energy",
+              "phys_test_blackbody_wien_stefan",
+              "phys_test_rk4_exponential_decay"
+            ],
+            "elapsed_s": 119.99
+          },
+          "per_task": [
+            {
+              "task_id": "phys_test_kepler_conservation",
+              "any_passed": false,
+              "n_passed": 0,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.0
+            },
+            {
+              "task_id": "phys_test_lotka_volterra_invariant",
+              "any_passed": false,
+              "n_passed": 0,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.1312
+            },
+            {
+              "task_id": "phys_test_vanderpol_stiff",
+              "any_passed": false,
+              "n_passed": 0,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.0
+            },
+            {
+              "task_id": "phys_test_pendulum_energy",
+              "any_passed": false,
+              "n_passed": 0,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.0
+            },
+            {
+              "task_id": "phys_test_euler_lagrange_sympy",
+              "any_passed": false,
+              "n_passed": 0,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.2188
+            },
+            {
+              "task_id": "phys_test_schrodinger_box_energy",
+              "any_passed": true,
+              "n_passed": 4,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": true,
+              "mean_dense_reward": 0.6312
+            },
+            {
+              "task_id": "phys_test_blackbody_wien_stefan",
+              "any_passed": true,
+              "n_passed": 5,
+              "greedy_passed": true,
+              "self_jepa_top1_passed": true,
+              "mean_dense_reward": 0.6687
+            },
+            {
+              "task_id": "phys_test_rk4_exponential_decay",
+              "any_passed": true,
+              "n_passed": 1,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.2125
+            }
+          ]
+        }
+      },
+      "jepa_p0": {
+        "stage_a_log": {
+          "steps": 140,
+          "elapsed_s": 821.5
+        },
+        "stage_b_grpo_log": {
+          "rounds": [
+            {
+              "round": 1,
+              "train_solved": 7,
+              "verified_rollouts": 45,
+              "total_rollouts": 64,
+              "stratified_replay_size": 14,
+              "jepa_pairs": 6,
+              "updates": 26,
+              "max_p0_intrusion": 1.4702916928399645e-07
+            },
+            {
+              "round": 2,
+              "train_solved": 7,
+              "verified_rollouts": 51,
+              "total_rollouts": 64,
+              "stratified_replay_size": 14,
+              "jepa_pairs": 4,
+              "updates": 18,
+              "max_p0_intrusion": 1.496172075121649e-07
+            },
+            {
+              "round": 3,
+              "train_solved": 7,
+              "verified_rollouts": 50,
+              "total_rollouts": 64,
+              "stratified_replay_size": 14,
+              "jepa_pairs": 4,
+              "updates": 18,
+              "max_p0_intrusion": 1.4705035766837682e-07
+            }
+          ],
+          "total_updates": 62,
+          "elapsed_s": 479.8
+        },
+        "latent_retrieval_128": {
+          "n_pairs": 128,
+          "rankme": 105.886,
+          "rankme_normalized": 0.8272,
+          "verbatim_pure_latent": {
+            "recall_at_1": 0.7031,
+            "recall_at_5": 0.9766,
+            "mrr": 0.8113
+          },
+          "symmetry_renamed_pure_latent": {
+            "recall_at_1": 0.7109,
+            "recall_at_5": 0.9766,
+            "mrr": 0.8156
+          }
+        },
+        "oracle_test": {
+          "summary": {
+            "label": "JEPA-PhysLM_1.5b_P0",
+            "total_tasks": 8,
+            "solved_tasks": 4,
+            "pass_at_k": 0.5,
+            "greedy_at_1": 0.375,
+            "random_at_1": 0.3438,
+            "self_jepa_at_1": 0.375,
+            "mean_dense_reward": 0.4039,
+            "solved_task_ids": [
+              "phys_test_vanderpol_stiff",
+              "phys_test_schrodinger_box_energy",
+              "phys_test_blackbody_wien_stefan",
+              "phys_test_rk4_exponential_decay"
+            ],
+            "elapsed_s": 141.61
+          },
+          "per_task": [
+            {
+              "task_id": "phys_test_kepler_conservation",
+              "any_passed": false,
+              "n_passed": 0,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.0
+            },
+            {
+              "task_id": "phys_test_lotka_volterra_invariant",
+              "any_passed": false,
+              "n_passed": 0,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.0
+            },
+            {
+              "task_id": "phys_test_vanderpol_stiff",
+              "any_passed": true,
+              "n_passed": 3,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": true,
+              "mean_dense_reward": 0.375
+            },
+            {
+              "task_id": "phys_test_pendulum_energy",
+              "any_passed": false,
+              "n_passed": 0,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.0
+            },
+            {
+              "task_id": "phys_test_euler_lagrange_sympy",
+              "any_passed": false,
+              "n_passed": 0,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.3063
+            },
+            {
+              "task_id": "phys_test_schrodinger_box_energy",
+              "any_passed": true,
+              "n_passed": 5,
+              "greedy_passed": true,
+              "self_jepa_top1_passed": true,
+              "mean_dense_reward": 0.7125
+            },
+            {
+              "task_id": "phys_test_blackbody_wien_stefan",
+              "any_passed": true,
+              "n_passed": 6,
+              "greedy_passed": true,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.8375
+            },
+            {
+              "task_id": "phys_test_rk4_exponential_decay",
+              "any_passed": true,
+              "n_passed": 8,
+              "greedy_passed": true,
+              "self_jepa_top1_passed": true,
+              "mean_dense_reward": 1.0
+            }
+          ]
+        },
+        "prose_drift": {
+          "prose_wiki_test": {
+            "mean": 0.000822,
+            "ci95_low": 0.000223,
+            "ci95_high": 0.001422,
+            "n": 128
+          },
+          "prose_lambada": {
+            "mean": 0.001896,
+            "ci95_low": 0.000879,
+            "ci95_high": 0.003024,
+            "n": 128
+          }
+        },
+        "max_p0_annihilation_norm": 1.4705035766837682e-07,
+        "promotion_gates": {
+          "G_P0_ANNIHILATION": true,
+          "G_ZERO_PROSE_FORGET": true,
+          "G_LATENT_GEOMETRY": true,
+          "G_REAL_ORACLE_PASSK": true,
+          "G_SELF_JEPA_RERANK": true
+        },
+        "all_gates_passed": true
+      }
+    },
+    "7b": {
+      "backbone": "Qwen/Qwen2.5-Coder-7B-Instruct (7.62B NF4 top6 Dual-P0)",
+      "checkpoint_path": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/jepa_physlm_7b_nf4_p0.pt",
+      "p0_stats": {
+        "layers.22.o_proj": {
+          "d_in": 3584,
+          "k_protected": 1608,
+          "nullspace_dim": 1976,
+          "explained_variance_ratio": 0.950044,
+          "calibration_tokens": 32582,
+          "v0_vram_mib": 21.984
+        },
+        "layers.22.gate_proj": {
+          "d_in": 3584,
+          "k_protected": 2037,
+          "nullspace_dim": 1547,
+          "explained_variance_ratio": 0.950048,
+          "calibration_tokens": 32582,
+          "v0_vram_mib": 27.85
+        },
+        "layers.22.up_proj": {
+          "d_in": 3584,
+          "k_protected": 2037,
+          "nullspace_dim": 1547,
+          "explained_variance_ratio": 0.950048,
+          "calibration_tokens": 32582,
+          "v0_vram_mib": 27.85
+        },
+        "layers.23.o_proj": {
+          "d_in": 3584,
+          "k_protected": 1564,
+          "nullspace_dim": 2020,
+          "explained_variance_ratio": 0.950053,
+          "calibration_tokens": 32582,
+          "v0_vram_mib": 21.383
+        },
+        "layers.23.gate_proj": {
+          "d_in": 3584,
+          "k_protected": 2046,
+          "nullspace_dim": 1538,
+          "explained_variance_ratio": 0.950025,
+          "calibration_tokens": 32582,
+          "v0_vram_mib": 27.973
+        },
+        "layers.23.up_proj": {
+          "d_in": 3584,
+          "k_protected": 2046,
+          "nullspace_dim": 1538,
+          "explained_variance_ratio": 0.950025,
+          "calibration_tokens": 32582,
+          "v0_vram_mib": 27.973
+        },
+        "layers.24.o_proj": {
+          "d_in": 3584,
+          "k_protected": 1652,
+          "nullspace_dim": 1932,
+          "explained_variance_ratio": 0.950058,
+          "calibration_tokens": 32582,
+          "v0_vram_mib": 22.586
+        },
+        "layers.24.gate_proj": {
+          "d_in": 3584,
+          "k_protected": 2073,
+          "nullspace_dim": 1511,
+          "explained_variance_ratio": 0.95001,
+          "calibration_tokens": 32582,
+          "v0_vram_mib": 28.342
+        },
+        "layers.24.up_proj": {
+          "d_in": 3584,
+          "k_protected": 2073,
+          "nullspace_dim": 1511,
+          "explained_variance_ratio": 0.95001,
+          "calibration_tokens": 32582,
+          "v0_vram_mib": 28.342
+        },
+        "layers.25.o_proj": {
+          "d_in": 3584,
+          "k_protected": 1631,
+          "nullspace_dim": 1953,
+          "explained_variance_ratio": 0.950045,
+          "calibration_tokens": 32582,
+          "v0_vram_mib": 22.299
+        },
+        "layers.25.gate_proj": {
+          "d_in": 3584,
+          "k_protected": 2125,
+          "nullspace_dim": 1459,
+          "explained_variance_ratio": 0.950037,
+          "calibration_tokens": 32582,
+          "v0_vram_mib": 29.053
+        },
+        "layers.25.up_proj": {
+          "d_in": 3584,
+          "k_protected": 2125,
+          "nullspace_dim": 1459,
+          "explained_variance_ratio": 0.950037,
+          "calibration_tokens": 32582,
+          "v0_vram_mib": 29.053
+        },
+        "layers.26.o_proj": {
+          "d_in": 3584,
+          "k_protected": 1400,
+          "nullspace_dim": 2184,
+          "explained_variance_ratio": 0.95,
+          "calibration_tokens": 32582,
+          "v0_vram_mib": 19.141
+        },
+        "layers.26.gate_proj": {
+          "d_in": 3584,
+          "k_protected": 2088,
+          "nullspace_dim": 1496,
+          "explained_variance_ratio": 0.950041,
+          "calibration_tokens": 32582,
+          "v0_vram_mib": 28.547
+        },
+        "layers.26.up_proj": {
+          "d_in": 3584,
+          "k_protected": 2088,
+          "nullspace_dim": 1496,
+          "explained_variance_ratio": 0.950041,
+          "calibration_tokens": 32582,
+          "v0_vram_mib": 28.547
+        },
+        "layers.27.o_proj": {
+          "d_in": 3584,
+          "k_protected": 852,
+          "nullspace_dim": 2732,
+          "explained_variance_ratio": 0.950069,
+          "calibration_tokens": 32582,
+          "v0_vram_mib": 11.648
+        },
+        "layers.27.gate_proj": {
+          "d_in": 3584,
+          "k_protected": 1673,
+          "nullspace_dim": 1911,
+          "explained_variance_ratio": 0.950014,
+          "calibration_tokens": 32582,
+          "v0_vram_mib": 22.873
+        },
+        "layers.27.up_proj": {
+          "d_in": 3584,
+          "k_protected": 1673,
+          "nullspace_dim": 1911,
+          "explained_variance_ratio": 0.950014,
+          "calibration_tokens": 32582,
+          "v0_vram_mib": 22.873
+        }
+      },
+      "base": {
+        "latent_retrieval_128": {
+          "n_pairs": 128,
+          "rankme": 77.744,
+          "rankme_normalized": 0.6074,
+          "verbatim_pure_latent": {
+            "recall_at_1": 0.4141,
+            "recall_at_5": 0.7031,
+            "mrr": 0.5409
+          },
+          "symmetry_renamed_pure_latent": {
+            "recall_at_1": 0.4297,
+            "recall_at_5": 0.6953,
+            "mrr": 0.5486
+          }
+        },
+        "oracle_test": {
+          "summary": {
+            "label": "Base_7b",
+            "total_tasks": 8,
+            "solved_tasks": 3,
+            "pass_at_k": 0.375,
+            "greedy_at_1": 0.25,
+            "random_at_1": 0.2188,
+            "self_jepa_at_1": 0.125,
+            "mean_dense_reward": 0.2898,
+            "solved_task_ids": [
+              "phys_test_euler_lagrange_sympy",
+              "phys_test_blackbody_wien_stefan",
+              "phys_test_rk4_exponential_decay"
+            ],
+            "elapsed_s": 295.87
+          },
+          "per_task": [
+            {
+              "task_id": "phys_test_kepler_conservation",
+              "any_passed": false,
+              "n_passed": 0,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.0
+            },
+            {
+              "task_id": "phys_test_lotka_volterra_invariant",
+              "any_passed": false,
+              "n_passed": 0,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.0437
+            },
+            {
+              "task_id": "phys_test_vanderpol_stiff",
+              "any_passed": false,
+              "n_passed": 0,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.0
+            },
+            {
+              "task_id": "phys_test_pendulum_energy",
+              "any_passed": false,
+              "n_passed": 0,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.0437
+            },
+            {
+              "task_id": "phys_test_euler_lagrange_sympy",
+              "any_passed": true,
+              "n_passed": 3,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": true,
+              "mean_dense_reward": 0.5938
+            },
+            {
+              "task_id": "phys_test_schrodinger_box_energy",
+              "any_passed": false,
+              "n_passed": 0,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.2625
+            },
+            {
+              "task_id": "phys_test_blackbody_wien_stefan",
+              "any_passed": true,
+              "n_passed": 7,
+              "greedy_passed": true,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.875
+            },
+            {
+              "task_id": "phys_test_rk4_exponential_decay",
+              "any_passed": true,
+              "n_passed": 4,
+              "greedy_passed": true,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.5
+            }
+          ]
+        }
+      },
+      "jepa_p0": {
+        "stage_a_log": {
+          "steps": 110,
+          "elapsed_s": 1608.9
+        },
+        "stage_b_grpo_log": {
+          "rounds": [
+            {
+              "round": 1,
+              "train_solved": 6,
+              "verified_rollouts": 40,
+              "total_rollouts": 64,
+              "stratified_replay_size": 12,
+              "jepa_pairs": 4,
+              "updates": 22,
+              "max_p0_intrusion": 3.6601781516765186e-07
+            },
+            {
+              "round": 2,
+              "train_solved": 7,
+              "verified_rollouts": 47,
+              "total_rollouts": 64,
+              "stratified_replay_size": 13,
+              "jepa_pairs": 2,
+              "updates": 10,
+              "max_p0_intrusion": 3.5618649008029024e-07
+            },
+            {
+              "round": 3,
+              "train_solved": 7,
+              "verified_rollouts": 46,
+              "total_rollouts": 64,
+              "stratified_replay_size": 14,
+              "jepa_pairs": 4,
+              "updates": 18,
+              "max_p0_intrusion": 3.60369853069642e-07
+            }
+          ],
+          "total_updates": 50,
+          "elapsed_s": 1057.9
+        },
+        "latent_retrieval_128": {
+          "n_pairs": 128,
+          "rankme": 99.363,
+          "rankme_normalized": 0.7763,
+          "verbatim_pure_latent": {
+            "recall_at_1": 0.6719,
+            "recall_at_5": 0.9375,
+            "mrr": 0.7809
+          },
+          "symmetry_renamed_pure_latent": {
+            "recall_at_1": 0.6797,
+            "recall_at_5": 0.9375,
+            "mrr": 0.7862
+          }
+        },
+        "oracle_test": {
+          "summary": {
+            "label": "JEPA-PhysLM_7b_P0",
+            "total_tasks": 8,
+            "solved_tasks": 4,
+            "pass_at_k": 0.5,
+            "greedy_at_1": 0.375,
+            "random_at_1": 0.3125,
+            "self_jepa_at_1": 0.375,
+            "mean_dense_reward": 0.3398,
+            "solved_task_ids": [
+              "phys_test_euler_lagrange_sympy",
+              "phys_test_schrodinger_box_energy",
+              "phys_test_blackbody_wien_stefan",
+              "phys_test_rk4_exponential_decay"
+            ],
+            "elapsed_s": 305.55
+          },
+          "per_task": [
+            {
+              "task_id": "phys_test_kepler_conservation",
+              "any_passed": false,
+              "n_passed": 0,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.0
+            },
+            {
+              "task_id": "phys_test_lotka_volterra_invariant",
+              "any_passed": false,
+              "n_passed": 0,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.0437
+            },
+            {
+              "task_id": "phys_test_vanderpol_stiff",
+              "any_passed": false,
+              "n_passed": 0,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.0
+            },
+            {
+              "task_id": "phys_test_pendulum_energy",
+              "any_passed": false,
+              "n_passed": 0,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.0
+            },
+            {
+              "task_id": "phys_test_euler_lagrange_sympy",
+              "any_passed": true,
+              "n_passed": 7,
+              "greedy_passed": true,
+              "self_jepa_top1_passed": true,
+              "mean_dense_reward": 0.9187
+            },
+            {
+              "task_id": "phys_test_schrodinger_box_energy",
+              "any_passed": true,
+              "n_passed": 7,
+              "greedy_passed": true,
+              "self_jepa_top1_passed": true,
+              "mean_dense_reward": 0.9187
+            },
+            {
+              "task_id": "phys_test_blackbody_wien_stefan",
+              "any_passed": true,
+              "n_passed": 5,
+              "greedy_passed": true,
+              "self_jepa_top1_passed": true,
+              "mean_dense_reward": 0.7125
+            },
+            {
+              "task_id": "phys_test_rk4_exponential_decay",
+              "any_passed": true,
+              "n_passed": 1,
+              "greedy_passed": false,
+              "self_jepa_top1_passed": false,
+              "mean_dense_reward": 0.125
+            }
+          ]
+        },
+        "prose_drift": {
+          "prose_wiki_test": {
+            "mean": 0.000403,
+            "ci95_low": -0.000165,
+            "ci95_high": 0.000966,
+            "n": 128
+          },
+          "prose_lambada": {
+            "mean": -0.000121,
+            "ci95_low": -0.000889,
+            "ci95_high": 0.000611,
+            "n": 128
+          }
+        },
+        "max_p0_annihilation_norm": 3.60369853069642e-07,
+        "promotion_gates": {
+          "G_P0_ANNIHILATION": true,
+          "G_ZERO_PROSE_FORGET": true,
+          "G_LATENT_GEOMETRY": true,
+          "G_REAL_ORACLE_PASSK": true,
+          "G_SELF_JEPA_RERANK": true
+        },
+        "all_gates_passed": true
+      }
+    }
+  },
+  "completed_utc": "2026-12-03T15:27:02Z",
+  "total_elapsed_s": 6020.8,
+  "receipt_sha256": "b6f67b5f5e7042b1d6015513b3aa407d4b0967e700299af12a93d5b796d986eb"
+}

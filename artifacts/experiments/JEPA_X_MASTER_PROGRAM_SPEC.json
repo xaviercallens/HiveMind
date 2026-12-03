@@ -133,8 +133,7 @@
       },
       "local_projects": [
         {"repo": "rusty-SUNDIALS", "path": "/home/callensxavier_gmail_com/rusty-SUNDIALS", "assets": ["crates/cvode", "crates/ida", "crates/nvector", "crates/sundials-core", "crates/sundials-mcp", "formal_proofs/RustySundials.lean", "formal_proofs/RustySundialsProofs.lean"]},
-        {"repo": "rusty-Fenris-CMRR", "path": "/home/callensxavier_gmail_com/fenris-cmrr", "assets": ["Rust finite-element solver crates & test suites"]},
-        {"repo": "runux-ai-runtime", "path": "/home/callensxavier_gmail_com/runux-ai-runtime", "assets": ["Systems runtime Rust benchmarks"]}
+        {"repo": "rusty-Fenris-CMRR", "path": "/home/callensxavier_gmail_com/fenris-cmrr", "assets": ["Rust finite-element solver crates & test suites"]}
       ],
       "public_datasets": [
         {"source": "GitHub", "id": "verus-lang/verus", "split": "Verified Rust examples, stdlib specs & proof tutorials"},

@@ -1,10 +1,10 @@
 {
   "schema": "hivemind.jepa_x.benchmark_inventory_receipt/1",
-  "generated_utc": "2026-12-03T02:39:27Z",
+  "generated_utc": "2026-12-03T08:05:51Z",
   "program_id": "JEPA-X-StepByStep-Master-Expansion-2026",
-  "spec_path": "/mnt/disks/disk-socrateai-local-1/hivemind_work/wt-jepa-run7/artifacts/experiments/JEPA_X_MASTER_PROGRAM_SPEC.json",
+  "spec_path": "/mnt/disks/disk-socrateai-local-1/hivemind_work/wt-jepa-x/artifacts/experiments/JEPA_X_MASTER_PROGRAM_SPEC.json",
   "hardware_snapshot": {
-    "free_vram_mib": 14909,
+    "free_vram_mib": 12021,
     "min_free_vram_mib": 4300,
     "vram_floor_ok": true,
     "cpu_only_harness_vram_mib": 0
@@ -46,7 +46,7 @@
       "adapter_tag": "lean4_prover_p0",
       "local_projects_present": 5,
       "local_projects_total": 5,
-      "local_benchmark_files_total": 472083,
+      "local_benchmark_files_total": 472111,
       "local_projects": [
         {
           "repo": "HiveMind",
@@ -55,12 +55,12 @@
           "file_counts": {
             "lean": 118,
             "rust": 97,
-            "python": 19243,
+            "python": 19260,
             "c_cpp": 0,
             "qasm": 0,
-            "data_json": 8181
+            "data_json": 8192
           },
-          "total_benchmark_files": 27639,
+          "total_benchmark_files": 27667,
           "key_assets": [
             "lean4/JepaLeanMMLeCunSpec.lean",
             "lean4/HiveMindSpec.lean",
@@ -161,7 +161,7 @@
       "adapter_tag": "seclm_cve_p0",
       "local_projects_present": 2,
       "local_projects_total": 2,
-      "local_benchmark_files_total": 27875,
+      "local_benchmark_files_total": 27916,
       "local_projects": [
         {
           "repo": "HiveMind",
@@ -170,12 +170,12 @@
           "file_counts": {
             "lean": 118,
             "rust": 97,
-            "python": 19243,
+            "python": 19260,
             "c_cpp": 0,
             "qasm": 0,
-            "data_json": 8181
+            "data_json": 8192
           },
-          "total_benchmark_files": 27639,
+          "total_benchmark_files": 27667,
           "key_assets": [
             "artifacts/experiments/JEPA_LEANLM_RUN7_3B_7B_CVE_DPO_RECEIPT.json",
             "src/hivemind/security/ (PRSecurityScanner)",
@@ -189,12 +189,12 @@
           "file_counts": {
             "lean": 0,
             "rust": 0,
-            "python": 168,
+            "python": 172,
             "c_cpp": 0,
             "qasm": 0,
-            "data_json": 68
+            "data_json": 77
           },
-          "total_benchmark_files": 236,
+          "total_benchmark_files": 249,
           "key_assets": [
             "Adversarial policy & multimodal safety defense benchmark suites",
             "API_GUIDE.md"
@@ -223,9 +223,9 @@
       "order": 2,
       "name": "Step 2 \u2014 JEPA-RustLM / Verus (Formally Verified Systems & Numerical Rust Code)",
       "adapter_tag": "rust_verus_p0",
-      "local_projects_present": 3,
-      "local_projects_total": 3,
-      "local_benchmark_files_total": 758,
+      "local_projects_present": 2,
+      "local_projects_total": 2,
+      "local_benchmark_files_total": 449,
       "local_projects": [
         {
           "repo": "rusty-SUNDIALS",
@@ -266,23 +266,6 @@
           "key_assets": [
             "Rust finite-element solver crates & test suites"
           ]
-        },
-        {
-          "repo": "runux-ai-runtime",
-          "path": "/home/callensxavier_gmail_com/runux-ai-runtime",
-          "exists": true,
-          "file_counts": {
-            "lean": 16,
-            "rust": 37,
-            "python": 147,
-            "c_cpp": 0,
-            "qasm": 0,
-            "data_json": 109
-          },
-          "total_benchmark_files": 309,
-          "key_assets": [
-            "Systems runtime Rust benchmarks"
-          ]
         }
       ],
       "public_datasets_count": 5,
@@ -307,7 +290,7 @@
       "adapter_tag": "biolm_genomics_p0",
       "local_projects_present": 2,
       "local_projects_total": 2,
-      "local_benchmark_files_total": 27877,
+      "local_benchmark_files_total": 27905,
       "local_projects": [
         {
           "repo": "SocrateAI-Scientific-Genetic",
@@ -337,12 +320,12 @@
           "file_counts": {
             "lean": 118,
             "rust": 97,
-            "python": 19243,
+            "python": 19260,
             "c_cpp": 0,
             "qasm": 0,
-            "data_json": 8181
+            "data_json": 8192
           },
-          "total_benchmark_files": 27639,
+          "total_benchmark_files": 27667,
           "key_assets": [
             "Run 7C (+0.505 nat) & Run 8A (+0.398 nat) bio_genomics receipts"
           ]
@@ -621,9 +604,9 @@
   "summary": {
     "phases_total": 6,
     "phases_toolchain_ready": 6,
-    "total_local_projects_present": 22,
-    "total_local_benchmark_files": 545930,
+    "total_local_projects_present": 21,
+    "total_local_benchmark_files": 545718,
     "total_public_datasets": 32
   },
-  "receipt_sha256": "5b04c34b04026251b9e6182f1580f028e397d4657f6856dd30342f09484e7d92"
+  "receipt_sha256": "678966e6e39f73bec280c28e27158c6414de02a9f5ef77086062a5de663703ac"
 }

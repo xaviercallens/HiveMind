@@ -81,7 +81,7 @@ Ordered step-by-step phases (strict 5-gate promotion ratchet between every phase
    - **Oracle:** Sandboxed **Fuzzer (`libFuzzer`/`AFL++`) + `ASan`/`UBSan` + `Semgrep` + PoC regression tests + `PRSecurityScanner`**.
 2. **Priority #2 — `JEPA-RustLM / Verus` (1-to-1 Transfer of Lean 4 Formal Mechanics to Systems Engineering):**
    - **Why second:** Exact 1-to-1 structural isomorphism with `JEPA-LeanLM` (`spec <-> verified body`, lifetime/generic $\alpha$-renaming, `rustc` + `Verus`/Z3 SMT).
-   - **Local projects + public datasets:** **`rusty-SUNDIALS`** (`crates/cvode`, `ida`, `nvector`, `sundials-core`, `sundials-mcp`, `formal_proofs/RustySundialsProofs.lean`), **`rusty-Fenris-CMRR`**, `runux-ai-runtime`; `verus-lang/verus`, `Asterinas`, `Kani`, `nuprl/MultiPL-E` (`humaneval-rs`/`mbpp-rs`), `bigcode/the-stack-v2-dedup` (Rust).
+   - **Local projects + public datasets:** **`rusty-SUNDIALS`** (`crates/cvode`, `ida`, `nvector`, `sundials-core`, `sundials-mcp`, `formal_proofs/RustySundialsProofs.lean`), **`rusty-Fenris-CMRR`** (public MIT); `verus-lang/verus`, `Asterinas`, `Kani`, `nuprl/MultiPL-E` (`humaneval-rs`/`mbpp-rs`), `bigcode/the-stack-v2-dedup` (Rust).
    - **Oracle:** **`rustc` borrow-checker + `Verus`/Z3 SMT + `cargo test`/`clippy`/`Miri`** + Lean 4 cross-spec verification.
 3. **Priority #3 — `JEPA-BioLM` (Highest Pre-Existing Cross-Domain Empirical Signal):**
    - **Why third:** Across all 6 held-out scientific domains measured in our sealed receipts, **`bio_genomics` already exhibits the #2 highest NLL gain after Lean 4**: **`+0.3975` nat (`+0.398`)** in Run 8A and **`+0.5052` nat** in Run 7C!

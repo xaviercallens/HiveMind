@@ -76,8 +76,25 @@ def _latex_escape(s: str) -> str:
         "}": r"\}",
         "~": r"\textasciitilde{}",
         "^": r"\textasciicircum{}",
+        "Δ": r"$\Delta$",
+        "α": r"$\alpha$",
+        "β": r"$\beta$",
+        "λ": r"$\lambda$",
+        "σ": r"$\sigma$",
+        "₀": r"$_0$",
+        "₁": r"$_1$",
+        "₂": r"$_2$",
+        "ᵀ": r"$^T$",
+        "≤": r"$\le$",
+        "≥": r"$\ge$",
+        "↔": r"$\leftrightarrow$",
+        "→": r"$\to$",
+        "×": r"$\times$",
+        "✓": r"[PASS]",
+        "—": "---",
+        "–": "--",
     }
-    return "".join(rep.get(ch, ch) for ch in s)
+    return "".join(rep.get(ch, ch if ord(ch) < 128 else " ") for ch in s)
 
 
 def render_model_card(meta: dict[str, Any]) -> str:
@@ -257,7 +274,7 @@ Repository & Oracle / Test Command & Measured Outcome \\
 \end{{tabular}}
 \end{{center}}
 
-\section{{Public & Hugging Face Datasets}}
+\section{{Public \& Hugging Face Datasets}}
 \begin{{itemize}}
 {ds_items}
 \end{{itemize}}

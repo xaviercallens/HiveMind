@@ -554,6 +554,10 @@ def train_stage_b_oracle_grpo_p0(
     num_samples: int = 8,
     lr: float = 3.5e-5,
     kl_beta: float = 0.08,
+    max_updates: int | None = None,
+    max_prompt_tokens: int = 512,
+    max_comp_tokens: int = 288,
+    prioritize_positive_tasks: bool = True,
     label: str = "sci",
 ) -> dict[str, Any]:
     t0 = time.perf_counter()
@@ -567,7 +571,7 @@ def train_stage_b_oracle_grpo_p0(
         rd_solved = 0
         rd_ver = 0
         rd_tot = 0
-        grpo_items: list[tuple[str, str, float, float]] = []
+        grpo_items: list[tuple[int, str, str, float, float]] = []
         jepa_pairs: list[tuple[str, str, str]] = []
 
         for task in train_tasks:
@@ -578,7 +582,8 @@ def train_stage_b_oracle_grpo_p0(
 
             rd_tot += len(cands)
             rd_ver += sum(passes)
-            if any(passes):
+            task_has_pass = 1 if any(passes) else 0
+            if task_has_pass:
                 rd_solved += 1
 
             seen = stratified_replay.setdefault(task.task_id, [])
@@ -602,25 +607,37 @@ def train_stage_b_oracle_grpo_p0(
                     for j in range(0, len(cands), 2):
                         sub_c = cands[j : j + 2]
                         r_s, _ = completion_logprob_stats(
-                            model, tokenizer, [task.prompt] * len(sub_c), sub_c, max_prompt_tokens=256, max_comp_tokens=160
+                            model,
+                            tokenizer,
+                            [task.prompt] * len(sub_c),
+                            sub_c,
+                            max_prompt_tokens=max_prompt_tokens,
+                            max_comp_tokens=max_comp_tokens,
                         )
                         ref_list.extend(float(x) for x in r_s.cpu().tolist())
                     for m in lora_modules.values():
                         m.active = True
                 for c, adv, rsum in zip(cands, advs, ref_list):
-                    grpo_items.append((task.prompt, c, float(adv), float(rsum)))
+                    grpo_items.append((task_has_pass, task.prompt, c, float(adv), float(rsum)))
+
+        if prioritize_positive_tasks:
+            grpo_items.sort(key=lambda item: (-item[0], -abs(item[3])))
 
         evict_vram()
         model.train()
         rd_updates = 0
         for i in range(0, len(grpo_items), 2):
+            if max_updates is not None and rd_updates >= max_updates:
+                break
             chunk = grpo_items[i : i + 2]
             opt.zero_grad(set_to_none=True)
-            prs = [x[0] for x in chunk]
-            cms = [x[1] for x in chunk]
-            advs_t = torch.tensor([x[2] for x in chunk], device=next(model.parameters()).device, dtype=torch.float32)
-            refs_t = torch.tensor([x[3] for x in chunk], device=next(model.parameters()).device, dtype=torch.float32)
-            pol_s, _ = completion_logprob_stats(model, tokenizer, prs, cms, max_prompt_tokens=256, max_comp_tokens=160)
+            prs = [x[1] for x in chunk]
+            cms = [x[2] for x in chunk]
+            advs_t = torch.tensor([x[3] for x in chunk], device=next(model.parameters()).device, dtype=torch.float32)
+            refs_t = torch.tensor([x[4] for x in chunk], device=next(model.parameters()).device, dtype=torch.float32)
+            pol_s, _ = completion_logprob_stats(
+                model, tokenizer, prs, cms, max_prompt_tokens=max_prompt_tokens, max_comp_tokens=max_comp_tokens
+            )
             log_ratio = (pol_s - refs_t).clamp(-4.0, 4.0)
             pg_loss = -(advs_t * pol_s / 64.0).mean() + kl_beta * log_ratio.pow(2).mean()
             pg_loss.backward()
@@ -639,7 +656,12 @@ def train_stage_b_oracle_grpo_p0(
             for j in range(0, len(sub_rep), 2):
                 chunk_r = sub_rep[j : j + 2]
                 _, r_mean = completion_logprob_stats(
-                    model, tokenizer, [x[0] for x in chunk_r], [x[1] for x in chunk_r], max_prompt_tokens=256, max_comp_tokens=160
+                    model,
+                    tokenizer,
+                    [x[0] for x in chunk_r],
+                    [x[1] for x in chunk_r],
+                    max_prompt_tokens=max_prompt_tokens,
+                    max_comp_tokens=max_comp_tokens,
                 )
                 (-0.25 * r_mean.mean() * (len(chunk_r) / float(len(sub_rep)))).backward()
                 del r_mean

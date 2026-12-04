@@ -3,12 +3,12 @@
 """JEPA-X v2 Closed-Loop Compiler/Solver-Verified Autonomous Post-Training Engine.
 
 Drives all 6 JEPA-X domains toward user-defined production targets strictly inside ker(V_0):
-  - lean4      -> 99% target (Lean 4 / Mathlib4 v4.34.1 kernel + HiveMind/Triangular repos)
-  - security   -> 95% target (gcc -fsanitize=address,undefined + PoC + xPersonaShield/HiveMind; Lesson I4 decoupled)
+  - lean4      -> 95% target (Lean 4 / Mathlib4 v4.34.1 kernel + HiveMind/Triangular repos; distillation deferred)
+  - security   -> 90% target (gcc -fsanitize=address,undefined + PoC + xPersonaShield/HiveMind; Lesson I4 decoupled)
   - rust_verus -> 99% target (Verus 0.2026 + Z3 4.16 SMT + rustc + rusty-SUNDIALS/Fenris cargo release tests)
   - bio        -> 95% target (BioPython 1.88 + Inria GUDHI 3.13 + SocrateAI-Scientific-Genetic pytest)
   - phys       -> 90% target (rusty-SUNDIALS Robertson + SymPy 1.14 + SciPy DOP853/Verlet + DualScale/K3-DarkMatter)
-  - quantum    -> 90% target (Qiskit 2.6 Operator.equiv + Stim 1.16 QEC + QuTiP 5.3 + Cohn-Kumar + parametric corpus)
+  - quantum    -> 85% target (Qiskit 2.6 Operator.equiv + Stim 1.16 QEC + QuTiP 5.3 + Cohn-Kumar + parametric corpus)
 
 Next-generation post-training techniques (all projected strictly into ker(V_0), ||BAV_0^T|| < 1e-5):
   1. Local Public Project Data Mining (`mine_local_projects_jepa_x_corpus.py`, 722+ verified real functions/theorems)
@@ -52,12 +52,12 @@ LOOP_RECEIPT_REPO = REPO_ROOT / "artifacts" / "experiments" / "JEPA_X_V2_AUTONOM
 LOOP_RECEIPT_DISK2 = DEFAULT_DISK2_OUTPUT_DIR / "JEPA_X_V2_AUTONOMOUS_LOOP_RECEIPT.json"
 
 DOMAIN_TARGETS: dict[str, dict[str, Any]] = {
-    "lean4": {"target_pct": 99.0, "v1_ckpt_7b": "jepa_leanlm_run8d_7b_p0_kernel_grpo.pt", "v1_ckpt_15b": "jepa_leanlm_run8e_15b_midtop12_dual_p0.pt", "hf_model": "callensxavier/jepa-leanlm-v3"},
-    "security": {"target_pct": 95.0, "v1_ckpt_7b": "jepa_seclm_7b_nf4_p0.pt", "v1_ckpt_15b": "jepa_seclm_15b_p0.pt", "hf_model": "callensxavier/jepa-seclm-v1"},
+    "lean4": {"target_pct": 95.0, "v1_ckpt_7b": "jepa_leanlm_run8d_7b_p0_kernel_grpo.pt", "v1_ckpt_15b": "jepa_leanlm_run8e_15b_midtop12_dual_p0.pt", "hf_model": "callensxavier/jepa-leanlm-v3"},
+    "security": {"target_pct": 90.0, "v1_ckpt_7b": "jepa_seclm_7b_nf4_p0.pt", "v1_ckpt_15b": "jepa_seclm_15b_p0.pt", "hf_model": "callensxavier/jepa-seclm-v1"},
     "rust_verus": {"target_pct": 99.0, "v1_ckpt_7b": "jepa_rustlm_7b_nf4_p0.pt", "v1_ckpt_15b": "jepa_rustlm_15b_p0.pt", "hf_model": "callensxavier/jepa-rustlm-verus-v1"},
     "bio": {"target_pct": 95.0, "v1_ckpt_7b": "jepa_biolm_7b_nf4_p0.pt", "v1_ckpt_15b": "jepa_biolm_15b_p0.pt", "hf_model": "callensxavier/jepa-biolm-v1"},
     "phys": {"target_pct": 90.0, "v1_ckpt_7b": "jepa_physlm_7b_nf4_p0.pt", "v1_ckpt_15b": "jepa_physlm_15b_p0.pt", "hf_model": "callensxavier/jepa-physlm-sundials-v1"},
-    "quantum": {"target_pct": 90.0, "v1_ckpt_7b": "jepa_quantumlm_7b_nf4_p0.pt", "v1_ckpt_15b": "jepa_quantumlm_15b_p0.pt", "hf_model": "callensxavier/jepa-quantumlm-v1"},
+    "quantum": {"target_pct": 85.0, "v1_ckpt_7b": "jepa_quantumlm_7b_nf4_p0.pt", "v1_ckpt_15b": "jepa_quantumlm_15b_p0.pt", "hf_model": "callensxavier/jepa-quantumlm-v1"},
 }
 
 

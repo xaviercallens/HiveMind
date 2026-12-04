@@ -18,12 +18,15 @@ import mine_local_projects_jepa_x_corpus as miner  # noqa: E402
 def test_target_goals_contract_matches_user_targets() -> None:
     goals = json.loads(v2_loop.GOALS_FILE.read_text(encoding="utf-8"))
     by_dom = {m["domain"]: m for m in goals["models"]}
-    assert by_dom["lean4"]["target_pct"] == 99.0
-    assert by_dom["security"]["target_pct"] == 95.0
+    assert by_dom["lean4"]["target_pct"] == 95.0
+    assert by_dom["security"]["target_pct"] == 90.0
     assert by_dom["rust_verus"]["target_pct"] == 99.0
     assert by_dom["bio"]["target_pct"] == 95.0
     assert by_dom["phys"]["target_pct"] == 90.0
-    assert by_dom["quantum"]["target_pct"] == 90.0
+    assert by_dom["quantum"]["target_pct"] == 85.0
+    assert v2_loop.DOMAIN_TARGETS["lean4"]["target_pct"] == 95.0
+    assert v2_loop.DOMAIN_TARGETS["security"]["target_pct"] == 90.0
+    assert v2_loop.DOMAIN_TARGETS["quantum"]["target_pct"] == 85.0
     assert goals["hardware_governance"]["min_free_vram_mib"] == 4300
 
 

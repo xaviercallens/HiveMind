@@ -1,0 +1,495 @@
+{
+  "schema": "hivemind.jepa_x.v2_autonomous_loop_receipt/1",
+  "started_utc": "2026-12-03T21:39:19Z",
+  "scale": "7b",
+  "mined_local_project_summary": {
+    "lean4": {
+      "count": 190,
+      "path": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/mined_local_project_corpora/lean4_mined.jsonl"
+    },
+    "security": {
+      "count": 145,
+      "path": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/mined_local_project_corpora/security_mined.jsonl"
+    },
+    "rust_verus": {
+      "count": 81,
+      "path": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/mined_local_project_corpora/rust_verus_mined.jsonl"
+    },
+    "bio": {
+      "count": 100,
+      "path": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/mined_local_project_corpora/bio_mined.jsonl"
+    },
+    "phys": {
+      "count": 77,
+      "path": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/mined_local_project_corpora/phys_mined.jsonl"
+    },
+    "quantum": {
+      "count": 129,
+      "path": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/mined_local_project_corpora/quantum_mined.jsonl"
+    }
+  },
+  "results": {
+    "phys": {
+      "domain": "phys",
+      "scale": "7b",
+      "target_pct": 90.0,
+      "organon_biosymbolicum_governance": {
+        "epistemic_tier": "[B] Single-Env Formalized (ker(V_0) + Deterministic Oracle + Opposite Findings; awaiting human [A] promotion)",
+        "adversarial_fault_gate": {
+          "adversarial_decoys_rejected": 8,
+          "adversarial_decoys_total": 8,
+          "all_faults_trapped": true
+        },
+        "opposite_findings_unsolved_tasks": [
+          "phys_test_kepler_conservation"
+        ],
+        "research_only_positioning": true
+      },
+      "mined_local_pairs": 77,
+      "upgraded_train_tasks": 11,
+      "promoted_v2": true,
+      "v2_checkpoint": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/jepa_phys_v2_7b_p0.pt",
+      "best_composite_score_100": 90.55,
+      "best_turn1_pass_at_k": 0.875,
+      "best_turn2_repair_pass_at_k": 0.875,
+      "best_solved_turn2_ids": [
+        "phys_test_lotka_volterra_invariant",
+        "phys_test_vanderpol_stiff",
+        "phys_test_pendulum_energy",
+        "phys_test_euler_lagrange_sympy",
+        "phys_test_schrodinger_box_energy",
+        "phys_test_blackbody_wien_stefan",
+        "phys_test_rk4_exponential_decay"
+      ],
+      "best_rankme": 102.168,
+      "best_sym_r5": 0.9531,
+      "local_project_checks": {
+        "dualscale_present": true,
+        "condensed_matter_present": true,
+        "k3_darkmatter_present": true,
+        "rusty_sundials_robertson": {
+          "present": true,
+          "passed": true,
+          "elapsed_s": 0.11,
+          "stdout_tail": [
+            "  Conservation (y1+y2+y3): 1.000000000000003e0 (should be 1.0)",
+            "  Conservation error: 2.89e-15  (threshold 1e-12)",
+            "  Conservation: PASS \u2713"
+          ]
+        }
+      },
+      "iterations": [
+        {
+          "iter": 1,
+          "composite_score_100": 90.55,
+          "turn1_pass_at_k": 0.875,
+          "turn2_repair_pass_at_k": 0.875,
+          "unlocked_by_repair_ids": [],
+          "rankme": 102.168,
+          "sym_r5": 0.9531,
+          "organon_mann_whitney_null200": {
+            "auroc": 0.8571,
+            "null_p_value": 0.2388,
+            "n_pos": 7,
+            "n_neg": 1
+          },
+          "opposite_findings": {
+            "unsolved_heldout_tasks": [
+              "phys_test_kepler_conservation"
+            ],
+            "regressed_vs_best_tasks": [],
+            "prose_drift_note": "WikiDelta=+0.00090, LambDelta=+0.00044",
+            "epistemic_scope_disclaimer": "Research-only formal/scientific oracle verification; not a clinical or therapeutic claim."
+          },
+          "wiki_delta": 0.000903,
+          "lamb_delta": 0.000442,
+          "max_p0_annihilation": 3.7968405308674846e-07,
+          "free_vram_mib": 8760.75,
+          "dpo_rft": {
+            "updates": 14,
+            "mean_dpo_loss": 0.6945,
+            "mean_rft_loss": 0.1196
+          },
+          "grpo_updates": 14,
+          "zero_forget_ok": true,
+          "promoted_this_iter": true
+        },
+        {
+          "iter": 2,
+          "composite_score_100": 85.43,
+          "turn1_pass_at_k": 0.75,
+          "turn2_repair_pass_at_k": 0.875,
+          "unlocked_by_repair_ids": [
+            "phys_test_blackbody_wien_stefan"
+          ],
+          "rankme": 103.696,
+          "sym_r5": 0.9453,
+          "organon_mann_whitney_null200": {
+            "auroc": 0.8571,
+            "null_p_value": 0.1841,
+            "n_pos": 7,
+            "n_neg": 1
+          },
+          "opposite_findings": {
+            "unsolved_heldout_tasks": [
+              "phys_test_kepler_conservation"
+            ],
+            "regressed_vs_best_tasks": [],
+            "prose_drift_note": "WikiDelta=+0.00138, LambDelta=+0.00042",
+            "epistemic_scope_disclaimer": "Research-only formal/scientific oracle verification; not a clinical or therapeutic claim."
+          },
+          "wiki_delta": 0.001383,
+          "lamb_delta": 0.000415,
+          "max_p0_annihilation": 3.9603315826752805e-07,
+          "free_vram_mib": 8782.75,
+          "dpo_rft": {
+            "updates": 11,
+            "mean_dpo_loss": 0.6912,
+            "mean_rft_loss": 0.1453
+          },
+          "grpo_updates": 34,
+          "zero_forget_ok": true,
+          "promoted_this_iter": false
+        },
+        {
+          "iter": 3,
+          "composite_score_100": 76.8,
+          "turn1_pass_at_k": 0.625,
+          "turn2_repair_pass_at_k": 0.75,
+          "unlocked_by_repair_ids": [
+            "phys_test_blackbody_wien_stefan"
+          ],
+          "rankme": 103.039,
+          "sym_r5": 0.9531,
+          "organon_mann_whitney_null200": {
+            "auroc": 0.9167,
+            "null_p_value": 0.0498,
+            "n_pos": 6,
+            "n_neg": 2
+          },
+          "opposite_findings": {
+            "unsolved_heldout_tasks": [
+              "phys_test_kepler_conservation",
+              "phys_test_pendulum_energy"
+            ],
+            "regressed_vs_best_tasks": [
+              "phys_test_pendulum_energy"
+            ],
+            "prose_drift_note": "WikiDelta=+0.00148, LambDelta=+0.00050",
+            "epistemic_scope_disclaimer": "Research-only formal/scientific oracle verification; not a clinical or therapeutic claim."
+          },
+          "wiki_delta": 0.001485,
+          "lamb_delta": 0.000496,
+          "max_p0_annihilation": 3.955835836677579e-07,
+          "free_vram_mib": 8744.75,
+          "dpo_rft": {
+            "updates": 12,
+            "mean_dpo_loss": 0.6958,
+            "mean_rft_loss": 0.1103
+          },
+          "grpo_updates": 21,
+          "zero_forget_ok": true,
+          "promoted_this_iter": false
+        }
+      ]
+    },
+    "quantum": {
+      "domain": "quantum",
+      "scale": "7b",
+      "target_pct": 90.0,
+      "organon_biosymbolicum_governance": {
+        "epistemic_tier": "[C] Corroborated (Held-Out + Local Project + Opposite Findings)",
+        "adversarial_fault_gate": {
+          "adversarial_decoys_rejected": 8,
+          "adversarial_decoys_total": 8,
+          "all_faults_trapped": true
+        },
+        "opposite_findings_unsolved_tasks": [
+          "q_test_rx_from_h_rz_h",
+          "q_test_stim_rep3_syndrome",
+          "q_test_qutip_heisenberg_triplet_singlet"
+        ],
+        "research_only_positioning": true
+      },
+      "mined_local_pairs": 129,
+      "upgraded_train_tasks": 10,
+      "promoted_v2": false,
+      "v2_checkpoint": null,
+      "best_composite_score_100": 51.41,
+      "best_turn1_pass_at_k": 0.125,
+      "best_turn2_repair_pass_at_k": 0.625,
+      "best_solved_turn2_ids": [
+        "q_test_bell_psi_minus",
+        "q_test_grover_2q_11",
+        "q_test_phase_kickback_bernstein_vazirani",
+        "q_test_qutip_cptp_depolarizing",
+        "q_test_triangular_lattice_density"
+      ],
+      "best_rankme": 81.424,
+      "best_sym_r5": 0.8438,
+      "local_project_checks": {
+        "quantum_computing_repo_present": true,
+        "triangular_optimality_lean_present": true,
+        "triangular_lean_files": 9,
+        "rusty_sundials_qf_pgpe_present": true
+      },
+      "iterations": [
+        {
+          "iter": 1,
+          "composite_score_100": 31.52,
+          "turn1_pass_at_k": 0.0,
+          "turn2_repair_pass_at_k": 0.125,
+          "unlocked_by_repair_ids": [
+            "q_test_triangular_lattice_density"
+          ],
+          "rankme": 87.03,
+          "sym_r5": 0.8516,
+          "organon_mann_whitney_null200": {
+            "auroc": 1.0,
+            "null_p_value": 0.1194,
+            "n_pos": 1,
+            "n_neg": 7
+          },
+          "opposite_findings": {
+            "unsolved_heldout_tasks": [
+              "q_test_bell_psi_minus",
+              "q_test_grover_2q_11",
+              "q_test_phase_kickback_bernstein_vazirani",
+              "q_test_rx_from_h_rz_h",
+              "q_test_stim_rep3_syndrome",
+              "q_test_qutip_cptp_depolarizing",
+              "q_test_qutip_heisenberg_triplet_singlet"
+            ],
+            "regressed_vs_best_tasks": [
+              "q_test_bell_psi_minus",
+              "q_test_grover_2q_11",
+              "q_test_phase_kickback_bernstein_vazirani",
+              "q_test_qutip_cptp_depolarizing"
+            ],
+            "prose_drift_note": "WikiDelta=+0.00082, LambDelta=+0.00079",
+            "epistemic_scope_disclaimer": "Research-only formal/scientific oracle verification; not a clinical or therapeutic claim."
+          },
+          "wiki_delta": 0.000824,
+          "lamb_delta": 0.000792,
+          "max_p0_annihilation": 2.5593419650249416e-07,
+          "free_vram_mib": 8718.75,
+          "dpo_rft": {
+            "updates": 16,
+            "mean_dpo_loss": 0.6735,
+            "mean_rft_loss": 0.2105
+          },
+          "grpo_updates": 38,
+          "zero_forget_ok": true,
+          "promoted_this_iter": false
+        },
+        {
+          "iter": 2,
+          "composite_score_100": 31.29,
+          "turn1_pass_at_k": 0.0,
+          "turn2_repair_pass_at_k": 0.125,
+          "unlocked_by_repair_ids": [
+            "q_test_triangular_lattice_density"
+          ],
+          "rankme": 87.516,
+          "sym_r5": 0.8359,
+          "organon_mann_whitney_null200": {
+            "auroc": 1.0,
+            "null_p_value": 0.1194,
+            "n_pos": 1,
+            "n_neg": 7
+          },
+          "opposite_findings": {
+            "unsolved_heldout_tasks": [
+              "q_test_bell_psi_minus",
+              "q_test_grover_2q_11",
+              "q_test_phase_kickback_bernstein_vazirani",
+              "q_test_rx_from_h_rz_h",
+              "q_test_stim_rep3_syndrome",
+              "q_test_qutip_cptp_depolarizing",
+              "q_test_qutip_heisenberg_triplet_singlet"
+            ],
+            "regressed_vs_best_tasks": [
+              "q_test_bell_psi_minus",
+              "q_test_grover_2q_11",
+              "q_test_phase_kickback_bernstein_vazirani",
+              "q_test_qutip_cptp_depolarizing"
+            ],
+            "prose_drift_note": "WikiDelta=+0.00079, LambDelta=+0.00007",
+            "epistemic_scope_disclaimer": "Research-only formal/scientific oracle verification; not a clinical or therapeutic claim."
+          },
+          "wiki_delta": 0.000789,
+          "lamb_delta": 7e-05,
+          "max_p0_annihilation": 2.620448356083216e-07,
+          "free_vram_mib": 8758.75,
+          "dpo_rft": {
+            "updates": 17,
+            "mean_dpo_loss": 0.6836,
+            "mean_rft_loss": 0.2248
+          },
+          "grpo_updates": 38,
+          "zero_forget_ok": true,
+          "promoted_this_iter": false
+        }
+      ]
+    },
+    "bio": {
+      "domain": "bio",
+      "scale": "7b",
+      "target_pct": 95.0,
+      "organon_biosymbolicum_governance": {
+        "epistemic_tier": "[B] Single-Env Formalized (ker(V_0) + Deterministic Oracle + Opposite Findings; awaiting human [A] promotion)",
+        "adversarial_fault_gate": {
+          "adversarial_decoys_rejected": 8,
+          "adversarial_decoys_total": 8,
+          "all_faults_trapped": true
+        },
+        "opposite_findings_unsolved_tasks": [],
+        "research_only_positioning": true
+      },
+      "mined_local_pairs": 100,
+      "upgraded_train_tasks": 10,
+      "promoted_v2": true,
+      "v2_checkpoint": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/jepa_bio_v2_7b_p0.pt",
+      "best_composite_score_100": 94.84,
+      "best_turn1_pass_at_k": 1.0,
+      "best_turn2_repair_pass_at_k": 1.0,
+      "best_solved_turn2_ids": [
+        "bio_test_synonymous_check",
+        "bio_test_find_tata_positions",
+        "bio_test_melting_temp_wallace",
+        "bio_test_isoelectric_point",
+        "bio_test_gravy_hydropathy",
+        "bio_test_longest_orf",
+        "bio_test_kinetic_proofreading_error",
+        "bio_test_gudhi_betti1_loop"
+      ],
+      "best_rankme": 54.62,
+      "best_sym_r5": 0.6562,
+      "local_project_checks": {
+        "present": true,
+        "repo": "SocrateAI-Scientific-Genetic",
+        "pytest_passed": true,
+        "tests_passed_count": 22,
+        "elapsed_s": 1.16
+      },
+      "iterations": [
+        {
+          "iter": 1,
+          "composite_score_100": 94.84,
+          "turn1_pass_at_k": 1.0,
+          "turn2_repair_pass_at_k": 1.0,
+          "unlocked_by_repair_ids": [],
+          "rankme": 54.62,
+          "sym_r5": 0.6562,
+          "organon_mann_whitney_null200": {
+            "auroc": null,
+            "null_p_value": null,
+            "n_pos": 8,
+            "n_neg": 0
+          },
+          "opposite_findings": {
+            "unsolved_heldout_tasks": [],
+            "regressed_vs_best_tasks": [],
+            "prose_drift_note": "WikiDelta=+0.00093, LambDelta=+0.00047",
+            "epistemic_scope_disclaimer": "Research-only formal/scientific oracle verification; not a clinical or therapeutic claim."
+          },
+          "wiki_delta": 0.000931,
+          "lamb_delta": 0.000466,
+          "max_p0_annihilation": 4.116689638067328e-07,
+          "free_vram_mib": 8736.75,
+          "dpo_rft": {
+            "updates": 9,
+            "mean_dpo_loss": 0.6813,
+            "mean_rft_loss": 0.1615
+          },
+          "grpo_updates": 6,
+          "zero_forget_ok": true,
+          "promoted_this_iter": true
+        },
+        {
+          "iter": 2,
+          "composite_score_100": 70.82,
+          "turn1_pass_at_k": 0.625,
+          "turn2_repair_pass_at_k": 0.625,
+          "unlocked_by_repair_ids": [],
+          "rankme": 62.613,
+          "sym_r5": 0.8047,
+          "organon_mann_whitney_null200": {
+            "auroc": 1.0,
+            "null_p_value": 0.0249,
+            "n_pos": 5,
+            "n_neg": 3
+          },
+          "opposite_findings": {
+            "unsolved_heldout_tasks": [
+              "bio_test_synonymous_check",
+              "bio_test_isoelectric_point",
+              "bio_test_longest_orf"
+            ],
+            "regressed_vs_best_tasks": [
+              "bio_test_synonymous_check",
+              "bio_test_isoelectric_point",
+              "bio_test_longest_orf"
+            ],
+            "prose_drift_note": "WikiDelta=+0.00089, LambDelta=+0.00042",
+            "epistemic_scope_disclaimer": "Research-only formal/scientific oracle verification; not a clinical or therapeutic claim."
+          },
+          "wiki_delta": 0.000891,
+          "lamb_delta": 0.000419,
+          "max_p0_annihilation": 4.3489836798471515e-07,
+          "free_vram_mib": 8716.75,
+          "dpo_rft": {
+            "updates": 9,
+            "mean_dpo_loss": 0.6875,
+            "mean_rft_loss": 0.1093
+          },
+          "grpo_updates": 14,
+          "zero_forget_ok": true,
+          "promoted_this_iter": false
+        },
+        {
+          "iter": 3,
+          "composite_score_100": 82.62,
+          "turn1_pass_at_k": 0.75,
+          "turn2_repair_pass_at_k": 0.875,
+          "unlocked_by_repair_ids": [
+            "bio_test_isoelectric_point"
+          ],
+          "rankme": 64.476,
+          "sym_r5": 0.7578,
+          "organon_mann_whitney_null200": {
+            "auroc": 1.0,
+            "null_p_value": 0.0746,
+            "n_pos": 7,
+            "n_neg": 1
+          },
+          "opposite_findings": {
+            "unsolved_heldout_tasks": [
+              "bio_test_longest_orf"
+            ],
+            "regressed_vs_best_tasks": [
+              "bio_test_longest_orf"
+            ],
+            "prose_drift_note": "WikiDelta=+0.00087, LambDelta=+0.00037",
+            "epistemic_scope_disclaimer": "Research-only formal/scientific oracle verification; not a clinical or therapeutic claim."
+          },
+          "wiki_delta": 0.00087,
+          "lamb_delta": 0.000366,
+          "max_p0_annihilation": 4.2988099835383764e-07,
+          "free_vram_mib": 8772.75,
+          "dpo_rft": {
+            "updates": 9,
+            "mean_dpo_loss": 0.6896,
+            "mean_rft_loss": 0.1097
+          },
+          "grpo_updates": 6,
+          "zero_forget_ok": true,
+          "promoted_this_iter": false
+        }
+      ]
+    }
+  },
+  "updated_utc": "2026-12-04T04:42:50Z",
+  "elapsed_s": 25413.1,
+  "receipt_sha256": "5967d12dbf748587064bba766f1bd4a3feade07b047d031abd827b4f03806a63"
+}

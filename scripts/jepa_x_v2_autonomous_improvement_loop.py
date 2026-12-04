@@ -66,6 +66,8 @@ def build_diagnostic_repair_prompt(
     failed_attempt: str,
     compiler_or_solver_feedback: str,
     domain: str,
+    *,
+    language: str | None = None,
 ) -> str:
     """Construct a concise Turn-2 compiler/solver diagnostic repair prompt (mirrors Lean 4 trace_state feedback)."""
     diag = (compiler_or_solver_feedback or "execution/verification failed").strip()[-380:]
@@ -76,22 +78,52 @@ def build_diagnostic_repair_prompt(
         "bio": "Ensure 3-frame reading-frame scanning (ATG to TAA/TAG/TGA) and exact BioPython ProteinAnalysis / GUDHI RipsComplex API.",
         "rust_verus": "Fix the Verus requires/ensures/decreases contract and integer overflow bounds so Z3 verifies cleanly.",
         "security": "Patch the C/Python vulnerability cleanly (bounded buffers, safe JSON/subprocess/defusedxml/allowlist) so ASan/UBSan and PoC pass.",
-        "lean4": "Close all Lean 4 goals cleanly with Mathlib4 tactics (omega, linarith, ring, simp, norm_num) and zero sorry.",
+        "lean4": "Close all Lean 4 goals cleanly with Lean 4 tactics (omega, simp, rfl, decide, cases, induction, rw) and zero sorry.",
     }.get(domain, "Fix the compiler/verifier diagnostic cleanly.")
     # Preserve the exact code signature ending from original_prompt so extraction stays 100% consistent
     sig_line = ""
     for ln in reversed(original_prompt.splitlines()):
-        if ln.strip().startswith(("def ", "fn ", "theorem ", "lemma ", "int ", "char ", "void ", "size_t ")):
+        if ln.strip().startswith(("def ", "fn ", "theorem ", "lemma ", "int ", "char ", "void ", "size_t ", "bool ")):
             sig_line = ln
             break
-    fence_open = "```rust\n" if domain == "rust_verus" else ("```lean\n" if domain == "lean4" else "```python\n")
+    is_c = language == "c" or (domain == "security" and ("#include" in original_prompt or sig_line.strip().startswith(("void ", "int ", "char ", "size_t ", "bool "))))
+    if domain == "rust_verus":
+        cmt, fence_open = "//", "```rust\n"
+    elif domain == "lean4":
+        cmt, fence_open = "--", "```lean\n"
+    elif is_c:
+        cmt, fence_open = "//", "```c\n"
+    else:
+        cmt, fence_open = "#", "```python\n"
+
+    if domain == "lean4":
+        # Lean 4 completion expects proof tactics directly after `:= by`
+        return (
+            f"{original_prompt.strip()}\n"
+            f"{cmt} Previous attempt failed Lean 4 kernel verification:\n"
+            f"{cmt} Diagnostic: {diag.replace(chr(10), ' ')}\n"
+            f"{cmt} Hint: {hint}\n"
+            f"{cmt} Previous attempt: {attempt_snip[:140].replace(chr(10), ' ')}\n"
+            f"{cmt} Corrected Lean 4 proof tactics (zero sorry):\n"
+            f"{sig_line if ':= by' in sig_line else (sig_line + ' := by')}\n  "
+        )
+    if domain == "rust_verus":
+        return (
+            f"{original_prompt.strip()}\n"
+            f"{cmt} Previous attempt failed Verus + Z3 SMT verification:\n"
+            f"{cmt} Diagnostic: {diag.replace(chr(10), ' ')}\n"
+            f"{cmt} Hint: {hint}\n"
+            f"{cmt} Previous attempt: {attempt_snip[:160].replace(chr(10), ' ')}\n"
+            f"{cmt} Write ONLY the corrected Rust body `{{ ... }}`:\n"
+            f"{fence_open}{{\n"
+        )
     return (
         f"{original_prompt.strip()}\n"
-        f"# Previous attempt failed deterministic {domain} compiler/solver verification:\n"
-        f"# Diagnostic: {diag.replace(chr(10), ' ')}\n"
-        f"# Hint: {hint}\n"
-        f"# Previous attempt snippet: {attempt_snip[:160].replace(chr(10), ' ')}\n"
-        f"# Write the corrected implementation directly:\n"
+        f"{cmt} Previous attempt failed deterministic {domain} compiler/solver verification:\n"
+        f"{cmt} Diagnostic: {diag.replace(chr(10), ' ')}\n"
+        f"{cmt} Hint: {hint}\n"
+        f"{cmt} Previous attempt snippet: {attempt_snip[:160].replace(chr(10), ' ')}\n"
+        f"{cmt} Write the corrected implementation directly:\n"
         f"{fence_open}{sig_line}\n"
     )
 
@@ -200,11 +232,179 @@ def load_mined_local_pairs(domain: str) -> list[dict[str, str]]:
 
 
 def _extract_diag(verdict: dict[str, Any]) -> str:
-    for k in ("stderr_tail", "error", "stage", "diagnostic", "stdout_tail"):
+    for k in ("error_trace", "stderr_tail", "error", "stage", "diagnostic", "stdout_tail"):
         v = verdict.get(k)
         if v:
             return str(v)[-360:]
     return "oracle_failed"
+
+
+def reset_optimizer_on_rollback(opt: torch.optim.Optimizer, *, lr_decay: float = 0.5, min_lr: float = 1e-6) -> float:
+    """v2.1 Stabilizer: clear stale AdamW moments and decay LR on ratchet rollback."""
+    opt.state.clear()
+    new_lr = min_lr
+    for pg in opt.param_groups:
+        pg["lr"] = max(min_lr, float(pg["lr"]) * lr_decay)
+        new_lr = float(pg["lr"])
+    return new_lr
+
+
+def _rename_lean4_identifiers(code: str, variant_seed: int = 0) -> str:
+    """Semantics-preserving Lean 4 bound-variable alpha-renaming for symmetry-invariant retrieval."""
+    import re as _re
+
+    suffix = f"_{variant_seed % 97}"
+    out = code
+    for var in ("a", "b", "c", "n", "m", "x", "y", "k", "h", "hp", "hq"):
+        out = _re.sub(rf"\b{var}\b", f"{var}{suffix}", out, count=4)
+    return out
+
+
+def _load_v2_domain_spec(domain: str, *, seed: int = 20261203) -> dict[str, Any]:
+    """Unified domain adapter for ALL 6 JEPA-X domains (phys, quantum, bio, security, rust_verus, lean4)."""
+    from types import SimpleNamespace
+
+    if domain in ("phys", "quantum", "bio"):
+        import run_jepa_x_sci_specialist_p0_t4 as sci_t  # noqa: E402
+
+        return sci_t._load_domain_spec(domain, seed=seed)
+
+    if domain == "security":
+        # Lesson I4: strictly decoupled ASan/UBSan + Python PoC patcher (leaves seclm_reviewer_p0 95% CVE DPO untouched!)
+        from run_jepa_leanlm_run7_t4 import load_cybernative_cve_dpo_splits  # noqa: E402
+        from seclm_cve_oracle_verifier import (  # noqa: E402
+            SECURITY_BENCHMARK_TASKS,
+            rename_security_code_identifiers,
+            run_local_project_security_checks,
+            verify_security_patch,
+        )
+
+        tr_cve, val_cve, _ = load_cybernative_cve_dpo_splits(n_val=128, n_test=200, seed=20261201)
+        train_pairs = [{"view_a": r["rejected"][:360], "view_b": r["chosen"][:360]} for r in tr_cve[:600]]
+        eval_128 = [{"view_a": r["rejected"][:360], "view_b": r["chosen"][:360]} for r in val_cve[:128]]
+        tasks = [
+            SimpleNamespace(
+                task_id=t.task_id,
+                split=t.split,
+                language=t.language,
+                prompt=t.prompt,
+                reference_code=t.reference_patch,
+                wrong_code=t.vulnerable_code,
+                raw_task=t,
+            )
+            for t in SECURITY_BENCHMARK_TASKS
+        ]
+
+        def _verify_sec(tk: Any, cand: str) -> dict[str, Any]:
+            return verify_security_patch(tk.raw_task, cand)
+
+        local_checks = run_local_project_security_checks()
+        return {
+            "name": "JEPA-SecLM-Patcher",
+            "tasks": tasks,
+            "verify_fn": _verify_sec,
+            "symmetry_fn": rename_security_code_identifiers,
+            "train_pairs": train_pairs,
+            "eval_128": eval_128,
+            "local_checks": local_checks,
+        }
+
+    if domain == "rust_verus":
+        from run_jepa_rustlm_p0_t4 import load_rust_jepa_corpora  # noqa: E402
+        from rust_verus_oracle_verifier import (  # noqa: E402
+            VERUS_BENCHMARK_TASKS,
+            rename_rust_identifiers,
+            run_local_rust_project_tests,
+            verify_verus_proof,
+        )
+
+        train_pairs, eval_128, _ = load_rust_jepa_corpora(seed=seed)
+        tasks = [
+            SimpleNamespace(
+                task_id=t.task_id,
+                split=t.split,
+                language="rust",
+                prompt=t.prompt,
+                reference_code=t.reference_body,
+                wrong_code=t.wrong_body,
+                raw_task=t,
+            )
+            for t in VERUS_BENCHMARK_TASKS
+        ]
+
+        def _verify_verus(tk: Any, cand: str) -> dict[str, Any]:
+            return verify_verus_proof(tk.raw_task, cand)
+
+        local_checks = run_local_rust_project_tests()
+        return {
+            "name": "JEPA-RustLM-Verus",
+            "tasks": tasks,
+            "verify_fn": _verify_verus,
+            "symmetry_fn": rename_rust_identifiers,
+            "train_pairs": train_pairs,
+            "eval_128": eval_128,
+            "local_checks": local_checks,
+        }
+
+    if domain == "lean4":
+        from benchmark_lean4_kernel_passk_jepa_rerank import (  # noqa: E402
+            BENCHMARK_THEOREMS_32,
+            LEAN4_DIR,
+            clean_generated_tactic_body,
+            verify_lean4_candidate_with_kernel,
+        )
+
+        mined_lean = load_mined_local_pairs("lean4")
+        rng = random.Random(seed)
+        shuffled = list(mined_lean)
+        rng.shuffle(shuffled)
+        n_eval = min(64, max(8, len(shuffled) // 3))
+        eval_128 = shuffled[:n_eval]
+        train_pairs = shuffled[n_eval:]
+
+        tasks = []
+        for idx, thm in enumerate(BENCHMARK_THEOREMS_32):
+            tasks.append(
+                SimpleNamespace(
+                    task_id=thm["id"],
+                    split="train" if (idx % 2 == 0) else "test",
+                    language="lean4",
+                    theorem_name=thm["name"],
+                    signature=thm["signature"],
+                    prompt=(
+                        f"-- Prove the Lean 4 theorem cleanly with zero sorry.\n"
+                        f"{thm['hint']}\n"
+                        f"{thm['signature']} := by\n  "
+                    ),
+                    reference_code="",
+                    wrong_code=":= by sorry",
+                )
+            )
+
+        def _verify_lean4(tk: Any, cand: str) -> dict[str, Any]:
+            body = clean_generated_tactic_body(cand)
+            ok, msg, axioms = verify_lean4_candidate_with_kernel(tk.theorem_name, tk.signature, body)
+            dense = 1.0 if ok else (0.15 if (body and "sorry" not in body and "axiom" not in body) else 0.0)
+            return {"passed": bool(ok), "dense_reward": dense, "error": msg, "axioms": axioms}
+
+        spec_file = LEAN4_DIR / "JepaLeanMMLeCunSpec.lean"
+        tri_dir = Path.home() / "triangular-universal-optimality-lean"
+        local_checks = {
+            "lean4_spec_present": spec_file.is_file(),
+            "triangular_optimality_lean_present": tri_dir.is_dir(),
+            "mined_lean_theorems": len(mined_lean),
+        }
+        return {
+            "name": "JEPA-LeanLM-v4",
+            "tasks": tasks,
+            "verify_fn": _verify_lean4,
+            "symmetry_fn": _rename_lean4_identifiers,
+            "train_pairs": train_pairs,
+            "eval_128": eval_128,
+            "local_checks": local_checks,
+        }
+
+    raise ValueError(f"Unsupported JEPA-X v2 domain: {domain}")
 
 
 def eval_compiler_loop_two_turn(
@@ -246,7 +446,13 @@ def eval_compiler_loop_two_turn(
             # Turn-2: feed EXACT compiler/solver stderr diagnostic back to the model!
             best_fail_c, best_fail_v = max(failed_t1, key=lambda cv: float(cv[1].get("dense_reward", 0.0)))
             diag = _extract_diag(best_fail_v)
-            repair_prompt = build_diagnostic_repair_prompt(task.prompt, best_fail_c, diag, domain)
+            repair_prompt = build_diagnostic_repair_prompt(
+                task.prompt,
+                best_fail_c,
+                diag,
+                domain,
+                language=getattr(task, "language", None),
+            )
             rep_cands = generate_candidates(model, tokenizer, repair_prompt, num_samples=repair_samples)
             for rc in rep_cands:
                 rv = verify_fn(task, rc)
@@ -258,6 +464,29 @@ def eval_compiler_loop_two_turn(
                     mined_rft_positives.append((repair_prompt, rc))
                     mined_dpo_pairs.append((task.prompt, rc, best_fail_c))
                     break
+
+            # Lean 4 Turn-2 interactive `trace_state` BFS fallback (0 MiB GPU VRAM, Theorem T24!)
+            if not ok_t2 and domain == "lean4" and hasattr(task, "theorem_name") and hasattr(task, "signature"):
+                try:
+                    from jepa_lean4_interactive_tree_search import jepa_guided_best_first_search  # noqa: E402
+
+                    bfs_res = jepa_guided_best_first_search(
+                        theorem_name=task.theorem_name,
+                        signature=task.signature,
+                        max_depth=3,
+                        beam_per_node=4,
+                        max_kernel_calls=12,
+                    )
+                    if bfs_res.get("solved") and bfs_res.get("tactics"):
+                        bfs_proof = "\n  ".join(bfs_res["tactics"])
+                        if verify_fn(task, bfs_proof).get("passed"):
+                            ok_t2 = True
+                            repaired_code = bfs_proof
+                            t2_solved += 1
+                            mined_rft_positives.append((task.prompt, bfs_proof))
+                            mined_dpo_pairs.append((task.prompt, bfs_proof, best_fail_c))
+                except Exception:
+                    pass
 
         per_task.append(
             {
@@ -305,7 +534,11 @@ def _dpo_and_rft_step_p0(
     dpo_pairs: Sequence[tuple[str, str, str]],
     rft_positives: Sequence[tuple[str, str]],
     beta_dpo: float = 0.12,
-    sft_w: float = 0.10,
+    sft_w: float = 0.08,
+    max_prompt_tokens: int = 512,
+    max_comp_tokens: int = 288,
+    max_dpo_pairs: int = 10,
+    max_rft_positives: int = 8,
 ) -> dict[str, float]:
     """Execute Execution-Pairwise DPO (passed > compiler-failed) + gentle Verified RFT strictly inside ker(V_0)."""
     from run_jepa_leanlm_run7_t4 import completion_logprob_stats  # noqa: E402
@@ -314,20 +547,30 @@ def _dpo_and_rft_step_p0(
     total_dpo = 0.0
     total_rft = 0.0
     n_updates = 0
+    capped_dpo = list(dpo_pairs)[:max_dpo_pairs]
+    capped_rft = list(rft_positives)[:max_rft_positives]
 
-    for prompt, chosen, rejected in dpo_pairs:
+    for prompt, chosen, rejected in capped_dpo:
         opt.zero_grad(set_to_none=True)
         # Reference logprobs with LoRA deactivated (zero extra VRAM for reference model!)
         with torch.no_grad():
             for m in lora_modules.values():
                 m.active = False
-            _, ref_c = completion_logprob_stats(model, tokenizer, [prompt], [chosen], max_prompt_tokens=256, max_comp_tokens=160)
-            _, ref_r = completion_logprob_stats(model, tokenizer, [prompt], [rejected], max_prompt_tokens=256, max_comp_tokens=160)
+            _, ref_c = completion_logprob_stats(
+                model, tokenizer, [prompt], [chosen], max_prompt_tokens=max_prompt_tokens, max_comp_tokens=max_comp_tokens
+            )
+            _, ref_r = completion_logprob_stats(
+                model, tokenizer, [prompt], [rejected], max_prompt_tokens=max_prompt_tokens, max_comp_tokens=max_comp_tokens
+            )
             for m in lora_modules.values():
                 m.active = True
 
-        _, pol_c = completion_logprob_stats(model, tokenizer, [prompt], [chosen], max_prompt_tokens=256, max_comp_tokens=160)
-        _, pol_r = completion_logprob_stats(model, tokenizer, [prompt], [rejected], max_prompt_tokens=256, max_comp_tokens=160)
+        _, pol_c = completion_logprob_stats(
+            model, tokenizer, [prompt], [chosen], max_prompt_tokens=max_prompt_tokens, max_comp_tokens=max_comp_tokens
+        )
+        _, pol_r = completion_logprob_stats(
+            model, tokenizer, [prompt], [rejected], max_prompt_tokens=max_prompt_tokens, max_comp_tokens=max_comp_tokens
+        )
         margin = beta_dpo * ((pol_c - ref_c) - (pol_r - ref_r))
         loss_dpo = -F.logsigmoid(margin).mean()
         loss_rft = -pol_c.mean()
@@ -343,9 +586,11 @@ def _dpo_and_rft_step_p0(
         n_updates += 1
 
     # Also reinforce verified RFT positives without negative pairs (gentle sft_w)
-    for prompt, chosen in rft_positives[:8]:
+    for prompt, chosen in capped_rft:
         opt.zero_grad(set_to_none=True)
-        _, pol_c = completion_logprob_stats(model, tokenizer, [prompt], [chosen], max_prompt_tokens=256, max_comp_tokens=160)
+        _, pol_c = completion_logprob_stats(
+            model, tokenizer, [prompt], [chosen], max_prompt_tokens=max_prompt_tokens, max_comp_tokens=max_comp_tokens
+        )
         loss = sft_w * (-pol_c.mean())
         loss.backward()
         params = [p for m in lora_modules.values() for p in (m.lora_A, m.lora_B)]
@@ -358,7 +603,7 @@ def _dpo_and_rft_step_p0(
 
     return {
         "updates": n_updates,
-        "mean_dpo_loss": round(total_dpo / max(1, len(dpo_pairs)), 4),
+        "mean_dpo_loss": round(total_dpo / max(1, len(capped_dpo)), 4),
         "mean_rft_loss": round(total_rft / max(1, n_updates), 4),
     }
 
@@ -368,11 +613,12 @@ def run_v2_improvement_for_sci_domain(
     *,
     scale: str = "7b",
     max_iters: int = 3,
-    stage_a_steps: int = 60,
+    stage_a_steps: int = 20,
     num_samples: int = 8,
+    max_grpo_updates: int | None = None,
     push_hf: bool = True,
 ) -> dict[str, Any]:
-    """Run closed-loop compiler/solver-verified post-training ratchet for bio / phys / quantum."""
+    """Run closed-loop compiler/solver-verified post-training ratchet for ALL 6 JEPA-X domains."""
     from run_jepa_leanlm_overnight_run6_t4 import QWEN25_CODER_15B_LOCAL_DIR, load_lambada_prose_eval  # noqa: E402
     from run_jepa_leanlm_run7_t4 import (  # noqa: E402
         QWEN25_CODER_7B_LOCAL_DIR,
@@ -390,21 +636,20 @@ def run_v2_improvement_for_sci_domain(
     )
     from run_jepa_seclm_p0_t4 import eval_texts_nll_per_item, evict_vram, paired_bootstrap_delta_ci  # noqa: E402
     import run_jepa_x_sci_specialist_p0_t4 as sci_t  # noqa: E402
-    import publish_jepa_x_model_bundle_hf as hf_pub  # noqa: E402
 
     evict_local_ollama_if_loaded()
     check_vram_guard(f"v2_{domain}_start")
 
-    spec = sci_t._load_domain_spec(domain, seed=20261203)
+    spec = _load_v2_domain_spec(domain, seed=20261203)
     local_mined = load_mined_local_pairs(domain)
-    # Enrich train_pairs with strictly disjoint mined local-project functions & parametric corpus!
-    enriched_train_pairs = list(spec["train_pairs"]) + local_mined
+    # Keep eval_128 strictly disjoint from train_pairs (lean4 spec already splits mined local theorems!)
+    enriched_train_pairs = list(spec["train_pairs"]) if domain == "lean4" else (list(spec["train_pairs"]) + local_mined)
     train_tasks = [t for t in spec["tasks"] if t.split == "train"]
     test_tasks = [t for t in spec["tasks"] if t.split == "test"]
     target_pct = float(DOMAIN_TARGETS[domain]["target_pct"])
 
     print(
-        f"\n================ [JEPA-X v2 Closed-Loop | {spec['name']} ({scale}) | Target={target_pct:.0f}%] ================\n"
+        f"\n================ [JEPA-X v2.1 Closed-Loop | {spec['name']} ({scale}) | Target={target_pct:.0f}%] ================\n"
         f"  Upgraded train/test oracle tasks={len(train_tasks)}/{len(test_tasks)} | "
         f"Enriched JEPA pairs={len(enriched_train_pairs)} (incl. +{len(local_mined)} mined local-project pairs!)",
         flush=True,
@@ -461,8 +706,13 @@ def run_v2_improvement_for_sci_domain(
     best_state = {k: {"lora_A": m.lora_A.detach().cpu().clone(), "lora_B": m.lora_B.detach().cpu().clone()} for k, m in lora_modules.items()}
     print(f"  [v1 Warm Baseline] Composite={best_score:.1f}/100 | Target={target_pct:.1f}/100 | RankMe={best_retr['rankme']:.1f} SymR@5={best_retr['symmetry_renamed_pure_latent']['recall_at_5']*100:.1f}%", flush=True)
 
+    # v2.1 Stabilized small-N 7B hyperparameters (derived from Wave 1 Phys/Quantum/Bio empirical ablation)
     params = [p for m in lora_modules.values() for p in (m.lora_A, m.lora_B)]
-    opt = torch.optim.AdamW(params, lr=4.5e-5 if use_4bit else 7e-5, weight_decay=0.01)
+    base_dpo_lr = 1.5e-5 if use_4bit else 4.5e-5
+    grpo_lr = 6.0e-6 if use_4bit else 1.5e-5
+    kl_beta = 0.25 if use_4bit else 0.16
+    grpo_cap = max_grpo_updates if max_grpo_updates is not None else (10 if use_4bit else 16)
+    opt = torch.optim.AdamW(params, lr=base_dpo_lr, weight_decay=0.01)
     history: list[dict[str, Any]] = []
     no_improve = 0
     promoted = False
@@ -472,24 +722,35 @@ def run_v2_improvement_for_sci_domain(
             print(f"  === TARGET {target_pct:.1f}% ACHIEVED AT ITER {it-1}! STOPPING RATCHET ===", flush=True)
             break
 
-        # 1. Compiler/Solver-in-the-loop mining on the UPGRADED training split (including PR #1140 failure-mode curricula!)
+        # 1. Compiler/Solver-in-the-loop mining on the UPGRADED training split
         tr_mine = eval_compiler_loop_two_turn(
             model, tok, train_tasks, spec["verify_fn"], domain=domain, num_samples=num_samples, repair_samples=4, label=f"{spec['name']}_v2_it{it}_train"
         )
-        # Always include reference solutions for any train tasks still unsolved so the model learns the missing mechanics
+        # Include reference solutions for any train tasks still unsolved so the model learns missing mechanics
         rft_pos = list(tr_mine["mined_rft_positives"])
         dpo_pairs = list(tr_mine["mined_dpo_pairs"])
         solved_tr_ids = set(tr_mine["summary"]["solved_turn2_ids"])
         for tk in train_tasks:
-            ref_lines = tk.reference_code.splitlines()
-            body_only = "\n".join(ref_lines[1:]) + "\n" if (ref_lines and ref_lines[0].lstrip().startswith("def ")) else tk.reference_code
-            if tk.task_id not in solved_tr_ids:
+            if tk.task_id not in solved_tr_ids and tk.reference_code:
+                ref_lines = tk.reference_code.splitlines()
+                body_only = "\n".join(ref_lines[1:]) + "\n" if (ref_lines and ref_lines[0].lstrip().startswith("def ")) else tk.reference_code
                 rft_pos.append((tk.prompt, body_only))
                 dpo_pairs.append((tk.prompt, body_only, tk.wrong_code))
 
-        # 2. Execution-Pairwise DPO + Gentle RFT inside ker(V_0)
+        # 2. Execution-Pairwise DPO + Gentle RFT inside ker(V_0) (512/288 non-truncated!)
         dpo_stats = _dpo_and_rft_step_p0(
-            model, tok, lora_modules, opt, dpo_pairs=dpo_pairs, rft_positives=rft_pos, beta_dpo=0.12, sft_w=0.10
+            model,
+            tok,
+            lora_modules,
+            opt,
+            dpo_pairs=dpo_pairs,
+            rft_positives=rft_pos,
+            beta_dpo=0.12,
+            sft_w=0.08,
+            max_prompt_tokens=512,
+            max_comp_tokens=288,
+            max_dpo_pairs=10,
+            max_rft_positives=8,
         )
 
         # 3. Gentle Local-Project + Public-HF Multi-View Symmetry InfoNCE + Uniformity inside ker(V_0)
@@ -498,7 +759,7 @@ def run_v2_improvement_for_sci_domain(
         cache_bs = 16
         temp = 0.08
         for step in range(1, stage_a_steps + 1):
-            if step % 2 == 1 or not use_4bit:
+            if (step % 2 == 1 or not use_4bit) and enriched_train_pairs:
                 gc_items = rng.sample(enriched_train_pairs, k=min(cache_bs, len(enriched_train_pairs)))
                 va = [spec["symmetry_fn"](r["view_a"], step + i) if step % 2 == 0 else r["view_a"] for i, r in enumerate(gc_items)]
                 vb = [r["view_b"] for r in gc_items]
@@ -532,7 +793,7 @@ def run_v2_improvement_for_sci_domain(
                 for m in lora_modules.values():
                     m.project_in_place()
 
-        # 4. Online P_0-Oracle-GRPO round on upgraded train_tasks
+        # 4. Capped, Positive-Prioritized Online P_0-Oracle-GRPO round (v2.1 Stabilizer!)
         grpo_log = sci_t.train_stage_b_oracle_grpo_p0(
             model=model,
             tokenizer=tok,
@@ -542,8 +803,12 @@ def run_v2_improvement_for_sci_domain(
             verify_fn=spec["verify_fn"],
             rounds=1,
             num_samples=num_samples,
-            lr=1.5e-5 if use_4bit else 2.5e-5,
-            kl_beta=0.16,
+            lr=grpo_lr,
+            kl_beta=kl_beta,
+            max_updates=grpo_cap,
+            max_prompt_tokens=512,
+            max_comp_tokens=288,
+            prioritize_positive_tasks=True,
             label=f"{spec['name']}_v2_it{it}",
         )
 
@@ -622,11 +887,14 @@ def run_v2_improvement_for_sci_domain(
             no_improve = 0
         else:
             no_improve += 1
-            # Strict Ratchet rollback to best_state!
+            # Strict Ratchet rollback to best_state + v2.1 optimizer momentum clear & 0.5x LR decay!
             with torch.no_grad():
                 for k, m in lora_modules.items():
                     m.lora_A.copy_(best_state[k]["lora_A"].to(device=m.lora_A.device, dtype=m.lora_A.dtype))
                     m.lora_B.copy_(best_state[k]["lora_B"].to(device=m.lora_B.device, dtype=m.lora_B.dtype))
+            new_lr = reset_optimizer_on_rollback(opt, lr_decay=0.5)
+            grpo_lr = max(1e-6, grpo_lr * 0.5)
+            print(f"  [Ratchet Rollback] Restored best_state (score={best_score:.1f}/100) | reset AdamW & decayed lr={new_lr:.2e}, grpo_lr={grpo_lr:.2e}", flush=True)
             if no_improve >= 2:
                 print(f"  [Ratchet Patience Reached] Restored best checkpoint (score={best_score:.1f}/100).", flush=True)
                 break
@@ -656,10 +924,10 @@ def run_v2_improvement_for_sci_domain(
                 repo_id = DOMAIN_TARGETS[domain]["hf_model"]
                 api.upload_file(
                     path_or_fileobj=str(v2_ckpt),
-                    path_in_repo=v2_ckpt.name,
+                    path_in_repo=f"checkpoints/{v2_ckpt.name}",
                     repo_id=repo_id,
                     repo_type="model",
-                    commit_message=f"JEPA-X v2 compiler-verified ratchet update ({domain} {scale}: score={best_score:.1f}/100, T2={best_eval['summary']['turn2_repair_pass_at_k']*100:.1f}%)",
+                    commit_message=f"JEPA-X v2.1 compiler-verified ratchet update ({domain} {scale}: score={best_score:.1f}/100, T2={best_eval['summary']['turn2_repair_pass_at_k']*100:.1f}%)",
                 )
                 print(f"  Pushed promoted v2 checkpoint -> https://huggingface.co/{repo_id}", flush=True)
             except Exception as exc:
@@ -710,24 +978,38 @@ def main(argv: list[str] | None = None) -> int:
         "--domains",
         nargs="+",
         default=["phys", "quantum", "bio"],
-        choices=["phys", "quantum", "bio"],
-        help="Scientific domains to drive in the v2 compiler/solver-verified ratchet loop",
+        choices=["phys", "quantum", "bio", "security", "rust_verus", "lean4"],
+        help="JEPA-X domains to drive in the v2.1 compiler/solver-verified ratchet loop",
     )
     parser.add_argument("--scale", default="7b", choices=["1.5b", "7b"])
     parser.add_argument("--max-iters", type=int, default=3)
-    parser.add_argument("--stage-a-steps", type=int, default=50)
+    parser.add_argument("--stage-a-steps", type=int, default=20)
     parser.add_argument("--num-samples", type=int, default=8)
+    parser.add_argument("--max-grpo-updates", type=int, default=None)
+    parser.add_argument("--no-resume-receipt", action="store_true")
     parser.add_argument("--no-push-hf", action="store_true")
     args = parser.parse_args(argv)
 
     t0 = time.perf_counter()
     mined = local_miner.mine_all_domains()
+    existing_results: dict[str, Any] = {}
+    if not args.no_resume_receipt:
+        for prev_p in (LOOP_RECEIPT_REPO, LOOP_RECEIPT_DISK2):
+            if prev_p.is_file():
+                try:
+                    prev_obj = json.loads(prev_p.read_text(encoding="utf-8"))
+                    if isinstance(prev_obj.get("results"), dict):
+                        existing_results.update(prev_obj["results"])
+                        break
+                except Exception:
+                    pass
+
     receipt: dict[str, Any] = {
         "schema": "hivemind.jepa_x.v2_autonomous_loop_receipt/1",
         "started_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "scale": args.scale,
         "mined_local_project_summary": mined["domains"],
-        "results": {},
+        "results": existing_results,
     }
 
     for dom in args.domains:
@@ -737,6 +1019,7 @@ def main(argv: list[str] | None = None) -> int:
             max_iters=args.max_iters,
             stage_a_steps=args.stage_a_steps,
             num_samples=args.num_samples,
+            max_grpo_updates=args.max_grpo_updates,
             push_hf=not args.no_push_hf,
         )
         receipt["results"][dom] = res
@@ -747,7 +1030,7 @@ def main(argv: list[str] | None = None) -> int:
             out_p.parent.mkdir(parents=True, exist_ok=True)
             out_p.write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
 
-    print(f"\n=== [JEPA-X v2 AUTONOMOUS LOOP COMPLETE] elapsed={receipt.get('elapsed_s')}s | sha256={receipt.get('receipt_sha256','')[:16]}... ===", flush=True)
+    print(f"\n=== [JEPA-X v2.1 AUTONOMOUS LOOP COMPLETE] elapsed={receipt.get('elapsed_s')}s | sha256={receipt.get('receipt_sha256','')[:16]}... ===", flush=True)
     return 0
 
 

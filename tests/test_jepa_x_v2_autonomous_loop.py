@@ -77,3 +77,44 @@ def test_organon_biosymbolicum_null_calibration_and_epistemic_tiers() -> None:
         opposite_findings_recorded=True,
     )
     assert tier_c.startswith("[C]")
+
+
+def test_v21_stabilizer_rollback_reset_and_wave2_prompts() -> None:
+    import torch
+
+    p = torch.nn.Parameter(torch.ones(4))
+    opt = torch.optim.AdamW([p], lr=1.5e-5)
+    (p.pow(2).sum()).backward()
+    opt.step()
+    assert len(opt.state) == 1
+    new_lr = v2_loop.reset_optimizer_on_rollback(opt, lr_decay=0.5)
+    assert len(opt.state) == 0
+    assert abs(new_lr - 7.5e-6) < 1e-12
+
+    assert "AddressSanitizer" in v2_loop._extract_diag({"error_trace": "ERROR: AddressSanitizer: stack-buffer-overflow"})
+
+    pr_c = v2_loop.build_diagnostic_repair_prompt(
+        "#include <string.h>\nvoid safe_copy(char *dst, size_t n, const char *src) {\n",
+        "strcpy(dst, src);",
+        "AddressSanitizer: stack-buffer-overflow",
+        "security",
+        language="c",
+    )
+    assert "```c" in pr_c and "// Diagnostic:" in pr_c
+
+    pr_rs = v2_loop.build_diagnostic_repair_prompt(
+        "fn clamp_u64(x: u64, lo: u64, hi: u64) -> (r: u64)\n    requires lo <= hi,",
+        "{ x }",
+        "postcondition not satisfied",
+        "rust_verus",
+    )
+    assert "```rust" in pr_rs and "// Diagnostic:" in pr_rs
+
+    pr_lean = v2_loop.build_diagnostic_repair_prompt(
+        "theorem nat_add_rearrange (a b c : Nat) : (a + b) + c = (a + c) + b := by\n  ",
+        "rfl",
+        "tactic 'rfl' failed",
+        "lean4",
+    )
+    assert "-- Diagnostic:" in pr_lean and ":= by" in pr_lean
+

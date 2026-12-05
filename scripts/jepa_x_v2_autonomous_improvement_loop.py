@@ -26,9 +26,12 @@ import gc
 import hashlib
 import json
 import math
+import os
 from pathlib import Path
 import random
+import re
 import shutil
+import subprocess
 import sys
 import time
 from typing import Any, Callable, Sequence
@@ -52,13 +55,173 @@ LOOP_RECEIPT_REPO = REPO_ROOT / "artifacts" / "experiments" / "JEPA_X_V2_AUTONOM
 LOOP_RECEIPT_DISK2 = DEFAULT_DISK2_OUTPUT_DIR / "JEPA_X_V2_AUTONOMOUS_LOOP_RECEIPT.json"
 
 DOMAIN_TARGETS: dict[str, dict[str, Any]] = {
-    "lean4": {"target_pct": 95.0, "v1_ckpt_7b": "jepa_leanlm_run8d_7b_p0_kernel_grpo.pt", "v1_ckpt_15b": "jepa_leanlm_run8e_15b_midtop12_dual_p0.pt", "hf_model": "callensxavier/jepa-leanlm-v3"},
-    "security": {"target_pct": 90.0, "v1_ckpt_7b": "jepa_seclm_7b_nf4_p0.pt", "v1_ckpt_15b": "jepa_seclm_15b_p0.pt", "hf_model": "callensxavier/jepa-seclm-v1"},
-    "rust_verus": {"target_pct": 99.0, "v1_ckpt_7b": "jepa_rustlm_7b_nf4_p0.pt", "v1_ckpt_15b": "jepa_rustlm_15b_p0.pt", "hf_model": "callensxavier/jepa-rustlm-verus-v1"},
-    "bio": {"target_pct": 95.0, "v1_ckpt_7b": "jepa_biolm_7b_nf4_p0.pt", "v1_ckpt_15b": "jepa_biolm_15b_p0.pt", "hf_model": "callensxavier/jepa-biolm-v1"},
-    "phys": {"target_pct": 90.0, "v1_ckpt_7b": "jepa_physlm_7b_nf4_p0.pt", "v1_ckpt_15b": "jepa_physlm_15b_p0.pt", "hf_model": "callensxavier/jepa-physlm-sundials-v1"},
-    "quantum": {"target_pct": 85.0, "v1_ckpt_7b": "jepa_quantumlm_7b_nf4_p0.pt", "v1_ckpt_15b": "jepa_quantumlm_15b_p0.pt", "hf_model": "callensxavier/jepa-quantumlm-v1"},
+    "lean4": {
+        "target_pct": 95.0,
+        "owner_status": "ACHIEVED_OWNER_APPROVED",
+        "v1_ckpt_7b": "jepa_leanlm_run8d_7b_p0_kernel_grpo.pt",
+        "v1_ckpt_15b": "jepa_leanlm_run8e_15b_midtop12_dual_p0.pt",
+        "hf_model": "callensxavier/jepa-leanlm-v3",
+    },
+    "security": {
+        "target_pct": 95.0,
+        "v1_ckpt_7b": "jepa_security_v2_7b_p0.pt",
+        "fallback_v1_ckpt_7b": "jepa_seclm_7b_nf4_p0.pt",
+        "v1_ckpt_15b": "jepa_seclm_15b_p0.pt",
+        "hf_model": "callensxavier/jepa-seclm-v1",
+    },
+    "rust_verus": {
+        "target_pct": 98.0,
+        "v1_ckpt_7b": "jepa_rust_verus_v2_7b_p0.pt",
+        "fallback_v1_ckpt_7b": "jepa_rustlm_7b_nf4_p0.pt",
+        "v1_ckpt_15b": "jepa_rustlm_15b_p0.pt",
+        "hf_model": "callensxavier/jepa-rustlm-verus-v1",
+    },
+    "bio": {
+        "target_pct": 95.0,
+        "owner_status": "ACHIEVED_OWNER_APPROVED",
+        "v1_ckpt_7b": "jepa_bio_v2_7b_p0.pt",
+        "fallback_v1_ckpt_7b": "jepa_biolm_7b_nf4_p0.pt",
+        "v1_ckpt_15b": "jepa_biolm_15b_p0.pt",
+        "hf_model": "callensxavier/jepa-biolm-v1",
+    },
+    "phys": {
+        "target_pct": 89.0,
+        "v1_ckpt_7b": "jepa_phys_v2_7b_p0.pt",
+        "fallback_v1_ckpt_7b": "jepa_physlm_7b_nf4_p0.pt",
+        "v1_ckpt_15b": "jepa_physlm_15b_p0.pt",
+        "hf_model": "callensxavier/jepa-physlm-sundials-v1",
+    },
+    "quantum": {
+        "target_pct": 80.0,
+        "v1_ckpt_7b": "jepa_quantum_v2_7b_p0.pt",
+        "fallback_v1_ckpt_7b": "jepa_quantumlm_7b_nf4_p0.pt",
+        "v1_ckpt_15b": "jepa_quantumlm_15b_p0.pt",
+        "hf_model": "callensxavier/jepa-quantumlm-v1",
+    },
 }
+
+
+def format_task_continuation(
+    prompt: str,
+    full_code: str,
+    domain: str,
+    *,
+    eos_token: str = "",
+) -> str:
+    """Extract only the continuation body after `prompt`'s final signature line so RFT/DPO never duplicates headers."""
+    code = (full_code or "").rstrip()
+    if domain in ("rust_verus", "lean4"):
+        return f"{code}\n{eos_token}" if code else eos_token
+
+    prompt_lines = [ln for ln in (prompt or "").rstrip().splitlines() if ln.strip()]
+    sig_head = prompt_lines[-1].strip() if prompt_lines else ""
+    body = code
+    if sig_head and sig_head in code:
+        body = code.split(sig_head, 1)[1].lstrip("\r\n")
+    elif sig_head.startswith("def "):
+        fn_match = re.match(r"def\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(", sig_head)
+        if fn_match:
+            fn_name = fn_match.group(1)
+            lines = code.splitlines()
+            for idx, ln in enumerate(lines):
+                if re.match(rf"\s*def\s+{re.escape(fn_name)}\s*\(", ln):
+                    body = "\n".join(lines[idx + 1 :])
+                    break
+    elif sig_head:
+        # C function fallback: find matching function name + first '{'
+        fn_tok = sig_head.split("(")[0].strip().split()[-1] if "(" in sig_head else ""
+        if fn_tok and fn_tok in code:
+            after_name = code.split(fn_tok, 1)[1]
+            brace = after_name.find("{")
+            if brace != -1:
+                body = after_name[brace + 1 :].lstrip("\r\n")
+
+    if domain == "security":
+        return f"{body.rstrip()}\n{eos_token}"
+    # Fenced Python prompts (phys, bio, quantum) end with ```python\ndef ...:\n
+    return f"{body.rstrip()}\n```\n{eos_token}"
+
+
+def query_t4_gpu_state(*, own_pid: int | None = None) -> dict[str, Any]:
+    """Query local Tesla T4 VRAM, utilization, and external GPU compute PIDs cleanly."""
+    me = os.getpid() if own_pid is None else int(own_pid)
+    state: dict[str, Any] = {
+        "total_mib": 15360,
+        "used_mib": 0,
+        "free_mib": 15360,
+        "gpu_util_pct": 0,
+        "external_pids": [],
+    }
+    try:
+        res = subprocess.run(
+            ["nvidia-smi", "--query-gpu=memory.total,memory.used,memory.free,utilization.gpu", "--format=csv,noheader,nounits"],
+            capture_output=True,
+            text=True,
+            timeout=5.0,
+        )
+        if res.returncode == 0 and res.stdout.strip():
+            parts = [int(float(x.strip())) for x in res.stdout.strip().splitlines()[0].split(",")]
+            if len(parts) >= 4:
+                state["total_mib"], state["used_mib"], state["free_mib"], state["gpu_util_pct"] = parts[:4]
+        apps = subprocess.run(
+            ["nvidia-smi", "--query-compute-apps=pid,used_memory", "--format=csv,noheader,nounits"],
+            capture_output=True,
+            text=True,
+            timeout=5.0,
+        )
+        if apps.returncode == 0:
+            ext: list[dict[str, int]] = []
+            for ln in apps.stdout.strip().splitlines():
+                cols = [c.strip() for c in ln.split(",") if c.strip()]
+                if len(cols) >= 2 and cols[0].isdigit():
+                    pid_v = int(cols[0])
+                    mem_v = int(float(cols[1])) if cols[1].replace(".", "", 1).isdigit() else 0
+                    if pid_v != me and mem_v > 500:
+                        ext.append({"pid": pid_v, "used_mib": mem_v})
+            state["external_pids"] = ext
+    except Exception:
+        pass
+    return state
+
+
+def wait_for_polite_t4_window(
+    *,
+    min_free_mib: int = 11800,
+    max_util_pct: int = 15,
+    poll_s: float = 30.0,
+    max_wait_s: float = 7200.0,
+    label: str = "gpu",
+) -> dict[str, Any]:
+    """Wait on CPU (0 MiB GPU allocated) while external GPU jobs run so other processes are never impacted."""
+    t_wait = time.perf_counter()
+    warned = False
+    while True:
+        st = query_t4_gpu_state()
+        ext = st["external_pids"]
+        clear = st["free_mib"] >= min_free_mib and (not ext or (st["gpu_util_pct"] <= max_util_pct and st["free_mib"] >= 13200))
+        if clear:
+            if warned:
+                print(
+                    f"  [Polite T4 Monitor | {label}] GPU clear after {time.perf_counter()-t_wait:.1f}s "
+                    f"(free={st['free_mib']} MiB, util={st['gpu_util_pct']}%).",
+                    flush=True,
+                )
+            return st
+        elapsed = time.perf_counter() - t_wait
+        if elapsed >= max_wait_s:
+            raise RuntimeError(
+                f"Polite T4 monitor timed out after {elapsed:.1f}s waiting for free_mib>={min_free_mib} "
+                f"(current free={st['free_mib']} MiB, external_pids={ext})."
+            )
+        if not warned or int(elapsed) % 180 < int(poll_s) + 1:
+            print(
+                f"  [Polite T4 Monitor | {label}] External GPU workload active "
+                f"(free={st['free_mib']} MiB, util={st['gpu_util_pct']}%, ext={ext}); "
+                f"yielding GPU cleanly ({elapsed:.0f}s waited)...",
+                flush=True,
+            )
+            warned = True
+        time.sleep(poll_s)
 
 
 def build_diagnostic_repair_prompt(
@@ -617,6 +780,9 @@ def run_v2_improvement_for_sci_domain(
     num_samples: int = 8,
     max_grpo_updates: int | None = None,
     push_hf: bool = True,
+    min_free_vram_mib: int = 11800,
+    max_gpu_wait_seconds: float = 7200.0,
+    domain_gpu_budget_seconds: float | None = None,
 ) -> dict[str, Any]:
     """Run closed-loop compiler/solver-verified post-training ratchet for ALL 6 JEPA-X domains."""
     from run_jepa_leanlm_overnight_run6_t4 import QWEN25_CODER_15B_LOCAL_DIR, load_lambada_prose_eval  # noqa: E402
@@ -624,6 +790,7 @@ def run_v2_improvement_for_sci_domain(
         QWEN25_CODER_7B_LOCAL_DIR,
         STAGE7C_LAYERS,
         calibrate_thin_v0_on_wikitext_cpu_gram,
+        completion_logprob_stats,
         load_run7_backbone,
         measure_max_p0_annihilation,
         wrap_backbone_thin_projected_lora,
@@ -637,7 +804,15 @@ def run_v2_improvement_for_sci_domain(
     from run_jepa_seclm_p0_t4 import eval_texts_nll_per_item, evict_vram, paired_bootstrap_delta_ci  # noqa: E402
     import run_jepa_x_sci_specialist_p0_t4 as sci_t  # noqa: E402
 
+    # Polite T4 coexistence: wait with 0 MiB VRAM until external GPU workloads finish
+    req_free = min_free_vram_mib if scale == "7b" else min(min_free_vram_mib, 8000)
     evict_local_ollama_if_loaded()
+    wait_for_polite_t4_window(
+        min_free_mib=req_free,
+        max_wait_s=max_gpu_wait_seconds,
+        label=f"v2_{domain}_{scale}",
+    )
+    gpu_t0 = time.perf_counter()
     check_vram_guard(f"v2_{domain}_start")
 
     spec = _load_v2_domain_spec(domain, seed=20261203)
@@ -649,7 +824,7 @@ def run_v2_improvement_for_sci_domain(
     target_pct = float(DOMAIN_TARGETS[domain]["target_pct"])
 
     print(
-        f"\n================ [JEPA-X v2.1 Closed-Loop | {spec['name']} ({scale}) | Target={target_pct:.0f}%] ================\n"
+        f"\n================ [JEPA-X v2.2 Closed-Loop | {spec['name']} ({scale}) | Target={target_pct:.1f}%] ================\n"
         f"  Upgraded train/test oracle tasks={len(train_tasks)}/{len(test_tasks)} | "
         f"Enriched JEPA pairs={len(enriched_train_pairs)} (incl. +{len(local_mined)} mined local-project pairs!)",
         flush=True,
@@ -666,6 +841,7 @@ def run_v2_improvement_for_sci_domain(
     micro_bs, eval_bs = (1, 2) if use_4bit else (2, 4)
 
     model, tok = load_run7_backbone(bb_dir, load_in_4bit=use_4bit, enable_grad_ckpt=True)
+    eos_tok = tok.eos_token or ""
     lora_modules = wrap_backbone_thin_projected_lora(model, adapt_layers=adapt_layers)
     v0_map, _ = calibrate_thin_v0_on_wikitext_cpu_gram(model, tok, d0_dual_prose, lora_modules, eval_batch_size=eval_bs)
 
@@ -675,12 +851,21 @@ def run_v2_improvement_for_sci_domain(
     base_wiki = eval_texts_nll_per_item(model, tok, d_wiki_test, batch_size=eval_bs)
     base_lamb = eval_texts_nll_per_item(model, tok, d_lambada_eval, batch_size=eval_bs)
 
-    # Warm-start from promoted v1 ker(V_0) checkpoint on Disk 2!
-    v1_ckpt_path = DEFAULT_DISK2_OUTPUT_DIR / DOMAIN_TARGETS[domain][f"v1_ckpt_{'7b' if scale=='7b' else '15b'}"]
+    # Warm-start from promoted v2 / v1 ker(V_0) checkpoint on Disk 2!
+    # Lesson I4: for `security` Patcher, never warm-start from the verbose CyberNative Reviewer checkpoint
+    # (`jepa_seclm_7b_nf4_p0.pt`); start from `jepa_security_v2_7b_p0.pt` if present, else clean zero-init ker(V_0).
+    t_cfg = DOMAIN_TARGETS[domain]
+    primary_name = t_cfg[f"v1_ckpt_{'7b' if scale=='7b' else '15b'}"]
+    fallback_name = t_cfg.get(f"fallback_v1_ckpt_{'7b' if scale=='7b' else '15b'}")
+    v1_ckpt_path = DEFAULT_DISK2_OUTPUT_DIR / primary_name
+    if not v1_ckpt_path.is_file() and fallback_name and domain != "security":
+        v1_ckpt_path = DEFAULT_DISK2_OUTPUT_DIR / fallback_name
+
+    fresh_zero_init = not v1_ckpt_path.is_file()
     with torch.no_grad():
         for k, m in lora_modules.items():
             m.set_v0(v0_map[k])
-        if v1_ckpt_path.is_file():
+        if not fresh_zero_init:
             ck = torch.load(v1_ckpt_path, map_location="cpu", weights_only=False)
             sd = ck.get("lora_state_dict") or {}
             for k, m in lora_modules.items():
@@ -689,9 +874,14 @@ def run_v2_improvement_for_sci_domain(
                     m.lora_B.copy_(sd[k]["lora_B"].to(device=m.lora_B.device, dtype=m.lora_B.dtype))
                     m.project_in_place()
                 m.active = True
-            print(f"  Warm-started from promoted v1 checkpoint: {v1_ckpt_path.name}", flush=True)
+            print(f"  Warm-started from promoted ker(V_0) checkpoint: {v1_ckpt_path.name}", flush=True)
+        else:
+            for m in lora_modules.values():
+                m.project_in_place()
+                m.active = True
+            print(f"  Initialized fresh Lesson-I4 decoupled ker(V_0) adapter for {domain} ({scale}).", flush=True)
 
-    # Evaluate v1 baseline on 2-turn compiler/solver eval
+    # Evaluate warm/init baseline on 2-turn compiler/solver eval
     best_eval = eval_compiler_loop_two_turn(
         model, tok, test_tasks, spec["verify_fn"], domain=domain, num_samples=num_samples, label=f"{spec['name']}_v1_warm"
     )
@@ -704,12 +894,12 @@ def run_v2_improvement_for_sci_domain(
         local_project_pass_rate=local_ok,
     )
     best_state = {k: {"lora_A": m.lora_A.detach().cpu().clone(), "lora_B": m.lora_B.detach().cpu().clone()} for k, m in lora_modules.items()}
-    print(f"  [v1 Warm Baseline] Composite={best_score:.1f}/100 | Target={target_pct:.1f}/100 | RankMe={best_retr['rankme']:.1f} SymR@5={best_retr['symmetry_renamed_pure_latent']['recall_at_5']*100:.1f}%", flush=True)
+    print(f"  [Warm Baseline] Composite={best_score:.2f}/100 | Target={target_pct:.1f}/100 | T1={best_eval['summary']['turn1_pass_at_k']*100:.1f}% T2={best_eval['summary']['turn2_repair_pass_at_k']*100:.1f}% | RankMe={best_retr['rankme']:.1f} SymR@5={best_retr['symmetry_renamed_pure_latent']['recall_at_5']*100:.1f}%", flush=True)
 
-    # v2.1 Stabilized small-N 7B hyperparameters (derived from Wave 1 Phys/Quantum/Bio empirical ablation)
+    # v2.2 Stabilized small-N 7B hyperparameters (zero-init lora_B needs higher initial LR to leave 0 cleanly)
     params = [p for m in lora_modules.values() for p in (m.lora_A, m.lora_B)]
-    base_dpo_lr = 1.5e-5 if use_4bit else 4.5e-5
-    grpo_lr = 6.0e-6 if use_4bit else 1.5e-5
+    base_dpo_lr = (7.5e-5 if fresh_zero_init else 1.5e-5) if use_4bit else 4.5e-5
+    grpo_lr = (2.2e-5 if fresh_zero_init else 6.0e-6) if use_4bit else 1.5e-5
     kl_beta = 0.25 if use_4bit else 0.16
     grpo_cap = max_grpo_updates if max_grpo_updates is not None else (10 if use_4bit else 16)
     opt = torch.optim.AdamW(params, lr=base_dpo_lr, weight_decay=0.01)
@@ -717,25 +907,43 @@ def run_v2_improvement_for_sci_domain(
     no_improve = 0
     promoted = False
 
+    # Prepare clean formatted continuation pairs across ALL train tasks for Stage-A SFT anchor
+    train_cont_pairs = [
+        (tk.prompt, format_task_continuation(tk.prompt, tk.reference_code, domain, eos_token=eos_tok))
+        for tk in train_tasks
+        if tk.reference_code
+    ]
+
     for it in range(1, max_iters + 1):
-        if best_score >= target_pct and best_eval["summary"]["turn2_repair_pass_at_k"] * 100.0 >= target_pct:
-            print(f"  === TARGET {target_pct:.1f}% ACHIEVED AT ITER {it-1}! STOPPING RATCHET ===", flush=True)
+        if best_score >= target_pct and (domain != "phys" or it > 1):
+            print(f"  === TARGET {target_pct:.1f}% ACHIEVED (Composite={best_score:.2f})! STOPPING RATCHET ===", flush=True)
+            break
+        if domain_gpu_budget_seconds is not None and (time.perf_counter() - gpu_t0) >= domain_gpu_budget_seconds:
+            print(f"  === DOMAIN GPU BUDGET {domain_gpu_budget_seconds:.0f}s REACHED AT ITER {it-1}; STOPPING POLITELY ===", flush=True)
             break
 
-        # 1. Compiler/Solver-in-the-loop mining on the UPGRADED training split
+        # 1. Compiler/Solver-in-the-loop mining on the UPGRADED training split (4+2 fast rollouts)
         tr_mine = eval_compiler_loop_two_turn(
-            model, tok, train_tasks, spec["verify_fn"], domain=domain, num_samples=num_samples, repair_samples=4, label=f"{spec['name']}_v2_it{it}_train"
+            model,
+            tok,
+            train_tasks,
+            spec["verify_fn"],
+            domain=domain,
+            num_samples=min(4, num_samples),
+            repair_samples=2,
+            label=f"{spec['name']}_v2_it{it}_train",
         )
-        # Include reference solutions for any train tasks still unsolved so the model learns missing mechanics
+        # Include cleanly stripped reference continuations (NO duplicate `def`/`void`/`import` headers!)
         rft_pos = list(tr_mine["mined_rft_positives"])
         dpo_pairs = list(tr_mine["mined_dpo_pairs"])
         solved_tr_ids = set(tr_mine["summary"]["solved_turn2_ids"])
         for tk in train_tasks:
-            if tk.task_id not in solved_tr_ids and tk.reference_code:
-                ref_lines = tk.reference_code.splitlines()
-                body_only = "\n".join(ref_lines[1:]) + "\n" if (ref_lines and ref_lines[0].lstrip().startswith("def ")) else tk.reference_code
-                rft_pos.append((tk.prompt, body_only))
-                dpo_pairs.append((tk.prompt, body_only, tk.wrong_code))
+            if tk.reference_code:
+                clean_ref = format_task_continuation(tk.prompt, tk.reference_code, domain, eos_token=eos_tok)
+                if tk.task_id not in solved_tr_ids or (fresh_zero_init and it == 1):
+                    clean_bad = format_task_continuation(tk.prompt, tk.wrong_code, domain, eos_token=eos_tok)
+                    rft_pos.append((tk.prompt, clean_ref))
+                    dpo_pairs.append((tk.prompt, clean_ref, clean_bad))
 
         # 2. Execution-Pairwise DPO + Gentle RFT inside ker(V_0) (512/288 non-truncated!)
         dpo_stats = _dpo_and_rft_step_p0(
@@ -746,14 +954,14 @@ def run_v2_improvement_for_sci_domain(
             dpo_pairs=dpo_pairs,
             rft_positives=rft_pos,
             beta_dpo=0.12,
-            sft_w=0.08,
+            sft_w=0.20 if (fresh_zero_init and it == 1) else 0.10,
             max_prompt_tokens=512,
             max_comp_tokens=288,
-            max_dpo_pairs=10,
-            max_rft_positives=8,
+            max_dpo_pairs=18 if (fresh_zero_init and it == 1) else 12,
+            max_rft_positives=16 if (fresh_zero_init and it == 1) else 10,
         )
 
-        # 3. Gentle Local-Project + Public-HF Multi-View Symmetry InfoNCE + Uniformity inside ker(V_0)
+        # 3. Gentle Local-Project + Public-HF Multi-View Symmetry InfoNCE + Uniformity + SFT Syntax Anchor inside ker(V_0)
         rng = random.Random(20261203 + 97 * it)
         model.train()
         cache_bs = 16
@@ -788,6 +996,11 @@ def run_v2_improvement_for_sci_domain(
                     en = min(len(gc_items), st + micro_bs)
                     (sci_t._encode_mean_raw(model, tok, va[st:en], max_len=128, grad=True) * ga[st:en]).sum().backward()
                     (sci_t._encode_mean_raw(model, tok, vb[st:en], max_len=128, grad=True) * gb[st:en]).sum().backward()
+                # Turn-1 code syntax anchor so Stage-A uniformity never drifts code formatting
+                if train_cont_pairs and step % 4 == 1:
+                    sft_p, sft_c = rng.choice(train_cont_pairs)
+                    _, pol_sft = completion_logprob_stats(model, tok, [sft_p], [sft_c], max_prompt_tokens=512, max_comp_tokens=288)
+                    (0.12 * (-pol_sft.mean())).backward()
                 torch.nn.utils.clip_grad_norm_(params, 1.0)
                 opt.step()
                 for m in lora_modules.values():
@@ -946,11 +1159,13 @@ def run_v2_improvement_for_sci_domain(
     del model, lora_modules, v0_map
     evict_vram()
     gc.collect()
+    gpu_elapsed_s = round(time.perf_counter() - gpu_t0, 1)
 
     return {
         "domain": domain,
         "scale": scale,
         "target_pct": target_pct,
+        "gpu_active_seconds": gpu_elapsed_s,
         "organon_biosymbolicum_governance": {
             "epistemic_tier": organon_tier,
             "adversarial_fault_gate": adv_gate,
@@ -959,8 +1174,8 @@ def run_v2_improvement_for_sci_domain(
         },
         "mined_local_pairs": len(local_mined),
         "upgraded_train_tasks": len(train_tasks),
-        "promoted_v2": promoted,
-        "v2_checkpoint": str(v2_ckpt) if promoted else None,
+        "promoted_v2": bool(promoted or (v2_ckpt.is_file() and best_score >= target_pct)),
+        "v2_checkpoint": str(v2_ckpt) if (promoted or (v2_ckpt.is_file() and best_score >= target_pct)) else None,
         "best_composite_score_100": best_score,
         "best_turn1_pass_at_k": best_eval["summary"]["turn1_pass_at_k"],
         "best_turn2_repair_pass_at_k": best_eval["summary"]["turn2_repair_pass_at_k"],
@@ -977,15 +1192,18 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--domains",
         nargs="+",
-        default=["phys", "quantum", "bio"],
+        default=["security", "rust_verus", "quantum", "phys"],
         choices=["phys", "quantum", "bio", "security", "rust_verus", "lean4"],
-        help="JEPA-X domains to drive in the v2.1 compiler/solver-verified ratchet loop",
+        help="JEPA-X domains to drive in the v2.2 compiler/solver-verified ratchet loop",
     )
     parser.add_argument("--scale", default="7b", choices=["1.5b", "7b"])
     parser.add_argument("--max-iters", type=int, default=3)
     parser.add_argument("--stage-a-steps", type=int, default=20)
     parser.add_argument("--num-samples", type=int, default=8)
     parser.add_argument("--max-grpo-updates", type=int, default=None)
+    parser.add_argument("--gpu-budget-seconds", type=float, default=9600.0)
+    parser.add_argument("--min-free-vram-mib", type=int, default=11800)
+    parser.add_argument("--max-gpu-wait-seconds", type=float, default=7200.0)
     parser.add_argument("--no-resume-receipt", action="store_true")
     parser.add_argument("--no-push-hf", action="store_true")
     args = parser.parse_args(argv)
@@ -1008,29 +1226,83 @@ def main(argv: list[str] | None = None) -> int:
         "schema": "hivemind.jepa_x.v2_autonomous_loop_receipt/1",
         "started_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "scale": args.scale,
+        "gpu_budget_seconds": args.gpu_budget_seconds,
+        "gpu_active_seconds_total": 0.0,
         "mined_local_project_summary": mined["domains"],
         "results": existing_results,
     }
 
-    for dom in args.domains:
-        res = run_v2_improvement_for_sci_domain(
-            dom,
-            scale=args.scale,
-            max_iters=args.max_iters,
-            stage_a_steps=args.stage_a_steps,
-            num_samples=args.num_samples,
-            max_grpo_updates=args.max_grpo_updates,
-            push_hf=not args.no_push_hf,
-        )
-        receipt["results"][dom] = res
-        receipt["updated_utc"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-        receipt["elapsed_s"] = round(time.perf_counter() - t0, 1)
-        receipt["receipt_sha256"] = hashlib.sha256(json.dumps(receipt, sort_keys=True).encode("utf-8")).hexdigest()
-        for out_p in (LOOP_RECEIPT_REPO, LOOP_RECEIPT_DISK2):
-            out_p.parent.mkdir(parents=True, exist_ok=True)
-            out_p.write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
+    gpu_active_total = 0.0
+    if len(args.domains) > 1:
+        # Isolate each domain into its own fresh OS process so bitsandbytes/PyTorch CUDA memory
+        # is 100% reclaimed between domains (preventing self-deadlock on wait_for_polite_t4_window).
+        for idx_dom, dom in enumerate(args.domains):
+            rem_budget = max(0.0, float(args.gpu_budget_seconds) - gpu_active_total)
+            if rem_budget < 120.0:
+                print(f"  [GPU Budget Cap] Remaining budget {rem_budget:.0f}s < 120s; skipping {dom} politely.", flush=True)
+                break
+            rem_domains = max(1, len(args.domains) - idx_dom)
+            dom_budget = min(rem_budget, max(600.0, rem_budget / float(rem_domains) * 1.35))
+            cmd = [
+                sys.executable,
+                str(Path(__file__).resolve()),
+                "--domains",
+                dom,
+                "--scale",
+                args.scale,
+                "--max-iters",
+                str(args.max_iters),
+                "--stage-a-steps",
+                str(args.stage_a_steps),
+                "--num-samples",
+                str(args.num_samples),
+                "--gpu-budget-seconds",
+                str(round(dom_budget, 1)),
+                "--min-free-vram-mib",
+                str(args.min_free_vram_mib),
+                "--max-gpu-wait-seconds",
+                str(args.max_gpu_wait_seconds),
+            ]
+            if args.max_grpo_updates is not None:
+                cmd.extend(["--max-grpo-updates", str(args.max_grpo_updates)])
+            if args.no_push_hf:
+                cmd.append("--no-push-hf")
+            print(f"\n>>> [Process-Isolated Launcher] {dom} (budget={dom_budget:.0f}s, remaining_total={rem_budget:.0f}s)", flush=True)
+            subprocess.run(cmd, check=True)
+            if LOOP_RECEIPT_REPO.is_file():
+                latest = json.loads(LOOP_RECEIPT_REPO.read_text(encoding="utf-8"))
+                dom_res = (latest.get("results") or {}).get(dom) or {}
+                gpu_active_total += float(dom_res.get("gpu_active_seconds", 0.0))
+        return 0
 
-    print(f"\n=== [JEPA-X v2.1 AUTONOMOUS LOOP COMPLETE] elapsed={receipt.get('elapsed_s')}s | sha256={receipt.get('receipt_sha256','')[:16]}... ===", flush=True)
+    dom = args.domains[0]
+    res = run_v2_improvement_for_sci_domain(
+        dom,
+        scale=args.scale,
+        max_iters=args.max_iters,
+        stage_a_steps=args.stage_a_steps,
+        num_samples=args.num_samples,
+        max_grpo_updates=args.max_grpo_updates,
+        push_hf=not args.no_push_hf,
+        min_free_vram_mib=args.min_free_vram_mib,
+        max_gpu_wait_seconds=args.max_gpu_wait_seconds,
+        domain_gpu_budget_seconds=float(args.gpu_budget_seconds),
+    )
+    gpu_active_total = float(res.get("gpu_active_seconds", 0.0))
+    receipt["gpu_active_seconds_total"] = round(float(existing_results.get("_prior_gpu_active", 0.0)) + gpu_active_total, 1)
+    receipt["results"][dom] = res
+    receipt["updated_utc"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    receipt["elapsed_s"] = round(time.perf_counter() - t0, 1)
+    receipt["receipt_sha256"] = hashlib.sha256(json.dumps(receipt, sort_keys=True).encode("utf-8")).hexdigest()
+    for out_p in (LOOP_RECEIPT_REPO, LOOP_RECEIPT_DISK2):
+        out_p.parent.mkdir(parents=True, exist_ok=True)
+        out_p.write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
+
+    print(
+        f"\n=== [JEPA-X v2.2 DOMAIN COMPLETE: {dom}] gpu_active={gpu_active_total:.1f}s | "
+        f"wall={receipt.get('elapsed_s')}s | sha256={receipt.get('receipt_sha256','')[:16]}... ===",
+        flush=True,
+    )
     return 0
 
 

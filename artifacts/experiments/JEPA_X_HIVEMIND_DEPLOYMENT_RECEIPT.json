@@ -1,0 +1,57 @@
+{
+  "schema": "hivemind.jepa_x.hivemind_deployment_receipt/1",
+  "deployed_utc": "2026-12-05T17:31:06Z",
+  "gguf_export": {
+    "source_ckpt": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/jepa_x_federated_swarm_6way_fused_7b_p0.pt",
+    "merged_lora_modules": 18,
+    "gguf_path": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/gguf_jepa_x_v2/jepa_x_federated_swarm_6way_fused_7b_p0-q4_K_M.gguf",
+    "gguf_size_mib": 4466.1,
+    "gguf_sha256": "41169844aaba86ee982a54501a76d6e4b3c5035de485d2c7593a522f622a24c7",
+    "quantization": "Q4_K_M",
+    "ollama_tag": "hivemind-jepa-x-swarm:v2",
+    "ollama_rc": null,
+    "gguf_verified": true,
+    "gpu_vram_mib": 0
+  },
+  "ollama_models_registered": [
+    {
+      "public_model_id": "hivemind/jepa-x-swarm-v2",
+      "ollama_tag": "hivemind-jepa-x-swarm:v2",
+      "modelfile": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/gguf_jepa_x_v2/Modelfile.hivemind-jepa-x-swarm-v2",
+      "ollama_create_rc": 0
+    },
+    {
+      "public_model_id": "hivemind/jepa-physlm-v2",
+      "ollama_tag": "hivemind-jepa-physlm:v2",
+      "modelfile": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/gguf_jepa_x_v2/Modelfile.hivemind-jepa-physlm-v2",
+      "ollama_create_rc": 0
+    },
+    {
+      "public_model_id": "hivemind/jepa-rustlm-v2",
+      "ollama_tag": "hivemind-jepa-rustlm:v2",
+      "modelfile": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/gguf_jepa_x_v2/Modelfile.hivemind-jepa-rustlm-v2",
+      "ollama_create_rc": 0
+    },
+    {
+      "public_model_id": "hivemind/jepa-seclm-v2",
+      "ollama_tag": "hivemind-jepa-seclm:v2",
+      "modelfile": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/gguf_jepa_x_v2/Modelfile.hivemind-jepa-seclm-v2",
+      "ollama_create_rc": 0
+    },
+    {
+      "public_model_id": "hivemind/jepa-biolm-v2",
+      "ollama_tag": "hivemind-jepa-biolm:v2",
+      "modelfile": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/gguf_jepa_x_v2/Modelfile.hivemind-jepa-biolm-v2",
+      "ollama_create_rc": 0
+    },
+    {
+      "public_model_id": "hivemind/jepa-quantumlm-v2",
+      "ollama_tag": "hivemind-jepa-quantumlm:v2",
+      "modelfile": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/gguf_jepa_x_v2/Modelfile.hivemind-jepa-quantumlm-v2",
+      "ollama_create_rc": 0
+    }
+  ],
+  "smoke_tests_keep_alive_zero": [],
+  "vram_after_smoke": {},
+  "receipt_sha256": "b920beb58e9cac0e8e34e2b97bea315ce3f268448bac64c3f54d6e44b63ef7a9"
+}

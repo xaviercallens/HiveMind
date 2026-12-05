@@ -20,12 +20,12 @@
 
 \input{zenodo_doi.tex}
 
-\title{\textbf{JEPA-X v1.0.0: Orthogonal Null-Space Projected Multi-Domain Scientific \& Formal Specialist Models and 6-Way Federated Swarm Linear Fusion in $\ker(V_0)$}}
+\title{\textbf{JEPA-X v2.0.0: Orthogonal Null-Space Projected Multi-Domain Scientific \& Formal Specialist Models, Wave 2 Compiler/Solver Loop, HiveMind GGUF Inference, and 6-Way Federated Swarm Fusion in $\ker(V_0)$}}
 \author{Xavier Callens\\
 \small Project HiveMind / SocrateAI Scientific Agora / AutoevolveAI\\
 \small Zenodo DOI: \texttt{\zenodoJepaXDOI} \quad|\quad GitHub: \url{https://github.com/xaviercallens/HiveMind}\\
 \small Hugging Face Collection (14 Public Repos): \url{https://huggingface.co/callensxavier}}
-\date{December 3, 2026}
+\date{December 5, 2026}
 
 \begin{document}
 \maketitle
@@ -123,7 +123,23 @@ Full copy-paste commands to reproduce all 7 models, 7 datasets, 14 checkpoints, 
   \item \textbf{100-Producer Volunteer GPU Swarm Aggregation}: Leverage 2-second CPU-only thin-QR $T_{23}$ fusion so community GPUs asynchronously contribute verifiable domain adapters with cryptographic SHA-256 receipts and zero catastrophic forgetting.
 \end{enumerate}
 
+\section{Wave 2 Autonomous Compiler/Solver Improvement Loop \& HiveMind Deployment (v2.0.0)}
+
+Building directly on JEPA-X v1.0.0, Wave~2 (\textbf{v2.0.0}) adds:
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Expanded Local Public Project Mining (2,121 Clean Pairs)}: Automated AST/Rust/Lean mining across the author's public repositories (\texttt{HiveMind}, \texttt{rusty-SUNDIALS}, \texttt{triangular-universal-optimality-lean}, \texttt{K3-DarkMatter}, \texttt{SocrateAI-Scientific-Genetic-pr}, \texttt{DualScaleSimulator}, \texttt{CondensedMatterTheory}, \texttt{Oncology-Epigenetics}, \texttt{QuantumComputing}, \texttt{Wolfram-Hypergraph}, \texttt{Mensura}, \texttt{fenris-cmrr}, \texttt{xPersonaShield}) plus parametric symplectic ODE, Verus, C-ASan/CWE, and Qiskit/Stim/QuTiP pairs (\texttt{0} private tokens).
+  \item \textbf{Promoted Wave 1 \& Wave 2 $\ker(V_0)$ 7.62B Checkpoints (Organon $[B]/[C]$, $\|BAV_0^\top\|_F < 5\times 10^{-7}$)}:
+  \begin{itemize}[leftmargin=*]
+    \item \textbf{JEPA-BioLM v2} (\texttt{jepa\_bio\_v2\_7b\_p0.pt}): \textbf{100.0\% (8/8)} Turn-1/Turn-2 BioPython+GUDHI held-out Pass@8 (\textbf{94.84/100} composite), closing \texttt{longest\_orf} and \texttt{isoelectric\_point} (owner-approved achieved).
+    \item \textbf{JEPA-PhysLM v2} (\texttt{jepa\_phys\_v2\_7b\_p0.pt}): \textbf{90.55/100} composite ($\ge 89.0\%$ target), \textbf{87.5\% (7/8)} conservation Pass@8, \texttt{RankMe=102.2}, \texttt{Sym R@5=95.3\%}, \texttt{rusty-SUNDIALS} Robertson error $2.89\times 10^{-15}$.
+    \item \textbf{JEPA-SecLM v2 Patcher} (\texttt{jepa\_security\_v2\_7b\_p0.pt}, Lesson~I4 decoupled from 95.0\% CVE DPO Reviewer): lifted held-out ASan/UBSan + Python CWE PoC Pass@8 from $37.5\%$ ($3/8$) to \textbf{75.0\% (6/8)} ($3.00\times$ Base, \textbf{81.80/100} composite, \texttt{Sym R@5=95.3\%}, $\Delta\text{Wiki}=+0.00008$, $\|BAV_0^\top\|_F=1.57\times 10^{-7}$).
+    \item \textbf{JEPA-LeanLM v3 \& JEPA-RustLM/Verus}: owner-approved \textbf{JEPA-LeanLM v3} ($29/29$ HiveMind Lean~4 $T_1$--$T_{26}$ with $0$ \texttt{sorry}) and \textbf{JEPA-RustLM/Verus} (\textbf{97.6/100}, \textbf{100.0\%} Verus+Z3 Pass@8).
+    \item \textbf{Real-Project Public GitHub PRs}: 5 verified PRs across Lean (\texttt{triangular-universal-optimality-lean\#5}, \texttt{HiveMind\#1149}), Physics (\texttt{rusty-SUNDIALS\#94}), Astrophysics (\texttt{K3-DarkMatter\#106}), and Biology (\texttt{SocrateAI-Scientific-Genetic\#4}).
+  \end{itemize}
+  \item \textbf{HiveMind Inference Deployment (\texttt{Q4\_K\_M} GGUF + Ollama + \texttt{:8094} + OpenRouter Catalog)}: Wave~2 Theorem-$T_{23}$ 6-way fusion yields even tighter orthogonality ($\text{mean }|\cos_{ij}|=0.0238$, $99.21\%$ spectral energy at $r=64$, $99.96\%$ at $r=128$). CPU-only shard-by-shard merge exports this fused Wave~2 adapter into \texttt{jepa\_x\_federated\_swarm\_6way\_fused\_7b\_p0-q4\_K\_M.gguf}, registered as 6 domain Ollama profiles (\texttt{hivemind-jepa-x-swarm:v2}, \texttt{hivemind-jepa-physlm:v2}, \texttt{hivemind-jepa-rustlm:v2}, \texttt{hivemind-jepa-seclm:v2}, \texttt{hivemind-jepa-biolm:v2}, \texttt{hivemind-jepa-quantumlm:v2}), exposed on \texttt{127.0.0.1:8094} (\texttt{/v2/jepa-x/models}, \texttt{/v2/jepa-x/route}, \texttt{/v1/chat/completions}), and prewired in \texttt{hivemind/router/catalog.py}.
+\end{enumerate}
+
 \section*{Zenodo Archive Inventory}
-This Zenodo release (\texttt{\zenodoJepaXDOI}) archives: (i) this Master Foundation Paper (\texttt{.pdf}/\texttt{.tex}) and the standalone Retraining \& Research Directions guide; (ii) all 7 individual domain foundation PDFs (\texttt{paper\_0}--\texttt{paper\_6}); (iii) \texttt{JepaLeanMMLeCunSpec.lean}; (iv) all 7 benchmark datasets \& sealed JSON receipts; (v) all training, oracle, router, and test scripts; (vi) all 14 real trained $\ker(V_0)$ checkpoints ($7\times 1.54$B + $7\times 7.62$B NF4); and (vii) \texttt{SHA256SUMS\_JEPA\_X\_v1.0.0.txt}, 100\% MD5 verified with zero private tokens.
+This Zenodo release (\texttt{\zenodoJepaXDOI}) archives: (i) this Master Foundation Paper (\texttt{.pdf}/\texttt{.tex}) and Retraining \& Research Directions guide; (ii) all 7 individual domain foundation PDFs (\texttt{paper\_0}--\texttt{paper\_6}); (iii) \texttt{JepaLeanMMLeCunSpec.lean}; (iv) all 7 benchmark datasets, 2,121-pair mined local-project corpora, and sealed Wave~1/Wave~2/deployment JSON receipts; (v) all training, oracle, router, server, and test scripts; (vi) all real trained $\ker(V_0)$ checkpoints ($1.54$B + $7.62$B NF4 v1 \& promoted v2 + 6-way federated swarm); and (vii) cryptographic \texttt{SHA256SUMS}, 100\% MD5 verified with zero private tokens.
 
 \end{document}

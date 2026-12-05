@@ -778,6 +778,39 @@ theorem jepa_bfs_branch_pruning_soundness (e_valid e_dead m : Int)
     e_valid < e_dead := by
   omega
 
+/-- T25: Single-Specialist `ker(V_0)` Dispatch Preserves Protected Subspace (Lesson I4 + Theorem T23).
+    Specializing federated fusion to one active routed specialist `(B_s, A_s)` (`w_s = 1`) on an
+    orthonormal Dual-Prose calibration basis `V` (`V^T V = I_k`) leaves every protected vector
+    `V c ∈ span(V)` strictly invariant: `(W_0 + B_s (A_s P_0)) (V c) = W_0 (V c)`. -/
+theorem specialist_router_onehot_preserves_protected_subspace {m r d k : Nat}
+    (W0 : Mat m d) (B_s : Mat m r) (A_s : Mat r d)
+    (V : Mat d k) (h_orth : matMul (matT V) V = matId k) (c : Vec k) :
+    matVec (matAdd W0 (matMul B_s (matMul A_s (nullspaceProjector V)))) (matVec V c) =
+      matVec W0 (matVec V c) := by
+  rw [matVec_matAdd]
+  have hann : matMul (matMul B_s (matMul A_s (nullspaceProjector V))) V = matZero m k := by
+    rw [matMul_assoc B_s, matMul_assoc A_s, projector_annihilates_basis V h_orth,
+        matMul_zero_right, matMul_zero_right]
+  have hzero : matVec (matMul B_s (matMul A_s (nullspaceProjector V))) (matVec V c) = fun _ => 0 := by
+    rw [← matVec_assoc, hann, matVec_zero]
+  rw [hzero]
+  funext i
+  simp [vecAdd]
+
+/-- Soundness predicate for the combined Tri-Axial + Run 6F latent epistemic trap gate. -/
+def jepaGateAccepts (e_latent tau_trap n_forbidden n_vacuity : Int) : Prop :=
+  e_latent < tau_trap ∧ n_forbidden = 0 ∧ n_vacuity = 0
+
+/-- T26: Tri-Axial + Run 6F Epistemic Trap Gate Rejection Soundness.
+    Whenever any of the three guardrails triggers — latent energy meets/exceeds threshold
+    (`τ ≤ E_latent`), kernel-bypass/uninterpreted-constant count `n_forbidden > 0`, or
+    structural vacuity flag count `n_vacuity > 0` — the combined gate rejects (`¬ jepaGateAccepts`). -/
+theorem triaxial_and_latent_trap_gate_soundness (e_latent tau_trap n_forbidden n_vacuity : Int)
+    (h_trip : tau_trap ≤ e_latent ∨ 0 < n_forbidden ∨ 0 < n_vacuity) :
+    ¬ jepaGateAccepts e_latent tau_trap n_forbidden n_vacuity := by
+  unfold jepaGateAccepts
+  omega
+
 #print axioms matMul_assoc
 #print axioms projector_symmetric
 #print axioms projector_annihilates_basis
@@ -805,5 +838,7 @@ theorem jepa_bfs_branch_pruning_soundness (e_valid e_dead m : Int)
 #print axioms grpo_centered_advantage_vanishes_on_uniform_group
 #print axioms federated_nullspace_lora_linear_closure
 #print axioms jepa_bfs_branch_pruning_soundness
+#print axioms specialist_router_onehot_preserves_protected_subspace
+#print axioms triaxial_and_latent_trap_gate_soundness
 
 end HiveMind.JepaLeanMMLeCunSpec

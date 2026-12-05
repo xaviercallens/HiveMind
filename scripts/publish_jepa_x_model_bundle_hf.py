@@ -39,6 +39,9 @@ _FORBIDDEN_PARTS = (
     r"\bsun" + r"dial\b",
     "optimal_" + "energy",
     "optimal_" + "universality",
+    "SocrateAI-" + "Numerica",
+    "numerica" + "_repo",
+    "runux-ai" + "-runtime",
 )
 PRIVATE_TOKEN_RE = re.compile("|".join(_FORBIDDEN_PARTS), re.IGNORECASE)
 
@@ -304,6 +307,8 @@ def _compile_pdf(tex_path: Path) -> tuple[bool, str]:
         )
         if proc.returncode != 0:
             return False, (proc.stdout[-800:] + "\n" + proc.stderr[-400:]).strip()
+    for ext in (".aux", ".log", ".out"):
+        tex_path.with_suffix(ext).unlink(missing_ok=True)
     pdf_path = tex_path.with_suffix(".pdf")
     return pdf_path.exists() and pdf_path.stat().st_size > 1024, "ok"
 
@@ -429,7 +434,13 @@ def _resolve_hf_token() -> str | None:
     return None
 
 
-def push_bundle_to_huggingface(bundle_dir: Path, *, private: bool = False) -> dict[str, Any]:
+def push_bundle_to_huggingface(
+    bundle_dir: Path,
+    *,
+    private: bool = False,
+    model_delete_patterns: list[str] | None = None,
+    dataset_delete_patterns: list[str] | None = None,
+) -> dict[str, Any]:
     manifest_path = bundle_dir / "bundle_manifest.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
 
@@ -457,11 +468,16 @@ def push_bundle_to_huggingface(bundle_dir: Path, *, private: bool = False) -> di
     if "/" not in dataset_repo:
         dataset_repo = f"{hf_user}/{dataset_repo}"
 
+    delete_pats = ["paper/*.aux", "paper/*.log", "paper/*.out"]
+    if model_delete_patterns:
+        delete_pats.extend(model_delete_patterns)
+
     api.create_repo(repo_id=model_repo, repo_type="model", private=private, exist_ok=True)
     model_commit = api.upload_folder(
         folder_path=str(bundle_dir / "model"),
         repo_id=model_repo,
         repo_type="model",
+        delete_patterns=delete_pats,
         commit_message=f"Publish {manifest['adapter_tag']} model, explanatory paper & real-project test receipts",
     )
 
@@ -470,6 +486,7 @@ def push_bundle_to_huggingface(bundle_dir: Path, *, private: bool = False) -> di
         folder_path=str(bundle_dir / "dataset"),
         repo_id=dataset_repo,
         repo_type="dataset",
+        delete_patterns=dataset_delete_patterns,
         commit_message=f"Publish {manifest['adapter_tag']} public benchmark & JEPA view-pair dataset",
     )
 

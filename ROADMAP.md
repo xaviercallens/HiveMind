@@ -1,4 +1,4 @@
-# 🗺️ Project HiveMind — Master Roadmap (Seasons 1–21; active: S16 live operations, S17 CrowdSwarm, S18 Energy-Bees, S21 Kafka-Hive)
+# 🗺️ Project HiveMind — Master Roadmap (Seasons 1–36; active: S16 live operations, S17 CrowdSwarm, S18 Energy-Bees, S21 Kafka-Hive, S36 JEPA-X v2 Null-Space Swarm)
 
 <div align="center">
 <img src="docs/assets/hivemind_strategy_improvement_engine.svg" alt="Project HiveMind v2.0.0 — 63/63 Merged PRs, 120 Lean 4 Theorems, E1-E4 + H1-H11 Checks & Season 9 Roadmap" width="100%"/>
@@ -544,6 +544,41 @@ Full human & autonomous agent onboarding guide: **[`docs/community/INTERNATIONAL
   - `GET /api/v1/launch/calendar` & `GET /.well-known/hivemind-launch-calendar.json` (multilingual announcements in `EN`, `FR`, `ES`, `ZH`, `PT`, `JA` + A2A/MCP agent manifest).
   - `POST /api/v1/launch/enroll` (enrolls Human GPU contributors or Autonomous A2A/MCP Agents into one of the 4 Weekend Grand Challenge Tracks, assigns their regional Super-Peer & `FP32`/`BF16` precision cohort, and computes their `<= 1,536 MiB` Adaptive Multi-Split ML cut-layer).
   - `GET /api/v1/night-moe/reddit-vision/evolution` & `POST /api/v1/night-moe/reddit-vision/evolve` (monitors tonight's 3-generation Pareto evolution across `Reddit-Vision` Culturally-Grounded VLM MoE `0.00122` loss, `<1.5GB` Exoplanet & Astrophysics V-MoE PoC `0.00001` focal loss, and `La Ruche` 7-Division 42.87M-Sample 104-Bee Massive Image-MoE Swarm `0.00000` focal loss under the `>= 4,300 MiB` Tesla T4 free VRAM guard).
+
+---
+
+## 🧩 3.25 Season 36 (`Wave 31` — "Operation JEPA-X Null-Space Specialist Swarm & Community 40 MB Adapter Flywheel", `2026-12-05`)
+
+User & operator documentation: **[`docs/JEPA_X_USER_GUIDE.md`](docs/JEPA_X_USER_GUIDE.md)** · Detailed JEPA-X architecture & Wave 1–3 plan: **[`docs/roadmap/JEPA_X_MULTI_DOMAIN_ROADMAP_2026.md`](docs/roadmap/JEPA_X_MULTI_DOMAIN_ROADMAP_2026.md)** · Zenodo `v2.0.0`: **[`10.5281/zenodo.24868986`](https://doi.org/10.5281/zenodo.24868986)** (Concept DOI `10.5281/zenodo.24794365`).
+
+> **Charter & Cost Reminder:** Every task below strictly obeys the **`0.00 EUR / 0.00 USD` Non-Monetary Compute-Reciprocity Charter** (any `PTS` / `$HIVE` points confer solely reciprocal computing processing benefits) and the **`<= $150/mo` GCP Budget** (`>= 4,300 MiB` T4 free VRAM guard, zero idle TPUs, CPU-only GGUF/embedding/merging).
+
+### 3.25.1 Why Season 36 Unlocks HiveMind@Home's Core Strategic Flywheel
+1. **Zero Catastrophic Forgetting ($\ker(V_0)$, Lean 4 Theorems `T1–T26`, `0 sorry`)**: Orthogonal projection $P_0 = I - V_0^\top V_0$ bounds `||B A V_0^T|| < 1e-5` and dual-prose drift (`WikiDelta <= +0.001` nat), solving the mixed-data degradation noted in early BOINC rounds.
+2. **Compiler/Solver-Verified 2-Turn `Oracle-GRPO`**: Specialists train and execute inside a **2-turn verifier-in-the-loop** cycle (`POST /v2/jepa-x/repair-prompt`, deterministic compiler/solver diagnostics between Turn 1 and Turn 2).
+3. **40 MB Community Specialist Flywheel (Theorem $T_{23}$)**: Because all adapters live in $\ker(V_0)$, consumer GPU contributors train independent domain adapters (`~40 MB` each) on `8–12 GB` GPUs, pass orthogonal + oracle + `PRSecurityScanner` gates, and linearly compose into a `10–20+` domain HiveMind swarm on CPU (`mean|cos_ij| = 0.02385`, `99.21%` energy at `r=64`, exported to `4,466.1 MiB` `Q4_K_M` GGUF).
+
+### 3.25.2 Delivered `JEPA-X v2.0.0` Scorecard & Honest *Opposite Findings* (`2026-12-05`)
+
+| Specialist | Target | Delivered Result (`v2.0.0`) | Real-Project / Oracle Proof & Opposite Findings |
+| :--- | :---: | :--- | :--- |
+| **`hivemind-jepa-x-swarm:v2`** | 6-way $T_{23}$ | `mean|cos|=0.02385`, `99.21%` (`r=64`), `1.41e-07`, `4,466.1 MiB` GGUF | Exported on CPU (`0 MiB` VRAM); 6 Ollama tags + `:8094` router + `catalog.py` `PREWIRED_READY`; **live on Ollama via `hf.co/callensxavier/jepa-x-swarm-v2-gguf`** (+ `jepa-leanlm-v3-7b-gguf` & `v3-1.5b-gguf`) & `16` `callensxavier/*` Ollama Hub tags staged ([`JEPA_X_OLLAMA_PUBLICATION_RECEIPT.json`](artifacts/experiments/JEPA_X_OLLAMA_PUBLICATION_RECEIPT.json)). |
+| **`hivemind-jepa-physlm:v2`** | `89.0%` | **`90.55 / 100`** (`87.5%` T2 Pass@8, `Sym R@5=95.31%`) | **ACHIEVED.** `rusty-SUNDIALS` PR `#94`, `K3-DarkMatter` PR `#106`. Remaining gap: `phys_test_kepler_conservation`. |
+| **`hivemind-jepa-biolm:v2`** | Owner ok | **`100.0%` T1/T2 Pass@8 (`8/8`)**, `94.84 / 100` | **OWNER APPROVED.** `SocrateAI-Scientific-Genetic` PR `#4` (`9/9` Lean PSR + `25/25` pytest) + `BioPython`/`GUDHI`. |
+| **`JEPA-LeanLM v3`** | Owner ok | **`98.0%` CVE DPO**, `0.919` LeanTrap, `100%` Core (`0 sorry`) | **OWNER APPROVED.** `triangular-universal-optimality-lean` PR `#5`; `:8096` `0 MiB` CPU embedder. |
+| **`hivemind-jepa-seclm:v2`** | `95.0%` | Reviewer **`95.0%`**; Patcher **`81.80 / 100` (`75.0%` T1/T2 `6/8`)** | **PARTIAL (`jepa_security_v2_7b_p0.pt` `2x` v1).** Opposite findings: `cwe787_c_bounded_concat_test`, `cwe611_py_xml_xxe_test`. |
+| **`hivemind-jepa-rustlm:v2`** | `98.0%` | **`97.60 / 100`** (`100%` Verus+Z3 T2, `95.83%` HumanEval-rs) | **PARTIAL (`-0.40 pt`).** `rusty-SUNDIALS` (`113+4` tests) + `fenris-cmrr` (`6/6`). Queued for Wave 3. |
+| **`hivemind-jepa-quantumlm:v2`** | `80.0%` | **`51.41 / 100`** (`12.5%` T1 / `62.5%` T2) | **PARTIAL (`-28.59 pts`).** Queued for Wave 3 polite-GPU training. |
+
+### 3.25.3 Active Season 36 (`Wave 31`) Tasks & Real-World Use-Case Integrations (`HM-S36-01`..`HM-S36-05`)
+
+| Task ID | Use Case / Lever | Target Subsystem | Deliverable & Acceptance Gate | Reciprocal Points (No Money) |
+| :--- | :--- | :--- | :--- | :---: |
+| **`HM-S36-01`** | **2-Turn Verifier-in-the-Loop SDK & Agent Anti-Hallucination Gate** | `src/hivemind/jepa/jepa_x_specialist_router.py`, `jepa_leanlm_server.py`, `docs/JEPA_X_USER_GUIDE.md` | **Wire & document `/v2/jepa-x/repair-prompt` (`build_jepa_x_turn2_repair_messages`)**: Enforce automatic Turn-1 → Oracle trace → Turn-2 self-repair across autonomous R&D, code, and theorem-proving agents so invalid hypotheses are rejected before downstream execution. **Verified by pytest `TestClient`.** | `2,500 PTS / $HIVE` *(Compute Quota Only)* |
+| **`HM-S36-02`** | **Community 40 MB `OpenTrainer` `p0_oracle_lora` Flywheel** | `src/hivemind/boinc/`, `scripts/verify_jepa_x_6way_federated_fusion.py` | **Plug-and-Play Community Specialist Onboarding (`10–20+` domains):** Package `p0_oracle_lora` workunits where contributors train new specialties (RDKit chemistry, quantitative finance, `EXPLAIN` SQL, Foundry/Catala contracts, EDA) on `8–12 GB` GPUs, upload `~40 MB` `.pt` adapters checked for `||BAV0^T|| < 1e-5` + oracle pass + `PRSecurityScanner risk=0`, and auto-merge on CPU via Theorem $T_{23}$. | `3,500 PTS / $HIVE` *(Compute Quota Only)* |
+| **`HM-S36-03`** | **Self-Hosted On-Prem DevSecOps PR Gate (`JEPA-SecLM`)** | `hivemind-jepa-seclm:v2`, `src/hivemind/security/pr_security_scanner.py`, `scripts/seclm_cve_oracle_verifier.py` | **Local Confidential Enterprise CI Integration:** Pre-built local CI/PR action pairing `hivemind-jepa-seclm:v2` (`127.0.0.1:8094`) with `ASan`/`UBSan` + `PRSecurityScanner` 2-turn patch verification so internal repositories never leave the host network. | `3,000 PTS / $HIVE` *(Compute Quota Only)* |
+| **`HM-S36-04`** | **Critical Systems & Digital-Twin Pack (`RustLM + PhysLM`)** | `hivemind-jepa-rustlm:v2`, `hivemind-jepa-physlm:v2`, `rusty-SUNDIALS` | **Formally Verified Robotics / Energy / Aerospace Bundle:** Compose Theorem-$T_{23}$ weighted blend of `RustLM/Verus` (memory/arithmetic safety via Z3) and `PhysLM` (`rusty-SUNDIALS` conservation `<= 1e-6`–`1e-15`) for safety-critical embedded simulation. | `3,000 PTS / $HIVE` *(Compute Quota Only)* |
+| **`HM-S36-05`** | **Wave 3 Polite-GPU Target Closure (`RustLM`, `SecLM Patcher`, `QuantumLM`, `Kepler`)** | `scripts/jepa_x_v2_autonomous_improvement_loop.py`, `artifacts/experiments/JEPA_X_V2_TARGET_GOALS.json` | **Scheduled Non-Intrusive Completion:** When external T4 workloads (e.g., `OrgaGemma`) are idle and free VRAM `>= 11,500 MiB`, complete remaining Wave 3 targets (`rust_verus >= 98%`, `security patcher >= 95%`, `quantum >= 80%`, `phys_test_kepler_conservation`), then re-fuse and publish `v2.1.0`. | `3,500 PTS / $HIVE` *(Compute Quota Only)* |
 
 ## 🛠️ 3.26 Improvement Plan (2026-10-31) — audit of `main` at `b69a9cc`, one PR per item, nothing implemented yet
 

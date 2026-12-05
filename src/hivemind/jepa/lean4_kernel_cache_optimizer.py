@@ -63,6 +63,103 @@ _PHYSICAL_VACUITY_RE = re.compile(
     r"(?:\[REJECT_PHYSICAL_VACUITY\]|f_tautological\s*:=\s*dt_u|"
     r"\b(?:sub_nanometer_cutoff_0_1nm|Filter\.atTop_vacuous_scale_1e30)\b)"
 )
+_CONSTANT_DECL_RE = re.compile(r"^\s*constant\s+[A-Za-z_][A-Za-z0-9_']*\s*:", re.MULTILINE)
+_VACUOUS_PROP_DEF_RE = re.compile(
+    r"\bdef\s+[A-Za-z0-9_.'₀-₉]+(?:(?!\b(?:def|theorem|lemma)\b)[\s\S]){0,240}?:\s*Prop\s*:=\s*True(?=\s*(?:\n|$))"
+)
+_THEOREM_HEADER_RE = re.compile(
+    r"(?:^|\n)\s*(?:@\[[^\]]+\]\s*)*(?:(?:public|private|protected|noncomputable|scoped)\s+)*(?:theorem|lemma)\s+[A-Za-z0-9_.'₀-₉]+"
+)
+
+
+def _strip_lean_comments(code: str) -> str:
+    """Strip Lean 4 `--` line comments and nested `/- ... -/` block comments while preserving newlines."""
+    out: list[str] = []
+    i = 0
+    n = len(code)
+    block_depth = 0
+    in_string = False
+    while i < n:
+        ch = code[i]
+        nxt = code[i + 1] if i + 1 < n else ""
+        if block_depth > 0:
+            if ch == "/" and nxt == "-":
+                block_depth += 1
+                i += 2
+            elif ch == "-" and nxt == "/":
+                block_depth -= 1
+                i += 2
+            else:
+                if ch == "\n":
+                    out.append("\n")
+                i += 1
+            continue
+        if in_string:
+            out.append(ch)
+            if ch == "\\" and i + 1 < n:
+                out.append(nxt)
+                i += 2
+                continue
+            if ch == '"':
+                in_string = False
+            i += 1
+            continue
+        if ch == '"':
+            in_string = True
+            out.append(ch)
+            i += 1
+        elif ch == "/" and nxt == "-":
+            block_depth = 1
+            i += 2
+        elif ch == "-" and nxt == "-":
+            while i < n and code[i] != "\n":
+                i += 1
+        else:
+            out.append(ch)
+            i += 1
+    return "".join(out)
+
+
+def _has_vacuous_true_conclusion(stripped_code: str) -> bool:
+    """Return True if any `theorem`/`lemma` header has a vacuous `True` or `... → True` conclusion."""
+    n = len(stripped_code)
+    for m in _THEOREM_HEADER_RE.finditer(stripped_code):
+        pos = m.end()
+        depth = 0
+        colon_pos: int | None = None
+        end_pos = n
+        while pos < n:
+            ch = stripped_code[pos]
+            if ch in "({[":
+                depth += 1
+            elif ch in ")}]":
+                depth = max(0, depth - 1)
+            elif depth == 0:
+                if ch == ":" and stripped_code[pos : pos + 2] == ":=":
+                    end_pos = pos
+                    break
+                if ch == ":" and colon_pos is None:
+                    colon_pos = pos
+                elif ch == "|" and colon_pos is not None:
+                    end_pos = pos
+                    break
+                elif stripped_code[pos : pos + 5] == "where" and (
+                    pos == 0 or not stripped_code[pos - 1].isalnum()
+                ) and (pos + 5 == n or not stripped_code[pos + 5].isalnum()):
+                    end_pos = pos
+                    break
+            pos += 1
+        if colon_pos is None:
+            continue
+        binders = stripped_code[m.end() : colon_pos].strip()
+        ret_type = " ".join(stripped_code[colon_pos + 1 : end_pos].split()).strip()
+        while ret_type.startswith("(") and ret_type.endswith(")"):
+            ret_type = ret_type[1:-1].strip()
+        if re.search(r"(?:→|->)\s*\(*\s*True\s*\)*$", ret_type):
+            return True
+        if ret_type == "True" and bool(binders):
+            return True
+    return False
 
 
 @dataclass(frozen=True)
@@ -346,11 +443,19 @@ def audit_comparator_and_nanoda_safety(
     permitted_axioms: Sequence[str] = PERMITTED_STANDARD_AXIOMS,
 ) -> dict[str, Any]:
     """Verify `leanprover/comparator`, `nanoda_lib`, and Tri-Axial epistemic invariants on `(Challenge, Solution)`."""
+    stripped_code = _strip_lean_comments(solution_code)
     forbidden_matches = sorted(set(_FORBIDDEN_KERNEL_BYPASS_RE.findall(solution_code)))
-    if _CUSTOM_AXIOM_RE.search(solution_code):
+    if _CUSTOM_AXIOM_RE.search(stripped_code):
         forbidden_matches = sorted(set(forbidden_matches) | {"axiom"})
+    if _CONSTANT_DECL_RE.search(stripped_code):
+        forbidden_matches = sorted(set(forbidden_matches) | {"constant"})
     semantic_drift_flags = sorted(set(_SEMANTIC_DRIFT_RE.findall(solution_code)))
-    physical_vacuity_flags = sorted(set(_PHYSICAL_VACUITY_RE.findall(solution_code)))
+    physical_vacuity_flags = set(_PHYSICAL_VACUITY_RE.findall(solution_code))
+    if _has_vacuous_true_conclusion(stripped_code):
+        physical_vacuity_flags.add("vacuous_true_conclusion")
+    if _VACUOUS_PROP_DEF_RE.search(stripped_code):
+        physical_vacuity_flags.add("vacuous_prop_def_true")
+    physical_vacuity_flags_sorted = sorted(physical_vacuity_flags)
     disallowed_axioms = sorted(set(reported_axioms) - set(permitted_axioms))
     sig_norm = " ".join(challenge_signature.strip().split())
     sol_norm = " ".join(solution_code.strip().split())
@@ -358,7 +463,7 @@ def audit_comparator_and_nanoda_safety(
 
     axis_kernel_sound = len(forbidden_matches) == 0 and len(disallowed_axioms) == 0
     axis_semantic_preserved = signature_preserved and len(semantic_drift_flags) == 0
-    axis_physical_non_vacuous = len(physical_vacuity_flags) == 0
+    axis_physical_non_vacuous = len(physical_vacuity_flags_sorted) == 0
     passed = axis_kernel_sound and axis_semantic_preserved and axis_physical_non_vacuous
     return {
         "passed": passed,
@@ -367,7 +472,7 @@ def audit_comparator_and_nanoda_safety(
         "disallowed_axioms": disallowed_axioms,
         "permitted_axioms": list(permitted_axioms),
         "semantic_drift_flags": semantic_drift_flags,
-        "physical_vacuity_flags": physical_vacuity_flags,
+        "physical_vacuity_flags": physical_vacuity_flags_sorted,
         "epistemic_axes_passed": {
             "axis_1_kernel_sound": axis_kernel_sound,
             "axis_2_semantic_preserved": axis_semantic_preserved,

@@ -189,14 +189,26 @@ def main() -> int:
     parser.add_argument("--version", default="1.0.0")
     parser.add_argument("--draft-only", action="store_true")
     parser.add_argument("--deposition-id", type=int, default=0, help="Reuse existing unsubmitted draft deposition id")
+    parser.add_argument("--new-version-of", type=int, default=0, help="Create/reuse a new Zenodo version of an existing deposition id")
     args = parser.parse_args()
 
     token = read_zenodo_token()
-    STAGE_DIR.mkdir(parents=True, exist_ok=True)
+    stage_dir = DISK2 / f"zenodo_jepa_x_v{args.version.split('.')[0]}_stage"
+    stage_dir.mkdir(parents=True, exist_ok=True)
 
-    # 1. Create fresh Zenodo deposition (or reuse explicit draft id) and obtain pre-reserved DOI
+    # 1. Create or reuse Zenodo deposition (new version or fresh) and obtain pre-reserved DOI
     if args.deposition_id > 0:
         draft = api_json("GET", f"{ZENODO_API}/deposit/depositions/{args.deposition_id}", token)
+    elif args.new_version_of > 0:
+        try:
+            nv = api_json("POST", f"{ZENODO_API}/deposit/depositions/{args.new_version_of}/actions/newversion", token)
+        except Exception:
+            nv = api_json("GET", f"{ZENODO_API}/deposit/depositions/{args.new_version_of}", token)
+        draft_url = str((nv.get("links") or {}).get("latest_draft") or "")
+        if draft_url:
+            draft = api_json("GET", draft_url, token)
+        else:
+            draft = nv
     else:
         draft = api_json("POST", f"{ZENODO_API}/deposit/depositions", token, payload={})
     dep_id = int(draft["id"])
@@ -225,24 +237,52 @@ def main() -> int:
         (resolve_first(ROOT / "paper/jepa_rustlm/paper.pdf", HIVE_MAIN / "paper/jepa_rustlm/paper.pdf"), "paper_2_jepa_rustlm_verus.pdf"),
         (resolve_first(ROOT / "paper/jepa_biolm/paper.pdf", HIVE_MAIN / "paper/jepa_biolm/paper.pdf"), "paper_3_jepa_biolm.pdf"),
         (resolve_first(ROOT / "paper/jepa_physlm/paper.pdf", HIVE_MAIN / "paper/jepa_physlm/paper.pdf"), "paper_4_jepa_physlm_sundials.pdf"),
-        (resolve_first(WT_STEP5 / "paper/jepa_quantumlm/paper.pdf", ROOT / "paper/jepa_quantumlm/paper.pdf"), "paper_5_jepa_quantumlm.pdf"),
+        (resolve_first(ROOT / "paper/jepa_quantumlm/paper.pdf", WT_STEP5 / "paper/jepa_quantumlm/paper.pdf"), "paper_5_jepa_quantumlm.pdf"),
         (resolve_first(ROOT / "paper/jepa_x_federated_fusion/paper.pdf"), "paper_6_jepa_x_6way_federated_fusion.pdf"),
         (resolve_first(ROOT / "lean4/JepaLeanMMLeCunSpec.lean", HIVE_MAIN / "lean4/JepaLeanMMLeCunSpec.lean"), "JepaLeanMMLeCunSpec.lean"),
     ]
 
-    # 4. Build verified archives: datasets+receipts, scripts+oracles+router, 1.54B models (7x), 7.62B NF4 models (7x)
+    # Sanitize JEPA_X_V2_TARGET_GOALS.json so local host paths become clean repo basenames
+    sanitized_goals = stage_dir / "JEPA_X_V2_TARGET_GOALS.json"
+    goals_src = ROOT / "artifacts" / "experiments" / "JEPA_X_V2_TARGET_GOALS.json"
+    if goals_src.is_file():
+        g_obj = json.loads(goals_src.read_text(encoding="utf-8"))
+        for m in g_obj.get("models", []):
+            m["local_project_sources"] = [Path(p).name for p in m.get("local_project_sources", [])]
+        sanitized_goals.write_text(json.dumps(g_obj, indent=2) + "\n", encoding="utf-8")
+
+    # 4. Build verified archives: datasets+receipts, scripts+oracles+router, 1.54B models, 7.62B NF4 v1+v2 models
     dataset_and_receipt_members: list[tuple[Path, str]] = [
-        (resolve_first(HIVE_MAIN / "artifacts/experiments/JEPA_LEANLM_MINIF2F_PROOFNET_KERNEL_RL_RECEIPT.json"), "receipts/JEPA_LEANLM_MINIF2F_PROOFNET_KERNEL_RL_RECEIPT.json"),
-        (resolve_first(HIVE_MAIN / "artifacts/experiments/JEPA_LEANLM_RUN8_OVERNIGHT_LIMITS_RECEIPT.json"), "receipts/JEPA_LEANLM_RUN8_OVERNIGHT_LIMITS_RECEIPT.json"),
-        (resolve_first(HIVE_MAIN / "artifacts/experiments/JEPA_SECLM_PHASE1_RECEIPT.json"), "receipts/JEPA_SECLM_PHASE1_RECEIPT.json"),
-        (resolve_first(HIVE_MAIN / "artifacts/experiments/JEPA_RUSTLM_PHASE2_RECEIPT.json"), "receipts/JEPA_RUSTLM_PHASE2_RECEIPT.json"),
-        (resolve_first(HIVE_MAIN / "artifacts/experiments/JEPA_BIOLM_PHASE3_RECEIPT.json"), "receipts/JEPA_BIOLM_PHASE3_RECEIPT.json"),
-        (resolve_first(HIVE_MAIN / "artifacts/experiments/JEPA_PHYSLM_PHASE4_RECEIPT.json"), "receipts/JEPA_PHYSLM_PHASE4_RECEIPT.json"),
-        (resolve_first(WT_STEP5 / "artifacts/experiments/JEPA_QUANTUMLM_PHASE5_RECEIPT.json", ROOT / "artifacts/experiments/JEPA_QUANTUMLM_PHASE5_RECEIPT.json"), "receipts/JEPA_QUANTUMLM_PHASE5_RECEIPT.json"),
+        (resolve_first(ROOT / "artifacts/experiments/JEPA_LEANLM_MINIF2F_PROOFNET_KERNEL_RL_RECEIPT.json"), "receipts/JEPA_LEANLM_MINIF2F_PROOFNET_KERNEL_RL_RECEIPT.json"),
+        (resolve_first(ROOT / "artifacts/experiments/JEPA_LEANLM_RUN8_OVERNIGHT_LIMITS_RECEIPT.json"), "receipts/JEPA_LEANLM_RUN8_OVERNIGHT_LIMITS_RECEIPT.json"),
+        (resolve_first(ROOT / "artifacts/experiments/JEPA_SECLM_PHASE1_RECEIPT.json"), "receipts/JEPA_SECLM_PHASE1_RECEIPT.json"),
+        (resolve_first(ROOT / "artifacts/experiments/JEPA_RUSTLM_PHASE2_RECEIPT.json"), "receipts/JEPA_RUSTLM_PHASE2_RECEIPT.json"),
+        (resolve_first(ROOT / "artifacts/experiments/JEPA_BIOLM_PHASE3_RECEIPT.json"), "receipts/JEPA_BIOLM_PHASE3_RECEIPT.json"),
+        (resolve_first(ROOT / "artifacts/experiments/JEPA_PHYSLM_PHASE4_RECEIPT.json"), "receipts/JEPA_PHYSLM_PHASE4_RECEIPT.json"),
+        (resolve_first(ROOT / "artifacts/experiments/JEPA_QUANTUMLM_PHASE5_RECEIPT.json", WT_STEP5 / "artifacts/experiments/JEPA_QUANTUMLM_PHASE5_RECEIPT.json"), "receipts/JEPA_QUANTUMLM_PHASE5_RECEIPT.json"),
         (resolve_first(ROOT / "artifacts/experiments/JEPA_X_6WAY_FEDERATED_SWARM_FUSION_RECEIPT.json"), "receipts/JEPA_X_6WAY_FEDERATED_SWARM_FUSION_RECEIPT.json"),
-        (resolve_first(HIVE_MAIN / "artifacts/experiments/JEPA_X_MASTER_PROGRAM_SPEC.json"), "receipts/JEPA_X_MASTER_PROGRAM_SPEC.json"),
-        (resolve_first(HIVE_MAIN / "docs/roadmap/JEPA_X_MULTI_DOMAIN_ROADMAP_2026.md"), "roadmap/JEPA_X_MULTI_DOMAIN_ROADMAP_2026.md"),
+        (resolve_first(ROOT / "artifacts/experiments/JEPA_X_MASTER_PROGRAM_SPEC.json"), "receipts/JEPA_X_MASTER_PROGRAM_SPEC.json"),
+        (resolve_first(ROOT / "docs/roadmap/JEPA_X_MULTI_DOMAIN_ROADMAP_2026.md"), "roadmap/JEPA_X_MULTI_DOMAIN_ROADMAP_2026.md"),
     ]
+    for opt_rec in (
+        "JEPA_X_V2_AUTONOMOUS_LOOP_RECEIPT.json",
+        "JEPA_X_T4_GPU_INFERENCE_VERIFICATION_RECEIPT.json",
+        "JEPA_X_HIVEMIND_DEPLOYMENT_RECEIPT.json",
+        "JEPA_X_BENCHMARK_INVENTORY_RECEIPT.json",
+        "JEPA_X_LOCAL_PROJECT_SCAN_RECEIPT.json",
+    ):
+        p_rec = ROOT / "artifacts" / "experiments" / opt_rec
+        if p_rec.is_file():
+            dataset_and_receipt_members.append((p_rec, f"receipts/{opt_rec}"))
+    if sanitized_goals.is_file():
+        dataset_and_receipt_members.append((sanitized_goals, "receipts/JEPA_X_V2_TARGET_GOALS.json"))
+
+    mined_dir = DISK2 / "mined_local_project_corpora"
+    if mined_dir.is_dir():
+        for fp in sorted(mined_dir.glob("*")):
+            if fp.is_file():
+                dataset_and_receipt_members.append((fp, f"mined_local_project_corpora/{fp.name}"))
+
     for bdir in sorted(HF_BUNDLES.glob("*")):
         ds_dir = bdir / "dataset"
         if ds_dir.is_dir():
@@ -251,25 +291,30 @@ def main() -> int:
                     dataset_and_receipt_members.append((fp, f"datasets/{bdir.name}/{fp.name}"))
 
     script_members: list[tuple[Path, str]] = [
-        (resolve_first(HIVE_MAIN / "scripts/run_jepa_leanlm_run8_overnight_limits_t4.py"), "scripts/run_jepa_leanlm_run8_overnight_limits_t4.py"),
-        (resolve_first(HIVE_MAIN / "scripts/run_jepa_leanlm_minif2f_proofnet_kernel_rl_p0_t4.py"), "scripts/run_jepa_leanlm_minif2f_proofnet_kernel_rl_p0_t4.py"),
-        (resolve_first(WT_STEP5 / "scripts/run_jepa_x_sci_specialist_p0_t4.py", ROOT / "scripts/run_jepa_x_sci_specialist_p0_t4.py"), "scripts/run_jepa_x_sci_specialist_p0_t4.py"),
-        (resolve_first(HIVE_MAIN / "scripts/run_jepa_seclm_p0_t4.py"), "scripts/run_jepa_seclm_p0_t4.py"),
-        (resolve_first(HIVE_MAIN / "scripts/run_jepa_rustlm_p0_t4.py"), "scripts/run_jepa_rustlm_p0_t4.py"),
-        (resolve_first(HIVE_MAIN / "scripts/seclm_cve_oracle_verifier.py"), "scripts/seclm_cve_oracle_verifier.py"),
-        (resolve_first(HIVE_MAIN / "scripts/rust_verus_oracle_verifier.py"), "scripts/rust_verus_oracle_verifier.py"),
-        (resolve_first(WT_IMPROVE / "scripts/biolm_oracle_verifier.py", HIVE_MAIN / "scripts/biolm_oracle_verifier.py"), "scripts/biolm_oracle_verifier.py"),
-        (resolve_first(WT_IMPROVE / "scripts/physlm_sundials_oracle_verifier.py", HIVE_MAIN / "scripts/physlm_sundials_oracle_verifier.py"), "scripts/physlm_sundials_oracle_verifier.py"),
-        (resolve_first(WT_IMPROVE / "scripts/quantumlm_oracle_verifier.py", HIVE_MAIN / "scripts/quantumlm_oracle_verifier.py"), "scripts/quantumlm_oracle_verifier.py"),
+        (resolve_first(ROOT / "scripts/run_jepa_leanlm_run8_overnight_limits_t4.py"), "scripts/run_jepa_leanlm_run8_overnight_limits_t4.py"),
+        (resolve_first(ROOT / "scripts/run_jepa_leanlm_minif2f_proofnet_kernel_rl_p0_t4.py"), "scripts/run_jepa_leanlm_minif2f_proofnet_kernel_rl_p0_t4.py"),
+        (resolve_first(ROOT / "scripts/run_jepa_x_sci_specialist_p0_t4.py", WT_STEP5 / "scripts/run_jepa_x_sci_specialist_p0_t4.py"), "scripts/run_jepa_x_sci_specialist_p0_t4.py"),
+        (resolve_first(ROOT / "scripts/run_jepa_seclm_p0_t4.py"), "scripts/run_jepa_seclm_p0_t4.py"),
+        (resolve_first(ROOT / "scripts/run_jepa_rustlm_p0_t4.py"), "scripts/run_jepa_rustlm_p0_t4.py"),
+        (resolve_first(ROOT / "scripts/seclm_cve_oracle_verifier.py"), "scripts/seclm_cve_oracle_verifier.py"),
+        (resolve_first(ROOT / "scripts/rust_verus_oracle_verifier.py"), "scripts/rust_verus_oracle_verifier.py"),
+        (resolve_first(ROOT / "scripts/biolm_oracle_verifier.py"), "scripts/biolm_oracle_verifier.py"),
+        (resolve_first(ROOT / "scripts/physlm_sundials_oracle_verifier.py"), "scripts/physlm_sundials_oracle_verifier.py"),
+        (resolve_first(ROOT / "scripts/quantumlm_oracle_verifier.py"), "scripts/quantumlm_oracle_verifier.py"),
+        (resolve_first(ROOT / "scripts/jepa_x_v2_autonomous_improvement_loop.py"), "scripts/jepa_x_v2_autonomous_improvement_loop.py"),
+        (resolve_first(ROOT / "scripts/mine_local_projects_jepa_x_corpus.py"), "scripts/mine_local_projects_jepa_x_corpus.py"),
+        (resolve_first(ROOT / "scripts/deploy_jepa_x_hivemind_inference.py"), "scripts/deploy_jepa_x_hivemind_inference.py"),
         (resolve_first(ROOT / "scripts/verify_jepa_x_6way_federated_fusion.py"), "scripts/verify_jepa_x_6way_federated_fusion.py"),
-        (resolve_first(HIVE_MAIN / "scripts/verify_federated_p0_swarm_fusion.py"), "scripts/verify_federated_p0_swarm_fusion.py"),
-        (resolve_first(HIVE_MAIN / "scripts/publish_jepa_x_model_bundle_hf.py"), "scripts/publish_jepa_x_model_bundle_hf.py"),
+        (resolve_first(ROOT / "scripts/verify_federated_p0_swarm_fusion.py"), "scripts/verify_federated_p0_swarm_fusion.py"),
+        (resolve_first(ROOT / "scripts/publish_jepa_x_model_bundle_hf.py"), "scripts/publish_jepa_x_model_bundle_hf.py"),
+        (resolve_first(ROOT / "scripts/publish_jepa_x_v2_loop_and_goals_hf.py"), "scripts/publish_jepa_x_v2_loop_and_goals_hf.py"),
         (resolve_first(ROOT / "scripts/publish_jepa_x_suite_zenodo.py"), "scripts/publish_jepa_x_suite_zenodo.py"),
-        (resolve_first(WT_IMPROVE / "src/hivemind/jepa/jepa_x_specialist_router.py"), "src/hivemind/jepa/jepa_x_specialist_router.py"),
-        (resolve_first(WT_IMPROVE / "tests/test_jepa_x_specialist_router.py"), "tests/test_jepa_x_specialist_router.py"),
+        (resolve_first(ROOT / "src/hivemind/jepa/jepa_x_specialist_router.py"), "src/hivemind/jepa/jepa_x_specialist_router.py"),
+        (resolve_first(ROOT / "tests/test_jepa_x_specialist_router.py"), "tests/test_jepa_x_specialist_router.py"),
         (resolve_first(ROOT / "tests/test_jepa_x_6way_federated_fusion.py"), "tests/test_jepa_x_6way_federated_fusion.py"),
-        (resolve_first(WT_IMPROVE / "tests/test_jepa_biolm_oracle.py", HIVE_MAIN / "tests/test_jepa_biolm_oracle.py"), "tests/test_jepa_biolm_oracle.py"),
-        (resolve_first(WT_IMPROVE / "tests/test_jepa_phys_quantum_oracles.py", HIVE_MAIN / "tests/test_jepa_phys_quantum_oracles.py"), "tests/test_jepa_phys_quantum_oracles.py"),
+        (resolve_first(ROOT / "tests/test_jepa_x_v2_autonomous_loop.py"), "tests/test_jepa_x_v2_autonomous_loop.py"),
+        (resolve_first(ROOT / "tests/test_jepa_biolm_oracle.py"), "tests/test_jepa_biolm_oracle.py"),
+        (resolve_first(ROOT / "tests/test_jepa_phys_quantum_oracles.py"), "tests/test_jepa_phys_quantum_oracles.py"),
     ]
 
     # Strict zero-private-token check on EVERY text/code/LaTeX/JSON artifact before archiving
@@ -299,11 +344,21 @@ def main() -> int:
         (DISK2 / "jepa_quantumlm_7b_nf4_p0.pt", "models_7b_nf4_p0/jepa_quantumlm_7b_nf4_p0.pt"),
         (DISK2 / "jepa_x_federated_swarm_6way_fused_7b_p0.pt", "models_7b_nf4_p0/jepa_x_federated_swarm_6way_fused_7b_p0.pt"),
     ]
+    for v2_name in (
+        "jepa_security_v2_7b_p0.pt",
+        "jepa_rust_verus_v2_7b_p0.pt",
+        "jepa_bio_v2_7b_p0.pt",
+        "jepa_phys_v2_7b_p0.pt",
+        "jepa_quantum_v2_7b_p0.pt",
+    ):
+        v2_p = DISK2 / v2_name
+        if v2_p.is_file():
+            models_7b_members.append((v2_p, f"models_7b_nf4_v2_p0/{v2_name}"))
 
-    ds_tar = build_tar_gz(STAGE_DIR / f"jepa_x_datasets_and_receipts_v{args.version}.tar.gz", dataset_and_receipt_members)
-    scr_tar = build_tar_gz(STAGE_DIR / f"jepa_x_training_and_oracle_scripts_v{args.version}.tar.gz", script_members)
-    m15_tar = build_tar_gz(STAGE_DIR / f"jepa_x_models_15b_p0_v{args.version}.tar.gz", models_15b_members)
-    m7_tar = build_tar_gz(STAGE_DIR / f"jepa_x_models_7b_nf4_p0_v{args.version}.tar.gz", models_7b_members)
+    ds_tar = build_tar_gz(stage_dir / f"jepa_x_datasets_and_receipts_v{args.version}.tar.gz", dataset_and_receipt_members)
+    scr_tar = build_tar_gz(stage_dir / f"jepa_x_training_and_oracle_scripts_v{args.version}.tar.gz", script_members)
+    m15_tar = build_tar_gz(stage_dir / f"jepa_x_models_15b_p0_v{args.version}.tar.gz", models_15b_members)
+    m7_tar = build_tar_gz(stage_dir / f"jepa_x_models_7b_nf4_p0_v{args.version}.tar.gz", models_7b_members)
 
     upload_plan: list[tuple[Path, str]] = papers + [
         (ds_tar, ds_tar.name),
@@ -313,7 +368,7 @@ def main() -> int:
     ]
 
     # Write SHA-256 manifest of all uploaded files
-    sha_manifest = STAGE_DIR / f"SHA256SUMS_JEPA_X_v{args.version}.txt"
+    sha_manifest = stage_dir / f"SHA256SUMS_JEPA_X_v{args.version}.txt"
     sha_lines = [f"{sha256_hex(p)}  {rname}" for p, rname in upload_plan]
     sha_manifest.write_text("\n".join(sha_lines) + "\n", encoding="utf-8")
     upload_plan.append((sha_manifest, sha_manifest.name))
@@ -341,18 +396,27 @@ def main() -> int:
             }
         )
 
+    is_v2 = str(args.version).startswith("2")
+    title_str = (
+        f"JEPA-X v{args.version}: Compiler/Solver-Verified Autonomous Post-Training Suite, Mined Local-Project Corpora, "
+        "HiveMind GGUF/Ollama Inference Deployment, and 6-Way Federated Swarm Fusion in ker(V_0)"
+        if is_v2
+        else (
+            "JEPA-X v1.0.0: Orthogonal Null-Space Projected Multi-Domain Scientific & Formal Specialist Suite "
+            "(Lean 4, Cybersecurity/ASan, Rust/Verus SMT, Genomics/GUDHI TDA, Physics/rusty-SUNDIALS, "
+            "Quantum Qiskit/Stim/QuTiP) and 6-Way Federated HiveMind Swarm Linear Fusion in ker(V_0)"
+        )
+    )
+    pub_date = "2026-12-05" if is_v2 else "2026-12-03"
+
     # 6. Set rich open-science Zenodo metadata
     metadata = {
         "metadata": {
-            "title": (
-                "JEPA-X v1.0.0: Orthogonal Null-Space Projected Multi-Domain Scientific & Formal Specialist Suite "
-                "(Lean 4, Cybersecurity/ASan, Rust/Verus SMT, Genomics/GUDHI TDA, Physics/rusty-SUNDIALS, "
-                "Quantum Qiskit/Stim/QuTiP) and 6-Way Federated HiveMind Swarm Linear Fusion in ker(V_0)"
-            ),
+            "title": title_str,
             "upload_type": "publication",
             "publication_type": "preprint",
             "version": args.version,
-            "publication_date": "2026-12-03",
+            "publication_date": pub_date,
             "creators": [
                 {
                     "name": "Callens, Xavier",
@@ -360,19 +424,15 @@ def main() -> int:
                 }
             ],
             "description": (
-                "Complete open-science release of the JEPA-X v1.0.0 multi-domain specialist suite trained strictly "
+                f"Complete open-science release of the JEPA-X v{args.version} multi-domain specialist suite trained strictly "
                 "inside the shared Dual-Prose orthogonal null-space ker(V_0) (P_0 = I - V_0^T V_0, Lean 4 Theorems "
-                "T1-T24, 0 sorry) at BOTH 1.54B (Qwen2.5-Coder-1.5B fp16 mid_top12) and 7.62B NF4 (Qwen2.5-Coder-7B "
-                "top6) on a single 15 GB NVIDIA Tesla T4 GPU. Includes: (1) Master Foundation Paper PDF & LaTeX with "
-                "complete /100 evaluation, positive/negative empirical failure analysis, step-by-step reproducible "
-                "retraining procedure, failure-driven v1.1 improvement proposals, and open Tier-3 research directions; "
-                "(2) All 7 individual model foundation papers (JEPA-LeanLM v3 Monograph v6, JEPA-SecLM, JEPA-RustLM/"
-                "Verus, JEPA-BioLM, JEPA-PhysLM/rusty-SUNDIALS, JEPA-QuantumLM, and Phase 6 6-Way Federated Fusion); "
-                "(3) All 14 real trained ker(V_0) model checkpoints (7x 1.54B + 7x 7.62B NF4); (4) All 7 curated "
-                "benchmark datasets, real local/GitHub project verification receipts, deterministic oracle verifiers, "
-                "the modular ker(V_0) Specialist Router (Lesson I4 + Theorem T23), and full pytest suites. "
-                "Mirrored across 14 public Hugging Face repositories at https://huggingface.co/callensxavier and "
-                "GitHub at https://github.com/xaviercallens/HiveMind."
+                "T1-T26, 0 sorry) across BOTH 1.54B (Qwen2.5-Coder-1.5B fp16 mid_top12) and 7.62B NF4 (Qwen2.5-Coder-7B "
+                "top6) on a single 15 GB NVIDIA Tesla T4 GPU. Includes: (1) Master Foundation Paper PDF & LaTeX; "
+                "(2) All 7 individual model foundation papers; (3) All promoted Wave 1 + Wave 2 ker(V_0) model "
+                "checkpoints (1.54B + 7.62B NF4 + re-fused Theorem T23 6-way federated swarm); (4) Curated benchmark "
+                "datasets + 2,121-pair mined public local-project corpora + HiveMind GGUF/Ollama/:8094 deployment & "
+                "verification receipts + deterministic oracle verifiers + pytest suites. Mirrored across all 14 public "
+                "Hugging Face repositories at https://huggingface.co/callensxavier and GitHub at https://github.com/xaviercallens/HiveMind."
             ),
             "access_right": "open",
             "license": "cc-by-4.0",
@@ -415,6 +475,7 @@ def main() -> int:
         if key:
             remote_md5[key] = chk
     mismatches = [e["filename"] for e in uploaded_entries if remote_md5.get(e["filename"]) != e["md5"]]
+    ver_tag = f"v{args.version.split('.')[0]}"
     receipt = {
         "schema": "hivemind.jepa_x.zenodo_suite_receipt/1",
         "stage": "published",
@@ -432,9 +493,9 @@ def main() -> int:
         "files": uploaded_entries,
         "written_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
     }
-    out_rec = ROOT / "artifacts" / "experiments" / "ZENODO_JEPA_X_SUITE_v1_RECEIPT.json"
+    out_rec = ROOT / "artifacts" / "experiments" / f"ZENODO_JEPA_X_SUITE_{ver_tag}_RECEIPT.json"
     out_rec.write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
-    (SUITE_DIR / "ZENODO_JEPA_X_SUITE_v1_RECEIPT.json").write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
+    (SUITE_DIR / f"ZENODO_JEPA_X_SUITE_{ver_tag}_RECEIPT.json").write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(receipt, indent=2), flush=True)
     return 0 if receipt["verified_100pct_md5"] else 1
 

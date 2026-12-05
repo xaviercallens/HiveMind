@@ -1,0 +1,758 @@
+{
+  "schema": "hivemind.jepa_x.v2_hf_publication_receipt/1",
+  "generated_utc": "2026-12-05T12:57:57Z",
+  "scorecard": {
+    "schema": "hivemind.jepa_x.v2_goal_and_loop_scorecard/1",
+    "generated_utc": "2026-12-05T12:57:30Z",
+    "all_6_domain_targets_achieved": false,
+    "summary_verdict": "Universal zero-forgetting, formal theorem (T1-T26), Theorem T23 6-way v2 fusion, T4 VRAM headroom, and 5/5 real-project GitHub PR gates ALL PASSED; however, strictly 0/6 domains satisfied every single composite+sub-clause target in JEPA_X_V2_TARGET_GOALS.json (PhysLM achieved >=90 composite at 90.55 with Pass@8=87.5%; BioLM achieved 100% Pass@8 with composite 94.84/95; Rust/Sec/Lean await Wave 2; Quantum was held back by the monotonic ratchet at 51.41/100).",
+    "universal_governance_gates": {
+      "zero_forgetting_loop": true,
+      "t23_6way_v2_fusion_15b_and_7b": true,
+      "t4_gpu_all_domains_passed": true,
+      "t4_min_free_vram_mib": 6675,
+      "mined_local_project_pairs_total": 1333,
+      "github_prs_opened": 5
+    },
+    "fusion_v2_summary": {
+      "1.5b": {
+        "mean_abs_offdiag_cosine": 0.035452,
+        "r64_energy": 0.987901,
+        "r128_energy": 0.999492,
+        "t23_norm": 6.551810657657409e-08,
+        "gates": {
+          "G_T23_ANNIHILATION_LT_1E5": true,
+          "G_ZERO_WIKI_FORGET": true,
+          "G_ZERO_LAMBADA_FORGET": true
+        }
+      },
+      "7b": {
+        "mean_abs_offdiag_cosine": 0.026456,
+        "r64_energy": 0.993914,
+        "r128_energy": 0.999791,
+        "t23_norm": 1.4126414791647617e-07,
+        "gates": {
+          "G_T23_ANNIHILATION_LT_1E5": true,
+          "G_ZERO_WIKI_FORGET": true,
+          "G_ZERO_LAMBADA_FORGET": true
+        }
+      }
+    },
+    "domains": [
+      {
+        "domain": "phys",
+        "name": "JEPA-PhysLM v2",
+        "hf_model_repo": "callensxavier/jepa-physlm-sundials-v1",
+        "hf_dataset_repo": "callensxavier/jepa-physlm-sundials-benchmark-v1",
+        "target_pct": 90.0,
+        "v1_baseline_pct": 86.5,
+        "latest_composite_score": 90.55,
+        "achieved_pct_label": "90.55/100 composite (87.5% T2 Pass@8)",
+        "promoted_v2": true,
+        "wave_loop_status": "Wave 1 completed",
+        "target_achieved": false,
+        "composite_target_achieved": true,
+        "subgates_met": "Composite 90.55/100 >= 90.0; Sym R@5 95.31% >= 95%; RankMe 102.2; rusty-SUNDIALS Robertson 2.89e-15 + PR #94; K3-DarkMatter PR #106",
+        "remaining_gap": "Held-out 2-turn Oracle Pass@8 is 87.5% (7/8) vs >= 90% sub-clause (phys_test_kepler_conservation unsolved)",
+        "verdict": "COMPOSITE ACHIEVED / PASS@8 -2.5%"
+      },
+      {
+        "domain": "bio",
+        "name": "JEPA-BioLM v2",
+        "hf_model_repo": "callensxavier/jepa-biolm-v1",
+        "hf_dataset_repo": "callensxavier/jepa-biolm-benchmark-v1",
+        "target_pct": 95.0,
+        "v1_baseline_pct": 85.2,
+        "latest_composite_score": 94.84,
+        "achieved_pct_label": "100.0% T1/T2 Pass@8 (94.84/100 composite)",
+        "promoted_v2": true,
+        "wave_loop_status": "Wave 1 completed",
+        "target_achieved": false,
+        "composite_target_achieved": false,
+        "subgates_met": "Held-out Pass@8 = 100.0% (8/8, closed longest_orf & isoelectric_point) >= 95.0%; 100% SocrateAI-Scientific-Genetic pytest (25/25) + 9/9 Lean PSR proofs (PR #4)",
+        "remaining_gap": "Sym R@5 = 65.62% (peak 80.47% in iter 2) vs >= 85% sub-clause, leaving composite at 94.84/100 (-0.16 pts)",
+        "verdict": "PASS@8 100% ACHIEVED / COMPOSITE 94.84 (-0.16)"
+      },
+      {
+        "domain": "rust_verus",
+        "name": "JEPA-RustLM / Verus v1",
+        "hf_model_repo": "callensxavier/jepa-rustlm-verus-v1",
+        "hf_dataset_repo": "callensxavier/jepa-rustlm-verus-benchmark-v1",
+        "target_pct": 99.0,
+        "v1_baseline_pct": 97.6,
+        "latest_composite_score": 97.6,
+        "achieved_pct_label": "100.0% Verus+Z3 / 95.8% HumanEval-rs",
+        "promoted_v2": false,
+        "wave_loop_status": "Wave 2 pending (Phase 2 v1 promoted)",
+        "target_achieved": false,
+        "composite_target_achieved": false,
+        "subgates_met": "Verus+Z3 Pass@8 = 100.0% (8/8 >= 99%); RankMe = 98.3; 100% local Rust release tests (rusty-SUNDIALS 113+4 + fenris-cmrr 6)",
+        "remaining_gap": "MultiPL-E humaneval-rs Pass@8 = 95.83% (23/24) vs >= 99.0%; Wave 2 autonomous loop not yet executed",
+        "verdict": "PARTIAL (Wave 2 pending)"
+      },
+      {
+        "domain": "security",
+        "name": "JEPA-SecLM v1",
+        "hf_model_repo": "callensxavier/jepa-seclm-v1",
+        "hf_dataset_repo": "callensxavier/jepa-seclm-benchmark-v1",
+        "target_pct": 90.0,
+        "v1_baseline_pct": 94.4,
+        "latest_composite_score": null,
+        "achieved_pct_label": "95.0% CVE DPO / 50.0% ASan Patcher",
+        "promoted_v2": false,
+        "wave_loop_status": "Wave 2 pending (Phase 1 v1 promoted)",
+        "target_achieved": false,
+        "composite_target_achieved": false,
+        "subgates_met": "Reviewer CVE DPO = 95.0% (AUROC 0.9375 >= 0.9375), RankMe = 96.0, PRSecurityScanner risk=0",
+        "remaining_gap": "ASan/UBSan + PoC Patcher Pass@8 = 50.0% (4/8) vs >= 90.0%; Wave 2 autonomous loop not yet executed",
+        "verdict": "PARTIAL (Wave 2 pending)"
+      },
+      {
+        "domain": "lean4",
+        "name": "JEPA-LeanLM v3",
+        "hf_model_repo": "callensxavier/jepa-leanlm-v3",
+        "hf_dataset_repo": "callensxavier/jepa-leanlm-v3-benchmark",
+        "target_pct": 95.0,
+        "v1_baseline_pct": 90.5,
+        "latest_composite_score": null,
+        "achieved_pct_label": "98.0% CVE DPO / 0.919 LeanTrap / 12.5% MiniF2F",
+        "promoted_v2": false,
+        "wave_loop_status": "Wave 2 pending (v3 8/9 gates passed)",
+        "target_achieved": false,
+        "composite_target_achieved": false,
+        "subgates_met": "CVE DPO 98.0%, RankMe 106.2, LeanTrap AUROC 0.9187, 29/29 HiveMind + PR #5 + PR #106 + PR #4 Lean 4 verified (0 sorry)",
+        "remaining_gap": "MiniF2F-Test 7B Pass@8 = 12.5% (6/48) & ProofNet 3.1%; Wave 2 autonomous loop (with 425 mined Lean pairs) not yet executed",
+        "verdict": "PARTIAL (Wave 2 pending)"
+      },
+      {
+        "domain": "quantum",
+        "name": "JEPA-QuantumLM v1 (v2 held by ratchet)",
+        "hf_model_repo": "callensxavier/jepa-quantumlm-v1",
+        "hf_dataset_repo": "callensxavier/jepa-quantumlm-benchmark-v1",
+        "target_pct": 85.0,
+        "v1_baseline_pct": 78.4,
+        "latest_composite_score": 51.41,
+        "achieved_pct_label": "51.41/100 composite (62.5% T2 Repair, 0% T1)",
+        "promoted_v2": false,
+        "wave_loop_status": "Wave 1 completed (not promoted; ratchet kept v1)",
+        "target_achieved": false,
+        "composite_target_achieved": false,
+        "subgates_met": "Turn-2 Repair Pass@8 rose from 25.0% to 62.5% (5/8); RankMe reached 87.52 (iter 2) and Sym R@5 reached 85.16% (iter 1)",
+        "remaining_gap": "Turn-1 Pass@8 dropped to 0.0% in Wave 1 (regressing composite to 51.41/100 vs 85.0% target; 3 unsolved tasks: q_test_rx_from_h_rz_h, q_test_stim_rep3_syndrome, q_test_qutip_heisenberg_triplet_singlet)",
+        "verdict": "NOT ACHIEVED (Ratchet blocked)"
+      }
+    ]
+  },
+  "bundles": [
+    {
+      "schema": "hivemind.jepa_x.hf_release_bundle/2",
+      "generated_utc": "2026-12-05T12:57:30Z",
+      "domain": "lean4-formal-reasoning",
+      "adapter_tag": "jepa_leanlm_v3_release",
+      "model_repo_id": "callensxavier/jepa-leanlm-v3",
+      "dataset_repo_id": "callensxavier/jepa-leanlm-v3-benchmark",
+      "bundle_dir": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/hf_release_bundles/jepa_leanlm_v3_release",
+      "model_files": [
+        {
+          "name": "jepa_leanlm_run8d_1.5b_p0_kernel_grpo.pt",
+          "size_bytes": 18493857,
+          "sha256": "89220469cd53cfcd9d3002f133f6c3b4ab3692ba2ce5bc77b6a7b6cad6cc7879"
+        },
+        {
+          "name": "jepa_leanlm_run8d_7b_p0_kernel_grpo.pt",
+          "size_bytes": 40120717,
+          "sha256": "1891b09624230416e691237ce814773ca645438913707e174c81637fe28c33c5"
+        },
+        {
+          "name": "jepa_leanlm_run8e_15b_midtop12_dual_p0.pt",
+          "size_bytes": 36989671,
+          "sha256": "75656a94fd9e1e658083643cd44001e32701472266512d6e580647ce1fd05755"
+        },
+        {
+          "name": "jepa_leanlm_run8f_15b_uniformity_dual_p0.pt",
+          "size_bytes": 18496991,
+          "sha256": "42f4c9378accf2c20468f0487e890b7c9e91bd7f8b4c6dc178241a6315d23625"
+        }
+      ],
+      "dataset_files": [
+        {
+          "name": "_tmp_jepa_leanlm_v3_benchmark.jsonl",
+          "size_bytes": 28385,
+          "sha256": "3e2b4480879347297b737f68281d532de37839ba0f9819ca07245e83fe9c7f1c"
+        },
+        {
+          "name": "lean4_mined.jsonl",
+          "size_bytes": 240840,
+          "sha256": "b75fec8fdd0a1dd411b9cde78623ac49c07124e6116369921e75ecc46924fdf9"
+        }
+      ],
+      "receipt_files": [
+        {
+          "name": "JEPA_LEANLM_FEDERATED_SWARM_P0_FUSION_RECEIPT.json",
+          "size_bytes": 3190,
+          "sha256": "1064e16555bb39aae7067e6dfd73a3908886b75a2c7c2d4eddfc5a0f6d3cff10"
+        },
+        {
+          "name": "JEPA_LEANLM_MINIF2F_PROOFNET_KERNEL_RL_RECEIPT.json",
+          "size_bytes": 349889,
+          "sha256": "c5591b732ac5d5298f6c418a425fb4abec524d726a0b2cec286eebbfeeb8616b"
+        },
+        {
+          "name": "JEPA_LEANLM_RUN7_3B_7B_CVE_DPO_RECEIPT.json",
+          "size_bytes": 133645,
+          "sha256": "d7d3d690797350e37eaa433cb2a9c787078c2d9788d3840f5bb3044be83daff2"
+        },
+        {
+          "name": "JEPA_LEANLM_RUN8_OVERNIGHT_LIMITS_RECEIPT.json",
+          "size_bytes": 101110,
+          "sha256": "a470ea25d57b35a4197300678523ded91bb22220f7371999147c8a0299fc5395"
+        },
+        {
+          "name": "JEPA_X_6WAY_FEDERATED_SWARM_FUSION_RECEIPT.json",
+          "size_bytes": 8622,
+          "sha256": "cfcd044df9877da5860c39208c8cbf64b95ecd6e0ecb020cb029d248ab351978"
+        },
+        {
+          "name": "JEPA_X_BENCHMARK_INVENTORY_RECEIPT.json",
+          "size_bytes": 18440,
+          "sha256": "b3733ffa46c212c50e546cc37758e5d1264169971ac582d949e15056af0b4e98"
+        },
+        {
+          "name": "JEPA_X_LOCAL_PROJECT_SCAN_RECEIPT.json",
+          "size_bytes": 27234,
+          "sha256": "c3553c0edd467d8c72abc732b9be88e1cf9b6acae5ff430651c452278b440afb"
+        },
+        {
+          "name": "JEPA_X_T4_GPU_INFERENCE_VERIFICATION_RECEIPT.json",
+          "size_bytes": 2261,
+          "sha256": "b7b73b7ed1fb3f5ce8dda6cda7f7f705b17ea36205ef93b30493f1a43d293d90"
+        },
+        {
+          "name": "JEPA_X_V2_AUTONOMOUS_LOOP_RECEIPT.json",
+          "size_bytes": 17325,
+          "sha256": "07bbdac17a60fb080071d1e9f4a806e323755b906433a7ae5a9834362f87918d"
+        },
+        {
+          "name": "JEPA_X_V2_TARGET_GOALS.json",
+          "size_bytes": 8676,
+          "sha256": "a8e60a5b9f90a9e77637037ce3d759d4096e52cfab43e2a638370b623f80279a"
+        },
+        {
+          "name": "ZENODO_LECUN_JEPA_LEAN4_RECEIPT.json",
+          "size_bytes": 11232,
+          "sha256": "1fa1e2939fec4c3c16e0007f94d01a0fabaa32241f45ebcc99c2c66874811829"
+        },
+        {
+          "name": "jepa_x_v2_goal_and_loop_scorecard.json",
+          "size_bytes": 6846,
+          "sha256": "25623b5acde4ee873ec7e0d1f9d7321550b53db1b6ba97b9f3a9f7bc7bd9f0aa"
+        }
+      ],
+      "paper_pdf_ready": true,
+      "paper_pdf_note": "preserved_existing",
+      "zero_private_tokens": true,
+      "hf_upload_status": "UPLOADED_VERIFIED",
+      "hf_uploaded_utc": "2026-12-05T12:57:38Z",
+      "hf_model_commit_url": "https://huggingface.co/callensxavier/jepa-leanlm-v3/commit/1b6c52450b665b0cd6e9fde0619d828736e813ea",
+      "hf_dataset_commit_url": "https://huggingface.co/datasets/callensxavier/jepa-leanlm-v3-benchmark/commit/0af4922992f1a27caee21b37dbcd59f8506c348b"
+    },
+    {
+      "schema": "hivemind.jepa_x.hf_release_bundle/2",
+      "generated_utc": "2026-12-05T12:57:38Z",
+      "domain": "cybersecurity-cve-patching",
+      "adapter_tag": "seclm_cve_p0",
+      "model_repo_id": "callensxavier/jepa-seclm-v1",
+      "dataset_repo_id": "callensxavier/jepa-seclm-benchmark-v1",
+      "bundle_dir": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/hf_release_bundles/seclm_cve_p0",
+      "model_files": [
+        {
+          "name": "jepa_seclm_15b_p0.pt",
+          "size_bytes": 36984663,
+          "sha256": "e186b9ec1e2efad706ef7f1cd221dafc8a5b9fa90cb95cee0a14b4906ff6fd34"
+        },
+        {
+          "name": "jepa_seclm_7b_nf4_p0.pt",
+          "size_bytes": 40119897,
+          "sha256": "b17c8b943f7adad8096cd1ad3121f51c671fce6c92e8425781c46368002c1ee7"
+        }
+      ],
+      "dataset_files": [
+        {
+          "name": "seclm_benchmark.jsonl",
+          "size_bytes": 8973,
+          "sha256": "6a9010a8273237e76db0de9db429c04eb51e777e2cb3b13c102d47845975d6e6"
+        },
+        {
+          "name": "security_mined.jsonl",
+          "size_bytes": 131514,
+          "sha256": "885ba32e2623d8e500ec7421917aca073fc17d6391d5175b8bc9ada07be974a5"
+        }
+      ],
+      "receipt_files": [
+        {
+          "name": "JEPA_SECLM_PHASE1_RECEIPT.json",
+          "size_bytes": 43365,
+          "sha256": "3b89c9629521da0f03f4acaa4819eb3380c5dd2f5e682c5d503444d6a0f92d13"
+        },
+        {
+          "name": "JEPA_X_6WAY_FEDERATED_SWARM_FUSION_RECEIPT.json",
+          "size_bytes": 8622,
+          "sha256": "cfcd044df9877da5860c39208c8cbf64b95ecd6e0ecb020cb029d248ab351978"
+        },
+        {
+          "name": "JEPA_X_BENCHMARK_INVENTORY_RECEIPT.json",
+          "size_bytes": 18440,
+          "sha256": "b3733ffa46c212c50e546cc37758e5d1264169971ac582d949e15056af0b4e98"
+        },
+        {
+          "name": "JEPA_X_LOCAL_PROJECT_SCAN_RECEIPT.json",
+          "size_bytes": 27234,
+          "sha256": "c3553c0edd467d8c72abc732b9be88e1cf9b6acae5ff430651c452278b440afb"
+        },
+        {
+          "name": "JEPA_X_T4_GPU_INFERENCE_VERIFICATION_RECEIPT.json",
+          "size_bytes": 2261,
+          "sha256": "b7b73b7ed1fb3f5ce8dda6cda7f7f705b17ea36205ef93b30493f1a43d293d90"
+        },
+        {
+          "name": "JEPA_X_V2_AUTONOMOUS_LOOP_RECEIPT.json",
+          "size_bytes": 17325,
+          "sha256": "07bbdac17a60fb080071d1e9f4a806e323755b906433a7ae5a9834362f87918d"
+        },
+        {
+          "name": "JEPA_X_V2_TARGET_GOALS.json",
+          "size_bytes": 8676,
+          "sha256": "a8e60a5b9f90a9e77637037ce3d759d4096e52cfab43e2a638370b623f80279a"
+        },
+        {
+          "name": "jepa_x_v2_goal_and_loop_scorecard.json",
+          "size_bytes": 6846,
+          "sha256": "25623b5acde4ee873ec7e0d1f9d7321550b53db1b6ba97b9f3a9f7bc7bd9f0aa"
+        }
+      ],
+      "paper_pdf_ready": true,
+      "paper_pdf_note": "ok",
+      "zero_private_tokens": true,
+      "hf_upload_status": "UPLOADED_VERIFIED",
+      "hf_uploaded_utc": "2026-12-05T12:57:41Z",
+      "hf_model_commit_url": "https://huggingface.co/callensxavier/jepa-seclm-v1/commit/703aed9250c387e7a09b6f5d073d18856522d25f",
+      "hf_dataset_commit_url": "https://huggingface.co/datasets/callensxavier/jepa-seclm-benchmark-v1/commit/6c270c953dc1aef74485778edf72deed2df9becf"
+    },
+    {
+      "schema": "hivemind.jepa_x.hf_release_bundle/2",
+      "generated_utc": "2026-12-05T12:57:41Z",
+      "domain": "formal-rust-verus-verification",
+      "adapter_tag": "rust_verus_p0",
+      "model_repo_id": "callensxavier/jepa-rustlm-verus-v1",
+      "dataset_repo_id": "callensxavier/jepa-rustlm-verus-benchmark-v1",
+      "bundle_dir": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/hf_release_bundles/rust_verus_p0",
+      "model_files": [
+        {
+          "name": "jepa_rustlm_15b_p0.pt",
+          "size_bytes": 36984741,
+          "sha256": "7eda24a3a80795a6711cf6e043b6e4262169f88fee7e5816e3a9aaefd64db834"
+        },
+        {
+          "name": "jepa_rustlm_7b_nf4_p0.pt",
+          "size_bytes": 40119875,
+          "sha256": "888fa23d672a968a82971b62697663f886663213d6aa87bcc6d8280533901a13"
+        }
+      ],
+      "dataset_files": [
+        {
+          "name": "rust_verus_mined.jsonl",
+          "size_bytes": 78564,
+          "sha256": "b9ad30f3dfb348d81608f2e3bfada30399fc8978f7f48d52869d9df345b232fc"
+        },
+        {
+          "name": "rustlm_verus_benchmark.jsonl",
+          "size_bytes": 8275,
+          "sha256": "588be2f85e7fae9ee010e46e5046c29139c3efc76f78c89e7641384ac9aedc3a"
+        }
+      ],
+      "receipt_files": [
+        {
+          "name": "JEPA_RUSTLM_PHASE2_RECEIPT.json",
+          "size_bytes": 36162,
+          "sha256": "0e89a29ec1818a31cc6b8ac5806c9fe8cdd7e1347c55648e4c50e9504d8d0ec5"
+        },
+        {
+          "name": "JEPA_X_6WAY_FEDERATED_SWARM_FUSION_RECEIPT.json",
+          "size_bytes": 8622,
+          "sha256": "cfcd044df9877da5860c39208c8cbf64b95ecd6e0ecb020cb029d248ab351978"
+        },
+        {
+          "name": "JEPA_X_BENCHMARK_INVENTORY_RECEIPT.json",
+          "size_bytes": 18440,
+          "sha256": "b3733ffa46c212c50e546cc37758e5d1264169971ac582d949e15056af0b4e98"
+        },
+        {
+          "name": "JEPA_X_LOCAL_PROJECT_SCAN_RECEIPT.json",
+          "size_bytes": 27234,
+          "sha256": "c3553c0edd467d8c72abc732b9be88e1cf9b6acae5ff430651c452278b440afb"
+        },
+        {
+          "name": "JEPA_X_T4_GPU_INFERENCE_VERIFICATION_RECEIPT.json",
+          "size_bytes": 2261,
+          "sha256": "b7b73b7ed1fb3f5ce8dda6cda7f7f705b17ea36205ef93b30493f1a43d293d90"
+        },
+        {
+          "name": "JEPA_X_V2_AUTONOMOUS_LOOP_RECEIPT.json",
+          "size_bytes": 17325,
+          "sha256": "07bbdac17a60fb080071d1e9f4a806e323755b906433a7ae5a9834362f87918d"
+        },
+        {
+          "name": "JEPA_X_V2_TARGET_GOALS.json",
+          "size_bytes": 8676,
+          "sha256": "a8e60a5b9f90a9e77637037ce3d759d4096e52cfab43e2a638370b623f80279a"
+        },
+        {
+          "name": "jepa_x_v2_goal_and_loop_scorecard.json",
+          "size_bytes": 6846,
+          "sha256": "25623b5acde4ee873ec7e0d1f9d7321550b53db1b6ba97b9f3a9f7bc7bd9f0aa"
+        }
+      ],
+      "paper_pdf_ready": true,
+      "paper_pdf_note": "ok",
+      "zero_private_tokens": true,
+      "hf_upload_status": "UPLOADED_VERIFIED",
+      "hf_uploaded_utc": "2026-12-05T12:57:44Z",
+      "hf_model_commit_url": "https://huggingface.co/callensxavier/jepa-rustlm-verus-v1/commit/1fb4a0679ae9bf97b819128fea85520b01c76913",
+      "hf_dataset_commit_url": "https://huggingface.co/datasets/callensxavier/jepa-rustlm-verus-benchmark-v1/commit/44b8060fca84fcab603f1b368795b3ca22c4d644"
+    },
+    {
+      "schema": "hivemind.jepa_x.hf_release_bundle/2",
+      "generated_utc": "2026-12-05T12:57:44Z",
+      "domain": "computational-genomics-proteomics-tda",
+      "adapter_tag": "biolm_genomics_p0",
+      "model_repo_id": "callensxavier/jepa-biolm-v1",
+      "dataset_repo_id": "callensxavier/jepa-biolm-benchmark-v1",
+      "bundle_dir": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/hf_release_bundles/biolm_genomics_p0",
+      "model_files": [
+        {
+          "name": "jepa_bio_v2_7b_p0.pt",
+          "size_bytes": 40119835,
+          "sha256": "abbc6518a6f2ada1112add4e89b3ca563a11728ea7b772720e7b28bd353cc4bd"
+        },
+        {
+          "name": "jepa_biolm_15b_p0.pt",
+          "size_bytes": 36984727,
+          "sha256": "33e05a99d86f51abfa6f8ecf9af76c20943c5764fd2f2a063e7544c93a0dab79"
+        },
+        {
+          "name": "jepa_biolm_7b_nf4_p0.pt",
+          "size_bytes": 40119961,
+          "sha256": "9b332ba4580492ebd5641850ee5d5d63c88cebc450a63319497fd9cc2ce5156f"
+        }
+      ],
+      "dataset_files": [
+        {
+          "name": "bio_benchmark.jsonl",
+          "size_bytes": 12749,
+          "sha256": "61a9a48de4dc13f58d91f0c625aa9d6dfda858c747e3095574f2ca7489d3a74e"
+        },
+        {
+          "name": "bio_mined.jsonl",
+          "size_bytes": 188468,
+          "sha256": "c55b16f25ce57819a8498f91d5a37618cadde4672dfcf88a6d4c0bc2089169a2"
+        }
+      ],
+      "receipt_files": [
+        {
+          "name": "JEPA_BIOLM_PHASE3_RECEIPT.json",
+          "size_bytes": 31507,
+          "sha256": "41ee2d3ce326966e4d8294559de33fcd554de5be050ce1fa47b80a7d424e9884"
+        },
+        {
+          "name": "JEPA_X_6WAY_FEDERATED_SWARM_FUSION_RECEIPT.json",
+          "size_bytes": 8622,
+          "sha256": "cfcd044df9877da5860c39208c8cbf64b95ecd6e0ecb020cb029d248ab351978"
+        },
+        {
+          "name": "JEPA_X_BENCHMARK_INVENTORY_RECEIPT.json",
+          "size_bytes": 18440,
+          "sha256": "b3733ffa46c212c50e546cc37758e5d1264169971ac582d949e15056af0b4e98"
+        },
+        {
+          "name": "JEPA_X_LOCAL_PROJECT_SCAN_RECEIPT.json",
+          "size_bytes": 27234,
+          "sha256": "c3553c0edd467d8c72abc732b9be88e1cf9b6acae5ff430651c452278b440afb"
+        },
+        {
+          "name": "JEPA_X_T4_GPU_INFERENCE_VERIFICATION_RECEIPT.json",
+          "size_bytes": 2261,
+          "sha256": "b7b73b7ed1fb3f5ce8dda6cda7f7f705b17ea36205ef93b30493f1a43d293d90"
+        },
+        {
+          "name": "JEPA_X_V2_AUTONOMOUS_LOOP_RECEIPT.json",
+          "size_bytes": 17325,
+          "sha256": "07bbdac17a60fb080071d1e9f4a806e323755b906433a7ae5a9834362f87918d"
+        },
+        {
+          "name": "JEPA_X_V2_TARGET_GOALS.json",
+          "size_bytes": 8676,
+          "sha256": "a8e60a5b9f90a9e77637037ce3d759d4096e52cfab43e2a638370b623f80279a"
+        },
+        {
+          "name": "jepa_x_v2_goal_and_loop_scorecard.json",
+          "size_bytes": 6846,
+          "sha256": "25623b5acde4ee873ec7e0d1f9d7321550b53db1b6ba97b9f3a9f7bc7bd9f0aa"
+        }
+      ],
+      "paper_pdf_ready": true,
+      "paper_pdf_note": "ok",
+      "zero_private_tokens": true,
+      "hf_upload_status": "UPLOADED_VERIFIED",
+      "hf_uploaded_utc": "2026-12-05T12:57:47Z",
+      "hf_model_commit_url": "https://huggingface.co/callensxavier/jepa-biolm-v1/commit/2ffddbc85749b71aaaeec374b17e3c24a2c9291c",
+      "hf_dataset_commit_url": "https://huggingface.co/datasets/callensxavier/jepa-biolm-benchmark-v1/commit/c7bd9f52fb729404ab87af4e2152ac5b571b7cd2"
+    },
+    {
+      "schema": "hivemind.jepa_x.hf_release_bundle/2",
+      "generated_utc": "2026-12-05T12:57:47Z",
+      "domain": "scientific-physics-sundials-conservation",
+      "adapter_tag": "physlm_sundials_p0",
+      "model_repo_id": "callensxavier/jepa-physlm-sundials-v1",
+      "dataset_repo_id": "callensxavier/jepa-physlm-sundials-benchmark-v1",
+      "bundle_dir": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/hf_release_bundles/physlm_sundials_p0",
+      "model_files": [
+        {
+          "name": "jepa_phys_v2_7b_p0.pt",
+          "size_bytes": 40119877,
+          "sha256": "2c4275ccee59af38309af8abb0a9a0c7549ae29a73f5f636dd5fff196ecba1d7"
+        },
+        {
+          "name": "jepa_physlm_15b_p0.pt",
+          "size_bytes": 36984805,
+          "sha256": "524b89d4d0aee3b1ccb1f8ecde2fb8dba0ac0c5481ed7a021e6b902db355a949"
+        },
+        {
+          "name": "jepa_physlm_7b_nf4_p0.pt",
+          "size_bytes": 40120003,
+          "sha256": "8ec0649beb6cb189b21e648714cf247443cca3eeee53fedbd71703987c568175"
+        }
+      ],
+      "dataset_files": [
+        {
+          "name": "phys_benchmark.jsonl",
+          "size_bytes": 16787,
+          "sha256": "108e15f3ce3685094c52e33176896b7bf081ac0597f568aa529231f3c956b936"
+        },
+        {
+          "name": "phys_mined.jsonl",
+          "size_bytes": 263819,
+          "sha256": "756c86fb5e86e64a58ba7ebafebb22203c2b83266baf5f2b72ff4a2279a6f407"
+        }
+      ],
+      "receipt_files": [
+        {
+          "name": "JEPA_PHYSLM_PHASE4_RECEIPT.json",
+          "size_bytes": 31564,
+          "sha256": "1600ef6cd9cfc7d670a621317dc0582149f83a5338663142ed7378aab0570ca8"
+        },
+        {
+          "name": "JEPA_X_6WAY_FEDERATED_SWARM_FUSION_RECEIPT.json",
+          "size_bytes": 8622,
+          "sha256": "cfcd044df9877da5860c39208c8cbf64b95ecd6e0ecb020cb029d248ab351978"
+        },
+        {
+          "name": "JEPA_X_BENCHMARK_INVENTORY_RECEIPT.json",
+          "size_bytes": 18440,
+          "sha256": "b3733ffa46c212c50e546cc37758e5d1264169971ac582d949e15056af0b4e98"
+        },
+        {
+          "name": "JEPA_X_LOCAL_PROJECT_SCAN_RECEIPT.json",
+          "size_bytes": 27234,
+          "sha256": "c3553c0edd467d8c72abc732b9be88e1cf9b6acae5ff430651c452278b440afb"
+        },
+        {
+          "name": "JEPA_X_T4_GPU_INFERENCE_VERIFICATION_RECEIPT.json",
+          "size_bytes": 2261,
+          "sha256": "b7b73b7ed1fb3f5ce8dda6cda7f7f705b17ea36205ef93b30493f1a43d293d90"
+        },
+        {
+          "name": "JEPA_X_V2_AUTONOMOUS_LOOP_RECEIPT.json",
+          "size_bytes": 17325,
+          "sha256": "07bbdac17a60fb080071d1e9f4a806e323755b906433a7ae5a9834362f87918d"
+        },
+        {
+          "name": "JEPA_X_V2_TARGET_GOALS.json",
+          "size_bytes": 8676,
+          "sha256": "a8e60a5b9f90a9e77637037ce3d759d4096e52cfab43e2a638370b623f80279a"
+        },
+        {
+          "name": "jepa_x_v2_goal_and_loop_scorecard.json",
+          "size_bytes": 6846,
+          "sha256": "25623b5acde4ee873ec7e0d1f9d7321550b53db1b6ba97b9f3a9f7bc7bd9f0aa"
+        }
+      ],
+      "paper_pdf_ready": true,
+      "paper_pdf_note": "ok",
+      "zero_private_tokens": true,
+      "hf_upload_status": "UPLOADED_VERIFIED",
+      "hf_uploaded_utc": "2026-12-05T12:57:50Z",
+      "hf_model_commit_url": "https://huggingface.co/callensxavier/jepa-physlm-sundials-v1/commit/4e92be96d135e0715bbc897b1e0888ab2e922964",
+      "hf_dataset_commit_url": "https://huggingface.co/datasets/callensxavier/jepa-physlm-sundials-benchmark-v1/commit/4cb634e07c6bde67b4b164052a1dda21f54dd95d"
+    },
+    {
+      "schema": "hivemind.jepa_x.hf_release_bundle/2",
+      "generated_utc": "2026-12-05T12:57:50Z",
+      "domain": "quantum-computing-qiskit-stim-qutip",
+      "adapter_tag": "quantum_p0",
+      "model_repo_id": "callensxavier/jepa-quantumlm-v1",
+      "dataset_repo_id": "callensxavier/jepa-quantumlm-benchmark-v1",
+      "bundle_dir": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/hf_release_bundles/quantum_p0",
+      "model_files": [
+        {
+          "name": "jepa_quantumlm_15b_p0.pt",
+          "size_bytes": 36985039,
+          "sha256": "a6d0deb86d3446f338678d16135c3ebaf35f44742c1d2df8a42a0c59c1fd3638"
+        },
+        {
+          "name": "jepa_quantumlm_7b_nf4_p0.pt",
+          "size_bytes": 40120193,
+          "sha256": "e7325958b378fefcd2986c886625e287e777053dbf0965ec17aa20815c24bca0"
+        }
+      ],
+      "dataset_files": [
+        {
+          "name": "quantum_benchmark.jsonl",
+          "size_bytes": 12342,
+          "sha256": "6db227e2b091a7c3897f0a0fc1ea76072972bcc57afc867a53e93cd13e93a527"
+        },
+        {
+          "name": "quantum_mined.jsonl",
+          "size_bytes": 56469,
+          "sha256": "511987e49693e1e06deb1e5b1531ccfc0bebdf8b552e927b57b0077c8818225a"
+        }
+      ],
+      "receipt_files": [
+        {
+          "name": "JEPA_QUANTUMLM_PHASE5_RECEIPT.json",
+          "size_bytes": 30632,
+          "sha256": "112e11d7e92c7a0c3c0870c240667e45c1629ff82cba6cf5119e18d335be1816"
+        },
+        {
+          "name": "JEPA_X_6WAY_FEDERATED_SWARM_FUSION_RECEIPT.json",
+          "size_bytes": 8622,
+          "sha256": "cfcd044df9877da5860c39208c8cbf64b95ecd6e0ecb020cb029d248ab351978"
+        },
+        {
+          "name": "JEPA_X_BENCHMARK_INVENTORY_RECEIPT.json",
+          "size_bytes": 18440,
+          "sha256": "b3733ffa46c212c50e546cc37758e5d1264169971ac582d949e15056af0b4e98"
+        },
+        {
+          "name": "JEPA_X_LOCAL_PROJECT_SCAN_RECEIPT.json",
+          "size_bytes": 27234,
+          "sha256": "c3553c0edd467d8c72abc732b9be88e1cf9b6acae5ff430651c452278b440afb"
+        },
+        {
+          "name": "JEPA_X_T4_GPU_INFERENCE_VERIFICATION_RECEIPT.json",
+          "size_bytes": 2261,
+          "sha256": "b7b73b7ed1fb3f5ce8dda6cda7f7f705b17ea36205ef93b30493f1a43d293d90"
+        },
+        {
+          "name": "JEPA_X_V2_AUTONOMOUS_LOOP_RECEIPT.json",
+          "size_bytes": 17325,
+          "sha256": "07bbdac17a60fb080071d1e9f4a806e323755b906433a7ae5a9834362f87918d"
+        },
+        {
+          "name": "JEPA_X_V2_TARGET_GOALS.json",
+          "size_bytes": 8676,
+          "sha256": "a8e60a5b9f90a9e77637037ce3d759d4096e52cfab43e2a638370b623f80279a"
+        },
+        {
+          "name": "jepa_x_v2_goal_and_loop_scorecard.json",
+          "size_bytes": 6846,
+          "sha256": "25623b5acde4ee873ec7e0d1f9d7321550b53db1b6ba97b9f3a9f7bc7bd9f0aa"
+        }
+      ],
+      "paper_pdf_ready": true,
+      "paper_pdf_note": "ok",
+      "zero_private_tokens": true,
+      "hf_upload_status": "UPLOADED_VERIFIED",
+      "hf_uploaded_utc": "2026-12-05T12:57:54Z",
+      "hf_model_commit_url": "https://huggingface.co/callensxavier/jepa-quantumlm-v1/commit/fbee116c35a0036341d80ad177bec7d7644780af",
+      "hf_dataset_commit_url": "https://huggingface.co/datasets/callensxavier/jepa-quantumlm-benchmark-v1/commit/f9ef9729152b5f19ec76c4d5405f6540be5250e8"
+    },
+    {
+      "schema": "hivemind.jepa_x.hf_release_bundle/2",
+      "generated_utc": "2026-12-05T12:57:54Z",
+      "domain": "multi-domain-federated-swarm-fusion",
+      "adapter_tag": "jepa_x_6way_swarm_fused_p0",
+      "model_repo_id": "callensxavier/jepa-x-swarm-fused-v1",
+      "dataset_repo_id": "callensxavier/jepa-x-swarm-benchmark-v1",
+      "bundle_dir": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/hf_release_bundles/jepa_x_6way_swarm_fused_p0",
+      "model_files": [
+        {
+          "name": "jepa_x_federated_swarm_6way_fused_15b_p0.pt",
+          "size_bytes": 73949401,
+          "sha256": "0708c6564ff1207e695a2717544e1588c178d161150c7cdb203b1d0e5b93aa2b"
+        },
+        {
+          "name": "jepa_x_federated_swarm_6way_fused_7b_p0.pt",
+          "size_bytes": 80229239,
+          "sha256": "c72d500f82e90475ea4ba991eeffcc508a77e074f7269c6a3d454b79bb1e11b0"
+        }
+      ],
+      "dataset_files": [
+        {
+          "name": "jepa_x_6way_fusion_summary.jsonl",
+          "size_bytes": 1245,
+          "sha256": "fe4d3ae7da3fa72737ecdff6cf4a0df3c70a6631933e3781865c899e6e1c60ca"
+        },
+        {
+          "name": "jepa_x_v2_goal_and_loop_scorecard.json",
+          "size_bytes": 6846,
+          "sha256": "25623b5acde4ee873ec7e0d1f9d7321550b53db1b6ba97b9f3a9f7bc7bd9f0aa"
+        }
+      ],
+      "receipt_files": [
+        {
+          "name": "JEPA_X_6WAY_FEDERATED_SWARM_FUSION_RECEIPT.json",
+          "size_bytes": 8622,
+          "sha256": "cfcd044df9877da5860c39208c8cbf64b95ecd6e0ecb020cb029d248ab351978"
+        },
+        {
+          "name": "JEPA_X_BENCHMARK_INVENTORY_RECEIPT.json",
+          "size_bytes": 18440,
+          "sha256": "b3733ffa46c212c50e546cc37758e5d1264169971ac582d949e15056af0b4e98"
+        },
+        {
+          "name": "JEPA_X_LOCAL_PROJECT_SCAN_RECEIPT.json",
+          "size_bytes": 27234,
+          "sha256": "c3553c0edd467d8c72abc732b9be88e1cf9b6acae5ff430651c452278b440afb"
+        },
+        {
+          "name": "JEPA_X_T4_GPU_INFERENCE_VERIFICATION_RECEIPT.json",
+          "size_bytes": 2261,
+          "sha256": "b7b73b7ed1fb3f5ce8dda6cda7f7f705b17ea36205ef93b30493f1a43d293d90"
+        },
+        {
+          "name": "JEPA_X_V2_AUTONOMOUS_LOOP_RECEIPT.json",
+          "size_bytes": 17325,
+          "sha256": "07bbdac17a60fb080071d1e9f4a806e323755b906433a7ae5a9834362f87918d"
+        },
+        {
+          "name": "JEPA_X_V2_TARGET_GOALS.json",
+          "size_bytes": 8676,
+          "sha256": "a8e60a5b9f90a9e77637037ce3d759d4096e52cfab43e2a638370b623f80279a"
+        },
+        {
+          "name": "jepa_x_v2_goal_and_loop_scorecard.json",
+          "size_bytes": 6846,
+          "sha256": "25623b5acde4ee873ec7e0d1f9d7321550b53db1b6ba97b9f3a9f7bc7bd9f0aa"
+        }
+      ],
+      "paper_pdf_ready": true,
+      "paper_pdf_note": "ok",
+      "zero_private_tokens": true,
+      "hf_upload_status": "UPLOADED_VERIFIED",
+      "hf_uploaded_utc": "2026-12-05T12:57:57Z",
+      "hf_model_commit_url": "https://huggingface.co/callensxavier/jepa-x-swarm-fused-v1/commit/373ce6c672d79a6b0e51d400da5ba6ba2c786d40",
+      "hf_dataset_commit_url": "https://huggingface.co/datasets/callensxavier/jepa-x-swarm-benchmark-v1/commit/bc335ab4be07b1bd4f5b926c7ef836c9ab66d7cb"
+    }
+  ],
+  "receipt_sha256": "af773851d831793562d5cc4c2f654894d5b7293068f8779f0979b80778e4b29c"
+}

@@ -59,8 +59,8 @@ SPECIALISTS_BY_SCALE: dict[str, list[tuple[str, str, float]]] = {
         ("JEPA-LeanLM_v3_GRPO", "jepa_leanlm_run8d_7b_p0_kernel_grpo.pt", 1.0 / 6.0),
         ("JEPA-SecLM", "jepa_seclm_7b_nf4_p0.pt", 1.0 / 6.0),
         ("JEPA-RustLM_Verus", "jepa_rustlm_7b_nf4_p0.pt", 1.0 / 6.0),
-        ("JEPA-BioLM", "jepa_biolm_7b_nf4_p0.pt", 1.0 / 6.0),
-        ("JEPA-PhysLM", "jepa_physlm_7b_nf4_p0.pt", 1.0 / 6.0),
+        ("JEPA-BioLM_v2", "jepa_bio_v2_7b_p0.pt", 1.0 / 6.0),
+        ("JEPA-PhysLM_v2", "jepa_phys_v2_7b_p0.pt", 1.0 / 6.0),
         ("JEPA-QuantumLM", "jepa_quantumlm_7b_nf4_p0.pt", 1.0 / 6.0),
     ],
 }
@@ -460,11 +460,24 @@ def main(argv: list[str] | None = None) -> int:
         for sc_k, sc_v in receipt["scales"].items():
             f.write(json.dumps({"scale": sc_k, "specialists": sc_v["specialists"], "svd_energy": sc_v["cpu_algebraic_analysis"]["svd_energy_retention_by_rank"]}) + "\n")
 
+    exp_dir = REPO_ROOT / "artifacts" / "experiments"
+    receipt_list = [
+        p
+        for p in (
+            repo_receipt,
+            exp_dir / "JEPA_X_V2_TARGET_GOALS.json",
+            exp_dir / "JEPA_X_V2_AUTONOMOUS_LOOP_RECEIPT.json",
+            exp_dir / "JEPA_X_T4_GPU_INFERENCE_VERIFICATION_RECEIPT.json",
+            exp_dir / "JEPA_X_LOCAL_PROJECT_SCAN_RECEIPT.json",
+            exp_dir / "JEPA_X_BENCHMARK_INVENTORY_RECEIPT.json",
+        )
+        if p.is_file()
+    ]
     bundle = hf_pub.stage_release_bundle(
         meta,
         model_files=fused_ckpts,
         dataset_files=[summary_jsonl],
-        receipt_files=[repo_receipt],
+        receipt_files=receipt_list,
         compile_pdf=True,
     )
     paper_dir = REPO_ROOT / "paper" / "jepa_x_federated_fusion"

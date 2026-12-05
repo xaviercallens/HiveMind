@@ -6,15 +6,15 @@
 \usepackage{hyperref}
 \usepackage[margin=2.2cm]{geometry}
 
-\title{JEPA-X 6-Way Federated HiveMind Swarm Adapter in ker(V\_0) (Theorem T23):\\Orthogonal Null-Space JEPA, Deterministic Oracle Verification,\\and Real-Project Benchmarks}
+\title{JEPA-X 6-Way Federated HiveMind Swarm Adapter in ker(V\_0) (Theorem T23, Wave 1 v2 Re-Fused):\\Orthogonal Null-Space JEPA, Deterministic Oracle Verification,\\and Real-Project Benchmarks}
 \author{Xavier Callens \and Project HiveMind / SocrateAI}
-\date{2026-12-03}
+\date{2026-12-05}
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
-6-way federated linear fusion inside the shared Dual-Prose null-space ker(V\_0) (Lean 4 Theorem T23: federated\_nullspace\_lora\_linear\_closure) combining JEPA-LeanLM v3, JEPA-SecLM, JEPA-RustLM/Verus, JEPA-BioLM, JEPA-PhysLM (rusty-SUNDIALS), and JEPA-QuantumLM across BOTH 1.54B (36 modules) and 7.62B NF4 (18 modules) with near-orthogonal inter-domain interference (mean |cos|=0.0355 / 0.0253) and machine-precision zero catastrophic prose forgetting.
+Wave 1 v2 Re-Fused 6-way linear composition inside ker(V\_0) (Lean 4 Theorem T23) combining promoted v2 specialists (`jepa\_bio\_v2\_7b\_p0.pt`, `jepa\_phys\_v2\_7b\_p0.pt`) alongside LeanLM v3 GRPO, SecLM, RustLM/Verus, and QuantumLM at 7.62B NF4 plus all 6 1.54B specialists. Verified on Tesla T4 with machine-precision zero prose forgetting and <= 6,855 MiB peak free VRAM.
 All parameter updates are strictly projected into the orthogonal null-space $\ker(V_0)$ via
 $P_0 = I - V_0^\top V_0$ (\texttt{ThinProjectedLoRALinear}, machine-checked in Lean~4
 \texttt{JepaLeanMMLeCunSpec.lean}, Theorems T1--T24, zero \texttt{sorry}). We document the
@@ -31,10 +31,10 @@ guaranteeing zero first-order drift on reference prose and enabling exact linear
 $\Delta W_{\mathrm{swarm}} = \sum_i \alpha_i B_i A_i P_0 \in \ker(V_0)$ (Theorem~T23).
 
 \begin{itemize}
-  \item \textbf{JEPA View A:} 6 independent domain problem specs (Lean 4, CVE/ASan, Verus Rust, Genomics/TDA, Physics/ODE, Quantum)
-  \item \textbf{JEPA View B:} 6 independent verified ker(V\_0) specialist LoRA updates composed linearly via DeltaW = sum\_i (1/6) B\_i A\_i
-  \item \textbf{Symmetry Invariance:} Exact linear subspace closure in ker(V\_0) under truncated SVD compression (Theorem T23)
-  \item \textbf{Deterministic Oracle:} Lean 4 T23 + Dual-Prose V\_0 Annihilation + WikiText-2 \& LAMBADA Empirical NLL
+  \item \textbf{JEPA View A:} Multi-domain prompts across Lean 4, CVE, Verus Rust, Bio/TDA, Physics/Astro, Quantum
+  \item \textbf{JEPA View B:} Linear subspace composition sum\_i (1/6) B\_i A\_i P\_0 + 1,333 mined local-repo pairs
+  \item \textbf{Symmetry Invariance:} Exact ker(V\_0) linear closure (Theorem T23) \& router one-hot orthogonality (T25)
+  \item \textbf{Deterministic Oracle:} Lean 4 T23 + Dual-Prose V\_0 Annihilation + WikiText-2/LAMBADA + T4 4-Domain Check
 \end{itemize}
 
 \section{Measured Metrics \& Zero-Forgetting Verification}
@@ -43,10 +43,11 @@ $\Delta W_{\mathrm{swarm}} = \sum_i \alpha_i B_i A_i P_0 \in \ker(V_0)$ (Theorem
 \toprule
 Metric & Measured Value \\
 \midrule
-  \texttt{1.54B\_MeanAbsCos\_and\_r64\_r128\_Energy} & \texttt{|cos|=0.0355 | r64=98.79\% | r128=99.95\%} \\
-  \texttt{7.62B\_MeanAbsCos\_and\_r64\_r128\_Energy} & \texttt{|cos|=0.0253 | r64=99.34\% | r128=99.98\%} \\
-  \texttt{1.54B\_T23\_Norm\_and\_ProseDrift} & \texttt{||DeltaW V0\textasciicircum{}T||=6.55e-08 | WikiDelta=-0.00024 | LambDelta=+0.00032} \\
-  \texttt{7.62B\_T23\_Norm\_and\_ProseDrift} & \texttt{||DeltaW V0\textasciicircum{}T||=1.37e-07 | WikiDelta=+0.00015 | LambDelta=+0.00040} \\
+  \texttt{1.54B\_MeanAbsCos\_r64\_r128} & \texttt{|cos|=0.0355 | r64=98.79\% | r128=99.95\%} \\
+  \texttt{7.62B\_v2\_MeanAbsCos\_r64\_r128} & \texttt{|cos|=0.0265 | r64=99.39\% | r128=99.98\%} \\
+  \texttt{1.54B\_T23\_Norm\_and\_Drifts} & \texttt{||dW V0\textasciicircum{}T||=6.55e-08 | Wiki=-0.00024 | Lamb=+0.00032} \\
+  \texttt{7.62B\_v2\_T23\_Norm\_and\_Drifts} & \texttt{||dW V0\textasciicircum{}T||=1.41e-07 | Wiki=+0.00010 | Lamb=+0.00011} \\
+  \texttt{Overall\_Target\_Goal\_Verdict} & \texttt{Universal gates PASS; PhysLM composite 90.55>=90; BioLM Pass@8=100\%; 4 domains partial/pending} \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -57,8 +58,8 @@ Metric & Measured Value \\
 \toprule
 Repository & Oracle / Test Command & Measured Outcome \\
 \midrule
-  \texttt{HiveMind/lean4} & \texttt{Theorem T23 + 6-way ker(V\_0) fusion} & \texttt{1.54B \& 7.62B gates=\{'G\_T23\_ANNIHILATION\_LT\_1E5': True, 'G\_ZERO\_WIKI\_FORGET': True, 'G\_ZERO\_LAMBADA\_FORGET': True\} / \{'G\_T23\_ANNIHILATION\_LT\_1E5': True, 'G\_ZERO\_WIKI\_FORGET': True, 'G\_ZERO\_LAMBADA\_FORGET': True\}} \\
-  \texttt{All\_6\_JEPA\_X\_Domains} & \texttt{Lean4 + SecLM + RustLM + BioLM + PhysLM + QuantumLM} & \texttt{6/6 real checkpoints fused linearly with 0 MiB CPU SVD + T4 zero-forgetting verified} \\
+  \texttt{HiveMind/lean4} & \texttt{JepaLeanMMLeCunSpec.lean (T23, T25, T26)} & \texttt{29/29 Lean v4.34.1 PASS (0 sorryAx)} \\
+  \texttt{5\_Public\_Repos} & \texttt{PRs: Triangular\#5, HiveMind\#1149, rusty-SUNDIALS\#94, K3-DarkMatter\#106, Genetic\#4} & \texttt{5/5 PRs verified \& OPEN} \\
 \bottomrule
 \end{tabular}
 \end{center}

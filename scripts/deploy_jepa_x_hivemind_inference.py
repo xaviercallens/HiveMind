@@ -47,6 +47,87 @@ FUSED_7B_CKPT = DEFAULT_DISK2_OUTPUT_DIR / "jepa_x_federated_swarm_6way_fused_7b
 DEPLOY_RECEIPT_REPO = REPO_ROOT / "artifacts" / "experiments" / "JEPA_X_HIVEMIND_DEPLOYMENT_RECEIPT.json"
 DEPLOY_RECEIPT_DISK2 = DEFAULT_DISK2_OUTPUT_DIR / "JEPA_X_HIVEMIND_DEPLOYMENT_RECEIPT.json"
 
+QWEN25_CHATML_TEMPLATE: str = """{{- if .Suffix }}<|fim_prefix|>{{ .Prompt }}<|fim_suffix|>{{ .Suffix }}<|fim_middle|>
+{{- else if .Messages }}
+{{- if or .System .Tools }}<|im_start|>system
+{{- if .System }}
+{{ .System }}
+{{- end }}
+{{- if .Tools }}
+
+# Tools
+
+You may call one or more functions to assist with the user query.
+
+You are provided with function signatures within <tools></tools>:
+<tools>
+{{- range .Tools }}
+{"type": "function", "function": {{ .Function }}}
+{{- end }}
+</tools>
+
+For each function call, return a json object with function name and arguments within <tool_call></tool_call> with NO other text. Do not include any backticks or ```json.
+<tool_call>
+{"name": <function-name>, "arguments": <args-json-object>}
+</tool_call>
+{{- end }}<|im_end|>
+{{ end }}
+{{- range $i, $_ := .Messages }}
+{{- $last := eq (len (slice $.Messages $i)) 1 -}}
+{{- if eq .Role "user" }}<|im_start|>user
+{{ .Content }}<|im_end|>
+{{ else if eq .Role "assistant" }}<|im_start|>assistant
+{{ if .Content }}{{ .Content }}
+{{- else if .ToolCalls }}<tool_call>
+{{ range .ToolCalls }}{"name": "{{ .Function.Name }}", "arguments": {{ .Function.Arguments }}}
+{{ end }}</tool_call>
+{{- end }}{{ if not $last }}<|im_end|>
+{{ end }}
+{{- else if eq .Role "tool" }}<|im_start|>user
+<tool_response>
+{{ .Content }}
+</tool_response><|im_end|>
+{{ end }}
+{{- if and (ne .Role "assistant") $last }}<|im_start|>assistant
+{{ end }}
+{{- end }}
+{{- else }}
+{{- if .System }}<|im_start|>system
+{{ .System }}<|im_end|>
+{{ end }}{{ if .Prompt }}<|im_start|>user
+{{ .Prompt }}<|im_end|>
+{{ end }}<|im_start|>assistant
+{{ end }}{{ .Response }}{{ if .Response }}<|im_end|>{{ end }}"""
+
+APACHE2_DUAL_NOTE_LICENSE: str = (
+    "Base weights: Qwen2.5-Coder (Apache License 2.0, Copyright 2024 Alibaba Cloud).\n"
+    "JEPA-X ker(V_0) orthogonal null-space adapters & HiveMind code: AGPL-3.0 Dual License "
+    "(Xavier Callens / Project HiveMind; commercial enterprise exceptions: callensxavier@gmail.com)."
+)
+
+
+def render_qwen25_ollama_modelfile(
+    from_target: str,
+    system_prompt: str,
+    *,
+    temperature: float = 0.15,
+    top_p: float = 0.9,
+    num_ctx: int = 4096,
+) -> str:
+    """Render an Ollama Modelfile using the Qwen2.5-Coder ChatML + FIM + tool template."""
+    clean_sys = system_prompt.replace('"""', "'\"\"\"'").strip()
+    return (
+        f"FROM {from_target}\n"
+        f'TEMPLATE """{QWEN25_CHATML_TEMPLATE}"""\n'
+        f"PARAMETER temperature {temperature}\n"
+        f"PARAMETER top_p {top_p}\n"
+        f"PARAMETER num_ctx {num_ctx}\n"
+        'PARAMETER stop "<|im_end|>"\n'
+        'PARAMETER stop "<|endoftext|>"\n'
+        f'SYSTEM """{clean_sys}"""\n'
+        f'LICENSE """{APACHE2_DUAL_NOTE_LICENSE}"""\n'
+    )
+
 OLLAMA_JEPA_X_PROFILES: tuple[dict[str, str], ...] = (
     {
         "ollama_tag": "hivemind-jepa-x-swarm:v2",
@@ -173,10 +254,7 @@ def deploy_models(
         tag = prof["ollama_tag"]
         mf = out_dir / f"Modelfile.{tag.replace(':', '-')}"
         mf.write_text(
-            f"FROM {gguf_file}\n"
-            "PARAMETER temperature 0.15\n"
-            "PARAMETER num_ctx 4096\n"
-            f'SYSTEM "{prof["system"]}"\n',
+            render_qwen25_ollama_modelfile(str(gguf_file), prof["system"], temperature=0.15, num_ctx=4096),
             encoding="utf-8",
         )
         rc = None

@@ -176,6 +176,30 @@ curl -s -X POST http://127.0.0.1:8094/v1/chat/completions \
 - **Priorité aux autres charges GPU** : en présence d'un autre job prioritaire (ex. `OrgaGemma` biologie sur T4), utilisez `"keep_alive": 0` (ou l'exécution CPU pure `CUDA_VISIBLE_DEVICES=""` / `num_gpu: 0`) afin de maintenir un plancher strict `>= 4 300 MiB` de VRAM libre.
 - **Embedder Lean 4 zéro-VRAM** : `:8096` (`jepa-leanlm-v2-infonce:latest`) reste 100 % CPU (`0 MiB` VRAM).
 
+### 3.5 Télécharger et publier les modèles sur Ollama (`hf.co` en direct & `ollama.com/callensxavier`)
+
+Les modèles quantifiés `GGUF` JEPA-X v2 et JEPA-LeanLM v3 sont publiés et configurés avec le template officiel **Qwen2.5-Coder ChatML + FIM** (`<|im_start|>`, `<|im_end|>`, `<|fim_prefix|>`) et documentés dans [`JEPA_X_OLLAMA_PUBLICATION_RECEIPT.json`](../artifacts/experiments/JEPA_X_OLLAMA_PUBLICATION_RECEIPT.json) :
+
+1. **Exécution publique immédiate sur n'importe quelle machine via Ollama (`hf.co`)** :
+   Les 3 manifestes OCI Hugging Face (`https://huggingface.co/v2/callensxavier/.../manifests/latest`) sont actifs (`HTTP 200`, `manifest_ready: true`) :
+   ```bash
+   # Essaim fédéré 6-voies JEPA-X v2 (7.6B Q4_K_M, 4 466,1 MiB)
+   ollama run hf.co/callensxavier/jepa-x-swarm-v2-gguf
+
+   # Prouveur formel Lean 4.34.1 JEPA-LeanLM v3 (7.6B Q4_K_M, 4 466,1 MiB)
+   ollama run hf.co/callensxavier/jepa-leanlm-v3-7b-gguf
+
+   # Prouveur rapide Edge JEPA-LeanLM v3 (1.54B Q8_0, 1 570,3 MiB)
+   ollama run hf.co/callensxavier/jepa-leanlm-v3-1.5b-gguf
+   ```
+   Les 5 profils spécialistes (`hivemind-jepa-physlm:v2`, `rustlm:v2`, `seclm:v2`, `biolm:v2`, `quantumlm:v2`) se créent en 1 seconde sans retélécharger les poids grâce aux fichiers [`modelfiles/Modelfile.*`](https://huggingface.co/callensxavier/jepa-x-swarm-v2-gguf) fournis sur le dépôt GGUF.
+
+2. **Publication sur le registre officiel `ollama.com/callensxavier/*` (16 tags déjà préparés)** :
+   Tous les paquets portables (`Modelfile`, `Modelfile.hf`, `system`, `template`, `params.json`, `README_ollama_hub.md`) et les `16` tags locaux `callensxavier/*` (`jepa-x-swarm`, `jepa-physlm`, `jepa-rustlm`, `jepa-seclm`, `jepa-biolm`, `jepa-quantumlm`, `jepa-leanlm`, `jepa-leanlm-edge`) sont déjà construits via [`publish_jepa_x_ollama.py`](../scripts/publish_jepa_x_ollama.py). Après une connexion interactive unique sur la machine (`ollama signin`), la publication directe s'effectue via :
+   ```bash
+   CUDA_VISIBLE_DEVICES="" bash /mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/ollama_release_bundles/push_all_ollama_hub.sh
+   ```
+
 ---
 
 ## 4. Comment utiliser JEPA-X pour d'autres cas d'usage (Entreprises, Communauté, Recherche & Agents)

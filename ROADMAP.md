@@ -562,7 +562,7 @@ User & operator documentation: **[`docs/JEPA_X_USER_GUIDE.md`](docs/JEPA_X_USER_
 
 | Specialist | Target | Delivered Result (`v2.0.0`) | Real-Project / Oracle Proof & Opposite Findings |
 | :--- | :---: | :--- | :--- |
-| **`hivemind-jepa-x-swarm:v2`** | 6-way $T_{23}$ | `mean|cos|=0.02385`, `99.21%` (`r=64`), `1.41e-07`, `4,466.1 MiB` GGUF | Exported on CPU (`0 MiB` VRAM); 6 Ollama tags + `:8094` router + `catalog.py` `PREWIRED_READY`. |
+| **`hivemind-jepa-x-swarm:v2`** | 6-way $T_{23}$ | `mean|cos|=0.02385`, `99.21%` (`r=64`), `1.41e-07`, `4,466.1 MiB` GGUF | Exported on CPU (`0 MiB` VRAM); 6 Ollama tags + `:8094` router + `catalog.py` `PREWIRED_READY`; **live on Ollama via `hf.co/callensxavier/jepa-x-swarm-v2-gguf`** (+ `jepa-leanlm-v3-7b-gguf` & `v3-1.5b-gguf`) & `16` `callensxavier/*` Ollama Hub tags staged ([`JEPA_X_OLLAMA_PUBLICATION_RECEIPT.json`](artifacts/experiments/JEPA_X_OLLAMA_PUBLICATION_RECEIPT.json)). |
 | **`hivemind-jepa-physlm:v2`** | `89.0%` | **`90.55 / 100`** (`87.5%` T2 Pass@8, `Sym R@5=95.31%`) | **ACHIEVED.** `rusty-SUNDIALS` PR `#94`, `K3-DarkMatter` PR `#106`. Remaining gap: `phys_test_kepler_conservation`. |
 | **`hivemind-jepa-biolm:v2`** | Owner ok | **`100.0%` T1/T2 Pass@8 (`8/8`)**, `94.84 / 100` | **OWNER APPROVED.** `SocrateAI-Scientific-Genetic` PR `#4` (`9/9` Lean PSR + `25/25` pytest) + `BioPython`/`GUDHI`. |
 | **`JEPA-LeanLM v3`** | Owner ok | **`98.0%` CVE DPO**, `0.919` LeanTrap, `100%` Core (`0 sorry`) | **OWNER APPROVED.** `triangular-universal-optimality-lean` PR `#5`; `:8096` `0 MiB` CPU embedder. |

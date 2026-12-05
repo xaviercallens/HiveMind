@@ -1,0 +1,362 @@
+{
+  "schema": "hivemind.jepa_x.ollama_publication_receipt/1",
+  "published_utc": "2026-12-05T19:21:42Z",
+  "gpu_vram_mib": 0,
+  "zero_private_tokens": true,
+  "staged_ollama_hub": {
+    "namespace": "callensxavier",
+    "staging_root": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/ollama_release_bundles",
+    "push_script": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/ollama_release_bundles/push_all_ollama_hub.sh",
+    "zero_private_tokens": true,
+    "models": [
+      {
+        "slug": "jepa-x-swarm",
+        "title": "JEPA-X Swarm v2 (7.6B 6-Way Federated ker(V_0) Q4_K_M)",
+        "local_tag": "hivemind-jepa-x-swarm:v2",
+        "hub_tags": [
+          "callensxavier/jepa-x-swarm:v2",
+          "callensxavier/jepa-x-swarm:latest"
+        ],
+        "hf_gguf_repo": "callensxavier/jepa-x-swarm-v2-gguf",
+        "ollama_hf_pull_cmd": "ollama run hf.co/callensxavier/jepa-x-swarm-v2-gguf",
+        "gguf_path": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/gguf_jepa_x_v2/jepa_x_federated_swarm_6way_fused_7b_p0-q4_K_M.gguf",
+        "gguf_size_mib": 4466.1,
+        "gguf_sha256": "41169844aaba86ee982a54501a76d6e4b3c5035de485d2c7593a522f622a24c7",
+        "bundle_dir": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/ollama_release_bundles/jepa-x-swarm",
+        "modelfile_local": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/ollama_release_bundles/jepa-x-swarm/Modelfile.local",
+        "modelfile_hf": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/ollama_release_bundles/jepa-x-swarm/Modelfile.hf"
+      },
+      {
+        "slug": "jepa-physlm",
+        "title": "JEPA-PhysLM v2 (7.6B ker(V_0) Physics, Astrophysics & rusty-SUNDIALS)",
+        "local_tag": "hivemind-jepa-physlm:v2",
+        "hub_tags": [
+          "callensxavier/jepa-physlm:v2",
+          "callensxavier/jepa-physlm:latest"
+        ],
+        "hf_gguf_repo": "callensxavier/jepa-x-swarm-v2-gguf",
+        "ollama_hf_pull_cmd": "ollama run hf.co/callensxavier/jepa-x-swarm-v2-gguf",
+        "gguf_path": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/gguf_jepa_x_v2/jepa_x_federated_swarm_6way_fused_7b_p0-q4_K_M.gguf",
+        "gguf_size_mib": 4466.1,
+        "gguf_sha256": "41169844aaba86ee982a54501a76d6e4b3c5035de485d2c7593a522f622a24c7",
+        "bundle_dir": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/ollama_release_bundles/jepa-physlm",
+        "modelfile_local": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/ollama_release_bundles/jepa-physlm/Modelfile.local",
+        "modelfile_hf": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/ollama_release_bundles/jepa-physlm/Modelfile.hf"
+      },
+      {
+        "slug": "jepa-rustlm",
+        "title": "JEPA-RustLM / Verus v2 (7.6B ker(V_0) Rust & Z3 SMT)",
+        "local_tag": "hivemind-jepa-rustlm:v2",
+        "hub_tags": [
+          "callensxavier/jepa-rustlm:v2",
+          "callensxavier/jepa-rustlm:latest"
+        ],
+        "hf_gguf_repo": "callensxavier/jepa-x-swarm-v2-gguf",
+        "ollama_hf_pull_cmd": "ollama run hf.co/callensxavier/jepa-x-swarm-v2-gguf",
+        "gguf_path": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/gguf_jepa_x_v2/jepa_x_federated_swarm_6way_fused_7b_p0-q4_K_M.gguf",
+        "gguf_size_mib": 4466.1,
+        "gguf_sha256": "41169844aaba86ee982a54501a76d6e4b3c5035de485d2c7593a522f622a24c7",
+        "bundle_dir": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/ollama_release_bundles/jepa-rustlm",
+        "modelfile_local": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/ollama_release_bundles/jepa-rustlm/Modelfile.local",
+        "modelfile_hf": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/ollama_release_bundles/jepa-rustlm/Modelfile.hf"
+      },
+      {
+        "slug": "jepa-seclm",
+        "title": "JEPA-SecLM v2 (7.6B ker(V_0) C-ASan/UBSan & Python CWE Patcher)",
+        "local_tag": "hivemind-jepa-seclm:v2",
+        "hub_tags": [
+          "callensxavier/jepa-seclm:v2",
+          "callensxavier/jepa-seclm:latest"
+        ],
+        "hf_gguf_repo": "callensxavier/jepa-x-swarm-v2-gguf",
+        "ollama_hf_pull_cmd": "ollama run hf.co/callensxavier/jepa-x-swarm-v2-gguf",
+        "gguf_path": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/gguf_jepa_x_v2/jepa_x_federated_swarm_6way_fused_7b_p0-q4_K_M.gguf",
+        "gguf_size_mib": 4466.1,
+        "gguf_sha256": "41169844aaba86ee982a54501a76d6e4b3c5035de485d2c7593a522f622a24c7",
+        "bundle_dir": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/ollama_release_bundles/jepa-seclm",
+        "modelfile_local": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/ollama_release_bundles/jepa-seclm/Modelfile.local",
+        "modelfile_hf": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/ollama_release_bundles/jepa-seclm/Modelfile.hf"
+      },
+      {
+        "slug": "jepa-biolm",
+        "title": "JEPA-BioLM v2 (7.6B ker(V_0) Genomics, BioPython & GUDHI TDA)",
+        "local_tag": "hivemind-jepa-biolm:v2",
+        "hub_tags": [
+          "callensxavier/jepa-biolm:v2",
+          "callensxavier/jepa-biolm:latest"
+        ],
+        "hf_gguf_repo": "callensxavier/jepa-x-swarm-v2-gguf",
+        "ollama_hf_pull_cmd": "ollama run hf.co/callensxavier/jepa-x-swarm-v2-gguf",
+        "gguf_path": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/gguf_jepa_x_v2/jepa_x_federated_swarm_6way_fused_7b_p0-q4_K_M.gguf",
+        "gguf_size_mib": 4466.1,
+        "gguf_sha256": "41169844aaba86ee982a54501a76d6e4b3c5035de485d2c7593a522f622a24c7",
+        "bundle_dir": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/ollama_release_bundles/jepa-biolm",
+        "modelfile_local": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/ollama_release_bundles/jepa-biolm/Modelfile.local",
+        "modelfile_hf": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/ollama_release_bundles/jepa-biolm/Modelfile.hf"
+      },
+      {
+        "slug": "jepa-quantumlm",
+        "title": "JEPA-QuantumLM v2 (7.6B ker(V_0) Qiskit 2.6, Stim 1.16 & QuTiP 5.3)",
+        "local_tag": "hivemind-jepa-quantumlm:v2",
+        "hub_tags": [
+          "callensxavier/jepa-quantumlm:v2",
+          "callensxavier/jepa-quantumlm:latest"
+        ],
+        "hf_gguf_repo": "callensxavier/jepa-x-swarm-v2-gguf",
+        "ollama_hf_pull_cmd": "ollama run hf.co/callensxavier/jepa-x-swarm-v2-gguf",
+        "gguf_path": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/gguf_jepa_x_v2/jepa_x_federated_swarm_6way_fused_7b_p0-q4_K_M.gguf",
+        "gguf_size_mib": 4466.1,
+        "gguf_sha256": "41169844aaba86ee982a54501a76d6e4b3c5035de485d2c7593a522f622a24c7",
+        "bundle_dir": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/ollama_release_bundles/jepa-quantumlm",
+        "modelfile_local": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/ollama_release_bundles/jepa-quantumlm/Modelfile.local",
+        "modelfile_hf": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/ollama_release_bundles/jepa-quantumlm/Modelfile.hf"
+      },
+      {
+        "slug": "jepa-leanlm",
+        "title": "JEPA-LeanLM v3 (7.6B P_0-Kernel-GRPO Lean 4.34.1 Prover)",
+        "local_tag": "jepa-leanlm-7b:v3-canary",
+        "hub_tags": [
+          "callensxavier/jepa-leanlm:v3",
+          "callensxavier/jepa-leanlm:7b-q4_K_M"
+        ],
+        "hf_gguf_repo": "callensxavier/jepa-leanlm-v3-7b-gguf",
+        "ollama_hf_pull_cmd": "ollama run hf.co/callensxavier/jepa-leanlm-v3-7b-gguf",
+        "gguf_path": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/v3_release/jepa_leanlm_run8d_7b_p0_kernel_grpo-q4_K_M.gguf",
+        "gguf_size_mib": 4466.1,
+        "gguf_sha256": "9ab03c64ad6d122ed5900c78c74bf83bdc1d3dd0bb12d25c97e767baccf75a44",
+        "bundle_dir": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/ollama_release_bundles/jepa-leanlm",
+        "modelfile_local": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/ollama_release_bundles/jepa-leanlm/Modelfile.local",
+        "modelfile_hf": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/ollama_release_bundles/jepa-leanlm/Modelfile.hf"
+      },
+      {
+        "slug": "jepa-leanlm-edge",
+        "title": "JEPA-LeanLM Edge v3 (1.54B Q8_0 Fast Lean 4 Prover & Premise Scorer)",
+        "local_tag": "jepa-leanlm:v3-canary",
+        "hub_tags": [
+          "callensxavier/jepa-leanlm-edge:v3",
+          "callensxavier/jepa-leanlm-edge:1.5b-q8_0"
+        ],
+        "hf_gguf_repo": "callensxavier/jepa-leanlm-v3-1.5b-gguf",
+        "ollama_hf_pull_cmd": "ollama run hf.co/callensxavier/jepa-leanlm-v3-1.5b-gguf",
+        "gguf_path": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/v3_release/jepa_leanlm_run8a_15b_unified_dual_p0-q8_0.gguf",
+        "gguf_size_mib": 1570.3,
+        "gguf_sha256": "2e06e062a298b93b54f813728a83aaf5cc2a419d1b4c7e6dae88c1249b76b10b",
+        "bundle_dir": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/ollama_release_bundles/jepa-leanlm-edge",
+        "modelfile_local": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/ollama_release_bundles/jepa-leanlm-edge/Modelfile.local",
+        "modelfile_hf": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/ollama_release_bundles/jepa-leanlm-edge/Modelfile.hf"
+      }
+    ]
+  },
+  "local_and_ollama_hub_registration": {
+    "ollama_cli_present": true,
+    "created": [
+      {
+        "slug": "jepa-x-swarm",
+        "local_tag": "hivemind-jepa-x-swarm:v2",
+        "ollama_create_rc": 0,
+        "hub_tag_copies": [
+          {
+            "hub_tag": "callensxavier/jepa-x-swarm:v2",
+            "ollama_cp_rc": 0
+          },
+          {
+            "hub_tag": "callensxavier/jepa-x-swarm:latest",
+            "ollama_cp_rc": 0
+          }
+        ]
+      },
+      {
+        "slug": "jepa-physlm",
+        "local_tag": "hivemind-jepa-physlm:v2",
+        "ollama_create_rc": 0,
+        "hub_tag_copies": [
+          {
+            "hub_tag": "callensxavier/jepa-physlm:v2",
+            "ollama_cp_rc": 0
+          },
+          {
+            "hub_tag": "callensxavier/jepa-physlm:latest",
+            "ollama_cp_rc": 0
+          }
+        ]
+      },
+      {
+        "slug": "jepa-rustlm",
+        "local_tag": "hivemind-jepa-rustlm:v2",
+        "ollama_create_rc": 0,
+        "hub_tag_copies": [
+          {
+            "hub_tag": "callensxavier/jepa-rustlm:v2",
+            "ollama_cp_rc": 0
+          },
+          {
+            "hub_tag": "callensxavier/jepa-rustlm:latest",
+            "ollama_cp_rc": 0
+          }
+        ]
+      },
+      {
+        "slug": "jepa-seclm",
+        "local_tag": "hivemind-jepa-seclm:v2",
+        "ollama_create_rc": 0,
+        "hub_tag_copies": [
+          {
+            "hub_tag": "callensxavier/jepa-seclm:v2",
+            "ollama_cp_rc": 0
+          },
+          {
+            "hub_tag": "callensxavier/jepa-seclm:latest",
+            "ollama_cp_rc": 0
+          }
+        ]
+      },
+      {
+        "slug": "jepa-biolm",
+        "local_tag": "hivemind-jepa-biolm:v2",
+        "ollama_create_rc": 0,
+        "hub_tag_copies": [
+          {
+            "hub_tag": "callensxavier/jepa-biolm:v2",
+            "ollama_cp_rc": 0
+          },
+          {
+            "hub_tag": "callensxavier/jepa-biolm:latest",
+            "ollama_cp_rc": 0
+          }
+        ]
+      },
+      {
+        "slug": "jepa-quantumlm",
+        "local_tag": "hivemind-jepa-quantumlm:v2",
+        "ollama_create_rc": 0,
+        "hub_tag_copies": [
+          {
+            "hub_tag": "callensxavier/jepa-quantumlm:v2",
+            "ollama_cp_rc": 0
+          },
+          {
+            "hub_tag": "callensxavier/jepa-quantumlm:latest",
+            "ollama_cp_rc": 0
+          }
+        ]
+      },
+      {
+        "slug": "jepa-leanlm",
+        "local_tag": "jepa-leanlm-7b:v3-canary",
+        "ollama_create_rc": 0,
+        "hub_tag_copies": [
+          {
+            "hub_tag": "callensxavier/jepa-leanlm:v3",
+            "ollama_cp_rc": 0
+          },
+          {
+            "hub_tag": "callensxavier/jepa-leanlm:7b-q4_K_M",
+            "ollama_cp_rc": 0
+          }
+        ]
+      },
+      {
+        "slug": "jepa-leanlm-edge",
+        "local_tag": "jepa-leanlm:v3-canary",
+        "ollama_create_rc": 0,
+        "hub_tag_copies": [
+          {
+            "hub_tag": "callensxavier/jepa-leanlm-edge:v3",
+            "ollama_cp_rc": 0
+          },
+          {
+            "hub_tag": "callensxavier/jepa-leanlm-edge:1.5b-q8_0",
+            "ollama_cp_rc": 0
+          }
+        ]
+      }
+    ],
+    "chatml_template_verified": true,
+    "verified_sample_tag": "callensxavier/jepa-x-swarm:v2",
+    "ollama_ps_idle": true,
+    "ollama_namespace_http_status": 405,
+    "ollama_com_status": "STAGED_AWAITING_OLLAMA_SIGNIN",
+    "ollama_signin_instruction": "Run `ollama signin` once interactively, then `bash /mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/ollama_release_bundles/push_all_ollama_hub.sh`",
+    "push_results": []
+  },
+  "hf_gguf_ollama_repos": {
+    "status": "UPLOADED_VERIFIED",
+    "repos": [
+      {
+        "hf_repo_id": "callensxavier/jepa-x-swarm-v2-gguf",
+        "ollama_pull_cmd": "ollama run hf.co/callensxavier/jepa-x-swarm-v2-gguf",
+        "gguf_filename": "jepa_x_federated_swarm_6way_fused_7b_p0-q4_K_M.gguf",
+        "gguf_size_mib": 4466.1,
+        "gguf_sha256": "41169844aaba86ee982a54501a76d6e4b3c5035de485d2c7593a522f622a24c7",
+        "specialist_slugs": [
+          "jepa-x-swarm",
+          "jepa-physlm",
+          "jepa-rustlm",
+          "jepa-seclm",
+          "jepa-biolm",
+          "jepa-quantumlm"
+        ],
+        "hf_repo_url": "https://huggingface.co/callensxavier/jepa-x-swarm-v2-gguf",
+        "commit_url": "https://huggingface.co/callensxavier/jepa-x-swarm-v2-gguf/commit/d14d593301184873b3c6380eceb726fed0d5dc95",
+        "hf_ollama_registry_check": {
+          "url": "https://huggingface.co/v2/callensxavier/jepa-x-swarm-v2-gguf/manifests/latest",
+          "http_status": 200,
+          "manifest_ready": true,
+          "layer_media_types": [
+            "application/vnd.ollama.image.model",
+            "application/vnd.ollama.image.system",
+            "application/vnd.ollama.image.template",
+            "application/vnd.ollama.image.params"
+          ]
+        }
+      },
+      {
+        "hf_repo_id": "callensxavier/jepa-leanlm-v3-7b-gguf",
+        "ollama_pull_cmd": "ollama run hf.co/callensxavier/jepa-leanlm-v3-7b-gguf",
+        "gguf_filename": "jepa_leanlm_run8d_7b_p0_kernel_grpo-q4_K_M.gguf",
+        "gguf_size_mib": 4466.1,
+        "gguf_sha256": "9ab03c64ad6d122ed5900c78c74bf83bdc1d3dd0bb12d25c97e767baccf75a44",
+        "specialist_slugs": [
+          "jepa-leanlm"
+        ],
+        "hf_repo_url": "https://huggingface.co/callensxavier/jepa-leanlm-v3-7b-gguf",
+        "commit_url": "https://huggingface.co/callensxavier/jepa-leanlm-v3-7b-gguf/commit/c026ea8aa0dab0b8adeb353e7359c58bdb1a3279",
+        "hf_ollama_registry_check": {
+          "url": "https://huggingface.co/v2/callensxavier/jepa-leanlm-v3-7b-gguf/manifests/latest",
+          "http_status": 200,
+          "manifest_ready": true,
+          "layer_media_types": [
+            "application/vnd.ollama.image.model",
+            "application/vnd.ollama.image.system",
+            "application/vnd.ollama.image.template",
+            "application/vnd.ollama.image.params"
+          ]
+        }
+      },
+      {
+        "hf_repo_id": "callensxavier/jepa-leanlm-v3-1.5b-gguf",
+        "ollama_pull_cmd": "ollama run hf.co/callensxavier/jepa-leanlm-v3-1.5b-gguf",
+        "gguf_filename": "jepa_leanlm_run8a_15b_unified_dual_p0-q8_0.gguf",
+        "gguf_size_mib": 1570.3,
+        "gguf_sha256": "2e06e062a298b93b54f813728a83aaf5cc2a419d1b4c7e6dae88c1249b76b10b",
+        "specialist_slugs": [
+          "jepa-leanlm-edge"
+        ],
+        "hf_repo_url": "https://huggingface.co/callensxavier/jepa-leanlm-v3-1.5b-gguf",
+        "commit_url": "https://huggingface.co/callensxavier/jepa-leanlm-v3-1.5b-gguf/commit/c6513f82641017d63aca09a1fbd13701c796d21a",
+        "hf_ollama_registry_check": {
+          "url": "https://huggingface.co/v2/callensxavier/jepa-leanlm-v3-1.5b-gguf/manifests/latest",
+          "http_status": 200,
+          "manifest_ready": true,
+          "layer_media_types": [
+            "application/vnd.ollama.image.model",
+            "application/vnd.ollama.image.system",
+            "application/vnd.ollama.image.template",
+            "application/vnd.ollama.image.params"
+          ]
+        }
+      }
+    ]
+  },
+  "receipt_sha256": "4a16075e46c9b54758b03dc4592bb04fe80a6bb5cd1beab99c6646bc8edbe4a7"
+}

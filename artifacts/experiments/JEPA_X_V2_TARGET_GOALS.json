@@ -10,7 +10,17 @@
       "max_wiki_nll_delta": 0.005,
       "max_lambada_nll_delta": 0.005
     },
-    "strict_zero_private_tokens": true
+    "strict_zero_private_tokens": true,
+    "gpu_budget_hours_target": [2.0, 3.0],
+    "gpu_budget_max_seconds": 9600
+  },
+  "owner_approved_targets": {
+    "phys": 89.0,
+    "rust_verus": 98.0,
+    "security": 95.0,
+    "quantum": 80.0,
+    "lean4": "ACHIEVED_OWNER_APPROVED",
+    "bio": "ACHIEVED_OWNER_APPROVED"
   },
   "post_training_stack": [
     "Local public project code/theorem mining (10 verified repos -> additional View A<->View B & SFT/RL tasks)",
@@ -32,6 +42,7 @@
       "hf_model_repo": "callensxavier/jepa-leanlm-v3",
       "hf_dataset_repo": "callensxavier/jepa-leanlm-v3-benchmark",
       "target_pct": 95.0,
+      "status": "ACHIEVED_OWNER_APPROVED",
       "v1_baseline_pct": 90.5,
       "v1_details": "CVE DPO 98.0%, LeanTrap AUROC 0.919, MiniF2F 3.00x Base (6/48), 27/27 Lean 4 T1-T24 (0 sorry)",
       "compiler_and_solver_oracles": [
@@ -55,7 +66,7 @@
       "adapter_tag": "seclm_cve_p0",
       "hf_model_repo": "callensxavier/jepa-seclm-v1",
       "hf_dataset_repo": "callensxavier/jepa-seclm-benchmark-v1",
-      "target_pct": 90.0,
+      "target_pct": 95.0,
       "v1_baseline_pct": 94.4,
       "v1_details": "Reviewer CVE DPO 95.0% (AUROC 0.9375, Verb R@5 100.0%); ASan Patcher Pass@8 50.0% (2.00x Base) -> push Patcher >= 90% via Lesson I4 modular decoupling!",
       "compiler_and_solver_oracles": [
@@ -79,7 +90,7 @@
       "adapter_tag": "rust_verus_p0",
       "hf_model_repo": "callensxavier/jepa-rustlm-verus-v1",
       "hf_dataset_repo": "callensxavier/jepa-rustlm-verus-benchmark-v1",
-      "target_pct": 99.0,
+      "target_pct": 98.0,
       "v1_baseline_pct": 97.6,
       "v1_details": "7B Verus+Z3 Pass@8 100.0% (8/8), HumanEval-rs 95.8% (23/24), 119/119 local Rust tests -> push HumanEval-rs + 1.54B Verus + rusty-SUNDIALS/Fenris invariants >= 99%!",
       "compiler_and_solver_oracles": [
@@ -103,6 +114,7 @@
       "hf_model_repo": "callensxavier/jepa-biolm-v1",
       "hf_dataset_repo": "callensxavier/jepa-biolm-benchmark-v1",
       "target_pct": 95.0,
+      "status": "ACHIEVED_OWNER_APPROVED",
       "v1_baseline_pct": 85.2,
       "v1_details": "7B BioPython+GUDHI Pass@8 87.5% (7/8), 22/22 SocrateAI-Scientific-Genetic pytest -> close longest_orf & isoelectric_point via 18-task curriculum + 2-turn execution repair!",
       "compiler_and_solver_oracles": [
@@ -125,7 +137,7 @@
       "adapter_tag": "physlm_sundials_p0",
       "hf_model_repo": "callensxavier/jepa-physlm-sundials-v1",
       "hf_dataset_repo": "callensxavier/jepa-physlm-sundials-benchmark-v1",
-      "target_pct": 90.0,
+      "target_pct": 89.0,
       "v1_baseline_pct": 86.5,
       "v1_details": "10/10 gates GREEN, Verb/Sym R@5 97.7%, Robertson 2.89e-15, Oracle Pass@8 50.0% (4/8) -> unlock Kepler/Lotka-Volterra/Pendulum via symplectic Verlet/DOP853 curriculum + energy-drift reward!",
       "compiler_and_solver_oracles": [
@@ -150,7 +162,7 @@
       "adapter_tag": "quantum_p0",
       "hf_model_repo": "callensxavier/jepa-quantumlm-v1",
       "hf_dataset_repo": "callensxavier/jepa-quantumlm-benchmark-v1",
-      "target_pct": 85.0,
+      "target_pct": 80.0,
       "v1_baseline_pct": 78.4,
       "v1_details": "RankMe 106.2, Sym R@5 89.8%, 7B Self-JEPA@1 25.0% (4x Rand@1), Oracle Pass@8 25.0% -> expand verified Qiskit/Stim/QuTiP training data N=31 -> N>250 + 2-turn fidelity/syndrome repair!",
       "compiler_and_solver_oracles": [

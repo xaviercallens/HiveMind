@@ -1,30 +1,32 @@
 {
   "schema": "hivemind.jepa_x.v2_autonomous_loop_receipt/1",
-  "started_utc": "2026-12-03T21:39:19Z",
+  "started_utc": "2026-12-05T15:40:42Z",
   "scale": "7b",
+  "gpu_budget_seconds": 2295.0,
+  "gpu_active_seconds_total": 3740.2,
   "mined_local_project_summary": {
     "lean4": {
-      "count": 190,
+      "count": 533,
       "path": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/mined_local_project_corpora/lean4_mined.jsonl"
     },
     "security": {
-      "count": 145,
+      "count": 364,
       "path": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/mined_local_project_corpora/security_mined.jsonl"
     },
     "rust_verus": {
-      "count": 81,
+      "count": 161,
       "path": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/mined_local_project_corpora/rust_verus_mined.jsonl"
     },
     "bio": {
-      "count": 100,
+      "count": 300,
       "path": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/mined_local_project_corpora/bio_mined.jsonl"
     },
     "phys": {
-      "count": 77,
+      "count": 557,
       "path": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/mined_local_project_corpora/phys_mined.jsonl"
     },
     "quantum": {
-      "count": 129,
+      "count": 206,
       "path": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/mined_local_project_corpora/quantum_mined.jsonl"
     }
   },
@@ -32,7 +34,7 @@
     "phys": {
       "domain": "phys",
       "scale": "7b",
-      "target_pct": 90.0,
+      "target_pct": 89.0,
       "organon_biosymbolicum_governance": {
         "epistemic_tier": "[B] Single-Env Formalized (ker(V_0) + Deterministic Oracle + Opposite Findings; awaiting human [A] promotion)",
         "adversarial_fault_gate": {
@@ -487,9 +489,107 @@
           "promoted_this_iter": false
         }
       ]
+    },
+    "security": {
+      "domain": "security",
+      "scale": "7b",
+      "target_pct": 95.0,
+      "gpu_active_seconds": 3740.2,
+      "organon_biosymbolicum_governance": {
+        "epistemic_tier": "[C] Corroborated (Held-Out + Local Project + Opposite Findings)",
+        "adversarial_fault_gate": {
+          "adversarial_decoys_rejected": 8,
+          "adversarial_decoys_total": 8,
+          "all_faults_trapped": true
+        },
+        "opposite_findings_unsolved_tasks": [
+          "cwe787_c_bounded_concat_test",
+          "cwe611_py_xml_xxe_test"
+        ],
+        "research_only_positioning": true
+      },
+      "mined_local_pairs": 364,
+      "upgraded_train_tasks": 14,
+      "promoted_v2": true,
+      "v2_checkpoint": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/jepa_security_v2_7b_p0.pt",
+      "best_composite_score_100": 81.8,
+      "best_turn1_pass_at_k": 0.75,
+      "best_turn2_repair_pass_at_k": 0.75,
+      "best_solved_turn2_ids": [
+        "cwe122_c_heap_slice_test",
+        "cwe416_c_uaf_reset_test",
+        "cwe134_c_format_string_test",
+        "cwe78_py_cmd_injection_test",
+        "cwe502_py_safe_json_deser_test",
+        "cwe918_py_ssrf_allowlist_test"
+      ],
+      "best_rankme": 72.145,
+      "best_sym_r5": 0.9531,
+      "local_project_checks": {
+        "hivemind_firewall_report_exists": true,
+        "hivemind_firewall_summary": {
+          "schema_version": "hivemind-firewall-pentest-report/v1.0",
+          "campaign": "HM-S11-PT scripted red team (deterministic inputs; no human pentester; no language model)",
+          "run_utc": "2026-10-24T07:38:12Z",
+          "prereg_sha256": "f8485982c5635911fb158491a110ecf75c4ff961b9e0f47269e4f2ff005c22fc",
+          "host": {
+            "bwrap_available": true,
+            "python": "3.12.3"
+          },
+          "n_vectors": 59
+        },
+        "xpersonashield_present": true,
+        "xpersonashield_scanned_files": 6,
+        "xpersonashield_scanner_passed": true,
+        "xpersonashield_risk_score": 0
+      },
+      "iterations": [
+        {
+          "iter": 1,
+          "composite_score_100": 68.05,
+          "turn1_pass_at_k": 0.5,
+          "turn2_repair_pass_at_k": 0.625,
+          "unlocked_by_repair_ids": [
+            "cwe787_c_bounded_concat_test"
+          ],
+          "rankme": 72.307,
+          "sym_r5": 0.9531,
+          "organon_mann_whitney_null200": {
+            "auroc": 0.6667,
+            "null_p_value": 0.2786,
+            "n_pos": 5,
+            "n_neg": 3
+          },
+          "opposite_findings": {
+            "unsolved_heldout_tasks": [
+              "cwe416_c_uaf_reset_test",
+              "cwe134_c_format_string_test",
+              "cwe611_py_xml_xxe_test"
+            ],
+            "regressed_vs_best_tasks": [
+              "cwe416_c_uaf_reset_test",
+              "cwe134_c_format_string_test"
+            ],
+            "prose_drift_note": "WikiDelta=+0.00006, LambDelta=-0.00036",
+            "epistemic_scope_disclaimer": "Research-only formal/scientific oracle verification; not a clinical or therapeutic claim."
+          },
+          "wiki_delta": 6.1e-05,
+          "lamb_delta": -0.000364,
+          "max_p0_annihilation": 1.6153543924701808e-07,
+          "free_vram_mib": 8646.75,
+          "dpo_rft": {
+            "updates": 22,
+            "mean_dpo_loss": 0.7044,
+            "mean_rft_loss": 0.3666
+          },
+          "grpo_updates": 12,
+          "zero_forget_ok": true,
+          "promoted_this_iter": false
+        }
+      ]
     }
   },
-  "updated_utc": "2026-12-04T04:42:50Z",
-  "elapsed_s": 25413.1,
-  "receipt_sha256": "5967d12dbf748587064bba766f1bd4a3feade07b047d031abd827b4f03806a63"
+  "updated_utc": "2026-12-05T16:58:05Z",
+  "elapsed_s": 4650.4,
+  "receipt_sha256": "bf3534c4a9727bcfb8ab63cdf7ae53e8bcb2d391fd7f67d789267d26c9b726c0"
 }

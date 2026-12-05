@@ -21,6 +21,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import time
@@ -37,6 +38,10 @@ from hivemind.jepa.jepa_leanlm_integration import (
     JepaAlveoleIntegrationRouter,
     load_builtin_hivemind_lean4_theorems,
     validate_loopback_http_url,
+)
+from hivemind.jepa.jepa_x_specialist_router import (
+    resolve_jepa_x_inference_route,
+    summarize_registry_scorecard,
 )
 from hivemind.jepa.latent_jepa_wsp_critic import (
     compute_payload_sha256,
@@ -568,6 +573,51 @@ class JepaLeanLMEngine:
                 return str(data.get("response", "")).strip()
         except Exception:
             return None
+
+    def _call_local_ollama_chat(
+        self,
+        messages: Sequence[Mapping[str, Any]],
+        *,
+        model: str,
+        num_ctx: int = 4096,
+        num_predict: int = 512,
+        temperature: float = 0.1,
+        keep_alive: str | None = None,
+        timeout_s: float = 60.0,
+    ) -> tuple[str | None, str]:
+        """Dispatch multi-domain JEPA-X chat completion to local Ollama, falling back to v2_ollama_model."""
+        ka = keep_alive if keep_alive is not None else os.environ.get("JEPA_X_OLLAMA_KEEP_ALIVE", "2m")
+        candidates = [model] if model == self.v2_ollama_model else [model, self.v2_ollama_model]
+        for cand_model in candidates:
+            payload = json.dumps(
+                {
+                    "model": cand_model,
+                    "messages": [{"role": str(m["role"]), "content": str(m["content"])} for m in messages],
+                    "stream": False,
+                    "keep_alive": ka,
+                    "options": {
+                        "temperature": float(temperature),
+                        "num_ctx": int(num_ctx),
+                        "num_predict": int(num_predict),
+                    },
+                }
+            ).encode("utf-8")
+            req = urllib.request.Request(
+                f"{self.ollama_url}/api/chat",
+                data=payload,
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            try:
+                with urllib.request.urlopen(req, timeout=timeout_s) as resp:
+                    data = json.loads(resp.read().decode("utf-8"))
+                    msg_obj = data.get("message") or {}
+                    content = str(msg_obj.get("content") or data.get("response") or "").strip()
+                    if content:
+                        return content, cand_model
+            except Exception:
+                continue
+        return None, model
 
     def retrieve_v2(
         self,
@@ -1137,6 +1187,12 @@ def create_jepa_leanlm_fastapi_app(
                     "object": "model",
                     "owned_by": "hivemind-socrateai",
                 },
+                {"id": "hivemind/jepa-x-swarm-v2", "object": "model", "owned_by": "hivemind-socrateai"},
+                {"id": "hivemind/jepa-physlm-v2", "object": "model", "owned_by": "hivemind-socrateai"},
+                {"id": "hivemind/jepa-rustlm-v2", "object": "model", "owned_by": "hivemind-socrateai"},
+                {"id": "hivemind/jepa-seclm-v2", "object": "model", "owned_by": "hivemind-socrateai"},
+                {"id": "hivemind/jepa-biolm-v2", "object": "model", "owned_by": "hivemind-socrateai"},
+                {"id": "hivemind/jepa-quantumlm-v2", "object": "model", "owned_by": "hivemind-socrateai"},
             ],
         }
 
@@ -1198,8 +1254,30 @@ def create_jepa_leanlm_fastapi_app(
                         "indexed_theorems": len(svc.theorems),
                     },
                 },
+                {"name": "hivemind-jepa-x-swarm:v2", "model": "hivemind-jepa-x-swarm:v2", "details": {"family": "jepa-x-6way-ker-v0-q4km", "parameter_size": "7.6B", "quantization_level": "Q4_K_M"}},
+                {"name": "hivemind-jepa-physlm:v2", "model": "hivemind-jepa-physlm:v2", "details": {"family": "jepa-physlm-sundials-v2", "parameter_size": "7.6B", "quantization_level": "Q4_K_M"}},
+                {"name": "hivemind-jepa-rustlm:v2", "model": "hivemind-jepa-rustlm:v2", "details": {"family": "jepa-rustlm-verus-v2", "parameter_size": "7.6B", "quantization_level": "Q4_K_M"}},
+                {"name": "hivemind-jepa-seclm:v2", "model": "hivemind-jepa-seclm:v2", "details": {"family": "jepa-seclm-asan-v2", "parameter_size": "7.6B", "quantization_level": "Q4_K_M"}},
+                {"name": "hivemind-jepa-biolm:v2", "model": "hivemind-jepa-biolm:v2", "details": {"family": "jepa-biolm-genomics-v2", "parameter_size": "7.6B", "quantization_level": "Q4_K_M"}},
+                {"name": "hivemind-jepa-quantumlm:v2", "model": "hivemind-jepa-quantumlm:v2", "details": {"family": "jepa-quantumlm-qiskit-v2", "parameter_size": "7.6B", "quantization_level": "Q4_K_M"}},
             ]
         }
+
+    @app.get("/v2/jepa-x/models")
+    def list_jepa_x_v2_models() -> dict[str, Any]:
+        return {
+            "schema": "hivemind.jepa_x.inference_models/2",
+            "specialists": summarize_registry_scorecard(),
+            "swarm_model": {
+                "public_model_id": "hivemind/jepa-x-swarm-v2",
+                "ollama_tag": "hivemind-jepa-x-swarm:v2",
+                "fusion": "Theorem T23 6-way ker(V_0) orthogonal subspace linear closure",
+            },
+        }
+
+    @app.post("/v2/jepa-x/route")
+    def route_jepa_x_v2(req: SemanticRouteRequest) -> dict[str, Any]:
+        return resolve_jepa_x_inference_route("hivemind/jepa-x-swarm-v2", req.prompt)
 
     @app.post("/v1/jepa/retrieve")
     def jepa_retrieve(req: RetrieveRequest) -> dict[str, Any]:
@@ -1272,7 +1350,42 @@ def create_jepa_leanlm_fastapi_app(
             user_msg = user_msg[len("/score_trap ") :].strip()
 
         extra_fields: dict[str, Any] = {}
-        if jepa_mode == "retrieve":
+        norm_req_model = str(req.model or "").strip().lower()
+        is_jepa_x_domain_model = any(
+            tok in norm_req_model
+            for tok in (
+                "jepa-x-swarm",
+                "jepa-physlm",
+                "jepa-rustlm",
+                "jepa-seclm",
+                "jepa-biolm",
+                "jepa-quantumlm",
+            )
+        )
+        if is_jepa_x_domain_model and jepa_mode == "prove":
+            route = resolve_jepa_x_inference_route(req.model, user_msg)
+            extra_fields["jepa_x_routing"] = route
+            chat_msgs = [{"role": m.role, "content": m.text_content()} for m in req.messages]
+            use_ol = bool(req.use_ollama) if req.use_ollama is not None else bool(opts.get("use_ollama", True))
+            llm_reply: str | None = None
+            served_tag = route["ollama_tag"]
+            if use_ol:
+                llm_reply, served_tag = svc._call_local_ollama_chat(
+                    chat_msgs,
+                    model=route["ollama_tag"],
+                    num_predict=int(opts.get("max_tokens", 512)) if isinstance(opts.get("max_tokens"), int) else 512,
+                    keep_alive=str(opts.get("keep_alive")) if opts.get("keep_alive") is not None else None,
+                )
+            route["served_ollama_tag"] = served_tag
+            if llm_reply:
+                formatted = llm_reply
+            else:
+                formatted = (
+                    f"[JEPA-X Routing Ready -> {route['public_model_id']} / `{route['adapter_id']}`]\n"
+                    f"{route['rationale']}"
+                )
+            cmpl_id = f"chatcmpl-jepax-{hashlib.sha256(user_msg.encode('utf-8')).hexdigest()[:12]}"
+        elif jepa_mode == "retrieve":
             ret = (
                 svc.retrieve_v2(user_msg, top_k=max(1, min(25, top_k)), domain_filter=domain_filter)
                 if is_v2_req

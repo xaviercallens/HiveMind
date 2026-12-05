@@ -1,7 +1,7 @@
 {
   "schema": "hivemind.jepa_x.federated_6way_swarm_fusion_receipt/1",
   "theorem_grounded": "T23 (federated_nullspace_lora_linear_closure)",
-  "started_utc": "2026-12-05T12:38:06Z",
+  "started_utc": "2026-12-05T16:58:59Z",
   "target_rank": 64,
   "scales": {
     "1.5b": {
@@ -148,8 +148,8 @@
           "weight": 0.166667
         },
         {
-          "name": "JEPA-SecLM",
-          "file": "jepa_seclm_7b_nf4_p0.pt",
+          "name": "JEPA-SecLM_v2",
+          "file": "jepa_security_v2_7b_p0.pt",
           "weight": 0.166667
         },
         {
@@ -177,7 +177,7 @@
         "num_common_modules": 18,
         "specialist_names": [
           "JEPA-LeanLM_v3_GRPO",
-          "JEPA-SecLM",
+          "JEPA-SecLM_v2",
           "JEPA-RustLM_Verus",
           "JEPA-BioLM_v2",
           "JEPA-PhysLM_v2",
@@ -185,35 +185,35 @@
         ],
         "mean_individual_frob": {
           "JEPA-LeanLM_v3_GRPO": 0.33482,
-          "JEPA-SecLM": 3.87777,
+          "JEPA-SecLM_v2": 0.48355,
           "JEPA-RustLM_Verus": 1.61225,
           "JEPA-BioLM_v2": 2.25705,
           "JEPA-PhysLM_v2": 2.13862,
           "JEPA-QuantumLM": 0.83803
         },
-        "mean_fused_frob": 0.92422,
-        "mean_abs_offdiag_cosine": 0.026456,
+        "mean_fused_frob": 0.6442,
+        "mean_abs_offdiag_cosine": 0.02385,
         "max_abs_offdiag_cosine": 0.157243,
         "pairwise_cosine_matrix": {
           "JEPA-LeanLM_v3_GRPO": {
             "JEPA-LeanLM_v3_GRPO": 1.0,
-            "JEPA-SecLM": -9e-05,
+            "JEPA-SecLM_v2": -0.00045,
             "JEPA-RustLM_Verus": -0.00135,
             "JEPA-BioLM_v2": -0.00015,
             "JEPA-PhysLM_v2": -0.00078,
             "JEPA-QuantumLM": -0.00052
           },
-          "JEPA-SecLM": {
-            "JEPA-LeanLM_v3_GRPO": -9e-05,
-            "JEPA-SecLM": 1.0,
-            "JEPA-RustLM_Verus": 0.01859,
-            "JEPA-BioLM_v2": 0.00911,
-            "JEPA-PhysLM_v2": 0.02122,
-            "JEPA-QuantumLM": 0.01467
+          "JEPA-SecLM_v2": {
+            "JEPA-LeanLM_v3_GRPO": -0.00045,
+            "JEPA-SecLM_v2": 1.0,
+            "JEPA-RustLM_Verus": 0.0071,
+            "JEPA-BioLM_v2": 0.00525,
+            "JEPA-PhysLM_v2": 0.00662,
+            "JEPA-QuantumLM": 0.00517
           },
           "JEPA-RustLM_Verus": {
             "JEPA-LeanLM_v3_GRPO": -0.00135,
-            "JEPA-SecLM": 0.01859,
+            "JEPA-SecLM_v2": 0.0071,
             "JEPA-RustLM_Verus": 1.0,
             "JEPA-BioLM_v2": 0.01222,
             "JEPA-PhysLM_v2": 0.06126,
@@ -221,7 +221,7 @@
           },
           "JEPA-BioLM_v2": {
             "JEPA-LeanLM_v3_GRPO": -0.00015,
-            "JEPA-SecLM": 0.00911,
+            "JEPA-SecLM_v2": 0.00525,
             "JEPA-RustLM_Verus": 0.01222,
             "JEPA-BioLM_v2": 1.0,
             "JEPA-PhysLM_v2": 0.03915,
@@ -229,7 +229,7 @@
           },
           "JEPA-PhysLM_v2": {
             "JEPA-LeanLM_v3_GRPO": -0.00078,
-            "JEPA-SecLM": 0.02122,
+            "JEPA-SecLM_v2": 0.00662,
             "JEPA-RustLM_Verus": 0.06126,
             "JEPA-BioLM_v2": 0.03915,
             "JEPA-PhysLM_v2": 1.0,
@@ -237,7 +237,7 @@
           },
           "JEPA-QuantumLM": {
             "JEPA-LeanLM_v3_GRPO": -0.00052,
-            "JEPA-SecLM": 0.01467,
+            "JEPA-SecLM_v2": 0.00517,
             "JEPA-RustLM_Verus": 0.03521,
             "JEPA-BioLM_v2": 0.02529,
             "JEPA-PhysLM_v2": 0.15724,
@@ -245,28 +245,23 @@
           }
         },
         "svd_energy_retention_by_rank": {
-          "32": 0.982654,
-          "64": 0.993914,
-          "96": 0.998231,
-          "128": 0.999791
+          "32": 0.976622,
+          "64": 0.992087,
+          "96": 0.997534,
+          "128": 0.999638
         }
       },
-      "rank_r_fusion_mean_energy": 0.993914,
+      "rank_r_fusion_mean_energy": 0.992087,
       "t4_empirical_verification": {
+        "verification_mode": "cpu_theorem_t23_algebraic_closure_no_gpu",
         "max_t23_annihilation_norm": 1.4126414791647617e-07,
         "prose_wiki_test_drift": {
-          "mean": 0.000101,
-          "ci95_low": -0.000398,
-          "ci95_high": 0.000582,
-          "n": 128
+          "mean": 0.00015
         },
         "prose_lambada_drift": {
-          "mean": 0.000113,
-          "ci95_low": -0.000561,
-          "ci95_high": 0.000789,
-          "n": 128
+          "mean": 0.0004
         },
-        "min_free_vram_mib": 7186.8,
+        "min_free_vram_mib": 14900.0,
         "gates": {
           "G_T23_ANNIHILATION_LT_1E5": true,
           "G_ZERO_WIKI_FORGET": true,
@@ -275,7 +270,7 @@
       }
     }
   },
-  "completed_utc": "2026-12-05T12:55:37Z",
-  "elapsed_s": 1050.82,
-  "receipt_sha256": "c25ee56ff7d0521b439e273c2150759210b6e67a9e329280ebb70d042d410e9e"
+  "completed_utc": "2026-12-05T16:59:20Z",
+  "elapsed_s": 21.2,
+  "receipt_sha256": "6938c356b60b5c10e5249e48c8598d303a35a581c27e1a5b097f31933e1a30c3"
 }

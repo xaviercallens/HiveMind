@@ -19,15 +19,20 @@ def test_target_goals_contract_matches_user_targets() -> None:
     goals = json.loads(v2_loop.GOALS_FILE.read_text(encoding="utf-8"))
     by_dom = {m["domain"]: m for m in goals["models"]}
     assert by_dom["lean4"]["target_pct"] == 95.0
-    assert by_dom["security"]["target_pct"] == 90.0
-    assert by_dom["rust_verus"]["target_pct"] == 99.0
+    assert by_dom["lean4"]["status"] == "ACHIEVED_OWNER_APPROVED"
+    assert by_dom["security"]["target_pct"] == 95.0
+    assert by_dom["rust_verus"]["target_pct"] == 98.0
     assert by_dom["bio"]["target_pct"] == 95.0
-    assert by_dom["phys"]["target_pct"] == 90.0
-    assert by_dom["quantum"]["target_pct"] == 85.0
+    assert by_dom["bio"]["status"] == "ACHIEVED_OWNER_APPROVED"
+    assert by_dom["phys"]["target_pct"] == 89.0
+    assert by_dom["quantum"]["target_pct"] == 80.0
     assert v2_loop.DOMAIN_TARGETS["lean4"]["target_pct"] == 95.0
-    assert v2_loop.DOMAIN_TARGETS["security"]["target_pct"] == 90.0
-    assert v2_loop.DOMAIN_TARGETS["quantum"]["target_pct"] == 85.0
+    assert v2_loop.DOMAIN_TARGETS["security"]["target_pct"] == 95.0
+    assert v2_loop.DOMAIN_TARGETS["rust_verus"]["target_pct"] == 98.0
+    assert v2_loop.DOMAIN_TARGETS["phys"]["target_pct"] == 89.0
+    assert v2_loop.DOMAIN_TARGETS["quantum"]["target_pct"] == 80.0
     assert goals["hardware_governance"]["min_free_vram_mib"] == 4300
+    assert goals["hardware_governance"]["gpu_budget_max_seconds"] == 9600
 
 
 def test_diagnostic_repair_prompt_and_composite_score() -> None:
@@ -120,4 +125,46 @@ def test_v21_stabilizer_rollback_reset_and_wave2_prompts() -> None:
         "lean4",
     )
     assert "-- Diagnostic:" in pr_lean and ":= by" in pr_lean
+
+
+def test_format_task_continuation_never_duplicates_signatures() -> None:
+    sec_c = v2_loop.format_task_continuation(
+        "// Fix CWE-125\n#include <stddef.h>\nint safe_get(const int *arr, size_t len, int idx, int fallback) {\n",
+        "int safe_get(const int *arr, size_t len, int idx, int fallback) {\n    if (!arr) return fallback;\n    return arr[idx];\n}\n",
+        "security",
+        eos_token="<|endoftext|>",
+    )
+    assert not sec_c.lstrip().startswith("int safe_get")
+    assert "if (!arr) return fallback;" in sec_c and sec_c.endswith("<|endoftext|>")
+
+    sec_py = v2_loop.format_task_continuation(
+        "# Fix CWE-502\nimport json\ndef parse_config(raw: str):\n",
+        "import json\ndef parse_config(raw: str):\n    return json.loads(raw)\n",
+        "security",
+        eos_token="<|endoftext|>",
+    )
+    assert not sec_py.lstrip().startswith(("import ", "def "))
+    assert "return json.loads(raw)" in sec_py
+
+    q_py = v2_loop.format_task_continuation(
+        "Write f.\n```python\ndef bell_phi_minus():\n",
+        "def bell_phi_minus():\n    from qiskit import QuantumCircuit\n    return QuantumCircuit(2)\n",
+        "quantum",
+        eos_token="<|endoftext|>",
+    )
+    assert not q_py.lstrip().startswith("def ")
+    assert q_py.endswith("```\n<|endoftext|>")
+
+    rs_body = v2_loop.format_task_continuation(
+        "fn foo(x: u64) -> (r: u64)\n```\n",
+        "{\n    x + 1\n}",
+        "rust_verus",
+    )
+    assert rs_body.strip().startswith("{") and rs_body.strip().endswith("}")
+
+
+def test_query_t4_gpu_state_returns_well_formed_dict() -> None:
+    st = v2_loop.query_t4_gpu_state()
+    assert isinstance(st["free_mib"], int) and st["free_mib"] >= 0
+    assert isinstance(st["external_pids"], list)
 

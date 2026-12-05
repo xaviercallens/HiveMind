@@ -363,6 +363,41 @@ PHYSICS_BENCHMARK_TASKS: tuple[PhysicsBenchmarkTask, ...] = (
             "assert abs(r1[0] - 1.0) > 0.1\n"
         ),
     ),
+    PhysicsBenchmarkTask(
+        task_id="phys_train_dop853_central_yukawa_2d",
+        split="train",
+        category="orbital_mechanics",
+        title="2D central potential via DOP853 (rtol=1e-10, atol=1e-12) conserving energy and angular momentum",
+        prompt=(
+            "Write `integrate_central_dop853(r0: list[float], v0: list[float], g: float, t_end: float) -> tuple[list[float], list[float]]` "
+            "integrating `d2r/dt2 = -g * r / (|r|^2 + 0.01)^1.5` via `scipy.integrate.solve_ivp` (`DOP853`, `rtol=1e-10, atol=1e-12`).\n"
+            "```python\ndef integrate_central_dop853(r0: list[float], v0: list[float], g: float, t_end: float) -> tuple[list[float], list[float]]:\n"
+        ),
+        reference_code=(
+            "def integrate_central_dop853(r0: list[float], v0: list[float], g: float, t_end: float) -> tuple[list[float], list[float]]:\n"
+            "    from scipy.integrate import solve_ivp\n"
+            "    def rhs(t, y):\n"
+            "        x, yp, vx, vy = y\n"
+            "        r3 = (x * x + yp * yp + 0.01) ** 1.5\n"
+            "        return [vx, vy, -g * x / r3, -g * yp / r3]\n"
+            "    sol = solve_ivp(rhs, [0.0, float(t_end)], [r0[0], r0[1], v0[0], v0[1]], method='DOP853', rtol=1e-10, atol=1e-12)\n"
+            "    xf, yf, vxf, vyf = [float(v) for v in sol.y[:, -1]]\n"
+            "    return ([xf, yf], [vxf, vyf])\n"
+        ),
+        wrong_code="def integrate_central_dop853(r0: list[float], v0: list[float], g: float, t_end: float) -> tuple[list[float], list[float]]:\n    return (list(r0), list(v0))\n",
+        test_harness=(
+            "import math\n"
+            "r0, v0, g = [1.0, 0.0], [0.0, 1.1], 1.0\n"
+            "r1, v1 = integrate_central_dop853(r0, v0, g, 3.0)\n"
+            "e0 = 0.5 * (v0[0]**2 + v0[1]**2) - g / math.sqrt(r0[0]**2 + r0[1]**2 + 0.01)\n"
+            "e1 = 0.5 * (v1[0]**2 + v1[1]**2) - g / math.sqrt(r1[0]**2 + r1[1]**2 + 0.01)\n"
+            "l0 = r0[0]*v0[1] - r0[1]*v0[0]\n"
+            "l1 = r1[0]*v1[1] - r1[1]*v1[0]\n"
+            "assert abs(e1 - e0) / abs(e0) < 1e-6\n"
+            "assert abs(l1 - l0) < 1e-6\n"
+            "assert abs(r1[0] - r0[0]) > 0.1\n"
+        ),
+    ),
     # ---------------- HELD-OUT TEST SPLIT (8 conservation / stiff ODE / physics tasks) ----------------
     PhysicsBenchmarkTask(
         task_id="phys_test_kepler_conservation",

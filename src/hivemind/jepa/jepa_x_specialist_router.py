@@ -17,8 +17,11 @@ JEPA-X Steps 1–5:
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from pathlib import Path
 import re
 from typing import Any
+
+DEFAULT_JEPA_CKPT_DIR = Path("/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa")
 
 
 @dataclass(frozen=True)
@@ -39,6 +42,10 @@ class JepaXSpecialistSpec:
     max_p0_annihilation: float
     local_projects: tuple[str, ...]
     keywords: tuple[str, ...] = field(default_factory=tuple)
+    public_model_id: str = ""
+    ollama_tag: str = ""
+    v2_ckpt_7b: str = ""
+    target_pct: float = 0.0
 
 
 JEPA_X_SPECIALIST_REGISTRY: dict[str, JepaXSpecialistSpec] = {
@@ -65,6 +72,10 @@ JEPA_X_SPECIALIST_REGISTRY: dict[str, JepaXSpecialistSpec] = {
             "lean4", "lean 4", "mathlib", "theorem ", "lemma ", ":= by", "omega",
             "linarith", "ring", "simp", "sorry", "minif2f", "proofnet",
         ),
+        public_model_id="hivemind/jepa-leanlm",
+        ollama_tag="jepa-leanlm:v2",
+        v2_ckpt_7b="jepa_leanlm_run8d_7b_p0_kernel_grpo.pt",
+        target_pct=95.0,
     ),
     "lean4_trap_scorer_p0": JepaXSpecialistSpec(
         adapter_id="lean4_trap_scorer_p0",
@@ -84,6 +95,10 @@ JEPA_X_SPECIALIST_REGISTRY: dict[str, JepaXSpecialistSpec] = {
             "epistemic trap", "trap score", "leantrap", "rankme", "premise retrieval",
             "alpha-renaming", "rerank", "false lemma", "hallucinated proof",
         ),
+        public_model_id="hivemind/jepa-leanlm",
+        ollama_tag="jepa-leanlm-v2-infonce:latest",
+        v2_ckpt_7b="jepa_leanlm_run8c_7b_nf4_unified_dual_p0.pt",
+        target_pct=95.0,
     ),
     "seclm_reviewer_p0": JepaXSpecialistSpec(
         adapter_id="seclm_reviewer_p0",
@@ -94,7 +109,7 @@ JEPA_X_SPECIALIST_REGISTRY: dict[str, JepaXSpecialistSpec] = {
         ckpt_15b="jepa_seclm_15b_p0.pt",
         ckpt_7b="jepa_seclm_7b_nf4_p0.pt",
         recommended_scale="7b",
-        score_out_of_100=94.4,
+        score_out_of_100=95.0,
         primary_metric="CVE DPO Acc=95.0% (AUROC=0.9375), RankMe=96.0, Verb/Sym R@5=100.0%/99.2%",
         wiki_prose_delta=-0.00011,
         max_p0_annihilation=5.51e-7,
@@ -103,18 +118,22 @@ JEPA_X_SPECIALIST_REGISTRY: dict[str, JepaXSpecialistSpec] = {
             "cve", "cwe", "vulnerability", "audit", "triage", "security review",
             "personashield", "ssrf", "xxe", "sql injection", "deserialization", "exploit",
         ),
+        public_model_id="hivemind/jepa-seclm-v2",
+        ollama_tag="hivemind-jepa-seclm:v2",
+        v2_ckpt_7b="jepa_seclm_7b_nf4_p0.pt",
+        target_pct=95.0,
     ),
     "seclm_asan_patcher_p0": JepaXSpecialistSpec(
         adapter_id="seclm_asan_patcher_p0",
         domain="security",
         sub_role="patcher",
-        display_name="JEPA-SecLM Concise ASan/UBSan Patcher (Stage 1B P0-GRPO)",
+        display_name="JEPA-SecLM v2 Concise ASan/UBSan & PoC Patcher (ker(V_0))",
         hf_repo_id="callensxavier/jepa-seclm-v1",
         ckpt_15b="jepa_seclm_15b_p0.pt",
-        ckpt_7b="jepa_seclm_7b_nf4_p0.pt",
+        ckpt_7b="jepa_security_v2_7b_p0.pt",
         recommended_scale="7b",
-        score_out_of_100=78.0,
-        primary_metric="Held-out gcc -fsanitize=address,undefined + PoC Pass@8=50.0% (2.00x Base)",
+        score_out_of_100=81.8,
+        primary_metric="v2 Lesson-I4 Patcher: Held-out gcc ASan/UBSan + Python PoC Pass@8=75.0% (6/8, 3.00x Base), Sym R@5=95.3%",
         wiki_prose_delta=-0.00011,
         max_p0_annihilation=2.25e-7,
         local_projects=("HiveMind/src/hivemind/security", "xPersonaShield"),
@@ -123,12 +142,16 @@ JEPA_X_SPECIALIST_REGISTRY: dict[str, JepaXSpecialistSpec] = {
             "format string", "patch c function", "fix vulnerability", "cwe-787", "cwe-416",
             "cwe-122", "cwe-134", "cwe-502", "cwe-78",
         ),
+        public_model_id="hivemind/jepa-seclm-v2",
+        ollama_tag="hivemind-jepa-seclm:v2",
+        v2_ckpt_7b="jepa_security_v2_7b_p0.pt",
+        target_pct=95.0,
     ),
     "rust_verus_p0": JepaXSpecialistSpec(
         adapter_id="rust_verus_p0",
         domain="rust_verus",
         sub_role="verifier",
-        display_name="JEPA-RustLM / Verus (Verus 0.2026 + Z3 4.16 SMT)",
+        display_name="JEPA-RustLM / Verus v2 (Verus 0.2026 + Z3 4.16 SMT)",
         hf_repo_id="callensxavier/jepa-rustlm-verus-v1",
         ckpt_15b="jepa_rustlm_15b_p0.pt",
         ckpt_7b="jepa_rustlm_7b_nf4_p0.pt",
@@ -142,18 +165,22 @@ JEPA_X_SPECIALIST_REGISTRY: dict[str, JepaXSpecialistSpec] = {
             "verus", "vstd", "ensures", "requires", "decreases", "rust", "cargo",
             "borrow checker", "unsafe ", "fn ", "u64", "usize", "fenris", "humaneval-rs",
         ),
+        public_model_id="hivemind/jepa-rustlm-v2",
+        ollama_tag="hivemind-jepa-rustlm:v2",
+        v2_ckpt_7b="jepa_rust_verus_v2_7b_p0.pt",
+        target_pct=98.0,
     ),
     "biolm_genomics_p0": JepaXSpecialistSpec(
         adapter_id="biolm_genomics_p0",
         domain="biology",
         sub_role="genomics_tda",
-        display_name="JEPA-BioLM (BioPython 1.88 + Inria GUDHI 3.13 TDA)",
+        display_name="JEPA-BioLM v2 (BioPython 1.88 + Inria GUDHI 3.13 TDA)",
         hf_repo_id="callensxavier/jepa-biolm-v1",
         ckpt_15b="jepa_biolm_15b_p0.pt",
         ckpt_7b="jepa_bio_v2_7b_p0.pt",
         recommended_scale="7b",
         score_out_of_100=94.84,
-        primary_metric="v2 Organon [B]: BioPython+GUDHI Pass@8=100.0% (8/8), 22/22 local genetic pytest, Score=94.84/100",
+        primary_metric="v2 Organon [B]: BioPython+GUDHI Pass@8=100.0% (8/8), 25/25 local genetic pytest, Score=94.84/100",
         wiki_prose_delta=0.00093,
         max_p0_annihilation=4.12e-7,
         local_projects=("SocrateAI-Scientific-Genetic-pr", "SocrateAI-Scientific-Oncology-Epigenetics"),
@@ -162,18 +189,22 @@ JEPA_X_SPECIALIST_REGISTRY: dict[str, JepaXSpecialistSpec] = {
             "betti", "rips", "genomic", "tata", "cpg", "isoelectric", "hydropathy", "clinvar",
             "epigenetic", "oncology", "methylation", "ferroptosis", "conformal",
         ),
+        public_model_id="hivemind/jepa-biolm-v2",
+        ollama_tag="hivemind-jepa-biolm:v2",
+        v2_ckpt_7b="jepa_bio_v2_7b_p0.pt",
+        target_pct=95.0,
     ),
     "physlm_sundials_p0": JepaXSpecialistSpec(
         adapter_id="physlm_sundials_p0",
         domain="physics",
         sub_role="conservation_ode",
-        display_name="JEPA-PhysLM (rusty-SUNDIALS + SymPy/SciPy Conservation)",
+        display_name="JEPA-PhysLM v2 (rusty-SUNDIALS + SymPy/SciPy Conservation)",
         hf_repo_id="callensxavier/jepa-physlm-sundials-v1",
         ckpt_15b="jepa_physlm_15b_p0.pt",
         ckpt_7b="jepa_phys_v2_7b_p0.pt",
         recommended_scale="7b",
         score_out_of_100=90.55,
-        primary_metric="v2 Organon [B]: Score=90.55/100, RankMe=102.2, Sym R@5=95.3%, Robertson err=2.89e-15",
+        primary_metric="v2 Organon [B]: Score=90.55/100 (>=89% target), RankMe=102.2, Sym R@5=95.3%, Robertson err=2.89e-15",
         wiki_prose_delta=0.00090,
         max_p0_annihilation=3.80e-7,
         local_projects=(
@@ -188,18 +219,22 @@ JEPA_X_SPECIALIST_REGISTRY: dict[str, JepaXSpecialistSpec] = {
             "euler-lagrange", "kepler", "lotka-volterra", "van der pol", "schrodinger",
             "friedmann", "hubble", "conservation", "solve_ivp", "dop853", "robertson",
         ),
+        public_model_id="hivemind/jepa-physlm-v2",
+        ollama_tag="hivemind-jepa-physlm:v2",
+        v2_ckpt_7b="jepa_phys_v2_7b_p0.pt",
+        target_pct=89.0,
     ),
     "quantum_p0": JepaXSpecialistSpec(
         adapter_id="quantum_p0",
         domain="quantum",
         sub_role="circuits_qec_qutip",
-        display_name="JEPA-QuantumLM (Qiskit 2.6 + Stim 1.16 + QuTiP 5.3)",
+        display_name="JEPA-QuantumLM v2 (Qiskit 2.6 + Stim 1.16 + QuTiP 5.3)",
         hf_repo_id="callensxavier/jepa-quantumlm-v1",
         ckpt_15b="jepa_quantumlm_15b_p0.pt",
         ckpt_7b="jepa_quantumlm_7b_nf4_p0.pt",
-        recommended_scale="1.5b",
+        recommended_scale="7b",
         score_out_of_100=78.4,
-        primary_metric="RankMe=106.2, Verb/Sym R@5=89.8%/89.8% (0% symmetry drop), 1.54B Pass@8 2.00x Base",
+        primary_metric="RankMe=106.2, Verb/Sym R@5=89.8%/89.8% (0% symmetry drop), Wave 2 target >=80%",
         wiki_prose_delta=0.00048,
         max_p0_annihilation=1.57e-7,
         local_projects=(
@@ -212,6 +247,10 @@ JEPA_X_SPECIALIST_REGISTRY: dict[str, JepaXSpecialistSpec] = {
             "bell state", "unitary", "cptp", "kraus", "syndrome", "stabilizer", "ising",
             "von neumann", "cohn-kumar", "triangular lattice",
         ),
+        public_model_id="hivemind/jepa-quantumlm-v2",
+        ollama_tag="hivemind-jepa-quantumlm:v2",
+        v2_ckpt_7b="jepa_quantum_v2_7b_p0.pt",
+        target_pct=80.0,
     ),
 }
 
@@ -327,6 +366,11 @@ def summarize_registry_scorecard() -> list[dict[str, Any]]:
             "adapter_id": s.adapter_id,
             "domain": s.domain,
             "display_name": s.display_name,
+            "public_model_id": s.public_model_id,
+            "ollama_tag": s.ollama_tag,
+            "v2_ckpt_7b": s.v2_ckpt_7b,
+            "v2_ckpt_available": bool(s.v2_ckpt_7b and (DEFAULT_JEPA_CKPT_DIR / s.v2_ckpt_7b).is_file()),
+            "target_pct": s.target_pct,
             "score_out_of_100": s.score_out_of_100,
             "recommended_scale": s.recommended_scale,
             "wiki_prose_delta": s.wiki_prose_delta,
@@ -336,3 +380,71 @@ def summarize_registry_scorecard() -> list[dict[str, Any]]:
         }
         for s in JEPA_X_SPECIALIST_REGISTRY.values()
     ]
+
+
+JEPA_X_PUBLIC_TO_ADAPTER: dict[str, str] = {
+    "hivemind/jepa-physlm-v2": "physlm_sundials_p0",
+    "hivemind-jepa-physlm:v2": "physlm_sundials_p0",
+    "jepa-physlm:v2": "physlm_sundials_p0",
+    "hivemind/jepa-rustlm-v2": "rust_verus_p0",
+    "hivemind-jepa-rustlm:v2": "rust_verus_p0",
+    "jepa-rustlm:v2": "rust_verus_p0",
+    "hivemind/jepa-seclm-v2": "seclm_asan_patcher_p0",
+    "hivemind-jepa-seclm:v2": "seclm_asan_patcher_p0",
+    "jepa-seclm:v2": "seclm_asan_patcher_p0",
+    "hivemind/jepa-seclm-reviewer-v2": "seclm_reviewer_p0",
+    "hivemind/jepa-biolm-v2": "biolm_genomics_p0",
+    "hivemind-jepa-biolm:v2": "biolm_genomics_p0",
+    "jepa-biolm:v2": "biolm_genomics_p0",
+    "hivemind/jepa-quantumlm-v2": "quantum_p0",
+    "hivemind-jepa-quantumlm:v2": "quantum_p0",
+    "jepa-quantumlm:v2": "quantum_p0",
+}
+
+
+def resolve_jepa_x_inference_route(
+    requested_model: str,
+    prompt: str,
+    *,
+    prefer_edge_15b: bool = False,
+) -> dict[str, Any]:
+    """Resolve an incoming OpenAI/Ollama model name + prompt to its JEPA-X v2 inference target."""
+    norm = (requested_model or "").strip().lower()
+    if norm in JEPA_X_PUBLIC_TO_ADAPTER:
+        aid = JEPA_X_PUBLIC_TO_ADAPTER[norm]
+        spec = JEPA_X_SPECIALIST_REGISTRY[aid]
+        return {
+            "mode": "explicit_specialist",
+            "requested_model": requested_model,
+            "adapter_id": aid,
+            "domain": spec.domain,
+            "public_model_id": spec.public_model_id,
+            "ollama_tag": spec.ollama_tag or "hivemind-jepa-x-swarm:v2",
+            "adapter_weights": {aid: 1.0},
+            "rationale": f"Explicit model selection -> {spec.display_name}",
+        }
+
+    decision = route_jepa_x_prompt(prompt, prefer_edge_15b=prefer_edge_15b)
+    if decision.mode == "fallback_swarm":
+        return {
+            "mode": decision.mode,
+            "requested_model": requested_model,
+            "adapter_id": decision.primary_adapter_id,
+            "domain": "multi",
+            "public_model_id": "hivemind/jepa-x-swarm-v2",
+            "ollama_tag": "hivemind-jepa-x-swarm:v2",
+            "adapter_weights": decision.adapter_weights,
+            "rationale": decision.rationale,
+        }
+
+    spec = JEPA_X_SPECIALIST_REGISTRY[decision.primary_adapter_id]
+    return {
+        "mode": decision.mode,
+        "requested_model": requested_model,
+        "adapter_id": decision.primary_adapter_id,
+        "domain": spec.domain,
+        "public_model_id": spec.public_model_id or "hivemind/jepa-x-swarm-v2",
+        "ollama_tag": "hivemind-jepa-x-swarm:v2" if decision.mode == "federated_linear_fusion" else (spec.ollama_tag or "hivemind-jepa-x-swarm:v2"),
+        "adapter_weights": decision.adapter_weights,
+        "rationale": decision.rationale,
+    }

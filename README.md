@@ -87,6 +87,7 @@ Instead of requiring datacenter InfiniBand, each node trains specialized **4-bit
   - ⛏️ [**3. For HiveMiners — Provide Your Idle GPU (`8–24 GB VRAM`), Keep `<1.5s` Game Priority & Earn `HMT`**](#️-3-for-hiveminers--provide-your-idle-gpu-824-gb-vram--earn-hmt-compute-credits)
   - 🔥 [**3b. For Trainers (`role="trainer"`) — Intense GPU Co-Training via `OpenTrainer` (`BOINC` + `AMCP` + `Kafka` + `Signed Aglets`, Firewall-Friendly Outbound HTTPS)**](docs/OPENTRAINER_BOINC_AMCP_KAFKA_ARCHITECTURE.md)
   - 👑 [**4. For HiveMaster (Swarm Admin) — Operate, Govern, Monitor & Harden the Federation**](#-4-for-hivemaster-swarm-admin--operate-govern-monitor--harden-the-federation)
+- 🧩 [**JEPA-X v2 User Guide (`ker(V_0)` Specialists, 2-Turn Verifier Loop, Local Ollama & `:8094` Router)**](docs/JEPA_X_USER_GUIDE.md) · [`ROADMAP.md` §3.25 (Season 36)](ROADMAP.md)
 - 🚀 [**00. Architecture Evolution (Seasons 1–35), Live Retour d'Expérience (REX), Multi-Season Roadmap & Call for Community / GPU Gamers**](#-00-architecture-evolution-seasons-125-live-retour-dexprience-rex-multi-season-roadmap--call-for-community--gpu-gamers)
 - ⚡ [**0A. Season 16 Live Production Swarm, Dual-GPU (RTX 2070 Inference + Tesla T4 6-Domain BOINC MoE QLoRA) & Community Results (`v3.8.0`)**](#-0a-season-16-live-production-swarm-dual-gpu-rtx-2070-inference--tesla-t4-6-domain-boinc-moe-qlora--community-results-v380)
 - 🌌 [**0. 24-Cycle RTX 2070 Astrophysics & Cosmology BOINC Showcase**](#-0-24-cycle-rtx-2070-astrophysics--cosmology-boinc-showcase)

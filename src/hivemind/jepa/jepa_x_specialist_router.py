@@ -448,3 +448,90 @@ def resolve_jepa_x_inference_route(
         "adapter_weights": decision.adapter_weights,
         "rationale": decision.rationale,
     }
+
+
+RECOMMENDED_VERIFIER_BY_DOMAIN: dict[str, dict[str, str]] = {
+    "lean4": {
+        "oracle": "Lean 4 v4.34.1 + nanoda / kernel check (0 sorry)",
+        "command": "lake env lean <TargetFile>.lean",
+    },
+    "security": {
+        "oracle": "PRSecurityScanner + gcc -fsanitize=address,undefined / pytest CWE PoC",
+        "command": "CUDA_VISIBLE_DEVICES=\"\" python3.11 scripts/seclm_cve_oracle_verifier.py",
+    },
+    "rust_verus": {
+        "oracle": "rustc + cargo test --release + Verus / Z3 SMT",
+        "command": "cargo test --release",
+    },
+    "biology": {
+        "oracle": "BioPython 1.88 + Inria GUDHI 3.13.0 TDA + pytest",
+        "command": "CUDA_VISIBLE_DEVICES=\"\" python3.11 scripts/biolm_genomics_oracle_verifier.py",
+    },
+    "physics": {
+        "oracle": "rusty-SUNDIALS + SciPy DOP853/Verlet + SymPy 1.14 conservation check",
+        "command": "CUDA_VISIBLE_DEVICES=\"\" python3.11 scripts/physlm_sundials_oracle_verifier.py",
+    },
+    "quantum": {
+        "oracle": "Qiskit 2.6 + Stim 1.16 QEC + QuTiP 5.3 unitary/Kraus verifier",
+        "command": "CUDA_VISIBLE_DEVICES=\"\" python3.11 scripts/quantumlm_oracle_verifier.py",
+    },
+    "multi": {
+        "oracle": "Route to domain-specific deterministic compiler/solver verifier",
+        "command": "uv run pytest",
+    },
+}
+
+
+def build_jepa_x_turn2_repair_messages(
+    prompt: str,
+    turn1_candidate: str,
+    verifier_diagnostic: str,
+    *,
+    requested_model: str = "hivemind/jepa-x-swarm-v2",
+    prefer_edge_15b: bool = False,
+) -> dict[str, Any]:
+    """Format the 2-turn verifier-in-the-loop self-repair conversation for JEPA-X v2.
+
+    Every JEPA-X specialist is trained under 2-turn Oracle-GRPO: the Turn-1
+    generation is executed against a deterministic compiler/solver oracle, and
+    the exact failing trace is fed back as a Turn-2 repair turn while releasing
+    GPU VRAM between turns (`keep_alive: 0`).
+    """
+    clean_prompt = (prompt or "").strip()
+    if not clean_prompt:
+        raise ValueError("prompt must be non-empty")
+    clean_candidate = (turn1_candidate or "").strip()
+    if not clean_candidate:
+        raise ValueError("turn1_candidate must be non-empty")
+    clean_diag = (verifier_diagnostic or "").strip()
+    if not clean_diag:
+        raise ValueError("verifier_diagnostic must be non-empty")
+
+    route = resolve_jepa_x_inference_route(
+        requested_model,
+        clean_prompt,
+        prefer_edge_15b=prefer_edge_15b,
+    )
+    domain_key = str(route.get("domain") or "multi")
+    verifier = RECOMMENDED_VERIFIER_BY_DOMAIN.get(
+        domain_key,
+        RECOMMENDED_VERIFIER_BY_DOMAIN["multi"],
+    )
+    repair_user_turn = (
+        "[TRACE VERIFICATEUR DETERMINISTE]\n"
+        f"{clean_diag}\n\n"
+        "Corrige uniquement la cause exacte signalée ci-dessus sans régresser les invariants déjà vérifiés."
+    )
+    return {
+        "schema": "hivemind.jepa_x.turn2_repair_prompt/1",
+        "route": route,
+        "public_model_id": route["public_model_id"],
+        "ollama_tag": route["ollama_tag"],
+        "recommended_verifier": verifier,
+        "keep_alive_polite_default": 0,
+        "messages": [
+            {"role": "user", "content": clean_prompt},
+            {"role": "assistant", "content": clean_candidate},
+            {"role": "user", "content": repair_user_turn},
+        ],
+    }

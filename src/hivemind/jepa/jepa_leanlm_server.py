@@ -40,6 +40,8 @@ from hivemind.jepa.jepa_leanlm_integration import (
     validate_loopback_http_url,
 )
 from hivemind.jepa.jepa_x_specialist_router import (
+    RECOMMENDED_VERIFIER_BY_DOMAIN,
+    build_jepa_x_turn2_repair_messages,
     resolve_jepa_x_inference_route,
     summarize_registry_scorecard,
 )
@@ -1046,6 +1048,14 @@ class SemanticRouteRequest(BaseModel):
     prompt: str = Field(min_length=1, max_length=4096)
 
 
+class JepaXRepairPromptRequest(BaseModel):
+    prompt: str = Field(min_length=1, max_length=8192)
+    turn1_candidate: str = Field(min_length=1, max_length=16384)
+    verifier_diagnostic: str = Field(min_length=1, max_length=8192)
+    model: str = Field(default="hivemind/jepa-x-swarm-v2", min_length=1, max_length=128)
+    prefer_edge_15b: bool = False
+
+
 class AuditRequest(BaseModel):
     challenge_signature: str
     solution_code: str
@@ -1268,6 +1278,7 @@ def create_jepa_leanlm_fastapi_app(
         return {
             "schema": "hivemind.jepa_x.inference_models/2",
             "specialists": summarize_registry_scorecard(),
+            "recommended_verifiers": RECOMMENDED_VERIFIER_BY_DOMAIN,
             "swarm_model": {
                 "public_model_id": "hivemind/jepa-x-swarm-v2",
                 "ollama_tag": "hivemind-jepa-x-swarm:v2",
@@ -1278,6 +1289,16 @@ def create_jepa_leanlm_fastapi_app(
     @app.post("/v2/jepa-x/route")
     def route_jepa_x_v2(req: SemanticRouteRequest) -> dict[str, Any]:
         return resolve_jepa_x_inference_route("hivemind/jepa-x-swarm-v2", req.prompt)
+
+    @app.post("/v2/jepa-x/repair-prompt")
+    def repair_prompt_jepa_x_v2(req: JepaXRepairPromptRequest) -> dict[str, Any]:
+        return build_jepa_x_turn2_repair_messages(
+            req.prompt,
+            req.turn1_candidate,
+            req.verifier_diagnostic,
+            requested_model=req.model,
+            prefer_edge_15b=req.prefer_edge_15b,
+        )
 
     @app.post("/v1/jepa/retrieve")
     def jepa_retrieve(req: RetrieveRequest) -> dict[str, Any]:

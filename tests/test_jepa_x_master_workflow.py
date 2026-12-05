@@ -16,6 +16,8 @@ WF_PY_PATH = REPO_ROOT / "workflows" / "jepa_x_master_expansion_workflow.py"
 HARNESS_PATH = REPO_ROOT / "scripts" / "jepa_x_benchmark_harness.py"
 PUBLISHER_PATH = REPO_ROOT / "scripts" / "publish_jepa_x_model_bundle_hf.py"
 ROADMAP_PATH = REPO_ROOT / "docs" / "roadmap" / "JEPA_X_MULTI_DOMAIN_ROADMAP_2026.md"
+USER_GUIDE_PATH = REPO_ROOT / "docs" / "JEPA_X_USER_GUIDE.md"
+MASTER_ROADMAP_PATH = REPO_ROOT / "ROADMAP.md"
 
 # Public scientific repo rusty-SUNDIALS is allowed; private tokens must never appear.
 _FORBIDDEN_PARTS = (
@@ -107,10 +109,38 @@ def test_benchmark_harness_builds_valid_inventory_receipt() -> None:
 
 
 def test_zero_private_tokens_across_jepa_x_artifacts() -> None:
-    for path in (SPEC_PATH, WF_JSON_PATH, WF_PY_PATH, HARNESS_PATH, PUBLISHER_PATH, ROADMAP_PATH):
+    for path in (SPEC_PATH, WF_JSON_PATH, WF_PY_PATH, HARNESS_PATH, PUBLISHER_PATH, ROADMAP_PATH, USER_GUIDE_PATH):
         text = path.read_text(encoding="utf-8")
         hits = PRIVATE_TOKEN_PATTERN.findall(text)
         assert not hits, f"Forbidden private token(s) {hits} found in {path}"
+
+
+def test_jepa_x_user_guide_and_roadmap_s36_consistency() -> None:
+    guide = USER_GUIDE_PATH.read_text(encoding="utf-8")
+    roadmap = MASTER_ROADMAP_PATH.read_text(encoding="utf-8")
+    jepa_roadmap = ROADMAP_PATH.read_text(encoding="utf-8")
+
+    for tag in (
+        "hivemind-jepa-x-swarm:v2",
+        "hivemind-jepa-physlm:v2",
+        "hivemind-jepa-rustlm:v2",
+        "hivemind-jepa-seclm:v2",
+        "hivemind-jepa-biolm:v2",
+        "hivemind-jepa-quantumlm:v2",
+    ):
+        assert tag in guide
+        assert tag in jepa_roadmap
+
+    for ep in ("/v2/jepa-x/models", "/v2/jepa-x/route", "/v2/jepa-x/repair-prompt", "10.5281/zenodo.24868986"):
+        assert ep in guide
+        assert ep in jepa_roadmap
+
+    assert "keep_alive" in guide
+    assert "build_jepa_x_turn2_repair_messages" in guide
+    for task_id in ("HM-S36-01", "HM-S36-02", "HM-S36-03", "HM-S36-04", "HM-S36-05"):
+        assert task_id in roadmap
+        assert task_id in jepa_roadmap
+    assert "0.00 EUR / 0.00 USD" in roadmap
 
 
 def test_hf_release_bundle_staging_and_graceful_no_token(tmp_path: Path, monkeypatch) -> None:

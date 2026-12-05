@@ -1,5 +1,8 @@
 # LLM-JEPA for other HiveMind models: proposal and gate (2026-11-14)
 
+> [!TIP]
+> **Update (`2026-12-05` — Delivered in `JEPA-X v2.0.0` / `Season 36`):** The gated $\ker(V_0)$ specialist architecture, 2-turn `Oracle-GRPO`, Theorem $T_{23}$ 6-way linear fusion (`~40 MB` adapters), CPU `Q4_K_M` GGUF export, Ollama tags, and `:8094` routing are now documented and live in [`docs/JEPA_X_USER_GUIDE.md`](JEPA_X_USER_GUIDE.md) and [`docs/roadmap/JEPA_X_MULTI_DOMAIN_ROADMAP_2026.md`](roadmap/JEPA_X_MULTI_DOMAIN_ROADMAP_2026.md) (Zenodo [`10.5281/zenodo.24868986`](https://doi.org/10.5281/zenodo.24868986)).
+
 Status: **proposal, gated on P2.** Nothing is wired into production. The BOINC QLoRA workunits, the governor and the live
 services are unchanged.
 

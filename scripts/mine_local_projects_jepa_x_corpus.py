@@ -22,7 +22,17 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import sys
 from typing import Any
+
+_SRC_DIR = Path(__file__).resolve().parents[1] / "src"
+if str(_SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(_SRC_DIR))
+
+from hivemind.jepa.lean4_kernel_cache_optimizer import (
+    _has_vacuous_true_conclusion,
+    _strip_lean_comments,
+)
 
 HOME = Path("/home/callensxavier_gmail_com")
 OUT_DIR = Path("/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/mined_local_project_corpora")
@@ -139,16 +149,26 @@ def mine_rust_functions(repo_dir: Path, domain: str, source_tag: str, max_items:
     return pairs
 
 
+def _first_existing_dir(*candidates: Path) -> Path:
+    for cand in candidates:
+        if cand.is_dir():
+            return cand
+    return candidates[0]
+
+
 def mine_lean_theorems(repo_dir: Path, domain: str, source_tag: str, max_items: int = 120) -> list[dict[str, str]]:
-    """Extract sorry-free Lean 4 `theorem` / `lemma` declarations -> View A = statement, View B = proof."""
+    """Extract sorry-free, non-vacuous Lean 4 `theorem` / `lemma` declarations -> View A = statement, View B = proof."""
     pairs: list[dict[str, str]] = []
     if not repo_dir.is_dir():
         return pairs
     thm_re = re.compile(
-        r"(?:^|\n)((?:theorem|lemma)\s+[a-zA-Z0-9_'.]+[\s\S]{10,420}?:=\s*by\b)([\s\S]{6,550}?)(?=\n(?:theorem|lemma|def|structure|inductive|section|end|namespace|--\s*===)|$)"
+        r"(?:^|\n)((?:theorem|lemma)\s+([a-zA-Z0-9_'.]+)[\s\S]{10,420}?:=\s*by\b)([\s\S]{6,550}?)(?=\n(?:theorem|lemma|def|structure|inductive|section|end|namespace|--\s*===)|$)"
     )
+    skip_parts = {".lake", ".git", ".claude", "worktrees", "build", "target"}
     for lf in sorted(repo_dir.rglob("*.lean")):
-        if ".lake" in lf.parts or ".git" in lf.parts:
+        if set(lf.parts) & skip_parts:
+            continue
+        if lf.name.endswith("Controls.lean"):
             continue
         try:
             src = lf.read_text(encoding="utf-8", errors="ignore")
@@ -156,11 +176,18 @@ def mine_lean_theorems(repo_dir: Path, domain: str, source_tag: str, max_items: 
             continue
         if not _is_clean(src):
             continue
+        if lf.name == "Axioms.lean" and "ctl_sorry" in src:
+            continue
         rel = str(lf.relative_to(repo_dir))
         for m in thm_re.finditer(src):
             stmt = m.group(1).strip()
-            proof = m.group(2).strip()
+            thm_name = m.group(2).strip()
+            proof = m.group(3).strip()
+            if thm_name.startswith("ctl_"):
+                continue
             if "sorry" in proof or len(proof) < 6:
+                continue
+            if _has_vacuous_true_conclusion(_strip_lean_comments(f"{stmt}\n{proof}")):
                 continue
             if _is_clean(stmt) and _is_clean(proof):
                 pairs.append(
@@ -208,6 +235,11 @@ def mine_all_domains() -> dict[str, Any]:
         "lean4": (
             mine_lean_theorems(HOME / "HiveMind" / "lean4", "lean4", "HiveMind/lean4", 150)
             + mine_lean_theorems(HOME / "triangular-universal-optimality-lean" / "lean", "lean4", "triangular-universal-optimality-lean", 100)
+            + mine_lean_theorems(HOME / "SocrateAI-Scientific-Oncology-Epigenetics" / "lean", "lean4", "SocrateAI-Scientific-Oncology-Epigenetics", 80)
+            + mine_lean_theorems(HOME / "SocrateAI-Scientific-DualScaleSimulator", "lean4", "SocrateAI-Scientific-DualScaleSimulator", 100)
+            + mine_lean_theorems(_first_existing_dir(HOME / "SocrateAI-Scientific-Genetic-pr", HOME / "SocrateAI-Scientific-Genetic") / "formal", "lean4", "SocrateAI-Scientific-Genetic", 80)
+            + mine_lean_theorems(HOME / "SocrateAI-Wolfram-Hypergraph", "lean4", "SocrateAI-Wolfram-Hypergraph", 40)
+            + mine_lean_theorems(HOME / "SocrateAI-Scientific-Mensura", "lean4", "SocrateAI-Scientific-Mensura", 40)
         ),
         "security": (
             mine_python_functions(HOME / "HiveMind" / "src" / "hivemind" / "security", "security", "HiveMind/security", 120)
@@ -215,20 +247,23 @@ def mine_all_domains() -> dict[str, Any]:
         ),
         "rust_verus": (
             mine_rust_functions(HOME / "rusty-SUNDIALS", "rust_verus", "rusty-SUNDIALS", 150)
-            + mine_rust_functions(HOME / "rusty-Fenris-CMRR", "rust_verus", "rusty-Fenris-CMRR", 100)
+            + mine_rust_functions(_first_existing_dir(HOME / "fenris-cmrr", HOME / "rusty-Fenris-CMRR"), "rust_verus", "fenris-cmrr", 100)
+            + mine_rust_functions(_first_existing_dir(HOME / "SocrateAI-Scientific-Genetic-pr", HOME / "SocrateAI-Scientific-Genetic"), "rust_verus", "SocrateAI-Scientific-Genetic", 40)
         ),
         "bio": (
-            mine_python_functions(HOME / "SocrateAI-Scientific-Genetic-pr", "bio", "SocrateAI-Scientific-Genetic", 150)
-            + mine_python_functions(HOME / "SocrateAI-Scientific-Genetic", "bio", "SocrateAI-Scientific-Genetic", 150)
+            mine_python_functions(_first_existing_dir(HOME / "SocrateAI-Scientific-Genetic-pr", HOME / "SocrateAI-Scientific-Genetic"), "bio", "SocrateAI-Scientific-Genetic", 150)
+            + mine_python_functions(HOME / "SocrateAI-Scientific-Oncology-Epigenetics", "bio", "SocrateAI-Scientific-Oncology-Epigenetics", 100)
         ),
         "phys": (
             mine_rust_functions(HOME / "rusty-SUNDIALS", "phys", "rusty-SUNDIALS", 80)
-            + mine_python_functions(HOME / "DualScaleSimulator", "phys", "DualScaleSimulator", 80)
-            + mine_python_functions(HOME / "CondensedMatterTheory", "phys", "CondensedMatterTheory", 80)
-            + mine_python_functions(HOME / "K3-DarkMatter", "phys", "K3-DarkMatter", 80)
+            + mine_python_functions(_first_existing_dir(HOME / "SocrateAI-Scientific-DualScaleSimulator", HOME / "DualScaleSimulator"), "phys", "SocrateAI-Scientific-DualScaleSimulator", 80)
+            + mine_python_functions(_first_existing_dir(HOME / "SocrateAI-Scientific-CondensedMatterTheory", HOME / "CondensedMatterTheory"), "phys", "SocrateAI-Scientific-CondensedMatterTheory", 80)
+            + mine_python_functions(_first_existing_dir(HOME / "SocrateAI-Scientific-Agora-K3-DarkMatter", HOME / "K3-DarkMatter"), "phys", "SocrateAI-Scientific-Agora-K3-DarkMatter", 80)
+            + mine_python_functions(HOME / "SocrateAI-Scientific-Mensura", "phys", "SocrateAI-Scientific-Mensura", 60)
         ),
         "quantum": (
             mine_lean_theorems(HOME / "triangular-universal-optimality-lean" / "lean", "quantum", "triangular-universal-optimality-lean", 40)
+            + mine_lean_theorems(HOME / "SocrateAI-Wolfram-Hypergraph", "quantum", "SocrateAI-Wolfram-Hypergraph", 30)
             + generate_parametric_quantum_pairs(160)
         ),
     }

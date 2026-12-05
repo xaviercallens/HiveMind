@@ -587,6 +587,62 @@ def cmd_jepa_leanlm(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_jepa_x(args: argparse.Namespace) -> int:
+    """Run JEPA-X specialist scorecard, ker(V_0) prompt routing, or local public project scan."""
+    from hivemind.jepa.jepa_x_project_scanner import (
+        format_scan_report_markdown,
+        scan_workspace_projects_with_jepa_x,
+    )
+    from hivemind.jepa.jepa_x_specialist_router import (
+        route_jepa_x_prompt,
+        summarize_registry_scorecard,
+    )
+
+    def _emit_json(payload: dict[str, Any]) -> None:
+        if bool(getattr(args, "json_output", False)):
+            sys.stdout.write(json.dumps(payload, indent=2) + "\n")
+        else:
+            console.print(json.dumps(payload, indent=2))
+
+    if bool(getattr(args, "scorecard", False)):
+        _emit_json({"specialists": summarize_registry_scorecard()})
+        return 0
+
+    if getattr(args, "route", None):
+        dec = route_jepa_x_prompt(
+            str(args.route),
+            prefer_edge_15b=bool(getattr(args, "prefer_edge_15b", False)),
+        )
+        _emit_json(
+            {
+                "mode": dec.mode,
+                "primary_adapter_id": dec.primary_adapter_id,
+                "adapter_weights": dec.adapter_weights,
+                "recommended_scale": dec.recommended_scale,
+                "matched_signals": dec.matched_signals,
+                "rationale": dec.rationale,
+            }
+        )
+        return 0
+
+    receipt = scan_workspace_projects_with_jepa_x(
+        Path(str(getattr(args, "workspace", "/home/callensxavier_gmail_com"))),
+        repo_names=getattr(args, "repo", None),
+        enable_live_embed=bool(getattr(args, "live_embed", False)),
+        enable_live_trap=bool(getattr(args, "live_trap", False)),
+    )
+    out_json = getattr(args, "output_json", None)
+    if out_json:
+        out_path = Path(str(out_json))
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
+    if bool(getattr(args, "json_output", False)) or not bool(getattr(args, "markdown", False)):
+        _emit_json(receipt)
+    if bool(getattr(args, "markdown", False)):
+        sys.stdout.write(format_scan_report_markdown(receipt))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="hivemind",
@@ -859,9 +915,27 @@ def main(argv: list[str] | None = None) -> int:
     p_jepa.add_argument("--allow-network", action="store_true", help="Allow non-loopback bind for --serve on a trusted network.")
     p_jepa.add_argument("--json", action="store_true", dest="json_output", help="Emit JSON output.")
 
+    p_jepax = sub.add_parser(
+        "jepa-x",
+        help="JEPA-X ker(V_0) specialist scorecard, cross-domain router, and torch-free local project scanner",
+    )
+    p_jepax.add_argument("--scorecard", action="store_true", help="Emit promoted JEPA-X specialist scorecard.")
+    p_jepax.add_argument("--route", default=None, help="Route a prompt through route_jepa_x_prompt (Lesson I4 + T23).")
+    p_jepax.add_argument("--prefer-edge-15b", action="store_true", help="Prefer 1.54B edge scale when routing.")
+    p_jepax.add_argument("--scan", action="store_true", help="Scan public local projects on this workstation.")
+    p_jepax.add_argument("--workspace", default="/home/callensxavier_gmail_com", help="Workspace root directory.")
+    p_jepax.add_argument("--repo", action="append", default=None, help="Specific repository name under --workspace.")
+    p_jepax.add_argument("--live-embed", action="store_true", help="Compute :8096 Run 6F 1536d embeddings (0 MiB VRAM).")
+    p_jepax.add_argument("--live-trap", action="store_true", help="Run :8094/v2/jepa/score_trap on Lean theorems.")
+    p_jepax.add_argument("--output-json", default=None, help="Write scan receipt JSON to path.")
+    p_jepax.add_argument("--markdown", action="store_true", help="Print Markdown summary table.")
+    p_jepax.add_argument("--json", action="store_true", dest="json_output", help="Emit JSON output.")
+
     args = parser.parse_args(argv)
     if args.command == "jepa-leanlm":
         return cmd_jepa_leanlm(args)
+    if args.command == "jepa-x":
+        return cmd_jepa_x(args)
     if args.command == "vscode-setup":
         return cmd_vscode_setup(args)
     if args.command == "gamer-service":

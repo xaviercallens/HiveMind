@@ -89,7 +89,7 @@
       ],
       "local_project_sources": [
         "/home/callensxavier_gmail_com/rusty-SUNDIALS",
-        "/home/callensxavier_gmail_com/rusty-Fenris-CMRR"
+        "/home/callensxavier_gmail_com/fenris-cmrr"
       ],
       "hf_public_datasets": [
         "nuprl/MultiPL-E (humaneval-rs, mbpp-rs)"
@@ -111,7 +111,8 @@
         "pytest on SocrateAI-Scientific-Genetic (22+ tests)"
       ],
       "local_project_sources": [
-        "/home/callensxavier_gmail_com/SocrateAI-Scientific-Genetic"
+        "/home/callensxavier_gmail_com/SocrateAI-Scientific-Genetic-pr",
+        "/home/callensxavier_gmail_com/SocrateAI-Scientific-Oncology-Epigenetics"
       ],
       "hf_public_datasets": [
         "InstaDeepAI/nucleotide_transformer_downstream_tasks_revised"
@@ -134,9 +135,9 @@
       ],
       "local_project_sources": [
         "/home/callensxavier_gmail_com/rusty-SUNDIALS",
-        "/home/callensxavier_gmail_com/DualScaleSimulator",
-        "/home/callensxavier_gmail_com/CondensedMatterTheory",
-        "/home/callensxavier_gmail_com/K3-DarkMatter"
+        "/home/callensxavier_gmail_com/SocrateAI-Scientific-DualScaleSimulator",
+        "/home/callensxavier_gmail_com/SocrateAI-Scientific-CondensedMatterTheory",
+        "/home/callensxavier_gmail_com/SocrateAI-Scientific-Agora-K3-DarkMatter"
       ],
       "hf_public_datasets": [
         "SciCode1/SciCode"

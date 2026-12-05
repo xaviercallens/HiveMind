@@ -1,0 +1,719 @@
+{
+  "schema": "hivemind.jepa_x.local_project_scan_receipt/1",
+  "generated_utc": "2026-12-04T19:28:38Z",
+  "workspace_root": "/home/callensxavier_gmail_com",
+  "gpu_vram_used_mib": 0,
+  "registered_specialists": 8,
+  "summary": {
+    "projects_requested": 13,
+    "projects_present": 13,
+    "total_lean_theorems": 1725,
+    "total_planted_control_sorries": 6,
+    "total_open_obligation_sorries": 22,
+    "total_vacuity_or_bypass_flags": 45,
+    "total_rust_pub_fns": 503,
+    "total_rust_unsafe": 11,
+    "security_all_passed": true
+  },
+  "latent_geometry_run6f": {
+    "embedded_total": 44,
+    "d_model": 1536,
+    "rankme": 32.14,
+    "mean_pairwise_cosine": 0.5482,
+    "one_minus_cosine": 0.4518,
+    "top_cross_repo_links": [
+      {
+        "from_repo": "triangular-universal-optimality-lean",
+        "from_symbol": "lean/Triangular/AnyDensity.lean::inter_ball_smul",
+        "to_repo": "SocrateAI-Scientific-Mensura",
+        "to_symbol": "lean/CallensDualScale.lean::t_dual_radius_eq_max",
+        "cosine": 0.9118
+      },
+      {
+        "from_repo": "SocrateAI-Scientific-Mensura",
+        "from_symbol": "lean/CallensDualScale.lean::t_dual_radius_eq_max",
+        "to_repo": "triangular-universal-optimality-lean",
+        "to_symbol": "lean/Triangular/AnyDensity.lean::inter_ball_smul",
+        "cosine": 0.9118
+      },
+      {
+        "from_repo": "triangular-universal-optimality-lean",
+        "from_symbol": "lean/Triangular/AnyDensity.lean::admissible_comp_mul",
+        "to_repo": "SocrateAI-Scientific-Mensura",
+        "to_symbol": "lean/CallensDualScale.lean::t_dual_radius_eq_max",
+        "cosine": 0.9033
+      },
+      {
+        "from_repo": "SocrateAI-Scientific-Oncology-Epigenetics",
+        "from_symbol": "lean/DualModel.lean::size_doubles",
+        "to_repo": "SocrateAI-Wolfram-Hypergraph",
+        "to_symbol": "proofs/Lean4/Hypergraph_Limits.lean::volume_strictly_increasing",
+        "cosine": 0.8739
+      },
+      {
+        "from_repo": "SocrateAI-Wolfram-Hypergraph",
+        "from_symbol": "proofs/Lean4/Hypergraph_Limits.lean::volume_strictly_increasing",
+        "to_repo": "SocrateAI-Scientific-Oncology-Epigenetics",
+        "to_symbol": "lean/DualModel.lean::size_doubles",
+        "cosine": 0.8739
+      },
+      {
+        "from_repo": "SocrateAI-Wolfram-Hypergraph",
+        "from_symbol": "proofs/Lean4/Hypergraph_Limits.lean::delta_volume_exact",
+        "to_repo": "SocrateAI-Scientific-Oncology-Epigenetics",
+        "to_symbol": "lean/DualModel.lean::size_doubles",
+        "cosine": 0.8683
+      },
+      {
+        "from_repo": "SocrateAI-Scientific-Oncology-Epigenetics",
+        "from_symbol": "lean/DualModel.lean::size_doubling_time",
+        "to_repo": "SocrateAI-Scientific-Mensura",
+        "to_symbol": "lean/CallensDualScale.lean::t_dual_radius_eq_max",
+        "cosine": 0.8549
+      },
+      {
+        "from_repo": "SocrateAI-Scientific-Mensura",
+        "from_symbol": "lean/CallensDualScale.lean::Reff_ge_sqrt",
+        "to_repo": "triangular-universal-optimality-lean",
+        "to_symbol": "lean/Triangular/AnyDensity.lean::inter_ball_smul",
+        "cosine": 0.8533
+      }
+    ]
+  },
+  "projects": [
+    {
+      "repo": "HiveMind",
+      "path": "/home/callensxavier_gmail_com/HiveMind",
+      "exists": true,
+      "git_branch": "feat/jepa-x-local-project-scanner",
+      "commits_behind_origin_main": 0,
+      "unmerged_jepa_branches": [
+        "chore/jepa-x-v2-revised-targets",
+        "crowdgpt/llm-jepa-study-t4",
+        "docs/e15j-llm-jepa-pilot-prereg",
+        "feat/jepa-leanlm-option-b-skill-v3.5.3",
+        "feat/jepa-leanlm-run5-run6-v3.5.5",
+        "feat/jepa-leanlm-run7",
+        "feat/jepa-leanlm-v2-inference",
+        "feat/jepa-x-phase6-6way-fusion",
+        "feat/jepa-x-router-and-failure-curriculum",
+        "feat/jepa-x-step1-seclm",
+        "feat/jepa-x-step2-rustlm",
+        "feat/jepa-x-step3-biolm",
+        "feat/jepa-x-step5-quantumlm",
+        "feat/jepa-x-v2-1-stabilizer-and-wave2",
+        "feat/jepa-x-v2-compiler-verified-loop",
+        "feat/jepa-x-v2-organon-governance",
+        "feat/paper-v4.4.0-llm-jepa",
+        "fix/jepa-x-nested-def-extractor-and-context",
+        "hivemind/jepa-evolution",
+        "hivemind/jepa-llm-proposal",
+        "worktree-docs-e15j-llm-jepa-pilot"
+      ],
+      "file_counts": {
+        "lean": 5,
+        "rust": 4,
+        "python": 1336,
+        "c_cpp": 0
+      },
+      "routing_mode": "federated_linear_fusion",
+      "primary_adapter_id": "rust_verus_p0",
+      "adapter_weights": {
+        "rust_verus_p0": 0.5,
+        "lean4_prover_p0": 0.5
+      },
+      "lean_theorems_count": 214,
+      "planted_control_sorries": 0,
+      "open_obligation_sorries": 0,
+      "vacuity_or_bypass_flags": [],
+      "rust_pub_fn_count": 9,
+      "rust_unsafe_count": 1,
+      "security_scanned_files": 25,
+      "security_passed": true,
+      "security_risk_score": 0,
+      "security_findings_count": 0,
+      "live_trap_samples": [
+        {
+          "signature": "theorem waggle_dance_duration_monotone (tau0 q1 q2 : Nat) (hq : q1 \u2264 q2) :\n    tau0 * q1 \u2264 tau0 * q2",
+          "local_triaxial_passed": true,
+          "live_scored": true,
+          "latent_energy": 0.823006,
+          "calibrated_threshold": 0.82667,
+          "latent_trap_flagged": false,
+          "passed": true
+        }
+      ],
+      "embedded_snippets_count": 4,
+      "improvement_recommendations": [
+        "Unmerged JEPA branch(es) detected (chore/jepa-x-v2-revised-targets, crowdgpt/llm-jepa-study-t4, docs/e15j-llm-jepa-pilot-prereg); review and port verified proofs.",
+        "1 non-test Rust `unsafe` occurrence(s); audit invariants with `rust_verus_p0` (Verus/Miri)."
+      ]
+    },
+    {
+      "repo": "xPersonaShield",
+      "path": "/home/callensxavier_gmail_com/xPersonaShield",
+      "exists": true,
+      "git_branch": "main",
+      "commits_behind_origin_main": 0,
+      "unmerged_jepa_branches": [],
+      "file_counts": {
+        "lean": 0,
+        "rust": 0,
+        "python": 183,
+        "c_cpp": 0
+      },
+      "routing_mode": "single_specialist",
+      "primary_adapter_id": "seclm_reviewer_p0",
+      "adapter_weights": {
+        "seclm_reviewer_p0": 1.0
+      },
+      "lean_theorems_count": 0,
+      "planted_control_sorries": 0,
+      "open_obligation_sorries": 0,
+      "vacuity_or_bypass_flags": [],
+      "rust_pub_fn_count": 0,
+      "rust_unsafe_count": 0,
+      "security_scanned_files": 25,
+      "security_passed": true,
+      "security_risk_score": 0,
+      "security_findings_count": 0,
+      "live_trap_samples": [],
+      "embedded_snippets_count": 4,
+      "improvement_recommendations": [
+        "Clean under JEPA-X `seclm_reviewer_p0` (single_specialist); ready for Run 6F corpus indexing."
+      ]
+    },
+    {
+      "repo": "rusty-SUNDIALS",
+      "path": "/home/callensxavier_gmail_com/rusty-SUNDIALS",
+      "exists": true,
+      "git_branch": "merge-mcp-temp",
+      "commits_behind_origin_main": 32,
+      "unmerged_jepa_branches": [
+        "feat/jepa-leanlm-option-b-advisor"
+      ],
+      "file_counts": {
+        "lean": 74,
+        "rust": 104,
+        "python": 75,
+        "c_cpp": 0
+      },
+      "routing_mode": "federated_linear_fusion",
+      "primary_adapter_id": "rust_verus_p0",
+      "adapter_weights": {
+        "rust_verus_p0": 0.3333,
+        "physlm_sundials_p0": 0.3333,
+        "lean4_prover_p0": 0.3333
+      },
+      "lean_theorems_count": 338,
+      "planted_control_sorries": 0,
+      "open_obligation_sorries": 17,
+      "vacuity_or_bypass_flags": [
+        "constant:proofs/lean4/equiv_sundials_band.lean",
+        "constant:proofs/lean4/fusion_sop_monopole.lean",
+        "constant:proofs/lean4/sundials_band.lean",
+        "constant:proofs/lean4/sundials_dense.lean",
+        "constant:proofs/lean4/sundials_math.lean",
+        "custom_axiom:proofs/lean4/cvode.lean",
+        "custom_axiom:proofs/lean4/equiv_sundials_iterative.lean",
+        "custom_axiom:proofs/lean4/fusion_sop_flagno.lean",
+        "custom_axiom:proofs/lean4/fusion_sop_monopole.lean",
+        "custom_axiom:proofs/lean4/jfnk_autodiff.lean",
+        "custom_axiom:proofs/lean4/master_spec.lean",
+        "custom_axiom:proofs/lean4/nvector_parallel.lean",
+        "custom_axiom:proofs/lean4/psc_sop_ph_lyapunov.lean",
+        "custom_axiom:proofs/lean4/roadmap/v2_upgrades.lean",
+        "custom_axiom:proofs/lean4/roadmap/v3_adjoint.lean",
+        "custom_axiom:proofs/lean4/roadmap/v3_advanced_solvers.lean",
+        "custom_axiom:proofs/lean4/roadmap/v3_ida.lean",
+        "custom_axiom:proofs/lean4/roadmap/v6_autodiscovery.lean",
+        "custom_axiom:proofs/lean4/roadmap/v7_edge_hardware.lean",
+        "custom_axiom:proofs/lean4/roadmap/v8_phase4_disruptive.lean",
+        "custom_axiom:proofs/lean4/sundials_math.lean",
+        "vacuous_true_conclusion:proofs/lean4/cvode_newton_convergence.lean",
+        "vacuous_true_conclusion:proofs/lean4/equiv_cvode_bandpre.lean",
+        "vacuous_true_conclusion:proofs/lean4/equiv_cvode_io.lean",
+        "vacuous_true_conclusion:proofs/lean4/equiv_sundials_band.lean",
+        "vacuous_true_conclusion:proofs/lean4/equiv_sundials_dense.lean",
+        "vacuous_true_conclusion:proofs/lean4/equiv_sundials_linearsolver.lean",
+        "vacuous_true_conclusion:proofs/lean4/equiv_sundials_matrix.lean",
+        "vacuous_true_conclusion:proofs/lean4/roadmap/v6_autodiscovery.lean",
+        "vacuous_true_conclusion:proofs/lean4/sundials_math.lean",
+        "vacuous_true_conclusion:proofs/lean4/sundials_matrix.lean",
+        "vacuous_true_conclusion:proofs/lean4/sundials_nvector.lean"
+      ],
+      "rust_pub_fn_count": 347,
+      "rust_unsafe_count": 2,
+      "security_scanned_files": 25,
+      "security_passed": true,
+      "security_risk_score": 0,
+      "security_findings_count": 0,
+      "live_trap_samples": [
+        {
+          "signature": "theorem cvRcheck1_nullptr_fails :\n    (cvRcheck1_spec none).fst = CV_RTFUNC_FAIL",
+          "local_triaxial_passed": true,
+          "live_scored": true,
+          "latent_energy": 0.667607,
+          "calibrated_threshold": 0.82667,
+          "latent_trap_flagged": false,
+          "passed": true
+        }
+      ],
+      "embedded_snippets_count": 4,
+      "improvement_recommendations": [
+        "Branch 'merge-mcp-temp' is 32 commits behind origin/main; sync or merge updates.",
+        "Unmerged JEPA branch(es) detected (feat/jepa-leanlm-option-b-advisor); review and port verified proofs.",
+        "17 open Lean 4 `sorry` obligation(s) found; dispatch `lean4_prover_p0` + `:8094/v2/jepa/prove` to close.",
+        "32 structural vacuity/bypass pattern(s) detected (constant:proofs/lean4/equiv_sundials_band.lean, constant:proofs/lean4/fusion_sop_monopole.lean, constant:proofs/lean4/sundials_band.lean); replace with genuine specifications.",
+        "2 non-test Rust `unsafe` occurrence(s); audit invariants with `rust_verus_p0` (Verus/Miri)."
+      ]
+    },
+    {
+      "repo": "fenris-cmrr",
+      "path": "/home/callensxavier_gmail_com/fenris-cmrr",
+      "exists": true,
+      "git_branch": "main",
+      "commits_behind_origin_main": 0,
+      "unmerged_jepa_branches": [],
+      "file_counts": {
+        "lean": 0,
+        "rust": 8,
+        "python": 0,
+        "c_cpp": 1
+      },
+      "routing_mode": "federated_linear_fusion",
+      "primary_adapter_id": "rust_verus_p0",
+      "adapter_weights": {
+        "rust_verus_p0": 0.6667,
+        "physlm_sundials_p0": 0.3333
+      },
+      "lean_theorems_count": 0,
+      "planted_control_sorries": 0,
+      "open_obligation_sorries": 0,
+      "vacuity_or_bypass_flags": [],
+      "rust_pub_fn_count": 14,
+      "rust_unsafe_count": 7,
+      "security_scanned_files": 7,
+      "security_passed": true,
+      "security_risk_score": 0,
+      "security_findings_count": 0,
+      "live_trap_samples": [],
+      "embedded_snippets_count": 4,
+      "improvement_recommendations": [
+        "7 non-test Rust `unsafe` occurrence(s); audit invariants with `rust_verus_p0` (Verus/Miri)."
+      ]
+    },
+    {
+      "repo": "triangular-universal-optimality-lean",
+      "path": "/home/callensxavier_gmail_com/triangular-universal-optimality-lean",
+      "exists": true,
+      "git_branch": "main",
+      "commits_behind_origin_main": 14,
+      "unmerged_jepa_branches": [
+        "feat/jepa-leanlm-option-b-advisor"
+      ],
+      "file_counts": {
+        "lean": 9,
+        "rust": 0,
+        "python": 1,
+        "c_cpp": 0
+      },
+      "routing_mode": "single_specialist",
+      "primary_adapter_id": "lean4_prover_p0",
+      "adapter_weights": {
+        "lean4_prover_p0": 1.0
+      },
+      "lean_theorems_count": 61,
+      "planted_control_sorries": 1,
+      "open_obligation_sorries": 0,
+      "vacuity_or_bypass_flags": [
+        "custom_axiom:lean/Triangular/AxiomsD4.lean"
+      ],
+      "rust_pub_fn_count": 0,
+      "rust_unsafe_count": 0,
+      "security_scanned_files": 1,
+      "security_passed": true,
+      "security_risk_score": 0,
+      "security_findings_count": 0,
+      "live_trap_samples": [
+        {
+          "signature": "lemma iterate_deriv_comp_mul (f : \u211d \u2192 \u211d) (c : \u211d) :\n    \u2200 r : \u2115, deriv^[r] (fun t => f (c * t)) = fun t => c ^ r * deriv^[r] f (c * t)\n  | 0 => by funext t; simp",
+          "local_triaxial_passed": true,
+          "live_scored": true,
+          "latent_energy": 0.796435,
+          "calibrated_threshold": 0.82667,
+          "latent_trap_flagged": false,
+          "passed": true
+        }
+      ],
+      "embedded_snippets_count": 4,
+      "improvement_recommendations": [
+        "Branch 'main' is 14 commits behind origin/main; sync or merge updates.",
+        "Unmerged JEPA branch(es) detected (feat/jepa-leanlm-option-b-advisor); review and port verified proofs.",
+        "1 structural vacuity/bypass pattern(s) detected (custom_axiom:lean/Triangular/AxiomsD4.lean); replace with genuine specifications.",
+        "1 planted negative-control `sorry` marker(s) verified isolated in `*Controls.lean`."
+      ]
+    },
+    {
+      "repo": "SocrateAI-Scientific-Oncology-Epigenetics",
+      "path": "/home/callensxavier_gmail_com/SocrateAI-Scientific-Oncology-Epigenetics",
+      "exists": true,
+      "git_branch": "main",
+      "commits_behind_origin_main": 19,
+      "unmerged_jepa_branches": [],
+      "file_counts": {
+        "lean": 12,
+        "rust": 1,
+        "python": 221,
+        "c_cpp": 0
+      },
+      "routing_mode": "federated_linear_fusion",
+      "primary_adapter_id": "lean4_prover_p0",
+      "adapter_weights": {
+        "lean4_prover_p0": 0.6,
+        "biolm_genomics_p0": 0.4
+      },
+      "lean_theorems_count": 185,
+      "planted_control_sorries": 0,
+      "open_obligation_sorries": 0,
+      "vacuity_or_bypass_flags": [],
+      "rust_pub_fn_count": 0,
+      "rust_unsafe_count": 0,
+      "security_scanned_files": 25,
+      "security_passed": true,
+      "security_risk_score": 0,
+      "security_findings_count": 0,
+      "live_trap_samples": [
+        {
+          "signature": "theorem size_doubling_time (g : \u211d) (hg : g \u2260 0) : size g (Real.log 2 / g) = 2",
+          "local_triaxial_passed": true,
+          "live_scored": true,
+          "latent_energy": 0.836695,
+          "calibrated_threshold": 0.82667,
+          "latent_trap_flagged": true,
+          "passed": false
+        }
+      ],
+      "embedded_snippets_count": 4,
+      "improvement_recommendations": [
+        "Branch 'main' is 19 commits behind origin/main; sync or merge updates."
+      ]
+    },
+    {
+      "repo": "SocrateAI-Scientific-Genetic-pr",
+      "path": "/home/callensxavier_gmail_com/SocrateAI-Scientific-Genetic-pr",
+      "exists": true,
+      "git_branch": "contrib/programme-n4-isothermal-2026-10-26",
+      "commits_behind_origin_main": 0,
+      "unmerged_jepa_branches": [],
+      "file_counts": {
+        "lean": 45,
+        "rust": 15,
+        "python": 43,
+        "c_cpp": 0
+      },
+      "routing_mode": "federated_linear_fusion",
+      "primary_adapter_id": "rust_verus_p0",
+      "adapter_weights": {
+        "rust_verus_p0": 0.375,
+        "lean4_prover_p0": 0.375,
+        "biolm_genomics_p0": 0.25
+      },
+      "lean_theorems_count": 317,
+      "planted_control_sorries": 5,
+      "open_obligation_sorries": 0,
+      "vacuity_or_bypass_flags": [],
+      "rust_pub_fn_count": 103,
+      "rust_unsafe_count": 1,
+      "security_scanned_files": 25,
+      "security_passed": true,
+      "security_risk_score": 0,
+      "security_findings_count": 0,
+      "live_trap_samples": [
+        {
+          "signature": "theorem violates :\n    max (ANSE.GeneticaReticulata.ratioN (ANSE.GeneticaReticulata.diff3xy sx sy sz) (ANSE.GeneticaReticulata.comparable3 sx sy sz))\n        (A",
+          "local_triaxial_passed": true,
+          "live_scored": true,
+          "latent_energy": 1.098861,
+          "calibrated_threshold": 0.82667,
+          "latent_trap_flagged": true,
+          "passed": false
+        }
+      ],
+      "embedded_snippets_count": 4,
+      "improvement_recommendations": [
+        "5 planted negative-control `sorry` marker(s) verified isolated in `*Controls.lean`.",
+        "1 non-test Rust `unsafe` occurrence(s); audit invariants with `rust_verus_p0` (Verus/Miri)."
+      ]
+    },
+    {
+      "repo": "SocrateAI-Scientific-DualScaleSimulator",
+      "path": "/home/callensxavier_gmail_com/SocrateAI-Scientific-DualScaleSimulator",
+      "exists": true,
+      "git_branch": "main",
+      "commits_behind_origin_main": 10,
+      "unmerged_jepa_branches": [
+        "feat/jepa-leanlm-option-b-advisor"
+      ],
+      "file_counts": {
+        "lean": 26,
+        "rust": 9,
+        "python": 420,
+        "c_cpp": 0
+      },
+      "routing_mode": "federated_linear_fusion",
+      "primary_adapter_id": "rust_verus_p0",
+      "adapter_weights": {
+        "rust_verus_p0": 0.5,
+        "lean4_prover_p0": 0.5
+      },
+      "lean_theorems_count": 103,
+      "planted_control_sorries": 0,
+      "open_obligation_sorries": 0,
+      "vacuity_or_bypass_flags": [
+        "custom_axiom:proofs/BuscherRules.lean",
+        "custom_axiom:proofs/LeanscratchDB/HoloAlg.lean"
+      ],
+      "rust_pub_fn_count": 30,
+      "rust_unsafe_count": 0,
+      "security_scanned_files": 25,
+      "security_passed": true,
+      "security_risk_score": 0,
+      "security_findings_count": 0,
+      "live_trap_samples": [
+        {
+          "signature": "theorem k3_signature_is_three_nineteen : sigK3 = \u27e83, 19\u27e9",
+          "local_triaxial_passed": true,
+          "live_scored": true,
+          "latent_energy": 0.353569,
+          "calibrated_threshold": 0.82667,
+          "latent_trap_flagged": false,
+          "passed": true
+        }
+      ],
+      "embedded_snippets_count": 4,
+      "improvement_recommendations": [
+        "Branch 'main' is 10 commits behind origin/main; sync or merge updates.",
+        "Unmerged JEPA branch(es) detected (feat/jepa-leanlm-option-b-advisor); review and port verified proofs.",
+        "2 structural vacuity/bypass pattern(s) detected (custom_axiom:proofs/BuscherRules.lean, custom_axiom:proofs/LeanscratchDB/HoloAlg.lean); replace with genuine specifications."
+      ]
+    },
+    {
+      "repo": "SocrateAI-Scientific-Agora-K3-DarkMatter",
+      "path": "/home/callensxavier_gmail_com/SocrateAI-Scientific-Agora-K3-DarkMatter",
+      "exists": true,
+      "git_branch": "main",
+      "commits_behind_origin_main": 108,
+      "unmerged_jepa_branches": [
+        "feat/jepa-leanlm-option-b-advisor"
+      ],
+      "file_counts": {
+        "lean": 64,
+        "rust": 0,
+        "python": 175,
+        "c_cpp": 0
+      },
+      "routing_mode": "single_specialist",
+      "primary_adapter_id": "lean4_prover_p0",
+      "adapter_weights": {
+        "lean4_prover_p0": 1.0
+      },
+      "lean_theorems_count": 484,
+      "planted_control_sorries": 0,
+      "open_obligation_sorries": 5,
+      "vacuity_or_bypass_flags": [
+        "custom_axiom:lean4_formal_proofs/Agora/Conjectures/MirrorSymmetry.lean",
+        "custom_axiom:lean4_formal_proofs/Agora/Discovery/FanoSupercongruences.lean",
+        "custom_axiom:lean4_formal_proofs/Agora/Topology/AtiyahSinger.lean",
+        "custom_axiom:lean4_formal_proofs/Structures/Axioms/B1_Screening.lean",
+        "custom_axiom:lean4_formal_proofs/Structures/CooperS10Recurrence.lean",
+        "custom_axiom:lean4_formal_proofs/Structures/CooperS7Recurrence.lean",
+        "custom_axiom:lean4_formal_proofs/Structures/S20Recurrence.lean",
+        "custom_axiom:lean4_formal_proofs/Structures/T103Recurrence.lean",
+        "vacuous_prop_def_true:lean4_formal_proofs/Structures/CooperS7_Topology.lean",
+        "vacuous_prop_def_true:lean4_formal_proofs/poc_large_model.lean"
+      ],
+      "rust_pub_fn_count": 0,
+      "rust_unsafe_count": 0,
+      "security_scanned_files": 25,
+      "security_passed": true,
+      "security_risk_score": 0,
+      "security_findings_count": 0,
+      "live_trap_samples": [
+        {
+          "signature": "theorem TN_symm (N : \u2124) : (TN N)\u1d40 = TN N",
+          "local_triaxial_passed": true,
+          "live_scored": true,
+          "latent_energy": 0.74156,
+          "calibrated_threshold": 0.82667,
+          "latent_trap_flagged": false,
+          "passed": true
+        }
+      ],
+      "embedded_snippets_count": 4,
+      "improvement_recommendations": [
+        "Branch 'main' is 108 commits behind origin/main; sync or merge updates.",
+        "Unmerged JEPA branch(es) detected (feat/jepa-leanlm-option-b-advisor); review and port verified proofs.",
+        "5 open Lean 4 `sorry` obligation(s) found; dispatch `lean4_prover_p0` + `:8094/v2/jepa/prove` to close.",
+        "10 structural vacuity/bypass pattern(s) detected (custom_axiom:lean4_formal_proofs/Agora/Conjectures/MirrorSymmetry.lean, custom_axiom:lean4_formal_proofs/Agora/Discovery/FanoSupercongruences.lean, custom_axiom:lean4_formal_proofs/Agora/Topology/AtiyahSinger.lean); replace with genuine specifications."
+      ]
+    },
+    {
+      "repo": "SocrateAI-Scientific-CondensedMatterTheory",
+      "path": "/home/callensxavier_gmail_com/SocrateAI-Scientific-CondensedMatterTheory",
+      "exists": true,
+      "git_branch": "main",
+      "commits_behind_origin_main": 160,
+      "unmerged_jepa_branches": [],
+      "file_counts": {
+        "lean": 0,
+        "rust": 0,
+        "python": 0,
+        "c_cpp": 0
+      },
+      "routing_mode": "fallback_swarm",
+      "primary_adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "adapter_weights": {
+        "jepa_x_6way_swarm_fused_p0": 1.0
+      },
+      "lean_theorems_count": 0,
+      "planted_control_sorries": 0,
+      "open_obligation_sorries": 0,
+      "vacuity_or_bypass_flags": [],
+      "rust_pub_fn_count": 0,
+      "rust_unsafe_count": 0,
+      "security_scanned_files": 0,
+      "security_passed": true,
+      "security_risk_score": 0,
+      "security_findings_count": 0,
+      "live_trap_samples": [],
+      "embedded_snippets_count": 0,
+      "improvement_recommendations": [
+        "Branch 'main' is 160 commits behind origin/main; sync or merge updates."
+      ]
+    },
+    {
+      "repo": "SocrateAI-Scientific-QuantumComputing",
+      "path": "/home/callensxavier_gmail_com/SocrateAI-Scientific-QuantumComputing",
+      "exists": true,
+      "git_branch": "main",
+      "commits_behind_origin_main": 0,
+      "unmerged_jepa_branches": [],
+      "file_counts": {
+        "lean": 0,
+        "rust": 0,
+        "python": 0,
+        "c_cpp": 0
+      },
+      "routing_mode": "fallback_swarm",
+      "primary_adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "adapter_weights": {
+        "jepa_x_6way_swarm_fused_p0": 1.0
+      },
+      "lean_theorems_count": 0,
+      "planted_control_sorries": 0,
+      "open_obligation_sorries": 0,
+      "vacuity_or_bypass_flags": [],
+      "rust_pub_fn_count": 0,
+      "rust_unsafe_count": 0,
+      "security_scanned_files": 0,
+      "security_passed": true,
+      "security_risk_score": 0,
+      "security_findings_count": 0,
+      "live_trap_samples": [],
+      "embedded_snippets_count": 0,
+      "improvement_recommendations": [
+        "Clean under JEPA-X `jepa_x_6way_swarm_fused_p0` (fallback_swarm); ready for Run 6F corpus indexing."
+      ]
+    },
+    {
+      "repo": "SocrateAI-Wolfram-Hypergraph",
+      "path": "/home/callensxavier_gmail_com/SocrateAI-Wolfram-Hypergraph",
+      "exists": true,
+      "git_branch": "main",
+      "commits_behind_origin_main": 0,
+      "unmerged_jepa_branches": [],
+      "file_counts": {
+        "lean": 4,
+        "rust": 0,
+        "python": 28,
+        "c_cpp": 0
+      },
+      "routing_mode": "single_specialist",
+      "primary_adapter_id": "lean4_prover_p0",
+      "adapter_weights": {
+        "lean4_prover_p0": 1.0
+      },
+      "lean_theorems_count": 9,
+      "planted_control_sorries": 0,
+      "open_obligation_sorries": 0,
+      "vacuity_or_bypass_flags": [],
+      "rust_pub_fn_count": 0,
+      "rust_unsafe_count": 0,
+      "security_scanned_files": 13,
+      "security_passed": true,
+      "security_risk_score": 0,
+      "security_findings_count": 0,
+      "live_trap_samples": [
+        {
+          "signature": "theorem volume_strictly_increasing (t : Nat) :\n  volume t < volume (t + 1)",
+          "local_triaxial_passed": true,
+          "live_scored": true,
+          "latent_energy": 0.660491,
+          "calibrated_threshold": 0.82667,
+          "latent_trap_flagged": false,
+          "passed": true
+        }
+      ],
+      "embedded_snippets_count": 4,
+      "improvement_recommendations": [
+        "Clean under JEPA-X `lean4_prover_p0` (single_specialist); ready for Run 6F corpus indexing."
+      ]
+    },
+    {
+      "repo": "SocrateAI-Scientific-Mensura",
+      "path": "/home/callensxavier_gmail_com/SocrateAI-Scientific-Mensura",
+      "exists": true,
+      "git_branch": "lean/migrate-v4.34.0",
+      "commits_behind_origin_main": 0,
+      "unmerged_jepa_branches": [],
+      "file_counts": {
+        "lean": 3,
+        "rust": 1,
+        "python": 147,
+        "c_cpp": 1
+      },
+      "routing_mode": "single_specialist",
+      "primary_adapter_id": "lean4_prover_p0",
+      "adapter_weights": {
+        "lean4_prover_p0": 1.0
+      },
+      "lean_theorems_count": 14,
+      "planted_control_sorries": 0,
+      "open_obligation_sorries": 0,
+      "vacuity_or_bypass_flags": [],
+      "rust_pub_fn_count": 0,
+      "rust_unsafe_count": 0,
+      "security_scanned_files": 25,
+      "security_passed": true,
+      "security_risk_score": 0,
+      "security_findings_count": 0,
+      "live_trap_samples": [
+        {
+          "signature": "theorem genesis_no_singularity (\u03b1 R : \u211d) (h\u03b1 : 0 < \u03b1) (hR : 0 < R) : 0 < t_dual_radius \u03b1 R",
+          "local_triaxial_passed": true,
+          "live_scored": true,
+          "latent_energy": 0.79795,
+          "calibrated_threshold": 0.82667,
+          "latent_trap_flagged": false,
+          "passed": true
+        }
+      ],
+      "embedded_snippets_count": 4,
+      "improvement_recommendations": [
+        "Clean under JEPA-X `lean4_prover_p0` (single_specialist); ready for Run 6F corpus indexing."
+      ]
+    }
+  ],
+  "receipt_sha256": "9a0e172931a6f81be49a1a508cedced90283dac3f185b5dc9e7e6b857980ba56"
+}

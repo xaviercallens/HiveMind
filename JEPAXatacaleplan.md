@@ -207,6 +207,34 @@ Before launching the `8 GB` GPU campaign (and with **`0 MiB` GPU VRAM**, keeping
 
 ---
 
+## 11. Sovereign Open-Source & French Mathematical AI Alliance (*"L'Esprit de l'X"* — `Reachy Mini`, `LeRobot`, `Mistral Crash Dynamics` & École Polytechnique)
+
+Against closed American Big Tech gigawatt token mills, `JEPA-X At Scale` establishes an open scientific counter-model grounded in French mathematical rigor (**Monge, Lagrange, Cauchy, Poincaré, Schwartz, Lions**), open hardware (**Pollen Robotics `Reachy Mini` × Hugging Face `LeRobot`**), and verifiable compact physics world models:
+
+1. **Uniting Four Complementary French & Open-Source Pillars (`0.00 EUR / 0.00 USD`):**
+   - **Yann LeCun (`JEPA` / `LeJEPA` & `SIGReg`):** non-generative predictive architectures in continuous representation space without pixel waste.
+   - **Hugging Face & Pollen Robotics (`LeRobot` & `Reachy Mini`, Thomas Wolf `X`):** 9-DoF open desktop robotics (`6-DOF Stewart head + body_yaw + 2 antennas`, MuJoCo `reachy-mini-daemon --sim`) natively logging standardized `LeRobotDataset` episodes ([`docs/REACHY_MINI_JEPA_INTEGRATION.md`](docs/REACHY_MINI_JEPA_INTEGRATION.md)).
+   - **Mistral AI (`Mistral Crash Dynamics` / *Crashtral*, Dec 3, 2026, Arthur Mensch & Guillaume Lample `X`):** a **`1.5B`-parameter** *Armadillo* mesh transformer trained on **`40,000` full-vehicle simulations** achieving millimeter structural crash fidelity in seconds, with **open weights arriving on Hugging Face in January 2027** — proving independently that compact `~1.5B` domain-grounded physical world models match heavy PDE/FEM solvers!
+   - **HiveMind (`JEPA-X` + `JEPA-ReachyMini-v1`):** provides orthogonal $\ker(V_0)$ composability + deterministic non-clamping verification (`Lean 4`, `rusty-SUNDIALS`, `DOP853`, Stewart CBF).
+
+2. **Measured First `JEPA-ReachyMini-v1` World Model (`0 MiB` GPU VRAM, CPU Receipt [`JEPA_REACHY_MINI_V1_CPU_RECEIPT.json`](artifacts/experiments/JEPA_REACHY_MINI_V1_CPU_RECEIPT.json)):**
+   Trained in **`42.48 s` on CPU** over `2,400` `DOP853` 9-DoF transitions (`latent_dim = 64`) using **pre-normalization `SIGReg`** ($\lambda = 0.40$ + per-slice variance uniformity) and Lie-tangent incremental actions:
+   - **Latent Health:** `RankMe = 24.433 / 64` (`> 22` input manifold dimension, up **`11.5x`** from `2.12`), **`0.0%` dead dimensions**, `next_latent_cosine = 0.978`, `CBF accuracy = 93.75%`, **`unsafe_breach_auroc = 0.9596`**.
+   - **Zero-Drift Sim-to-Real `P_0` Adapter:** calibrated on `320` high-friction dynamics transitions (`1.35x` damping) with `max_p0_annihilation_norm = 3.817e-07 < 1e-6`.
+   - **36 Held-Out Wide-Azimuth Tracking Episodes (`±75°` to `±145°`, `8 × 0.14 s`):**
+     - `naive_head_only_unclamped`: **`0.0%`** non-clamping safe (`min_cbf = -3.8794`).
+     - `daemon_silent_clamp_baseline` (simulating `reachy-mini-daemon` clamping at `±65°`): `97.22%` clamped-safe, **but `46.69°` mean final gaze error**.
+     - `jepa_reachy_mini_v1_learned_mpc` (pure learned JEPA dynamics + CBF critic, `6.84 ms` CPU): **`88.89%`** safe (`32/36`), **`21.40°`** mean gaze error.
+     - `jepa_reachy_mini_v1_cbf_shielded` (JEPA MPC + exact Lagrange/Stewart CBF veto, `13.38 ms` CPU $\approx 75\text{ Hz}$): **`100.0%` (`36/36`) safe**, **`16.09°`** mean gaze error (`min_cbf = +0.1967`).
+
+3. **Open Call to École Polytechnique (`l'X`) Students (`PSC`, `3A`, `X-IA`, `X-Robotique`), `AX` Alumni & Makers (`CHALLENGE-X1`–`CHALLENGE-X4`):**
+   - **`CHALLENGE-X1` (Monge–Grassmann Subspace Bounds):** prove tighter constructive frame-packing bounds inside $\ker(V_0)$ in Lean 4 (`0 sorry`) beyond $N = 24$ specialists.
+   - **`CHALLENGE-X2` (Lagrange–Stewart Embodied `LeRobot` Control):** test [`src/hivemind/jepa/reachy_mini_jepa.py`](src/hivemind/jepa/reachy_mini_jepa.py) inside `reachy-mini-daemon --sim` MuJoCo and on physical Reachy Mini units (publishing anonymized `LeRobotDataset` benchmarks).
+   - **`CHALLENGE-X3` (`Mistral Crash Dynamics 1.5B` × `JEPA-PhysLM` PDE Bridge):** connect Mistral's January 2027 open-weight `1.5B` crash simulator to our symplectic/elastoplastic invariance oracles (`rusty-SUNDIALS` / `DOP853`).
+   - **`CHALLENGE-X4` (Sovereign `8 GB` Federated `~40 MB` Adapters):** reproduce and push pre-normalized `SIGReg` + `DAPO` across 10–100 consumer GPUs without touching gigawatt datacenters.
+
+---
+
 <a name="part-ii--édition-française"></a>
 # PART II — ÉDITION FRANÇAISE
 
@@ -335,3 +363,31 @@ Sans consommer **`0 Mio` de VRAM GPU** (afin de préserver intégralement la Tes
 4. **`E_CPU_4` (Encombrement réel du sous-espace $\ker(V_0)$ sur nos 6 checkpoints `7,62B`, `layers.22.gate_proj`, $N = 6 \to 24$) :** la moyenne uniforme $T_{23}$ passe de **`99,77 %`** d'énergie SVD rang-64 (`0,3628` cosinus cible) à $N=6$ à **`83,55 %`** (`0,1387` cosinus) à $N=24$, tandis que le **routage Top-2 épars** préserve **`0,9610`** de cosinus cible (**`6,93x`** la moyenne uniforme à $N=24$).
 
 > **Rigueur de réfutation et compression de traces :** Tous les oracles physiques/robotiques appliquent le **refus strict du *clamping* silencieux**, complétés par la compression par décroissance cosinus des longues traces multi-tours pour maintenir l'exécution sous `8 Go` VRAM.
+
+---
+
+## 11. Alliance Open-Source & Excellence Mathématique Française (*« L'Esprit de l'X »* — `Reachy Mini`, `LeRobot`, `Mistral Crash Dynamics` & Appel aux Étudiants de l'École Polytechnique)
+
+Face aux usines à jetons propriétaires des géants américains, `JEPA-X At Scale` réunit **la rigueur mathématique à la française** (**Monge, Lagrange, Cauchy, Poincaré, Schwartz, Lions**), le matériel ouvert et les modèles mondiaux compacts vérifiables :
+
+1. **Convergence de quatre forces complémentaires (`0,00 EUR / 0,00 USD`) :**
+   - **Yann LeCun (`JEPA` / `LeJEPA` & `SIGReg`) :** modèles du monde prédictifs dans l'espace latent, sans gaspillage à reconstruire chaque pixel.
+   - **Hugging Face & Pollen Robotics (`LeRobot` & `Reachy Mini`, Thomas Wolf `X`) :** robotique de bureau ouverte `9 DoF` (tête parallèle de Stewart `6 axes` + `body_yaw` `±160°` + `2` antennes expressives, simulateur MuJoCo `reachy-mini-daemon --sim`) au format standardisé `LeRobotDataset` ([`docs/REACHY_MINI_JEPA_INTEGRATION.md`](docs/REACHY_MINI_JEPA_INTEGRATION.md)).
+   - **Mistral AI (`Mistral Crash Dynamics` / *Crashtral*, 3 déc. 2026, Arthur Mensch & Guillaume Lample `X`) :** modèle fondationnel physique de **`1,5 milliard` de paramètres** (*Armadillo* entraîné sur `40 000` simulations complètes de collision) prédisant les déformations plastiques au millimètre en quelques secondes, avec **poids ouverts annoncés sur Hugging Face en janvier 2027** — la preuve qu'un modèle physique compact `~1,5B` rivalise avec les solveurs éléments finis géants !
+   - **HiveMind (`JEPA-X` + `JEPA-ReachyMini-v1`) :** composabilité orthogonale sans oubli dans $\ker(V_0)$ et vérificateurs formels/dynamiques sans *clamping* (`Lean 4`, `rusty-SUNDIALS`, `DOP853`, bouclier CBF de Stewart).
+
+2. **Premier Modèle Monde entraîné pour votre futur `Reachy Mini` (`0 Mio` VRAM GPU, [`JEPA_REACHY_MINI_V1_CPU_RECEIPT.json`](artifacts/experiments/JEPA_REACHY_MINI_V1_CPU_RECEIPT.json)) :**
+   Entraîné en **`42,48 s` sur CPU** (`2 400` transitions `DOP853`, `latent_dim = 64`) avec **`SIGReg` pré-normalisation** ($\lambda = 0,40$) et actions tangentes locales :
+   - **Santé latente :** `RankMe = 24,433 / 64` (soit **11,5×** le `2,12` de `E_CPU_1`, pour `22` degrés de variété en entrée), **`0,0 %` de dimensions mortes**, cosinus latent `0,978`, précision CBF `93,75 %`, **`AUROC de détection de violation = 0,9596`**.
+   - **Personnalisation *sim-to-real* `P_0` sans oubli :** `max_p0_annihilation_norm = 3,817e-07 < 10^{-6}` sous frottement moteur `1,35×`.
+   - **Banc d'essai actif à grand azimut (`36` cibles `±75°` à `±145°`, `8` pas de `0,14 s`) :**
+     - `naive_head_only_unclamped` (rotation tête seule) : **`0,0 %` sûr** (`min_cbf = -3,8794`).
+     - `daemon_silent_clamp_baseline` (butée silencieuse du démon à `±65°`) : `97,22 %`, **mais `46,69°` d'erreur moyenne de regard** !
+     - `jepa_reachy_mini_v1_learned_mpc` (`100 %` critique JEPA apprise sans bouclier analytique, `6,84 ms` CPU) : **`88,89 %` sûr (`32/36`)**, erreur réduite à **`21,40°`**.
+     - `jepa_reachy_mini_v1_cbf_shielded` (MPC JEPA + bouclier CBF Lagrange–Stewart, **`13,38 ms` CPU $\approx 75\text{ Hz}$**) : **`100,0 %` sûr (`36/36`)**, erreur réduite à **`16,09°`** (`min_cbf = +0,1967`).
+
+3. **Invitation ouverte aux Élèves de l'École Polytechnique (`l'X` — `PSC` 2A, `3A`, `X-IA`, `X-Robotique`), aux anciens (`AX`) & aux Makers :**
+   - **`CHALLENGE-X1` (Empaquetage spectral Monge–Grassmann) :** prouver en Lean 4 (`0 sorry`) les bornes optimales de capacité orthogonale dans $\ker(V_0)$ au-delà de `24` spécialités.
+   - **`CHALLENGE-X2` (Mécanique de Lagrange–Stewart sur `Reachy Mini`) :** brancher [`src/hivemind/jepa/reachy_mini_jepa.py`](src/hivemind/jepa/reachy_mini_jepa.py) sur `reachy-mini-daemon --sim` (MuJoCo) et sur les robots physiques en publiant des épisodes `LeRobotDataset` vérifiés.
+   - **`CHALLENGE-X3` (Pont physique `Mistral Crash Dynamics 1.5B` × `JEPA-PhysLM`) :** dès l'ouverture des poids sur Hugging Face en janvier 2027, coupler les lois de conservation/dissipation élastoplastique aux oracles `rusty-SUNDIALS` / `DOP853`.
+   - **`CHALLENGE-X4` (Fédération citoyenne `8 Go` `~40 Mo`) :** passer à l'échelle sur `10–100` GPU à Noël puis `1 000` GPU en 2027 avec `SIGReg` pré-normalisation — l'école française des mathématiques face à l'approche brute des géants propriétaires.

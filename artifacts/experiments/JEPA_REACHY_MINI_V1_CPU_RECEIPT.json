@@ -1,0 +1,77 @@
+{
+  "schema": "hivemind.jepa_x.reachy_mini_v1_cpu_receipt/1",
+  "generated_utc": "2026-12-06T12:52:18Z",
+  "gpu_vram_mib": 0,
+  "elapsed_seconds": 42.48,
+  "checkpoint_path": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/jepa_reachy_mini_v1_p0_cpu.pt",
+  "dataset": {
+    "train_dop853_transitions": 2400,
+    "heldout_test_transitions": 400,
+    "sim2real_friction_adapt_transitions": 320
+  },
+  "heldout_world_model_metrics": {
+    "sigreg_mode": "pre_normalization_lambda_0.40_unit_slice_var",
+    "intrinsic_obs_dim": 22,
+    "latent_dim": 64,
+    "rankme_effective_dim": 24.433,
+    "collapsed_dims_pct": 0.0,
+    "next_latent_cosine": 0.978,
+    "cbf_margin_mae": 0.1254,
+    "cbf_safe_accuracy_pct": 93.75,
+    "unsafe_breach_auroc": 0.9596,
+    "gaze_cosine_mae": 0.0779,
+    "p0_encoder_annihilation_norm": 3.817e-07,
+    "p0_predictor_annihilation_norm": 1.84e-07,
+    "max_p0_annihilation_norm": 3.817e-07
+  },
+  "wide_azimuth_active_perception_benchmark": {
+    "horizon_steps": 8,
+    "step_dt_seconds": 0.14,
+    "strategies": {
+      "naive_head_only_unclamped": {
+        "episodes": 36,
+        "non_clamping_safe_episodes": 0,
+        "non_clamping_safe_rate_pct": 0.0,
+        "mean_final_gaze_deg_error": 0.0,
+        "min_observed_cbf_margin": -3.8794,
+        "mean_plan_ms_cpu": 0.002
+      },
+      "daemon_silent_clamp_baseline": {
+        "episodes": 36,
+        "non_clamping_safe_episodes": 35,
+        "non_clamping_safe_rate_pct": 97.22,
+        "mean_final_gaze_deg_error": 46.69,
+        "min_observed_cbf_margin": -0.0123,
+        "mean_plan_ms_cpu": 0.015
+      },
+      "jepa_reachy_mini_v1_learned_mpc": {
+        "episodes": 36,
+        "non_clamping_safe_episodes": 32,
+        "non_clamping_safe_rate_pct": 88.89,
+        "mean_final_gaze_deg_error": 21.4,
+        "min_observed_cbf_margin": -0.141,
+        "mean_plan_ms_cpu": 6.836
+      },
+      "jepa_reachy_mini_v1_cbf_shielded": {
+        "episodes": 36,
+        "non_clamping_safe_episodes": 36,
+        "non_clamping_safe_rate_pct": 100.0,
+        "mean_final_gaze_deg_error": 16.09,
+        "min_observed_cbf_margin": 0.1967,
+        "mean_plan_ms_cpu": 13.384
+      }
+    },
+    "lerobot_sample_frames": 8,
+    "lerobot_frame_keys": [
+      "action",
+      "cbf_min_margin",
+      "episode_index",
+      "frame_index",
+      "gaze_cosine",
+      "next.done",
+      "observation.state",
+      "timestamp"
+    ]
+  },
+  "receipt_sha256": "a8f2f023a1ea9f616cace119135bdb61d06cd213275116bc116862bf1caf6d4f"
+}

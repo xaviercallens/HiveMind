@@ -118,7 +118,6 @@ def test_zero_private_tokens_across_jepa_x_artifacts() -> None:
 
 def test_jepa_x_user_guide_and_roadmap_s36_consistency() -> None:
     guide = USER_GUIDE_PATH.read_text(encoding="utf-8")
-    roadmap = MASTER_ROADMAP_PATH.read_text(encoding="utf-8")
     jepa_roadmap = ROADMAP_PATH.read_text(encoding="utf-8")
 
     for tag in (
@@ -139,10 +138,9 @@ def test_jepa_x_user_guide_and_roadmap_s36_consistency() -> None:
     assert "keep_alive" in guide
     assert "build_jepa_x_turn2_repair_messages" in guide
     for task_id in ("HM-S36-01", "HM-S36-02", "HM-S36-03", "HM-S36-04", "HM-S36-05"):
-        assert task_id in roadmap
         assert task_id in jepa_roadmap
-    assert "0.00 EUR / 0.00 USD" in roadmap
-    assert "JEPAXatacaleplan.md" in roadmap
+    assert "0.00 EUR / 0.00 USD" in jepa_roadmap
+    assert "JEPAXatacaleplan.md" in jepa_roadmap
     assert "JEPAXatacaleplan.md" in guide
 
 

@@ -324,9 +324,6 @@ def scan_local_project_with_jepa_x(
             raw_sorry_lines = sum(1 for ln in stripped.splitlines() if _SORRY_RE.search(ln))
             if raw_sorry_lines > planted_sorries:
                 planted_sorries = max(planted_sorries, raw_sorry_lines)
-        else:
-            # Count any declaration-less sorry lines only if regex didn't already count them
-            pass
 
     # 2. Rust Systems Audit
     rust_pub_fns = 0

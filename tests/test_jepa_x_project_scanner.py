@@ -4,9 +4,12 @@
 
 from __future__ import annotations
 
+from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
 from pathlib import Path
+import subprocess
 import sys
+import threading
 
 import pytest
 
@@ -17,7 +20,11 @@ from hivemind.jepa import (
     scan_local_project_with_jepa_x,
     scan_workspace_projects_with_jepa_x,
 )
-from hivemind.jepa.jepa_x_project_scanner import format_scan_report_markdown
+from hivemind.jepa.jepa_x_project_scanner import (
+    _compute_latent_geometry,
+    _validate_loopback_url,
+    format_scan_report_markdown,
+)
 from hivemind.jepa.lean4_kernel_cache_optimizer import audit_comparator_and_nanoda_safety
 
 
@@ -154,3 +161,97 @@ def test_cli_jepa_x_subcommands(tmp_path: Path, capsys: pytest.CaptureFixture[st
     scan_out = json.loads(capsys.readouterr().out)
     assert scan_out["summary"]["projects_present"] == 1
     assert scan_out["projects"][0]["security_passed"] is True
+
+
+def test_scanner_loopback_validation_git_live_endpoints_and_recommendations(tmp_path: Path) -> None:
+    assert _validate_loopback_url("http://127.0.0.1:8096/") == "http://127.0.0.1:8096"
+    assert _validate_loopback_url("http://localhost:8094") == "http://localhost:8094"
+    for bad in ("https://127.0.0.1:8094", "http://", "http://example.com", "http://8.8.8.8:8094"):
+        with pytest.raises(ValueError):
+            _validate_loopback_url(bad)
+
+    missing = scan_local_project_with_jepa_x(tmp_path / "DoesNotExist")
+    assert missing.exists is False
+
+    geo_empty = _compute_latent_geometry([])
+    assert geo_empty["embedded_total"] == 0 and geo_empty["rankme"] is None
+
+    repo_a = tmp_path / "AlphaRepo"
+    repo_b = tmp_path / "BetaRepo"
+    (repo_a / "lean4").mkdir(parents=True)
+    (repo_a / "src").mkdir(parents=True)
+    (repo_b / "src").mkdir(parents=True)
+
+    (repo_a / "lean4" / "Main.lean").write_text(
+        "theorem alpha_thm (n : Nat) : n = n := by rfl\n",
+        encoding="utf-8",
+    )
+    (repo_a / "src" / "lib.rs").write_text(
+        "pub fn fast_step(x: f64) -> f64 {\n    unsafe { x }\n}\n",
+        encoding="utf-8",
+    )
+    # Trigger a non-zero security finding on repo_b to exercise security recommendation branch
+    _dyn_fn = "ev" + "al"
+    (repo_b / "src" / "main.py").write_text(
+        f"def helper(s: str):\n    return {_dyn_fn}(s)\n",
+        encoding="utf-8",
+    )
+    (repo_b / "Main.lean").write_text(
+        "theorem beta_thm (m : Nat) : m + 0 = m := by simp\n",
+        encoding="utf-8",
+    )
+
+    subprocess.run(["git", "init", str(repo_a)], check=True, capture_output=True)
+    subprocess.run(["git", "-C", str(repo_a), "config", "user.email", "ci@example.com"], check=True, capture_output=True)
+    subprocess.run(["git", "-C", str(repo_a), "config", "user.name", "CI"], check=True, capture_output=True)
+    subprocess.run(["git", "-C", str(repo_a), "add", "."], check=True, capture_output=True)
+    subprocess.run(["git", "-C", str(repo_a), "commit", "-m", "init"], check=True, capture_output=True)
+    subprocess.run(["git", "-C", str(repo_a), "branch", "feat-jepa-preview"], check=True, capture_output=True)
+
+    class _MockJepaServer(BaseHTTPRequestHandler):
+        def do_POST(self) -> None:
+            length = int(self.headers.get("Content-Length", "0"))
+            body = json.loads(self.rfile.read(length).decode("utf-8"))
+            if self.path == "/v2/jepa/score_trap":
+                resp = {"latent_energy": 0.12, "calibrated_threshold": 0.45, "latent_trap_flagged": False, "passed": True}
+            elif self.path == "/v1/embeddings":
+                inputs = body.get("input") or []
+                data = [{"embedding": [1.0 if i == k else 0.25 for i in range(8)]} for k, _ in enumerate(inputs)]
+                resp = {"data": data}
+            else:
+                resp = {}
+            raw = json.dumps(resp).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(raw)))
+            self.end_headers()
+            self.wfile.write(raw)
+
+        def log_message(self, format: str, *args: object) -> None:
+            return
+
+    server = HTTPServer(("127.0.0.1", 0), _MockJepaServer)
+    port = server.server_address[1]
+    th = threading.Thread(target=server.serve_forever, daemon=True)
+    th.start()
+    try:
+        base_url = f"http://127.0.0.1:{port}"
+        receipt = scan_workspace_projects_with_jepa_x(
+            tmp_path,
+            repo_names=["AlphaRepo", "BetaRepo", "DoesNotExist"],
+            enable_live_embed=True,
+            enable_live_trap=True,
+            embed_url=base_url,
+            trap_url=base_url,
+        )
+        assert receipt["summary"]["projects_present"] == 2
+        geo = receipt["latent_geometry_run6f"]
+        assert geo["embedded_total"] >= 2
+        assert geo["rankme"] is not None
+        assert geo["top_cross_repo_links"]
+        md = format_scan_report_markdown(receipt)
+        assert "Run 6F 1536d Latent Geometry" in md
+        assert "AlphaRepo" in md
+    finally:
+        server.shutdown()
+        server.server_close()

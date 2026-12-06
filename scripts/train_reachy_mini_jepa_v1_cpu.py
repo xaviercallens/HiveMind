@@ -16,9 +16,6 @@ Applies two key engineering upgrades validated by our CPU laboratory pilot:
 from __future__ import annotations
 
 import os
-
-os.environ["CUDA_VISIBLE_DEVICES"] = ""
-
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -284,6 +281,7 @@ def _evaluate_4way_active_perception(
 
 
 def main() -> int:
+    os.environ.setdefault("CUDA_VISIBLE_DEVICES", "")
     t0 = time.perf_counter()
     torch.manual_seed(42)
     np.random.seed(42)

@@ -22,9 +22,6 @@ Runs strictly on CPU (`CUDA_VISIBLE_DEVICES=""`, 0 MiB GPU VRAM) across 3 seeds
 from __future__ import annotations
 
 import os
-
-os.environ["CUDA_VISIBLE_DEVICES"] = ""
-
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -36,7 +33,6 @@ import time
 from typing import Any
 
 import numpy as np
-from scipy.integrate import solve_ivp
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -50,6 +46,7 @@ for _p in (str(SCRIPTS_DIR), str(SRC_DIR)):
 
 from controllm_dynamics_oracle_verifier import (  # noqa: E402
     SO101_JOINT_VEL_MAX,
+    _solve_ivp_with_fallback as solve_ivp,
     so101_cbf_margin,
     so101_forward_kinematics,
 )
@@ -631,6 +628,7 @@ def run_exp4_real_7b_crowding() -> dict[str, Any]:
 
 
 def main() -> int:
+    os.environ.setdefault("CUDA_VISIBLE_DEVICES", "")
     t0 = time.perf_counter()
     e1 = run_exp1_sigreg_vs_vicreg()
     e2 = run_exp2_system2_so101_planning()

@@ -6,12 +6,9 @@ from __future__ import annotations
 import hashlib
 import importlib.util
 import json
-import os
 import re
 import sys
 from pathlib import Path
-
-os.environ["CUDA_VISIBLE_DEVICES"] = ""
 
 import torch
 

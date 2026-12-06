@@ -149,3 +149,19 @@ Each improvement below directly resolves an empirically observed bottleneck or f
 2. **Next Sprint (v4 Prover)**: **I1 (Stratified Replay + Goal-Count Shaping + KL Anchor)** + **I5 (Persistent `lean --server` / Pantograph + Value Head)** + **I6 (2-Turn Error-Trace Self-Repair)** + **I7 (Oracle-Rejected Hard-Negative Mining)**.
 3. **JEPA-X Phase 1 (Post-Release `v3.5.6`)**: **I3 (LoRA-Only EMA `Q=1024`)** + **I4 (Zero-VRAM JEPA Task Router in $\ker(V_0)$)** deployed first on **`JEPA-SecLM`** (Fuzzer/ASan), **`JEPA-RustLM / Verus`**, and **`JEPA-BioLM`** (ProteinGym/ClinVar/ESMFold).
 
+---
+
+## 7. Season 36 (`Wave 31` — Active Swarm Operations & User-Case Plan, `2026-12-06`)
+
+User & operator guide: **[`docs/JEPA_X_USER_GUIDE.md`](../JEPA_X_USER_GUIDE.md)** · Bilingual `10–1,000` GPU scale & `Reachy Mini` / Polytechnique / `Mistral Crash Dynamics` alliance plan: **[`JEPAXatacaleplan.md`](../../JEPAXatacaleplan.md)** · Zenodo `v2.0.0`: **[`10.5281/zenodo.24868986`](https://doi.org/10.5281/zenodo.24868986)** · Reachy Mini guide: **[`docs/REACHY_MINI_JEPA_INTEGRATION.md`](../REACHY_MINI_JEPA_INTEGRATION.md)**.
+
+> **Charter & Cost Reminder:** Every task below obeys the **`0.00 EUR / 0.00 USD` Non-Monetary Compute-Reciprocity Charter** (`PTS` / `$HIVE` confer strictly reciprocal computing processing only) and the **`<= $150/mo` GCP Budget**.
+
+| Task ID | Use Case / Lever | Target Subsystem | Deliverable & Acceptance Gate | Reciprocal Points (No Money) |
+| :--- | :--- | :--- | :--- | :---: |
+| **`HM-S36-01`** | **2-Turn Verifier-in-the-Loop SDK & Agent Anti-Hallucination Gate** | `src/hivemind/jepa/jepa_x_specialist_router.py`, `jepa_leanlm_server.py`, `docs/JEPA_X_USER_GUIDE.md` | Wire & document `/v2/jepa-x/repair-prompt` (`build_jepa_x_turn2_repair_messages`) across autonomous R&D, code, and theorem-proving agents. | `2,500 PTS / $HIVE` |
+| **`HM-S36-02`** | **Community 40 MB `OpenTrainer` `p0_oracle_lora` Flywheel** | `src/hivemind/boinc/`, `scripts/verify_jepa_x_6way_federated_fusion.py` | Package `p0_oracle_lora` workunits (`8–12 GB` GPUs, `||BAV0^T|| < 1e-5`, `PRSecurityScanner risk=0`), CPU $T_{23}$ + Top-$k$ merging. | `3,500 PTS / $HIVE` |
+| **`HM-S36-03`** | **Self-Hosted On-Prem DevSecOps PR Gate (`JEPA-SecLM`)** | `hivemind-jepa-seclm:v2`, `src/hivemind/security/pr_security_scanner.py`, `scripts/seclm_cve_oracle_verifier.py` | Local confidential CI/PR gate pairing `ASan`/`UBSan` + `PRSecurityScanner`. | `3,000 PTS / $HIVE` |
+| **`HM-S36-04`** | **Critical Systems & Open Robotics Pack (`RustLM + PhysLM + Reachy Mini`)** | `hivemind-jepa-rustlm:v2`, `hivemind-jepa-physlm:v2`, `src/hivemind/jepa/reachy_mini_jepa.py` | Formally verified Verus/SUNDIALS/`DOP853` digital twin + `JEPA-ReachyMini-v1` + `JEPA-ControlLM`. | `3,000 PTS / $HIVE` |
+| **`HM-S36-05`** | **Wave 3 Polite-GPU Target Closure & `Challenge-X1..X4`** | `scripts/jepa_x_v2_autonomous_improvement_loop.py`, `JEPAXatacaleplan.md` | Non-intrusive Wave 3 target closure (`RustLM`, `SecLM Patcher`, `QuantumLM`, `Kepler`) + `l'X`/`LeRobot`/`Mistral Crash Dynamics` research tracks. | `3,500 PTS / $HIVE` |
+

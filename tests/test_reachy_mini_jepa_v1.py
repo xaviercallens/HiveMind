@@ -3,16 +3,15 @@
 
 from __future__ import annotations
 
+from http.server import BaseHTTPRequestHandler, HTTPServer
 import hashlib
 import importlib.util
 import json
 import math
-import os
 import re
 import sys
+import threading
 from pathlib import Path
-
-os.environ["CUDA_VISIBLE_DEVICES"] = ""
 
 import numpy as np
 import pytest
@@ -30,9 +29,12 @@ from hivemind.jepa.reachy_mini_jepa import (  # noqa: E402
     STEWART_L_MIN_M,
     ReachyMiniBridge,
     ReachyMiniJEPAWorldModel,
+    ReachyMiniState,
     compute_reachy_cbf_margins,
     create_reachy_head_pose,
     plan_reachy_action_mpc,
+    sigreg_prenorm_epps_pulley_loss,
+    step_reachy_dop853_dynamics,
     stewart_platform_leg_lengths,
     to_lerobot_episode_frames,
 )
@@ -192,3 +194,71 @@ def test_reachy_polytechnique_mistral_lerobot_docs_and_zero_private_tokens() -> 
         txt = target.read_text(encoding="utf-8")
         assert pub.PRIVATE_TOKEN_RE.findall(txt) == []
         assert private_repo_re.findall(txt) == []
+
+
+def test_reachy_sigreg_fallback_solver_and_loopback_daemon_bridge(monkeypatch) -> None:
+    torch.manual_seed(11)
+    loss_g = float(sigreg_prenorm_epps_pulley_loss(torch.randn(64, LATENT_DIM)).item())
+    loss_z = float(sigreg_prenorm_epps_pulley_loss(torch.zeros(64, LATENT_DIM)).item())
+    assert loss_g < loss_z
+
+    st = ReachyMiniState.neutral()
+    st_copy = st.copy()
+    st_copy.q[0] = 0.005
+    assert st.q[0] == 0.0
+
+    # Pure-NumPy Dormand-Prince fallback when SciPy is absent in minimal environments
+    monkeypatch.setitem(sys.modules, "scipy", None)
+    monkeypatch.setitem(sys.modules, "scipy.integrate", None)
+    q_safe = np.array([0.0, 0.0, 0.0, 0.05, -0.05, 0.25, 0.15, 0.1, -0.1], dtype=np.float64)
+    st_next, dyn = step_reachy_dop853_dynamics(st, q_safe, dt=0.14)
+    assert dyn["is_safe"] is True
+    assert float(st_next.q[5]) > 0.0
+
+    with pytest.raises(ValueError, match="Unsupported bridge mode"):
+        ReachyMiniBridge(mode="unknown")
+
+    model = ReachyMiniJEPAWorldModel(latent_dim=LATENT_DIM, hidden_dim=64)
+    target_xyz = np.array([-0.5, 0.85, 0.1], dtype=np.float64)
+    # Learned-only branch + unreachable safety floor fallback paths
+    mpc_learned = plan_reachy_action_mpc(model, st.q, st.dq, target_xyz, num_candidates=16, horizon=2, safety_floor=10.0)
+    assert len(mpc_learned["q_des"]) == 9
+    mpc_shield_fb = plan_reachy_action_mpc(
+        model, st.q, st.dq, target_xyz, num_candidates=16, horizon=2, safety_floor=10.0, exact_cbf_shield=True
+    )
+    assert len(mpc_shield_fb["q_des"]) == 9
+
+    with ReachyMiniBridge(mode="dop853_twin") as b_twin:
+        bad_q = np.array([0.0, 0.0, 0.0, 0.0, 0.0, math.radians(85.0), 0.0, 0.0, 0.0], dtype=np.float64)
+        with pytest.raises(ValueError, match="non-clamping CBF shield"):
+            b_twin.dispatch_target(bad_q, enforce_cbf=True)
+
+    posted: list[dict[str, object]] = []
+
+    class _Handler(BaseHTTPRequestHandler):
+        def do_POST(self) -> None:
+            length = int(self.headers.get("Content-Length", "0"))
+            raw = self.rfile.read(length).decode("utf-8")
+            posted.append(json.loads(raw))
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(b'{"ok": true}')
+
+        def log_message(self, format: str, *args: object) -> None:
+            return
+
+    server = HTTPServer(("127.0.0.1", 0), _Handler)
+    port = server.server_address[1]
+    th = threading.Thread(target=server.serve_forever, daemon=True)
+    th.start()
+    try:
+        with ReachyMiniBridge(mode="daemon_http", daemon_url=f"http://127.0.0.1:{port}") as b_http:
+            r1 = b_http.dispatch_target(q_safe, method="set_target")
+            r2 = b_http.dispatch_target(q_safe, method="goto_target", duration=0.4)
+            assert r1["status"] == 200 and r2["status"] == 200
+            assert len(posted) == 2
+            assert posted[0]["duration"] == 0.0 and posted[1]["duration"] == 0.4
+    finally:
+        server.shutdown()
+        server.server_close()
+

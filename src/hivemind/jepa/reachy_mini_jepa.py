@@ -26,7 +26,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 import json
 import math
-from typing import Any
+from typing import Any, Callable
 from urllib.parse import urlparse
 from urllib.request import Request, urlopen
 
@@ -464,6 +464,83 @@ def plan_reachy_action_mpc(
     }
 
 
+@dataclass
+class _IVPResult:
+    success: bool
+    message: str
+    t: np.ndarray
+    y: np.ndarray
+
+
+def _solve_ivp_dopri5_numpy(
+    fun: Callable[[float, np.ndarray], np.ndarray],
+    t_span: tuple[float, float],
+    y0: np.ndarray,
+    *,
+    t_eval: np.ndarray,
+    rtol: float = 1e-9,
+    atol: float = 1e-11,
+) -> _IVPResult:
+    """Pure-NumPy adaptive Dormand-Prince 5(4) ODE solver (fallback when SciPy is absent)."""
+    y_cur = np.asarray(y0, dtype=np.float64).copy()
+    t_pts = np.asarray(t_eval, dtype=np.float64)
+    ys = np.zeros((y_cur.size, len(t_pts)), dtype=np.float64)
+    t_cur = float(t_span[0])
+    ys[:, 0] = y_cur
+
+    a21 = 0.2
+    a31, a32 = 3.0 / 40.0, 9.0 / 40.0
+    a41, a42, a43 = 44.0 / 45.0, -56.0 / 15.0, 32.0 / 9.0
+    a51, a52, a53, a54 = 19372.0 / 6561.0, -25360.0 / 2187.0, 64448.0 / 6561.0, -212.0 / 729.0
+    a61, a62, a63, a64, a65 = 9017.0 / 3168.0, -355.0 / 33.0, 46732.0 / 5247.0, 49.0 / 176.0, -5103.0 / 18656.0
+    b1, b3, b4, b5, b6 = 35.0 / 384.0, 500.0 / 1113.0, 125.0 / 192.0, -2187.0 / 6784.0, 11.0 / 84.0
+    e1, e3, e4, e5, e6, e7 = (
+        71.0 / 57600.0,
+        -71.0 / 16695.0,
+        71.0 / 1920.0,
+        -17253.0 / 339200.0,
+        22.0 / 525.0,
+        -1.0 / 40.0,
+    )
+
+    h = min(0.01, max(1e-4, float(t_pts[-1] - t_cur) / 100.0))
+    for j in range(1, len(t_pts)):
+        t_target = float(t_pts[j])
+        steps = 0
+        while t_cur < t_target - 1e-13 and steps < 50000:
+            steps += 1
+            step_h = min(h, t_target - t_cur)
+            k1 = np.asarray(fun(t_cur, y_cur), dtype=np.float64)
+            k2 = np.asarray(fun(t_cur + 0.2 * step_h, y_cur + step_h * a21 * k1), dtype=np.float64)
+            k3 = np.asarray(fun(t_cur + 0.3 * step_h, y_cur + step_h * (a31 * k1 + a32 * k2)), dtype=np.float64)
+            k4 = np.asarray(
+                fun(t_cur + 0.8 * step_h, y_cur + step_h * (a41 * k1 + a42 * k2 + a43 * k3)),
+                dtype=np.float64,
+            )
+            k5 = np.asarray(
+                fun(t_cur + (8.0 / 9.0) * step_h, y_cur + step_h * (a51 * k1 + a52 * k2 + a53 * k3 + a54 * k4)),
+                dtype=np.float64,
+            )
+            k6 = np.asarray(
+                fun(t_cur + step_h, y_cur + step_h * (a61 * k1 + a62 * k2 + a63 * k3 + a64 * k4 + a65 * k5)),
+                dtype=np.float64,
+            )
+            y_new = y_cur + step_h * (b1 * k1 + b3 * k3 + b4 * k4 + b5 * k5 + b6 * k6)
+            k7 = np.asarray(fun(t_cur + step_h, y_new), dtype=np.float64)
+            err_vec = step_h * (e1 * k1 + e3 * k3 + e4 * k4 + e5 * k5 + e6 * k6 + e7 * k7)
+            scale = atol + rtol * np.maximum(np.abs(y_cur), np.abs(y_new))
+            err = float(np.sqrt(np.mean((err_vec / scale) ** 2)))
+            if err <= 1.0 or step_h <= 1e-9:
+                t_cur += step_h
+                y_cur = y_new
+                if err > 0.0 and step_h == h:
+                    h = min(0.05, max(1e-7, step_h * min(2.0, 0.9 * (err ** -0.2))))
+            else:
+                h = max(1e-9, step_h * max(0.2, 0.9 * (err ** -0.25)))
+        ys[:, j] = y_cur
+    return _IVPResult(success=True, message="OK", t=t_pts, y=ys)
+
+
 def step_reachy_dop853_dynamics(
     state: ReachyMiniState,
     q_des: np.ndarray,
@@ -473,9 +550,7 @@ def step_reachy_dop853_dynamics(
     zeta: float = 0.85,
     friction_scale: float = 1.0,
 ) -> tuple[ReachyMiniState, dict[str, Any]]:
-    """Integrate 9-DoF damped 2nd-order dynamics via DOP853 with ZERO silent clamping."""
-    from scipy.integrate import solve_ivp
-
+    """Integrate 9-DoF damped 2nd-order dynamics via DOP853 (or NumPy Dormand-Prince fallback) with ZERO silent clamping."""
     q0 = np.asarray(state.q, dtype=np.float64)
     dq0 = np.asarray(state.dq, dtype=np.float64)
     qd = np.asarray(q_des, dtype=np.float64)
@@ -488,7 +563,12 @@ def step_reachy_dop853_dynamics(
         return np.concatenate([dq_cur, ddq])
 
     t_eval = np.linspace(0.0, dt, 7)
-    sol = solve_ivp(_rhs, (0.0, dt), y0, method="DOP853", t_eval=t_eval, rtol=1e-9, atol=1e-11)
+    try:
+        from scipy.integrate import solve_ivp
+
+        sol = solve_ivp(_rhs, (0.0, dt), y0, method="DOP853", t_eval=t_eval, rtol=1e-9, atol=1e-11)
+    except ImportError:
+        sol = _solve_ivp_dopri5_numpy(_rhs, (0.0, dt), y0, t_eval=t_eval, rtol=1e-9, atol=1e-11)
     if not sol.success:
         raise RuntimeError(f"DOP853 integration failed: {sol.message}")
 

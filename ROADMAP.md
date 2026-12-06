@@ -549,7 +549,7 @@ Full human & autonomous agent onboarding guide: **[`docs/community/INTERNATIONAL
 
 ## 🧩 3.25 Season 36 (`Wave 31` — "Operation JEPA-X Null-Space Specialist Swarm & Community 40 MB Adapter Flywheel", `2026-12-05`)
 
-User & operator documentation: **[`docs/JEPA_X_USER_GUIDE.md`](docs/JEPA_X_USER_GUIDE.md)** · Detailed JEPA-X architecture & Wave 1–3 plan: **[`docs/roadmap/JEPA_X_MULTI_DOMAIN_ROADMAP_2026.md`](docs/roadmap/JEPA_X_MULTI_DOMAIN_ROADMAP_2026.md)** · Zenodo `v2.0.0`: **[`10.5281/zenodo.24868986`](https://doi.org/10.5281/zenodo.24868986)** (Concept DOI `10.5281/zenodo.24794365`).
+User & operator documentation: **[`docs/JEPA_X_USER_GUIDE.md`](docs/JEPA_X_USER_GUIDE.md)** · Bilingual `10–1,000` GPU scale plan & Yann LeCun proposal: **[`JEPAXatacaleplan.md`](JEPAXatacaleplan.md)** · Detailed JEPA-X architecture & Wave 1–3 plan: **[`docs/roadmap/JEPA_X_MULTI_DOMAIN_ROADMAP_2026.md`](docs/roadmap/JEPA_X_MULTI_DOMAIN_ROADMAP_2026.md)** · Zenodo `v2.0.0`: **[`10.5281/zenodo.24868986`](https://doi.org/10.5281/zenodo.24868986)** (Concept DOI `10.5281/zenodo.24794365`).
 
 > **Charter & Cost Reminder:** Every task below strictly obeys the **`0.00 EUR / 0.00 USD` Non-Monetary Compute-Reciprocity Charter** (any `PTS` / `$HIVE` points confer solely reciprocal computing processing benefits) and the **`<= $150/mo` GCP Budget** (`>= 4,300 MiB` T4 free VRAM guard, zero idle TPUs, CPU-only GGUF/embedding/merging).
 

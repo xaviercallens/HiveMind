@@ -18,6 +18,7 @@ PUBLISHER_PATH = REPO_ROOT / "scripts" / "publish_jepa_x_model_bundle_hf.py"
 ROADMAP_PATH = REPO_ROOT / "docs" / "roadmap" / "JEPA_X_MULTI_DOMAIN_ROADMAP_2026.md"
 USER_GUIDE_PATH = REPO_ROOT / "docs" / "JEPA_X_USER_GUIDE.md"
 MASTER_ROADMAP_PATH = REPO_ROOT / "ROADMAP.md"
+AT_SCALE_PLAN_PATH = REPO_ROOT / "JEPAXatacaleplan.md"
 
 # Public scientific repo rusty-SUNDIALS is allowed; private tokens must never appear.
 _FORBIDDEN_PARTS = (
@@ -109,7 +110,7 @@ def test_benchmark_harness_builds_valid_inventory_receipt() -> None:
 
 
 def test_zero_private_tokens_across_jepa_x_artifacts() -> None:
-    for path in (SPEC_PATH, WF_JSON_PATH, WF_PY_PATH, HARNESS_PATH, PUBLISHER_PATH, ROADMAP_PATH, USER_GUIDE_PATH):
+    for path in (SPEC_PATH, WF_JSON_PATH, WF_PY_PATH, HARNESS_PATH, PUBLISHER_PATH, ROADMAP_PATH, USER_GUIDE_PATH, AT_SCALE_PLAN_PATH):
         text = path.read_text(encoding="utf-8")
         hits = PRIVATE_TOKEN_PATTERN.findall(text)
         assert not hits, f"Forbidden private token(s) {hits} found in {path}"
@@ -141,6 +142,21 @@ def test_jepa_x_user_guide_and_roadmap_s36_consistency() -> None:
         assert task_id in roadmap
         assert task_id in jepa_roadmap
     assert "0.00 EUR / 0.00 USD" in roadmap
+    assert "JEPAXatacaleplan.md" in roadmap
+    assert "JEPAXatacaleplan.md" in guide
+
+
+def test_jepa_x_at_scale_bilingual_plan_structure() -> None:
+    plan_txt = AT_SCALE_PLAN_PATH.read_text(encoding="utf-8")
+    assert "PART I — ENGLISH EDITION" in plan_txt
+    assert "PART II — ÉDITION FRANÇAISE" in plan_txt
+    assert "10–100" in plan_txt
+    assert "JEPA-ControlLM" in plan_txt
+    for impl_id in ("IMPL-01", "IMPL-02", "IMPL-03", "IMPL-04", "IMPL-05", "IMPL-06"):
+        assert impl_id in plan_txt
+    assert "0.00 EUR / 0.00 USD" in plan_txt
+    assert "Yann LeCun" in plan_txt and "Randall Balestriero" in plan_txt
+    assert "10.5281/zenodo.24868986" in plan_txt
 
 
 def test_hf_release_bundle_staging_and_graceful_no_token(tmp_path: Path, monkeypatch) -> None:

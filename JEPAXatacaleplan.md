@@ -1,0 +1,219 @@
+# JEPA-X At Scale: Phased 10–1,000 Consumer GPU Plan, Implementation Blueprint, Rigorous Scientific Paper & Research Proposal for Yann LeCun
+
+> **Bilingual Document / Document Bilingue (`EN` + `FR`)**
+> - [**PART I — ENGLISH EDITION**](#part-i--english-edition) *(Engineering Spec, Phased Rollout `10 → 100 → 1,000` GPUs, Referee-Grade Paper Blueprint & Collaboration Proposal for Yann LeCun & Randall Balestriero)*
+> - [**PART II — ÉDITION FRANÇAISE**](#part-ii--édition-française) *(Plan Stratégique `10 → 100 → 1 000` GPU dès Noël 2026, Plan d'Implémentation Concret, Protocole Scientifique Anti-Biais & Proposition pour Yann LeCun / AMI Labs)*
+>
+> **Open-Science Anchors:** Zenodo v2.0.0 [`10.5281/zenodo.24868986`](https://doi.org/10.5281/zenodo.24868986) · LeCun Tribute Monograph [`10.5281/zenodo.24767491`](https://doi.org/10.5281/zenodo.24767491) · Ollama GGUF [`hf.co/callensxavier/jepa-x-swarm-v2-gguf`](https://huggingface.co/callensxavier/jepa-x-swarm-v2-gguf) · Master Roadmap [`ROADMAP.md` §3.25](ROADMAP.md) · User Guide [`docs/JEPA_X_USER_GUIDE.md`](docs/JEPA_X_USER_GUIDE.md)
+>
+> **Binding Governance & Cost Guardrails:** `0.00 EUR / 0.00 USD` Non-Monetary Compute-Reciprocity Charter ([`LEGAL_DISCLAIMER_AND_COMPUTE_RECIPROCITY.md`](LEGAL_DISCLAIMER_AND_COMPUTE_RECIPROCITY.md)) · Personal home hardware outside working hours (`<= 6,656 MiB` VRAM, `< 1.5s` game preemption via `--gamer-whisper`) · GCP orchestrator budget `<= $150/mo` (outbound-only HTTPS `OpenTrainer`, zero On-Demand TPUs, `0 MiB` GPU embedders).
+
+---
+
+<a name="part-i--english-edition"></a>
+# PART I — ENGLISH EDITION
+
+## 1. Executive Reality Check & Fleet Calibration (`< 100` Users Today → `10–100` Active `8 GB` GPUs in Phase 1)
+
+HiveMind currently counts **fewer than `100` registered user accounts**, most of which are dormant/inactive, backed by one owner `RTX 2070 (8 GB)` and one polite GCP Spot `Tesla T4 (16 GB)` node. Jumping directly to `1,000` consumer GPUs without stabilizing reactivation mechanics would fail operationally and statistically.
+
+Instead, **Phase 1 (Christmas 2026: Dec 15, 2026 – Jan 5, 2027)** is explicitly engineered for an elastic fleet of **`10–100` active `8 GB` consumer GPUs**:
+
+- **Elastic Statistical Floor (`N_min = 10` Active GPUs):** Over `14` holiday nights at `~10 hours/night`, `10` GPUs provide **`1,400` clean GPU-hours**—enough to complete our core **4-arm × 3-seed compute-matched factorial across 4 domains + `JEPA-ControlLM`** (`~1,100` GPU-hours) with exact paired statistics even if reactivation hits only the lower bound of `10` active GPUs.
+- **Target Phase 1 Band (`30–100` Active GPUs):** At `50`–`100` active GPUs (`7,000`–`14,000` GPU-hours), the fleet closes all Wave 3 specialist gaps (`RustLM >= 98%`, `SecLM Patcher >= 95%`, `QuantumLM >= 80%`, `Kepler` conservation) and scales verified rollout mining beyond `250,000` formal/dynamical trajectories.
+- **Dormant-User Reactivation Funnel ([`docs/ADOPTION_PLAN_NOEL_2026.md`](docs/ADOPTION_PLAN_NOEL_2026.md)):**
+  1. `< 60 s` zero-dependency developer connect (`python3 scripts/hivemind_quickstart.py --handle <name>` or `/noel`), generating local VS Code `Continue.dev` config.
+  2. Native Windows 11 PowerShell (`.\scripts\join_hivemind.ps1 -Mode GamerWhisper`) and Linux/macOS (`./scripts/join_hivemind_campaign.sh --gamer-whisper`) enforcing `<= 6,656 MiB` WDDM VRAM cap, `<= 70 °C` thermal ceiling (`resume <= 64 °C`), `< 1.5 s` instant preemption when a fullscreen game starts, and outbound-only `TCP/443` HTTPS (`0` inbound ports).
+
+---
+
+## 2. Asymmetric Two-Role Architecture for `8 GB` Consumer GPUs
+
+Classical distributed LLM pretraining (`DiLoCo` across `1,000` residential GPUs) fails under Wi-Fi churn, CGNAT, and asymmetric compute. **JEPA-X turns `8 GB` hardware from a liability into a structural advantage** by splitting the fleet into two decoupled asynchronous roles:
+
+```mermaid
+flowchart LR
+    C["GCP Orchestrator OpenTrainer (<= $150/mo, Outbound HTTPS TCP/443)"] -->|Role A 80% fleet: jepa_oracle_rollout_v1| M["8 GB Miners (1.54B Q8_0 / 7.6B Q4_K_M + CPU Verifier)"]
+    M -->|"< 25 KB Signed JSON: (PASS Trace, Oracle-Rejected Hard-Negative)"| D["Verified Experience Pool (Zero Raw Weight Sync)"]
+    D -->|Curated Batch| T["Role B 20% fleet: p0_jepa_factorial_v1 (8-16 GB Trainers in ker(V_0))"]
+    T -->|"~40 MB .pt Adapter + ||BAV_0^T|| < 1e-5 + Receipt"| G["4-Gate CPU Auditor (P_0 Norm + Prose Drift + Oracle + PRSecurityScanner)"]
+    G -->|"Theorem T23 Linear Sum / Top-k Sparse Route (CPU, 0 MiB VRAM)"| S["JEPA-X Multi-Domain Swarm + Ollama hf.co GGUF + :8094"]
+```
+
+1. **Role A (`80%` of Active GPUs) — Verifier-Guided Rollout & Hard-Negative Miners (`jepa_oracle_rollout_v1`):**  
+   Each `8 GB` GPU runs `1.54B Q8_0` (`1,570.3 MiB`, e.g. `hf.co/callensxavier/jepa-leanlm-v3-1.5b-gguf`) or `7.6B Q4_K_M` (`4,466.1 MiB`, `hf.co/callensxavier/jepa-x-swarm-v2-gguf`) strictly under `--gamer-whisper`, pairs it with CPU deterministic verifiers (`Lean 4`, `rustc`/`cargo test`, `gcc -fsanitize=address,undefined`, `rusty-SUNDIALS`, `BioPython`/`GUDHI`, `Qiskit`/`Stim`, and our new dynamical robotics verifier **`JEPA-ControlLM`**), and uploads only `< 25 KB` cryptographically signed rollout receipts capturing real `(PASS, near-miss Oracle-Rejected Hard-Negative)` pairs.
+2. **Role B (`20%` of Active GPUs) — Null-Space Specialist & Factorial Trainers (`p0_jepa_factorial_v1`):**  
+   Selected `8–16 GB` GPUs train `ThinProjectedLoRALinear` adapters strictly inside $\ker(V_0)$ (`~40 MB` `.pt` weights) across paired seeds `{42, 137, 2026}`, verified deterministically via replay spot-checks, `||B A V_0^T||_F < 10^{-5}`, held-out prose drift `<= +0.005` nat, and `PRSecurityScanner` (`risk_score = 0`), then composed on CPU via Theorem $T_{23}$.
+
+---
+
+## 3. Phased Scaling Roadmap (`Phase 0` → `Phase 3`: `10` to `1,000` GPUs)
+
+| Phase | Window | Active GPU Fleet Target | Core Objectives & Scientific Deliverables | Exit / Promotion Gate |
+| :--- | :--- | :---: | :--- | :--- |
+| **Phase 0: Lock & Dry-Run** | `Dec 6 – Dec 14, 2026` | `5–10` GPUs *(Owner + Alpha Friends)* | Freeze `E_JEPAX_AT_SCALE_PREREGISTRATION.json`; ship `JEPA-ControlLM` (`IMPL-01`) + factorial runner (`IMPL-02`) + System-2 planner (`IMPL-03`); verify Windows 11 `--gamer-whisper` dry-run with `0` FPS drop. | `Time-to-First-Round <= 5 min`, `0` game lag, `100%` pre-reg SHA-256 locked before any Phase 1 GPU run. |
+| **Phase 1: Christmas Scientific Campaign** | `Dec 15, 2026 – Jan 5, 2027` | **`10–100` active `8 GB` GPUs** | Reactivate dormant HiveMinders (`10`–`50`) + first `r/LocalLLaMA`/`r/developpeurs` wave (`-> 100`); execute **4-arm × 3-seed factorial** (`1.54B` & `7.62B NF4`); run **System-2 JEPA Planning** on `JEPA-ControlLM` + `Lean 4`; close Wave 3 targets (`RustLM >= 98%`, `SecLM Patcher >= 95%`, `QuantumLM >= 80%`, `Kepler`). | `ease_rating >= 4.2/5`; `>= 3` seeds complete on all 4 factorial arms with paired 95% CIs; `||BAV0^T|| < 1e-5`; `Wiki/Lamb delta <= +0.005` on every promoted brick. |
+| **Phase 2: Multi-Domain Expansion & Routing Study** | `Jan 6 – Feb 28, 2027` | `100–300` GPUs | Open `OpenTrainer` Tier-3 community workunits (`ChemLM RDKit`, `SQL EXPLAIN`, `ContractLM Foundry/Catala`, `KernelLM Triton`); empirically measure the **Subspace-Crowding Crossover (`N = 6, 12, 16, 24`)** between static Theorem-$T_{23}$ linear merge and sparse Top-$k$ centroid routing (`IMPL-05`). | Published empirical Pareto frontier `N` vs interference & `Task Pass@k`; >= `16` verified `~40 MB` community bricks. |
+| **Phase 3: `1,000`-GPU Scale, Paper & LeCun/Balestriero Outreach** | `Mar – Apr 2027` | `300–1,000` consumer GPUs | Enable 6-Region Super-Peers + `Top-1% 2D-DCT EF21` (`225x` compression); full `1,000`-node stability trace; submit finalized manuscript to arXiv / NeurIPS 2027 & send pre-registered reproducibility kit + Zenodo DOI to Yann LeCun & Randall Balestriero. | Reproducible multi-hundred-node JSON telemetry ledger, `100%` MD5 Zenodo archive, independent external replication. |
+
+---
+
+## 4. Concrete Implementation Plan (`IMPL-01` .. `IMPL-06`)
+
+| ID | Deliverable & Target Path | Exact Technical Specification | Verification Command (CPU `CUDA_VISIBLE_DEVICES=""`) |
+| :--- | :--- | :--- | :--- |
+| **`IMPL-01`** | **`JEPA-ControlLM` Dynamics & Robotics Safety Oracle**<br>`scripts/controllm_dynamics_oracle_verifier.py` | 7th JEPA-X domain benchmarking continuous physical trajectories that V-JEPA video models leave unverified: **(a)** 2-link Acrobot swing-up, **(b)** CartPole with Control Barrier Function (CBF) $h(x)\ge 0$ safety constraint, **(c)** 2D planar manipulator obstacle reach-avoid, **(d)** 2D powered soft-landing fuel/energy conservation. Verified by `SciPy DOP853` (`rtol=1e-10`) & `rusty-SUNDIALS`. Train/test split disjoint with adversarial violations (violated CBF, energy explosion, wrong sign). | `CUDA_VISIBLE_DEVICES="" python3.11 scripts/controllm_dynamics_oracle_verifier.py` -> `100% ref PASS` & `100% bad REJ`. |
+| **`IMPL-02`** | **Compute-Matched `4 × 3` Factorial Runner**<br>`src/hivemind/jepa/jepa_x_factorial_runner.py` | Enforces identical total forward/backward FLOPs, optimizer steps, replay caps, and held-out splits across 4 arms × `{42, 137, 2026}`: **`Arm A`** (`P0 + SFT + Oracle-GRPO`, $\lambda_{\text{JEPA}}=0$), **`Arm B`** (`Unproj LLM-JEPA + GRPO`), **`Arm C1`** (`P0 + Contrastive InfoNCE JEPA + GRPO`), **`Arm C2`** (`P0 + Non-Contrastive VICReg/SIGReg JEPA + GRPO`). | `pytest tests/test_jepa_x_factorial_runner.py` (FLOP equality, orthogonal invariance & bootstrap CI assertions). |
+| **`IMPL-03`** | **System-2 Latent Dynamics & Trap Planner**<br>`src/hivemind/jepa/jepa_system2_planner.py` | Implements latent state/action predictor $f_\phi(z_t, a_t) \to \hat{z}_{t+1}$ and scalar energy head $E_\psi(z)$ scoring candidate steps *before* invoking expensive simulators (`rusty-SUNDIALS`, `Lean 4 --server`). Reports **Oracle Calls Saved**, **Planning Wall-Time Reduction**, and **Pass@k at Fixed Oracle Budget ($B \in \{4, 8, 16, 32\}$ calls)** vs greedy `NTP` rollouts. | `pytest tests/test_jepa_system2_planner.py`. |
+| **`IMPL-04`** | **Consumer `8 GB` `OpenTrainer` JEPA-X Workunits**<br>`src/hivemind/boinc/jepa_x_workunit_spec.py` | Signed outbound-HTTPS workunit schemas `jepa_oracle_rollout_v1` and `p0_jepa_factorial_v1` integrating `PRSecurityScanner`, strict `<= 6,656 MiB` WDDM guard, deterministic `(seed, step)` replay verification, and `~40 MB` `.pt` delta upload under `scripts/hivemind_quickstart.py` / `join_hivemind.ps1`. | `pytest tests/test_jepa_x_workunit_spec.py`. |
+| **`IMPL-05`** | **Sparse Top-$k$ $\ker(V_0)$ Subspace-Crowding Router**<br>`src/hivemind/jepa/sparse_p0_centroid_router.py` | Solves subspace crowding as specialist count scales from $N=6$ to $N=24+$: CPU centroid router (`0 MiB` VRAM) dynamically composes only the Top-$k$ ($k \in \{1, 2, 3\}$) domain $\ker(V_0)$ adapters per query, reducing $\max_{i \neq j} |\cos|$ interference vs full $N$-way static averaging. | `pytest tests/test_sparse_p0_centroid_router.py`. |
+| **`IMPL-06`** | **Noël Reactivation Kit & Honest Live Scoreboard**<br>`docs/ADOPTION_PLAN_NOEL_2026.md` + `/v1/hivemind/jepa-x-campaign/live` | Extends `hivemind-openrouter` with real-time uncached telemetry of active `8 GB` GPUs, completed factorial seeds, verified rollouts per domain, confidence intervals, and explicit failure/refutation counts (strictly `0.00 EUR / 0.00 USD`). | `pytest tests/test_jepa_x_campaign_telemetry.py`. |
+
+---
+
+## 5. Rigorous Scientific Article Blueprint (ICML / NeurIPS / JMLR Standard)
+
+> **Self-Audit Standard:** Built directly from every methodological lesson (`M1`–`M10`) recorded in [`RESPONSE_TO_REFEREE_REPORT_v3.0.0.md`](paper/jepa_lean4_lecun_tribute/RESPONSE_TO_REFEREE_REPORT_v3.0.0.md). Every claim separates what is guaranteed algebraically by $P_0$ from what is earned empirically by JEPA.
+
+- **Working Title:** *"Orthogonal Null-Space JEPA (`JEPA-X`): Compute-Matched Factorial Evidence, System-2 Latent Planning in Verified Physical Dynamics, and Citizen-Scale Federated Composition on Consumer GPUs"*
+- **Pre-Registration Lock:** `artifacts/experiments/E_JEPAX_AT_SCALE_PREREGISTRATION.json` (SHA-256 committed *before* Phase 1 execution; refuted hypotheses are reported verbatim as refuted).
+
+### Paper Structure & Pre-Registered Hypotheses
+
+1. **§1 Introduction — Bridging the Two Halves of the JEPA Debate:**  
+   Video JEPAs (`I-JEPA`, `V-JEPA 2`, `LeWorldModel`/`SIGReg`) learn approximate physical regularities in continuous latent spaces but break exact conservation laws and symbolic constraints on multi-step horizons. Conversely, `LLM-JEPA` (Huang, LeCun & Balestriero, 2025) and `Semantic Tube Prediction` (`arXiv:2602.22617`, ICML 2026) improve single-task representation geometry but risk general-distribution drift and offer no mechanism to compose independent specialists without cross-task interference. **We ask three falsifiable questions:** *(i)* Does adding a JEPA objective (contrastive or non-contrastive `SIGReg`/`VICReg`) improve out-of-distribution `Pass@k` and adversarial trap detection over compute-matched `P0 + SFT + Oracle-GRPO` alone? *(ii)* Does JEPA latent rollout pruning cut simulator/compiler calls by $\ge 3\times$ in verified physics/robotics control (`JEPA-ControlLM`) and Lean 4 tree search? *(iii)* Where does Theorem-$T_{23}$ linear adapter summation in $\ker(V_0)$ saturate as $N$ grows from $6$ to $24$ specialists, and does sparse Top-$k$ routing recover zero-interference scaling?
+2. **§2 Machine-Checked Algebraic Foundations (`Lean 4` `T1`–`T26`, `0 sorry`):**  
+   Formal separation of concerns: finite-dimensional integer/real matrix lemmas in [`JepaLeanMMLeCunSpec.lean`](lean4/JepaLeanMMLeCunSpec.lean) prove that **projection $P_0$ alone** enforces $\mathrm{span}(V_0)$ annihilation and linear additive closure (Theorem $T_{23}$)—explicitly *not* crediting JEPA for properties intrinsic to $P_0$.
+3. **§3 Compute-Matched `4 × 3` Factorial Design (`Arms A, B, C1, C2` × `3` Seeds):**  
+   Identical step budgets, learning-rate schedules, replay buffers, and `WikiText-2` / `LAMBADA` disjoint prose evaluation ($D_0 \cap D_{\text{prose,eval}} = \emptyset$). Reports both absolute metrics and paired bootstrap 95% confidence intervals + exact Wilcoxon/McNemar tests across all 7 domains (`Lean 4`, `Security`, `Rust/Verus`, `Bio`, `Physics/SUNDIALS`, `Quantum`, and `ControlLM`).
+4. **§4 System-2 World-Model Benchmark (`JEPA-ControlLM` + Interactive Lean 4):**  
+   Tests **LeCun's Objective-Driven Planning hypothesis** under *exact* physical and formal verifiers: plots **Task Success vs Fixed Simulator/Kernel Budget ($B = 4, 8, 16, 32$ calls)** comparing pure autoregressive sampling (`Arm A`) against latent-predictor tree search (`Arm C1`/`C2` + $f_\phi$).
+5. **§5 Subspace Crowding & Citizen-GPU Federation (`N = 6 → 24` Specialists):**  
+   Empirical measurement of effective null-space rank utilization, `RankMe`, pairwise cosine interference, and held-out task accuracy under static linear averaging vs Top-$k$ sparse routing (`k=2`) on heterogeneous consumer GPUs (`RTX 2070` / community `8 GB` fleet).
+6. **§6 Negative Results, Honest Failure Taxonomy (*Opposite Findings*) & Scope Limits:**  
+   Dedicated section documenting boundary conditions: domains where `P0 + SFT + GRPO` (`Arm A`) matches or ties JEPA, edge tasks (`phys_test_kepler_conservation`, `cwe787`, `cwe611`), and explicit scope limits (symbolic/dynamical control vs raw vision-tactile robotics).
+
+### Pre-Registered Hypotheses & Refutation Criteria
+
+| Hypothesis | Operational Metric | Acceptance Gate | Explicit Refutation Rule (Published Regardless) |
+| :--- | :--- | :--- | :--- |
+| **`H1` (JEPA > No-JEPA at Equal Compute)** | Out-of-distribution `Pass@k` (Turn-1 & Turn-2) + Trap `AUROC` | `Arm C1` or `C2` beats `Arm A` (`P0+SFT+GRPO`, $\lambda_{\text{JEPA}}=0$) with lower 95% bootstrap CI $> 0$ on $\ge 4/7$ domains, while holding `Wiki/Lamb delta <= +0.005`. | If `Arm C1`/`C2` fails to exceed `Arm A` across $\ge 4$ domains (replicating `2.3M Run 4`), report explicitly that `P_0` + `GRPO` dominates auxiliary JEPA at `1.5B`/`7B`. |
+| **`H2` (System-2 Latent Planning Efficiency)** | Oracle/simulator calls to reach solution on `JEPA-ControlLM` & `Core Lean 4` | **$\ge 3.0\times$ reduction** in simulator/kernel calls to achieve parity `Pass@k`, and higher success at strict budget $B=8$ calls ($p < 0.01$). | If latent lookahead saves $< 1.5\times$ calls or increases wall-clock time, reject the System-2 efficiency claim. |
+| **`H3` (`SIGReg`/`VICReg` Non-Contrastive Parity)** | `Arm C2` (non-contrastive) vs `Arm C1` (contrastive InfoNCE) | Non-contrastive `Arm C2` preserves `RankMe >= 85` without collapse and equals or beats `C1` at lower batch memory overhead on `8 GB` GPUs. | If `C2` suffers dimensional collapse or trails `C1` by $> 3$ pts across 3 seeds, quantify exact variance threshold breakdown. |
+| **`H4` (Subspace-Crowding Crossover `N = 6 -> 24`)** | Mean accuracy retention across $N$ composed `~40 MB` specialists | Top-$k$ sparse routing ($k=2$) maintains $\ge 97\%$ single-specialist accuracy at $N=24$ where static averaging degrades monotonically. | Report the exact empirical $N_{\text{crit}}$ curve without smoothing or post-hoc filtering. |
+
+---
+
+## 6. Direct Collaboration Proposal Letter for Yann LeCun & Randall Balestriero
+
+> **Note:** Formatted as a concise, peer-level research note ready to send after Phase 0 lock (`Dec 14`) or Phase 1 completion (`Jan 5`). Contains zero hype, cites your open Zenodo & `Run 4` negative controls transparently, and proposes 3 concrete technical collaborations.
+
+```text
+Subject: Null-Space LLM-JEPA (ker(V_0)), Verified System-2 World Modeling (JEPA-ControlLM), & 40 MB Federated Composition — Open Benchmarks & Pre-Registered Collaboration
+
+Dear Yann and Randall,
+
+Building directly on your LLM-JEPA and Semantic Tube Prediction (arXiv:2602.22617) papers, as well as LeWorldModel / SIGReg, we have spent the past month testing a concrete open-science architecture — JEPA-X — across 7 verifier-grounded domains (Lean 4, Verus/Z3 Rust, C-ASan cybersecurity, BioPython/GUDHI genomics, rusty-SUNDIALS differential physics, Qiskit/Stim quantum, and continuous dynamical control).
+
+Two empirical problems we encountered directly motivate reaching out:
+1. Unprojected LLM-JEPA / online oracle RL rapidly causes general-prose drift (in our Stage-2 unprojected baseline, +0.0055/+0.0056 nats in 18 updates) and mixing heterogeneous modalities into one LoRA collapses zero-shot formal syntax (50% -> 12.5%).
+2. Enforcing orthogonal null-space projection P_0 = I - V_0^T V_0 on every LoRA update (||B A V_0^T||_F < 1e-5, mechanized in 26+ Lean 4 matrix-algebra theorems, 0 sorry) completely isolates general prose while unlocking Theorem T23: independent ~40 MB domain adapters become linearly additive on CPU (verified across 6 specialists at 7B with mean |cos_ij| = 0.02385 and 99.21% rank-64 energy retention).
+
+Equally important, after an early 2.3M ablation (Run 4, archived in Zenodo DOI 10.5281/zenodo.24767491) revealed that P_0 alone—not the auxiliary JEPA objective—drove our initial small-scale cross-entropy gain, we withdrew that overclaim and designed a strict compute-matched 4-arm × 3-seed factorial protocol (P0+SFT+GRPO vs Unproj-JEPA vs P0+InfoNCE-JEPA vs P0+NonContrastive-SIGReg/VICReg-JEPA) running Dec 15 – Jan 5 across 10–100 volunteer 8 GB consumer GPUs (HiveMind@Home).
+
+Critically, we are adding a verified physical control / robotics dynamics domain (JEPA-ControlLM: Acrobot, CBF-CartPole, planar reach-avoid, and powered descent checked by SciPy DOP853 / rusty-SUNDIALS) specifically to measure whether JEPA latent state prediction cuts real simulator calls by >= 3x as a System-2 planner under exact conservation and safety laws.
+
+Three low-friction ways you or your group (AMI Labs / NYU / Brown) might find value in engaging:
+1. Pre-Registration Audit (before Dec 14 lock): Suggest an exact SIGReg/VICReg hyperparameter cell or control environment you consider the cleanest test of non-contrastive LLM-JEPA vs contrastive InfoNCE at 1.5B/7B scale.
+2. Independent Reproducibility Check: All v2.0.0 weights, 2,121 mined public project pairs, Q4_K_M GGUF Ollama images (ollama run hf.co/callensxavier/jepa-x-swarm-v2-gguf), Lean 4 proofs, and full SHA-256 receipts (including opposite/failure traces) are openly archived at https://doi.org/10.5281/zenodo.24868986.
+3. Federated World-Model Composition: Test whether independent ~40 MB ker(V_0) specialists trained across distributed consumer GPUs can compose physical control laws alongside formal symbolic verifiers without forgetting.
+
+We commit to publishing all factorial results—including any negative/null arms—openly under CC-BY-4.0 / AGPL-3.0. Thank you for the foundational ideas that inspired this line of experiments.
+
+Warm regards,
+Xavier Callens
+Project HiveMind / SocrateAI Scientific Agora
+callensxavier@gmail.com | https://github.com/xaviercallens/HiveMind
+```
+
+---
+
+<a name="part-ii--édition-française"></a>
+# PART II — ÉDITION FRANÇAISE
+
+## 1. Constat réaliste & calibrage de flotte (`< 100` inscrits aujourd'hui → `10–100` GPU actifs en Phase 1)
+
+Aujourd'hui, HiveMind compte **moins de `100` utilisateurs inscrits**, pour la plupart peu actifs ou dormants, plus votre **RTX 2070 (`8 Go`)** et une **Tesla T4 Spot (`16 Go`)** utilisée avec courtoisie. Lancer d'emblée un objectif théorique de `1 000` GPU à Noël sans réactivation progressive exposerait le projet à un goulot humain et technique.
+
+Nous dimensionnons donc **la Phase 1 (Noël : 15 décembre 2026 – 5 janvier 2027)** de manière **élastique pour `10 à 100` GPU grand public `8 Go` réellement actifs** :
+
+- **Plancher statistique garanti à `10` GPU actifs (`N_min = 10`) :** Sur `14` nuits de vacances (`~10 h/nuit`), `10` GPU `8 Go` fournissent **`1 400` heures-GPU** — largement suffisant pour exécuter en entier le **plan factoriel strict `4 bras × 3 seeds` sur 4 domaines + `JEPA-ControlLM`** (`~1 100` heures-GPU). **Même avec seulement `10` GPU actifs à Noël, vous obtenez un article complet, rigoureux et publiable.**
+- **Bande cible Phase 1 (`30–100` GPU actifs) :** Entre `50` et `100` GPU (`7 000` à `14 000` heures-GPU), la flotte clôt toutes les cibles Wave 3 (`RustLM >= 98 %`, `SecLM Patcher >= 95 %`, `QuantumLM >= 80 %`, conservation `Kepler`) et mine plus de `250 000` trajectoires vérifiées.
+- **Mécanique concrète de réactivation des comptes dormants ([`docs/ADOPTION_PLAN_NOEL_2026.md`](docs/ADOPTION_PLAN_NOEL_2026.md)) :**
+  1. Connexion développeur en `< 60 s` sans dépendances (`python3 scripts/hivemind_quickstart.py --handle <pseudo>` ou page `/noel`).
+  2. Mode **Gamer Whisper** natif sous Windows 11 (`.\scripts\join_hivemind.ps1 -Mode GamerWhisper`) et Linux (`./scripts/join_hivemind_campaign.sh --gamer-whisper`) : plafond strict `<= 6 656 Mio` VRAM sous WDDM, limite `<= 70 °C`, **libération totale du GPU en `< 1,5 s`** dès qu'un jeu Steam plein écran démarre, trafic **HTTPS sortant uniquement (`TCP/443`, zéro port ouvert sur la box)**, et usage exclusif sur PC personnels hors temps de travail (`0,00 EUR / 0,00 USD`).
+
+---
+
+## 2. Pourquoi le GPU grand public `8 Go` excelle avec JEPA-X (Architecture à 2 rôles)
+
+L'entraînement distribué classique (`DiLoCo`) sur `1 000` PC domestiques souffre de la latence Wi-Fi, des déconnexions et du CGNAT. Avec **JEPA-X**, une carte `8 Go` devient redoutablement efficace en séparant la flotte en **deux rôles complémentaires sans goulot réseau** :
+
+- **Rôle A (`80 %` de la flotte `8 Go`) — « Chasseurs de Trajectoires & Pièges Vérifiés » (`jepa_oracle_rollout_v1`) :**  
+  Le PC exécute localement le modèle quantifié `1.54B Q8_0` (`1,6 Go`) ou `7.6B Q4_K_M` (`4,47 Go`) couplé aux vérificateurs déterministes CPU (`Lean 4`, `rustc`/`Verus`, `gcc ASan`, `rusty-SUNDIALS`, `BioPython/GUDHI`, `Qiskit/Stim`, et le nouveau simulateur physique **`JEPA-ControlLM`**). Il n'envoie au serveur que de petits reçus JSON signés de **`< 25 Ko`** contenant des paires prouvées *(Succès valide, Piège subtil rejeté par l'oracle)*.
+- **Rôle B (`20 %` des nœuds `8–16 Go`) — « Formateurs de Briques $\ker(V_0)$ & Ablations » (`p0_jepa_factorial_v1`) :**  
+  Entraînent les briques modulaires `ThinProjectedLoRALinear` (`~40 Mo` chacune) sur les *seeds* `{42, 137, 2026}`, validées automatiquement par 4 verrous : `||B A V_0^T||_F < 10^{-5}`, dérive prose `<= +0,005` nat, oracle *held-out*, et `PRSecurityScanner` (`risk_score = 0`), avant fusion linéaire instantanée sur CPU (Théorème $T_{23}$).
+
+---
+
+## 3. Plan en phases (`Phase 0` → `Phase 3` : de `10` GPU à `1 000` GPU)
+
+1. **Phase 0 (`6 – 14 déc. 2026`, `5–10` GPU — Verrouillage & *Dry-Run*) :**  
+   - Geler la pré-enregistrement scientifique `artifacts/experiments/E_JEPAX_AT_SCALE_PREREGISTRATION.json` (SHA-256 figé avant le premier calcul GPU).
+   - Livrer le 7ᵉ domaine **`JEPA-ControlLM`** (`IMPL-01` : pendule Acrobot, CartPole avec barrière de sécurité CBF, bras planaire, alunissage 2D vérifiés par `DOP853` / `rusty-SUNDIALS`), le runner factoriel (`IMPL-02`) et le planificateur Système 2 (`IMPL-03`).
+   - Valider à froid le mode Windows `--gamer-whisper` sur `5–10` machines amies (`Time-to-First-Round <= 5 min`, `0` baisse de FPS).
+2. **Phase 1 (`15 déc. 2026 – 5 janv. 2027`, `10–100` GPU `8 Go` actifs — Campagne de Noël) :**  
+   - Réactiver `10` à `50` utilisateurs HiveMind puis élargir vers `100` GPU (`r/LocalLLaMA`, `r/developpeurs`).
+   - Exécuter le **plan factoriel à calcul strictement égal (`4 bras × 3 seeds`)** :
+     - **Bras A (`Contrôle sans JEPA`) :** `P_0 + SFT + Oracle-GRPO` ($\lambda_{\text{JEPA}} = 0$)
+     - **Bras B (`LLM-JEPA non projeté`) :** sans $P_0$ (mesure exacte de l'oubli et de la dérive)
+     - **Bras C1 (`JEPA-X Contrastif`) :** `P_0 + InfoNCE-JEPA + SFT + Oracle-GRPO`
+     - **Bras C2 (`JEPA-X Non-Contrastif façon LeCun`) :** `P_0 + VICReg/SIGReg-JEPA + SFT + Oracle-GRPO`
+   - Mesurer la réduction du nombre d'appels simulateur/solveur (Système 2) sur `JEPA-ControlLM` + `Lean 4` et clore les cibles Wave 3 (`RustLM >= 98 %`, `SecLM Patcher >= 95 %`, `QuantumLM >= 80 %`, `Kepler`).
+3. **Phase 2 (`Janvier – Février 2027`, `100–300` GPU — Croisement de saturation $\ker(V_0)$ & `16–24` métiers) :**  
+   - Ouvrir les spécialités communautaires Tier-3 (`Chimie RDKit`, `SQL EXPLAIN`, `Contrats Foundry/Catala`, `Kernels GPU`).
+   - Tracer la courbe exacte d'encombrement du sous-espace nul pour $N \in \{6, 12, 16, 24\}$ briques en comparant la fusion statique $T_{23}$ au routeur parcimonieux Top-$k$ par centroïdes JEPA (`IMPL-05`, `0 Mio` VRAM).
+4. **Phase 3 (`Mars – Avril 2027`, `300–1 000` GPU — Ouverture internationale, Publication & Envoi à Yann LeCun) :**  
+   - Activer l'infrastructure grande échelle déjà prête (6 Super-Peers régionaux + compression `Top-1% DCT-EF21` à `225x`), archiver l'intégralité des traces multi-seeds sur Zenodo/HF et soumettre l'article final accompagné du dossier de reproductibilité.
+
+---
+
+## 4. Plan d'implémentation logicielle (`IMPL-01` .. `IMPL-06`)
+
+| Code | Module à créer dans `HiveMind` | Rôle concret | Critère de validation CPU |
+| :--- | :--- | :--- | :--- |
+| **`IMPL-01`** | `scripts/controllm_dynamics_oracle_verifier.py` | 7ᵉ domaine **Robotique & Contrôle physique** (`Acrobot`, `CartPole + CBF`, évitement d'obstacles, descente propulsive) vérifié numériquement au millimètre près via `DOP853` / `rusty-SUNDIALS` + découpage strict `train`/`test` et pièges adverses. | `100 %` références acceptées, `100 %` violations rejetées. |
+| **`IMPL-02`** | `src/hivemind/jepa/jepa_x_factorial_runner.py` | Orchestre les 4 bras (`A`, `B`, `C1`, `C2`) × 3 *seeds* avec compteur exact de tokens et de FLOPs pour garantir une comparaison 100 % équitable. | `pytest` sur parité FLOP et intervalles *bootstrap*. |
+| **`IMPL-03`** | `src/hivemind/jepa/jepa_system2_planner.py` | Prédicteur latent $f_\phi(z_t, a_t) \to \hat{z}_{t+1}$ + scoreur d'énergie $E_\psi(z)$ qui élague les mauvaises trajectoires *avant* d'appeler le simulateur ou Lean 4, et mesure le ratio exact d'appels économisés. | `pytest` sur élagage et budget fixe d'appels (`B=4, 8, 16`). |
+| **`IMPL-04`** | `src/hivemind/boinc/jepa_x_workunit_spec.py` | Contrats de tâches `OpenTrainer` (`jepa_oracle_rollout_v1` et `p0_jepa_factorial_v1`) sur HTTPS sortant uniquement, compatibles `--gamer-whisper` (`<= 6 656 Mio` VRAM) et rejeu déterministe. | `pytest` sur sérialisation signée et respect VRAM. |
+| **`IMPL-05`** | `src/hivemind/jepa/sparse_p0_centroid_router.py` | Routeur CPU dynamique Top-$k$ ($k \le 3$ briques $\ker(V_0)$) pour éviter la saturation géométrique lorsque la communauté dépasse $16$–$24$ spécialistes de `~40 Mo`. | `pytest` de non-interférence pour $N=24$. |
+| **`IMPL-06`** | `docs/ADOPTION_PLAN_NOEL_2026.md` + `/v1/hivemind/jepa-x-campaign/live` | Tableau de bord public temps réel montrant les GPU `8 Go` actifs, la progression des *seeds* factoriels, les gains vérifiés et **les échecs/réfutations sans filtre**. | `pytest` + télémétrie SQLite non mise en cache. |
+
+---
+
+## 5. Architecture de l'article rigoureux pour convaincre Yann LeCun & des rapporteurs exigeants
+
+L'échec instructif du `Run 4` à petite échelle (où les rapporteurs ont montré que $P_0$ seul expliquait la conservation du langage dans [RESPONSE_TO_REFEREE_REPORT_v3.0.0.md](paper/jepa_lean4_lecun_tribute/RESPONSE_TO_REFEREE_REPORT_v3.0.0.md)) est votre **meilleur atout de crédibilité**. Voici comment structurer l'article final :
+
+1. **Ne jamais attribuer à JEPA ce qui vient de la projection $P_0$ :** les théorèmes Lean 4 (`T1–T26`) prouvent l'absence d'oubli et la fusion additive de $P_0$ ; les expériences `4 bras × 3 seeds` mesurent isolément l'apport propre de l'objectif JEPA (contrastif `C1` vs non-contrastif `SIGReg`/`VICReg` `C2`) à coût de calcul strictement identique.
+2. **Ne pas prétendre résoudre la robotique vidéo brute, mais prouver le *world model* symbolique & dynamique (`JEPA-ControlLM`) :** montrer sur un simulateur physique exact que la prédiction latente JEPA réduit d'un facteur **`>= 3×`** le nombre d'appels au solveur nécessaires pour trouver une trajectoire sûre respectant les lois de conservation et les barrières CBF.
+3. **Publier les résultats négatifs au même niveau que les positifs :** tout domaine ou bras où JEPA n'apporte pas de gain statistiquement significatif face à `SFT + Oracle-GRPO` (`H1–H4`) est publié tel quel — c'est précisément cette honnêteté qui incite un chercheur du niveau de Yann LeCun ou Randall Balestriero à lire, citer et répondre.
+
+---
+
+## 6. Synthèse de la proposition à envoyer à Yann LeCun & Randall Balestriero
+
+La lettre prête à l'envoi (texte anglais complet en **Part I §6**) propose **3 points concrets à coût nul pour leur équipe (AMI Labs / NYU / Brown)** :
+1. **Audit de pré-enregistrement avant le 14 décembre :** leur demander s'ils souhaitent recommander une configuration précise de régularisation non-contrastive (`SIGReg` / `VICReg`) pour le bras `C2` à `1.5B`/`7B`.
+2. **Réplication ouverte directe :** tout est déjà vérifiable en 1 commande (`ollama run hf.co/callensxavier/jepa-x-swarm-v2-gguf`, Zenodo `10.5281/zenodo.24868986`, preuves Lean 4 `0 sorry`, et reçus d'échecs inclus).
+3. **Démonstration communautaire du Système 2 sous lois exactes :** tester si l'union **prédiction latente JEPA (`System 2`) + projection orthogonale $\ker(V_0)$ (`~40 Mo`) + oracles physiques/formels exacts** permet à des centaines de GPU citoyens `8 Go` de produire des *world models* spécialisés composables là où ni les LLM seuls ni les modèles vidéo seuls ne suffisent aujourd'hui.

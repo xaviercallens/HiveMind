@@ -3,7 +3,7 @@
 **Version :** `JEPA-X v2.0.0` (5 décembre 2026)  
 **Archive Zenodo :** [`10.5281/zenodo.24868986`](https://doi.org/10.5281/zenodo.24868986) (Concept DOI : `10.5281/zenodo.24794365`)  
 **Dépôts Hugging Face :** `14` dépôts publics vérifiés sous [`huggingface.co/callensxavier`](https://huggingface.co/callensxavier)  
-**Feuille de route liée :** [`ROADMAP.md` §3.25 (Season 36)](../ROADMAP.md) · [`JEPA_X_MULTI_DOMAIN_ROADMAP_2026.md`](roadmap/JEPA_X_MULTI_DOMAIN_ROADMAP_2026.md)
+**Feuille de route liée :** [`ROADMAP.md` §3.25 (Season 36)](../ROADMAP.md) · [`JEPA_X_MULTI_DOMAIN_ROADMAP_2026.md`](roadmap/JEPA_X_MULTI_DOMAIN_ROADMAP_2026.md) · **Plan 10→1 000 GPU & Proposition LeCun (`EN/FR`) :** [`JEPAXatacaleplan.md`](../JEPAXatacaleplan.md)
 
 > [!NOTE]
 > **Confidentialité — Distinguer exécution locale vs passerelle publique (PoC) :**

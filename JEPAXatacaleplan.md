@@ -169,6 +169,44 @@ In addition to repositories already integrated in Wave 1–2 (`rusty-SUNDIALS`, 
 
 ---
 
+## 9. Post-Campaign Collaborative Open-Source Robotics (`HiveMind × Hugging Face LeRobot`)
+
+Once Phase 1 establishes compute-matched JEPA + $\ker(V_0)$ scaling on `8 GB` GPUs and `JEPA-ControlLM` ([`scripts/controllm_dynamics_oracle_verifier.py`](scripts/controllm_dynamics_oracle_verifier.py), `12/12` non-clamping `DOP853` / Verlet tasks), we extend the campaign into an open collaborative robotics benchmark built directly on **Hugging Face [`LeRobot`](https://github.com/huggingface/lerobot)**:
+
+- **Standardized Low-Cost Hardware:**
+  - **`SO-100` / `SO-101` 6-DOF Follower/Leader Arms** (`Feetech STS3215` serial bus servos, `$110–$130` BOM) and **`Reachy Mini`** desktop expressive/active-vision platforms.
+  - Native **`LeRobotDataset`** schema (time-aligned Parquet joint states/torques/actions + multi-camera video), ensuring every citizen trajectory is directly comparable with community `SmolVLA`, `ACT`, `Diffusion Policy`, and `V-JEPA 2-AC` baselines.
+- **Three Reproducible Enthusiast Test Protocols (`PROTO-R1`–`PROTO-R3`):**
+  1. **`PROTO-R1` (Printable ArUco *Push-T* SE(2) Verification):** Hobbyists print an A3/A4 ArUco calibration mat, verify continuous SE(2) pose conservation and boundary invariance sim-to-real, and score trajectories through our zero-clamping corridor verifier.
+  2. **`PROTO-R2` (`SO-101` Obstacle-Arch Pick-and-Place under Non-Clamping Hardware CBF Shield):** Enthusiasts run `JEPA-ControlLM` planners inside a servo-safe Control Barrier Function wrapper that **never silently clamps** planned trajectories, automatically logging near-collision safety interventions as real-world *Hard Negatives*.
+  3. **`PROTO-R3` (`SO-101` Compliant Insertion & `Reachy Mini` Active Perception):** Captures real contact friction, servo load currents, and active head viewpoint changes across heterogeneous home lighting conditions.
+- **Privacy-Preserving Federated Learning Without Uploading Home Videos:** Nodes extract frozen visual/proprioceptive latents (`DINOv2` / `V-JEPA` + joint angles/currents) **locally on `8 GB` GPUs**, train a `~40 MB` $\ker(V_0)$ adapter calibrated to their desk lighting and servo backlash, and contribute only the `~40 MB` `.pt` weights + anonymized telemetry for **Sparse Top-$k$ + `TSV-M`** merging across `50–200` robotics builders (`0.00 EUR / 0.00 USD`).
+
+---
+
+## 10. Controlled 3-Seed CPU Laboratory Pilot (`E_CPU_1`–`E_CPU_4`) & Upgraded LeCun Proposal Paper
+
+Before launching the `8 GB` GPU campaign (and with **`0 MiB` GPU VRAM**, keeping the local Tesla T4 untouched), we ran 4 controlled 3-seed (`42, 137, 2026`) CPU experiments in [`scripts/run_jepa_x_cpu_hypotheses_pilot.py`](scripts/run_jepa_x_cpu_hypotheses_pilot.py), archived in [`artifacts/experiments/JEPA_X_CPU_HYPOTHESES_PILOT_RECEIPT.json`](artifacts/experiments/JEPA_X_CPU_HYPOTHESES_PILOT_RECEIPT.json) (`50.22 s`, `SHA-256: 9c687540e9c578e08a...`) and integrated verbatim into the compiled manuscript [`paper/jepa_x_foundation_suite/jepa_x_at_scale_lecun_proposal.pdf`](paper/jepa_x_foundation_suite/jepa_x_at_scale_lecun_proposal.pdf):
+
+1. **`E_CPU_1` (`SIGReg` $\mathcal{O}(D)$ vs `VICReg` $\mathcal{O}(D^2)$ at $B=16$, $D=256$):**
+   - `unregularized`: `RankMe = 2.68 ± 0.76`, `93.23%` dead dims, `Sym R@5 = 7.29%`.
+   - `vicreg_d2`: `RankMe = 9.76 ± 3.08`, `0.0%` dead dims, `Sym R@5 = 4.17%`.
+   - `sigreg_od` (Epps–Pulley): **`0.0%` dead dims** and best **`Sym R@5 = 9.90%`** (`2.37x` `VICReg`), while revealing `RankMe = 2.12` when applied after predictor normalization — giving us the concrete Phase 1 rule to apply `SIGReg` **pre-normalization** at stronger $\lambda$.
+2. **`E_CPU_2` (`LeRobot SO-101` System-2 `DOP853` Planning across 24 Held-Out Arch Scenarios × 3 Seeds):**
+   - `direct_chord_no_rollout`: `0.0%` safe (crashes into obstacle arch).
+   - `random_shooting`: `77.78%` Safe@B=2, `98.61%` Safe@B=8, `2.00 ± 1.39` mean oracle calls.
+   - `jepa_sigreg_system2`: `79.17%` Safe@B=2, `98.61%` Safe@B=8, `1.99 ± 4.24` mean calls (`1.00` call / `100%` on 2/3 seeds, seed `2026` variance). Shows honestly that our Phase 1 continuous planner benchmark needs tighter multi-obstacle corridors (`Random@4 < 20%`).
+3. **`E_CPU_3` (*AlphaEdit* 6-Layer Residual Key-Drift Mitigation):**
+   - `unprojected`: `0.4503` cal drift / `0.4436` disjoint drift.
+   - `simultaneous_p0` (frozen $V_0$): `0.2173` cal / `0.3594` disjoint (`Target MSE = 0.6549`).
+   - `sequential_p0_bottom_up`: **`0.1315`** cal (`-39.5%`) / **`0.2388`** disjoint (`-33.6%` vs `simultaneous_p0`, `-46.2%` vs unprojected), quantifying the exact plasticity trade-off (`Target MSE = 1.1014`).
+4. **`E_CPU_4` (Real `7.62B` `layers.22.gate_proj` $\ker(V_0)$ Subspace Crowding, `N = 6 -> 24`):**
+   - Uniform $T_{23}$ linear merge drops from **`0.9977` SVD rank-64 energy / `0.3628` target cosine** at $N=6$ (real 7.62B checkpoints) to **`0.8355` energy / `0.1387` cosine** at $N=24$, while **Sparse Top-2 routing** maintains **`0.9610` target cosine** (`6.93x` Uniform at $N=24$).
+
+> **Methodological Architecture (Falsification & Non-Clamping):** All dynamic verifiers strictly refuse silent post-hoc clamping, and our token-decay trace compression & hyperspherical packing insights ensure long multi-turn robotics/proof traces stay crisp within `8 GB` VRAM constraints.
+
+---
+
 <a name="part-ii--édition-française"></a>
 # PART II — ÉDITION FRANÇAISE
 
@@ -271,3 +309,29 @@ La lettre prête à l'envoi (texte anglais complet en **Part I §6**) propose **
 | **[`xlaya`](https://github.com/xaviercallens/xlaya)**, **[`XSwaT`](https://github.com/xaviercallens/XSwaT)** & **[`XHillock`](https://github.com/xaviercallens/XHillock)** | Routeur Système 1 ONNX (`< 5 ms`), communication inter-agents par états latents KV sans texte, mémoire HDC zéro-VRAM | Architecture complète Système 1 (`xlaya`) + mémoire locale par PC miner (`XHillock`) + dialogue latent (`XSwaT`). |
 | **[`GWAYA-GwenLayaOpenModel`](https://github.com/xaviercallens/GWAYA-GwenLayaOpenModel)** & **[`AutoevolveAI`](https://github.com/xaviercallens/AutoevolveAI)** | Serveur MCP 2 tours *fail-closed* + auditeur indépendant `#print axioms` (`anse.formal.lean_runner`) | Automatiser la boucle 2 tours (`HM-S36-01`) et auditer chaque preuve soumise. |
 | **[`xensorSharp`](https://github.com/xaviercallens/xensorSharp)**, **[`xLayerStoRm`](https://github.com/xaviercallens/xLayerStoRm)**, [`OpenAI4F`](https://github.com/xaviercallens/OpenAI4F) + [`xfibo`](https://github.com/xaviercallens/xfibo) | Runtime GGUF C#/.NET natif Windows + streaming PCIe d'experts en RAM + ontologie financière FIBO | Déploiement Windows 11 sans friction (`10–100` PC `8 Go` à Noël), permutation de `20+` briques `40 Mo`, et spécialité `JEPA-FinLM` Phase 2. |
+
+---
+
+## 9. Prolongement Robotique Open-Source Collaboratif (`HiveMind × Hugging Face LeRobot`)
+
+Dès que la Phase 1 valide les gains JEPA + $\ker(V_0)$ sur GPU `8 Go` et notre nouvel oracle continu **`JEPA-ControlLM`** ([`scripts/controllm_dynamics_oracle_verifier.py`](scripts/controllm_dynamics_oracle_verifier.py), `12/12` tâches `DOP853` / Verlet **sans *clamping* silencieux**), les passionnés de robotique peuvent transformer cette base en avancée concrète sur matériel **Hugging Face [`LeRobot`](https://github.com/huggingface/lerobot)** :
+
+- **Matériel citoyen standardisé :** bras 6 axes abordables **`SO-100` / `SO-101`** (servomoteurs `Feetech STS3215`, `~110–130 $`) et plateforme expressive **`Reachy Mini`**, produisant nativement des épisodes `LeRobotDataset` (Parquet + vidéo multi-vues) directement comparables aux références `SmolVLA`, `ACT`, `Diffusion Policy` et `V-JEPA 2-AC`.
+- **Trois protocoles normalisés pour les makers (`PROTO-R1` à `PROTO-R3`) :**
+  1. **`PROTO-R1` (*Push-T* ArUco planaire) :** tapis imprimable A3/A4 calibré mesurant la conservation de pose SE(2) et l'invariance aux bords *sim-to-real*.
+  2. **`PROTO-R2` (*Pick-and-Place* `SO-101` avec arche-obstacle et bouclier CBF non-clampant) :** un wrapper logiciel/matériel vérifie la barrière de sécurité (`CBF`) sans jamais masquer une violation ; toute quasi-collision déclenche un arrêt doux et enregistre automatiquement un **contre-exemple réel (*Hard Negative*)** causé par le jeu mécanique ou l'inertie des moteurs.
+  3. **`PROTO-R3` (Insertion souple & vision active sur `Reachy Mini`) :** enregistre couple moteur, friction et changement d'angle de caméra sous éclairages domestiques variés.
+- **Confidentialité absolue par extraction latente locale :** les vidéos filmées sur le bureau des volontaires ne quittent jamais leur domicile (`0` vidéo brute envoyée). Leur GPU `8 Go` extrait localement des vecteurs latents figés (`DINOv2` / `V-JEPA` + angles/courants), entraîne un adaptateur `~40 Mo` dans $\ker(V_0)$ propre aux frottements de leur robot, et ne partage que la brique `40 Mo` fusionnable par **routage Top-$k$ épars + `TSV-M`** entre `50–200` makers (`0,00 EUR / 0,00 USD`).
+
+---
+
+## 10. Pilote Expérimental Contrôlé sur CPU (`E_CPU_1`–`E_CPU_4`, 3 *seeds*) & Article Yann LeCun compilé
+
+Sans consommer **`0 Mio` de VRAM GPU** (afin de préserver intégralement la Tesla T4), les 4 expériences pilotes à 3 *seeds* (`42, 137, 2026`) exécutées via [`scripts/run_jepa_x_cpu_hypotheses_pilot.py`](scripts/run_jepa_x_cpu_hypotheses_pilot.py) (`50,22 s`, reçu scellé [`JEPA_X_CPU_HYPOTHESES_PILOT_RECEIPT.json`](artifacts/experiments/JEPA_X_CPU_HYPOTHESES_PILOT_RECEIPT.json), `SHA-256: 9c687540e9c578e08a...`) alimentent désormais l'article PDF révisé pour **Yann LeCun et ses collaborateurs** ([`paper/jepa_x_foundation_suite/jepa_x_at_scale_lecun_proposal.pdf`](paper/jepa_x_foundation_suite/jepa_x_at_scale_lecun_proposal.pdf)) :
+
+1. **`E_CPU_1` (`SIGReg` $\mathcal{O}(D)$ vs `VICReg` $\mathcal{O}(D^2)$, $B=16, D=256$) :** `unregularized` s'effondre (`93,23 %` de dimensions mortes, `Sym R@5 = 7,29 %`). `SIGReg` élimine les dimensions mortes (**`0,0 %`**) et atteint le meilleur alignement (`Sym R@5 = 9,90 %`, `2,37x` `VICReg` à `4,17 %`), tout en diagnostiquant un `RankMe = 2,12` quand il est appliqué *après* normalisation — d'où la règle Phase 1 d'appliquer `SIGReg` **avant normalisation** avec $\lambda$ renforcé.
+2. **`E_CPU_2` (Planification Système 2 `SO-101` sous `DOP853`, 24 scénarios × 3 *seeds*) :** le tracé direct échoue à `0,0 %` (collision systématique). Sur notre premier corridor simple, `jepa_sigreg_system2` obtient `79,17 %` Safe@B=2 et `1,00` appel sur `2/3` *seeds*, mais le tirage aléatoire réussissant déjà en `2,00` appels (`1,99` vs `2,00`, facteur `1,01x`), l'écart reste non significatif tant que l'on n'utilise pas des corridors multi-obstacles serrés (`Random@4 < 20 %`) en Phase 1.
+3. **`E_CPU_3` (Dérive de clés multi-couches *AlphaEdit*, 6 couches) :** la calibration séquentielle ascendante `sequential_p0_bottom_up` réduit la dérive hors-ancre de **`-33,6 %`** par rapport à $P_0$ figé simultanément (`0,2388` vs `0,3594`, et `-46,2 %` vs LoRA non projeté `0,4436`), tout en quantifiant le compromis de plasticité (`Target MSE = 1,1014` vs `0,6549`).
+4. **`E_CPU_4` (Encombrement réel du sous-espace $\ker(V_0)$ sur nos 6 checkpoints `7,62B`, `layers.22.gate_proj`, $N = 6 \to 24$) :** la moyenne uniforme $T_{23}$ passe de **`99,77 %`** d'énergie SVD rang-64 (`0,3628` cosinus cible) à $N=6$ à **`83,55 %`** (`0,1387` cosinus) à $N=24$, tandis que le **routage Top-2 épars** préserve **`0,9610`** de cosinus cible (**`6,93x`** la moyenne uniforme à $N=24$).
+
+> **Rigueur de réfutation et compression de traces :** Tous les oracles physiques/robotiques appliquent le **refus strict du *clamping* silencieux**, complétés par la compression par décroissance cosinus des longues traces multi-tours pour maintenir l'exécution sous `8 Go` VRAM.

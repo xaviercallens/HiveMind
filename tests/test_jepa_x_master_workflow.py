@@ -154,6 +154,17 @@ def test_jepa_x_at_scale_bilingual_plan_structure() -> None:
     assert "JEPA-ControlLM" in plan_txt
     for impl_id in ("IMPL-01", "IMPL-02", "IMPL-03", "IMPL-04", "IMPL-05", "IMPL-06"):
         assert impl_id in plan_txt
+    for token in (
+        "SIGReg",
+        "DAPO",
+        "AlphaEdit",
+        "Pantograph",
+        "OpenAI-NSE-Epistemic-Audit",
+        "SocrateAI-Lean-Lib",
+        "xlaya",
+        "xensorSharp",
+    ):
+        assert token in plan_txt
     assert "0.00 EUR / 0.00 USD" in plan_txt
     assert "Yann LeCun" in plan_txt and "Randall Balestriero" in plan_txt
     assert "10.5281/zenodo.24868986" in plan_txt

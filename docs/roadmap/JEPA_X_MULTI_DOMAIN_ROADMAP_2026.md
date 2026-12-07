@@ -1,8 +1,26 @@
-# JEPA-X Multi-Domain Roadmap & Next-Phase Architecture (Post-Run 7 / Run 8)
+# JEPA-X Multi-Domain Roadmap & Next-Phase Architecture (Post-Run 7 / Run 8 → Wave 2 v2.0.0)
 
-**Date:** 2026-12-02  
-**Status:** Recorded strategic roadmap (post-JEPA-LeanLM v3 / Run 7–8)  
-**Scope:** Next-phase JEPA-LeanLM v3 → v4 improvements + extension of the orthogonal null-space JEPA + Oracle-GRPO + Token-DPO paradigm (**JEPA-X**) across Tiers 1–3, grounded in sealed T4 experimental receipts and machine-checked Lean 4 theorems `T1`–`T24`.
+**Date:** 2026-12-05  
+**Status:** Phases 0–6 & Wave 2 **Delivered in `JEPA-X v2.0.0`** — Zenodo [`10.5281/zenodo.24868986`](https://doi.org/10.5281/zenodo.24868986) (Concept `10.5281/zenodo.24794365`) & `14` Hugging Face repos (`callensxavier/*`); Wave 3 Federated Community Expansion Active (`Season 36`)  
+**User & Operator Guide:** [`docs/JEPA_X_USER_GUIDE.md`](../JEPA_X_USER_GUIDE.md) · **Master Roadmap:** [`ROADMAP.md` §3.25](../../ROADMAP.md)  
+**Scope:** Next-phase JEPA-LeanLM v3 → v4 improvements + extension of the orthogonal null-space JEPA + Oracle-GRPO + Token-DPO paradigm (**JEPA-X**) across Tiers 1–3, grounded in sealed T4 experimental receipts and machine-checked Lean 4 theorems `T1`–`T26`.
+
+---
+
+## 0. Delivered Milestone Ledger (`2026-12-02 → 2026-12-05`: `JEPA-X v1.0.0 → v2.0.0`)
+
+All core Phase 0–6 building blocks from §1–§4 below are now implemented, sealed, and archived in **Zenodo `v2.0.0`** (`10.5281/zenodo.24868986`, `16` files, `100%` MD5 verified) and **`14` Hugging Face repositories (`callensxavier/*`)**:
+
+- **2,121 Clean Mined Local-Project Pairs (`0` private tokens):** [`mine_local_projects_jepa_x_corpus.py`](../../scripts/mine_local_projects_jepa_x_corpus.py) (`lean4=533`, `security=364`, `rust_verus=161`, `bio=300`, `phys=557`, `quantum=206`) + `5` verified public PRs (`triangular-universal-optimality-lean#5`, `rusty-SUNDIALS#94`, `SocrateAI-Scientific-Agora-K3-DarkMatter#106`, `SocrateAI-Scientific-Genetic#4`, `HiveMind` PR `#1149`).
+- **Wave 2 `ker(V_0)` Specialist Results (`JEPA_X_V2_AUTONOMOUS_LOOP_RECEIPT.json`):**
+  - `JEPA-PhysLM v2`: **`90.55 / 100`** composite (`>= 89.0%` target achieved, `87.5%` T2 Pass@8, `Sym R@5 = 95.31%`, *opposite finding:* `phys_test_kepler_conservation`).
+  - `JEPA-BioLM v2`: **`100.0%` T1/T2 Pass@8** (`8/8`, `94.84 / 100` composite, owner-approved achieved).
+  - `JEPA-LeanLM v3`: `98.0%` CVE DPO, `0.919` LeanTrap AUROC, `100%` Core + `T1–T26` (`0 sorry`), owner-approved achieved.
+  - `JEPA-SecLM v2`: Reviewer **`95.0%`**; Patcher promoted (`jepa_security_v2_7b_p0.pt`) to **`81.80 / 100` (`75.0%` T1/T2 Pass@8 `6/8`**, `2x` v1, *opposite findings:* `cwe787_c_bounded_concat_test`, `cwe611_py_xml_xxe_test`).
+  - `JEPA-RustLM / Verus`: **`97.60 / 100`** (`100%` Verus+Z3 T2, `-0.40 pt` to `98.0%` target, queued for Wave 3 polite-GPU completion).
+  - `JEPA-QuantumLM`: **`51.41 / 100`** (`62.5%` T2, `80.0%` target queued for Wave 3 polite-GPU completion).
+- **Theorem $T_{23}$ 6-Way Fusion & HiveMind Inference Stack:** `7B` 6-way linear blend achieved **`mean|cos_ij| = 0.02385`**, **`99.21%` energy at `r=64`** (`99.96%` at `r=128`), `||BAV_0^T|| = 1.41e-07`, exported on CPU (`0 MiB` VRAM) to `Q4_K_M` GGUF (`4,466.1 MiB`), registered as 6 Ollama tags (`hivemind-jepa-x-swarm:v2`, `hivemind-jepa-physlm:v2`, `hivemind-jepa-rustlm:v2`, `hivemind-jepa-seclm:v2`, `hivemind-jepa-biolm:v2`, `hivemind-jepa-quantumlm:v2`), and wired into [`jepa_x_specialist_router.py`](../../src/hivemind/jepa/jepa_x_specialist_router.py) (`/v2/jepa-x/models`, `/v2/jepa-x/route`, `/v2/jepa-x/repair-prompt`, `/v1/chat/completions`) + [`catalog.py`](../../src/hivemind/router/catalog.py).
+- **Wave 3 Active Priorities (`Season 36`, [`ROADMAP.md` §3.25](../../ROADMAP.md)):** `HM-S36-01` (2-Turn Verifier-in-the-Loop SDK & Agent Gatekeeper), `HM-S36-02` (`OpenTrainer` `p0_oracle_lora` ~40 MB Community Specialist Flywheel), `HM-S36-03` (On-Prem DevSecOps `JEPA-SecLM` PR Gate), `HM-S36-04` (`RustLM + PhysLM` Verified Digital-Twin Pack), `HM-S36-05` (Polite-GPU Wave 3 target closure for `RustLM`, `SecLM Patcher`, `QuantumLM`, `Kepler`).
 
 ---
 
@@ -130,4 +148,20 @@ Each improvement below directly resolves an empirically observed bottleneck or f
 1. **Immediate (Right after Stage 2 `task-1154`)**: **I2 (`Run8E_15B_MidTop12_DualP0`, layers `16..27`, `vicreg=0.35`, ~10 min T4)** to close `G3` (`RankMe ≥ 85.0`) + **I8 (`7.62B Q4_K_M` GGUF export via `convert_hf_to_gguf.py`, CPU-only `0 MiB` VRAM)**.
 2. **Next Sprint (v4 Prover)**: **I1 (Stratified Replay + Goal-Count Shaping + KL Anchor)** + **I5 (Persistent `lean --server` / Pantograph + Value Head)** + **I6 (2-Turn Error-Trace Self-Repair)** + **I7 (Oracle-Rejected Hard-Negative Mining)**.
 3. **JEPA-X Phase 1 (Post-Release `v3.5.6`)**: **I3 (LoRA-Only EMA `Q=1024`)** + **I4 (Zero-VRAM JEPA Task Router in $\ker(V_0)$)** deployed first on **`JEPA-SecLM`** (Fuzzer/ASan), **`JEPA-RustLM / Verus`**, and **`JEPA-BioLM`** (ProteinGym/ClinVar/ESMFold).
+
+---
+
+## 7. Season 36 (`Wave 31` — Active Swarm Operations & User-Case Plan, `2026-12-06`)
+
+User & operator guide: **[`docs/JEPA_X_USER_GUIDE.md`](../JEPA_X_USER_GUIDE.md)** · Bilingual `10–1,000` GPU scale & `Reachy Mini` / Polytechnique / `Mistral Crash Dynamics` alliance plan: **[`JEPAXatacaleplan.md`](../../JEPAXatacaleplan.md)** · Zenodo `v2.0.0`: **[`10.5281/zenodo.24868986`](https://doi.org/10.5281/zenodo.24868986)** · Reachy Mini guide: **[`docs/REACHY_MINI_JEPA_INTEGRATION.md`](../REACHY_MINI_JEPA_INTEGRATION.md)**.
+
+> **Charter & Cost Reminder:** Every task below obeys the **`0.00 EUR / 0.00 USD` Non-Monetary Compute-Reciprocity Charter** (`PTS` / `$HIVE` confer strictly reciprocal computing processing only) and the **`<= $150/mo` GCP Budget**.
+
+| Task ID | Use Case / Lever | Target Subsystem | Deliverable & Acceptance Gate | Reciprocal Points (No Money) |
+| :--- | :--- | :--- | :--- | :---: |
+| **`HM-S36-01`** | **2-Turn Verifier-in-the-Loop SDK & Agent Anti-Hallucination Gate** | `src/hivemind/jepa/jepa_x_specialist_router.py`, `jepa_leanlm_server.py`, `docs/JEPA_X_USER_GUIDE.md` | Wire & document `/v2/jepa-x/repair-prompt` (`build_jepa_x_turn2_repair_messages`) across autonomous R&D, code, and theorem-proving agents. | `2,500 PTS / $HIVE` |
+| **`HM-S36-02`** | **Community 40 MB `OpenTrainer` `p0_oracle_lora` Flywheel** | `src/hivemind/boinc/`, `scripts/verify_jepa_x_6way_federated_fusion.py` | Package `p0_oracle_lora` workunits (`8–12 GB` GPUs, `||BAV0^T|| < 1e-5`, `PRSecurityScanner risk=0`), CPU $T_{23}$ + Top-$k$ merging. | `3,500 PTS / $HIVE` |
+| **`HM-S36-03`** | **Self-Hosted On-Prem DevSecOps PR Gate (`JEPA-SecLM`)** | `hivemind-jepa-seclm:v2`, `src/hivemind/security/pr_security_scanner.py`, `scripts/seclm_cve_oracle_verifier.py` | Local confidential CI/PR gate pairing `ASan`/`UBSan` + `PRSecurityScanner`. | `3,000 PTS / $HIVE` |
+| **`HM-S36-04`** | **Critical Systems & Open Robotics Pack (`RustLM + PhysLM + Reachy Mini`)** | `hivemind-jepa-rustlm:v2`, `hivemind-jepa-physlm:v2`, `src/hivemind/jepa/reachy_mini_jepa.py` | Formally verified Verus/SUNDIALS/`DOP853` digital twin + `JEPA-ReachyMini-v1` + `JEPA-ControlLM`. | `3,000 PTS / $HIVE` |
+| **`HM-S36-05`** | **Wave 3 Polite-GPU Target Closure & `Challenge-X1..X4`** | `scripts/jepa_x_v2_autonomous_improvement_loop.py`, `JEPAXatacaleplan.md` | Non-intrusive Wave 3 target closure (`RustLM`, `SecLM Patcher`, `QuantumLM`, `Kepler`) + `l'X`/`LeRobot`/`Mistral Crash Dynamics` research tracks. | `3,500 PTS / $HIVE` |
 

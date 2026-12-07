@@ -1,0 +1,155 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.0cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{enumitem}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  urlcolor=blue!65!black,
+  citecolor=blue!60!black
+}
+
+\title{\textbf{Toward Verifiable Citizen-Scale World Models (\textsc{JEPA-X}):\\
+Orthogonal Null-Space Adaptation, \texttt{SIGReg} Latent Control Planning,\\
+Real 7.62B Subspace Scaling, and Open-Hardware Benchmarking with \texttt{LeRobot}}}
+
+\author{Xavier Callens\\
+\small Project HiveMind / SocrateAI Scientific Agora / AutoevolveAI\\
+\small Correspondence: \texttt{callensxavier@gmail.com} \quad|\quad GitHub: \url{https://github.com/xaviercallens/HiveMind}\\
+\small Zenodo v2.0.0: \url{https://doi.org/10.5281/zenodo.24868986}\\
+\small Hugging Face: \url{https://huggingface.co/callensxavier}}
+\date{December 6, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present the experimental and architectural continuation of \textbf{JEPA-X v2.0.0} (Zenodo \texttt{10.5281/zenodo.24868986}), formulated as a pre-registered research proposal and open benchmark invitation for researchers advancing Joint-Embedding Predictive Architectures (\texttt{I-JEPA}, \texttt{V-JEPA~2}, \texttt{LeJEPA}/\texttt{SIGReg}, and \texttt{LLM-JEPA}).
+Building on machine-checked orthogonal null-space projection ($P_0 = I - V_0^\top V_0$, 27+ Lean~4 theorems with 0~\texttt{sorry}) and our 6-domain \texttt{1.54B}/\texttt{7.62B} specialist swarm, we address four open bottlenecks raised by external referee scrutiny and recent literature: (1)~scaling non-contrastive \texttt{SIGReg} ($\mathcal{O}(D)$ Cram\'er--Wold Epps--Pulley Gaussianity) under 8\,GB micro-batches, (2)~mitigating \texttt{Pass@k} entropy collapse via \texttt{DAPO} clipping, (3)~eliminating upstream multi-layer key drift (\textit{AlphaEdit}), and (4)~resolving $\ker(V_0)$ subspace crowding beyond $N=6$ specialists.
+First, we report a controlled 3-seed CPU laboratory pilot (\texttt{0\,MiB} GPU VRAM, 50.22\,s) including measurements on our real \texttt{7.62B} \texttt{layers.22.gate\_proj} $\ker(V_0)$ adapters: while uniform linear averaging retains \texttt{0.3628} target directional cosine and \texttt{99.77\%} rank-64 SVD energy at $N=6$, both degrade monotonically at $N=24$ (\texttt{0.1387} cosine, \texttt{83.55\%} rank-64 energy), whereas sparse Top-2 centroid routing sustains \texttt{0.9610} cosine alignment ($6.93\times$ higher); in a 6-layer residual stack, sequential bottom-up $P_0^{\text{seq}}$ reduces disjoint anchor drift by \texttt{33.6\%} relative to simultaneous frozen $P_0$ (\texttt{0.2388} vs \texttt{0.3594}) and \texttt{46.2\%} relative to unprojected LoRA (\texttt{0.4436}); and we transparently report boundary and null effects in our small-scale \texttt{SO-101} and \texttt{SIGReg} pilots.
+Second, we introduce a deterministic, non-clamping continuous robotics and dynamics verifier (\texttt{JEPA-ControlLM}, \texttt{12/12} \texttt{DOP853} tasks) and propose a collaborative Phase~1--3 citizen protocol pairing \texttt{10--100} consumer 8\,GB GPUs with open-source Hugging~Face \texttt{LeRobot} hardware (\texttt{SO-100}/\texttt{SO-101} 6-DOF arms and \texttt{Reachy Mini}).
+\end{abstract}
+
+\section{Motivation and Positioning in 2024--2026 JEPA Literature}
+
+Current research on Joint-Embedding Predictive Architectures splits across two largely disconnected fronts:
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Continuous Video \& Robot World Models} (\texttt{V-JEPA~2}, \texttt{V-JEPA~2-AC}, \texttt{DINO-WM}, and \texttt{LeWorldModel}/\texttt{SIGReg}~\cite{le_jepa}): predict abstract visual state evolution without pixel reconstruction, achieving short-horizon manipulation (\textit{Push-T}, \textit{DROID}), yet lack hard guarantees of physical conservation laws, Control Barrier Function (CBF) safety, or symbolic specification compliance over long horizons.
+  \item \textbf{Language \& Reasoning JEPAs} (\texttt{LLM-JEPA}, \texttt{Semantic Tube Prediction}~\cite{stp2026}, \texttt{Coconut}): align dual textual/code views in continuous latent space, yet face three empirical hurdles in continual post-training: (a)~catastrophic drift on general language ($+0.0055$/$+0.0056$ nats in 18 unprojected updates in our Stage-2 baseline), (b)~cross-modal generative interference ($50.0\% \to 12.5\%$ when mixing verbose CVE triage and bare formal synthesis), and (c)~\texttt{RLVR}/\texttt{GRPO} entropy collapse (\texttt{Pass@8} regression observed in Wave~2 Iterations~2--3 of \texttt{JEPA-BioLM} $100.0\% \to 62.5\%$ and \texttt{JEPA-PhysLM} $87.5\% \to 75.0\%$).
+\end{enumerate}
+
+\noindent\textbf{Methodological Principle (Socratic Falsification \& Non-Clamping Verifiers):} Grounded in strict referee auditing (\texttt{RESPONSE\_TO\_REFEREE\_REPORT\_v3.0.0.md}, Zenodo \texttt{10.5281/zenodo.24767491}), we explicitly separate what is guaranteed algebraically by null-space projection $P_0 = I - V_0^\top V_0$ (preserved span annihilated to $< 10^{-5}$ and additive closure inside $\ker(V_0)$ by Theorem~$T_{23}$) from what must be earned empirically by the JEPA objective at strictly equal FLOP budgets. All physics and control verifiers enforce \textbf{zero silent clamping}: states are integrated cleanly via \texttt{SciPy DOP853} (\texttt{rtol=1e-10, atol=1e-12}) or Stormer--Verlet, and any CBF boundary or energy-conservation breach causes explicit rejection.
+
+\section{Summary of JEPA-X v2.0.0 Foundation \& \texttt{JEPA-ControlLM}}
+
+Across 1.54B (\texttt{Qwen2.5-Coder-1.5B}, \texttt{mid\_top12}) and 7.62B NF4 (\texttt{Qwen2.5-Coder-7B}, \texttt{top6}), \texttt{JEPA-X v2.0.0} pairs formal and scientific specification views against deterministic execution oracles (Lean~4.34.1, \texttt{Verus+Z3}, \texttt{gcc -fsanitize=address,undefined}, \texttt{BioPython+GUDHI}, \texttt{rusty-SUNDIALS}+\texttt{SymPy}, and \texttt{Qiskit+Stim+QuTiP}), mined over \texttt{2,121} clean open-source pairs and validated across 5 public GitHub Pull Requests. Six \texttt{Q4\_K\_M} Ollama inference images and 3 public Hugging Face GGUF registry endpoints (\texttt{ollama run hf.co/callensxavier/jepa-x-swarm-v2-gguf}) run with zero GPU contention.
+
+To probe physical world-modeling claims quantitatively rather than qualitatively, we add a 7th deterministic domain, \textbf{\texttt{JEPA-ControlLM}} (\texttt{scripts/controllm\_dynamics\_oracle\_verifier.py}), containing 12 disjoint tasks (6~\texttt{train}, 6~\texttt{test}) spanning 6-DOF \texttt{LeRobot SO-101} kinematic/second-order obstacle-arch CBF reach-avoid, planar \texttt{PushT} SE(2) corridors, nonlinear CartPole keep-out walls, torque-bounded swing-up, 2D glide-slope powered descent, and Stormer--Verlet H\'enon--Heiles conservation. On CPU verification, \textbf{12/12 reference controllers pass} and \textbf{12/12 unsafe or Euler-clamping decoys are rejected}.
+
+\section{Controlled 3-Seed CPU Experimental Pilot (\texttt{E\_CPU\_1}--\texttt{E\_CPU\_4})}
+
+To test core design choices prior to launching our consumer GPU campaign, we ran 4 pre-specified 3-seed (\texttt{42, 137, 2026}) experiments on CPU (\texttt{0\,MiB} GPU VRAM, 50.22\,s total, SHA-256 \texttt{9c687540e9c578e08a...}). Every metric---including null or partial results---is reported verbatim in Tables~\ref{tab:ecpu13} and~\ref{tab:ecpu4}.
+
+\begin{table}[h!]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Experiment / Condition} & \textbf{Metric 1} & \textbf{Metric 2} & \textbf{Metric 3} & \textbf{Honest Observation} \\
+\midrule
+\multicolumn{5}{@{}l}{\textit{\textbf{E\_CPU\_1}: $B=16$, $D=256$ Latent Geometry (3 seeds, mean $\pm$ 95\% CI)}} \\
+\texttt{unregularized} & \texttt{RankMe}: $2.68 \pm 0.76$ & Collapsed: $93.23 \pm 28.3\%$ & Sym R@5: $7.29 \pm 1.12\%$ & Severe dimensional collapse \\
+\texttt{vicreg\_d2} ($\mathcal{O}(D^2)$) & \texttt{RankMe}: $\mathbf{9.76 \pm 3.08}$ & Collapsed: $\mathbf{0.0\%}$ & Sym R@5: $4.17 \pm 4.04\%$ & Preserves variance, hurts alignment \\
+\texttt{sigreg\_od} ($\mathcal{O}(D)$ Epps--Pulley) & \texttt{RankMe}: $2.12 \pm 0.35$ & Collapsed: $\mathbf{0.0\%}$ & Sym R@5: $\mathbf{9.90 \pm 6.82\%}$ & $2.37\times$ VICReg R@5; low RankMe at $\lambda=0.25$ \\
+\midrule
+\multicolumn{5}{@{}l}{\textit{\textbf{E\_CPU\_2}: LeRobot \texttt{SO-101} Obstacle-Arch Planning under DOP853 Budgets (24 held-out scenarios $\times$ 3 seeds)}} \\
+\texttt{direct\_chord\_no\_rollout} & Safe@B=2: $0.0\%$ & Safe@B=8: $0.0\%$ & Mean Calls: $>16$ & Straight joint path hits obstacle \\
+\texttt{random\_shooting} & Safe@B=2: $77.8 \pm 33.3\%$ & Safe@B=8: $98.6 \pm 6.0\%$ & Mean Calls: $2.00 \pm 1.39$ & Wide space makes random search easy \\
+\texttt{jepa\_sigreg\_system2} & Safe@B=2: $79.2 \pm 89.6\%$ & Safe@B=8: $98.6 \pm 6.0\%$ & Mean Calls: $1.99 \pm 4.24$ & $100\%$/$1.00$ call on 2/3 seeds; seed~2026 noise \\
+\midrule
+\multicolumn{5}{@{}l}{\textit{\textbf{E\_CPU\_3}: 6-Layer Residual Key-Drift Mitigation (\textit{AlphaEdit}, 3 seeds)}} \\
+\texttt{unprojected} & Cal Drift: $0.4503 \pm 0.010$ & Disjoint Drift: $0.4436 \pm 0.004$ & Target MSE: $0.633 \pm 0.108$ & Unbounded drift on preserved span \\
+\texttt{simultaneous\_p0} (frozen $V_0$) & Cal Drift: $0.2173 \pm 0.118$ & Disjoint Drift: $0.3594 \pm 0.061$ & Target MSE: $0.655 \pm 0.138$ & Upstream key drift leaks $+0.142$ gap \\
+\texttt{sequential\_p0\_bottom\_up} & Cal Drift: $\mathbf{0.1315 \pm 0.054}$ & Disjoint Drift: $\mathbf{0.2388 \pm 0.065}$ & Target MSE: $1.101 \pm 0.116$ & Cuts disjoint drift $-33.6\%$, raises MSE \\
+\bottomrule
+\end{tabular}
+}
+\caption{Controlled 3-seed CPU pilot (\texttt{JEPA\_X\_CPU\_HYPOTHESES\_PILOT\_RECEIPT.json}). All confidence intervals use $t_{0.975,2}=4.303$.}
+\label{tab:ecpu13}
+\end{table}
+
+\begin{table}[h!]
+\centering
+\small
+\setlength{\tabcolsep}{6pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}ccccc@{}}
+\toprule
+\textbf{Specialists $N$} & \textbf{SVD Rank-64 Energy (Unif)} & \textbf{Target Cosine (Unif $T_{23}$)} & \textbf{Target Cosine (\texttt{TSV-M})} & \textbf{Target Cosine (Sparse Top-2)} \\
+\midrule
+\textbf{6} (Real 7.62B) & \textbf{0.9977} & 0.3628 & 0.2344 & \textbf{0.9329} \\
+12 & 0.9418 & 0.2224 & 0.2130 & \textbf{0.9519} \\
+18 & 0.8841 & 0.1678 & 0.1735 & \textbf{0.9580} \\
+\textbf{24} & 0.8355 & 0.1387 & 0.1480 & \textbf{0.9610} ($6.93\times$ vs Unif) \\
+\bottomrule
+\end{tabular}
+}
+\caption{\textbf{E\_CPU\_4}: Subspace crowding inside the real 7.62B \texttt{layers.22.gate\_proj} $\ker(V_0)$ subspace (loaded on CPU from all 6 promoted 7B checkpoints).}
+\label{tab:ecpu4}
+\end{table}
+
+\noindent\textbf{Diagnostic Takeaways from the CPU Pilot:}
+(1)~In \texttt{E\_CPU\_1}, \texttt{SIGReg} eliminates dead dimensions ($93.2\% \to 0.0\%$) and achieves top symmetry retrieval (\texttt{9.90\%}), yet normalizing predictor vectors suppresses \texttt{RankMe} relative to unnormalized \texttt{VICReg}---\texttt{SIGReg} in Phase~1 must therefore regularize \textit{pre-normalized} latent states with higher $\lambda$.
+(2)~In \texttt{E\_CPU\_2}, because the unconstrained Bezier space already lets random shooting succeed in $2.00$ calls on average, \texttt{jepa\_sigreg\_system2} ties overall mean calls ($1.99$ vs $2.00$, ratio $1.01\times$) despite hitting $1.00$ call on $2/3$ seeds; benchmarking System-2 planning requires tighter multi-obstacle corridors where \texttt{Random@4} $< 20\%$.
+(3)~In \texttt{E\_CPU\_3}, sequential bottom-up $P_0^{\text{seq}}$ decisively cuts disjoint key-drift distortion ($0.3594 \to 0.2388$, $-33.6\%$), at a real plasticity cost (\texttt{MSE} $0.655 \to 1.101$), establishing the exact trade-off curve for \texttt{mid\_top12}.
+(4)~In \texttt{E\_CPU\_4}, real \texttt{7.62B} weights reveal clean geometric crowding: uniform $T_{23}$ drops from \texttt{99.77\%} rank-64 energy at $N=6$ to \texttt{83.55\%} at $N=24$ (\texttt{0.1387} target alignment), motivating \textbf{Sparse Top-$k$ $\ker(V_0)$ routing} (\texttt{0.9610} alignment) and \texttt{TSV-M} whitening as the core citizen-scaling architecture.
+
+\section{Phased 10--100 to 1,000 Consumer GPU Campaign \& Compute-Matched Factorial}
+
+Because HiveMind currently counts $< 100$ largely dormant accounts, \textbf{Phase~1 (Dec 15, 2026 -- Jan 5, 2027)} is calibrated elastically for \textbf{10--100 active 8\,GB consumer GPUs} using native Windows (\texttt{xensorSharp} + \texttt{--gamer-whisper} $\le 6{,}656$\,MiB VRAM, $< 1.5$\,s preemption) and Linux tools:
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Role A (80\% of 8\,GB GPUs --- Oracle Rollout Miners):} Generate verified trajectories and subtle \textit{Oracle-Rejected Hard Negatives} using \texttt{1.54B Q8\_0} (\texttt{1.6\,GB}) / \texttt{7.6B Q4\_K\_M} (\texttt{4.47\,GB}) + CPU verifiers + offline \texttt{XHillock} HDC cache, uploading $< 25$\,KB JSON packets.
+  \item \textbf{Role B (20\% of GPUs --- Factorial \& Specialist Trainers):} Run the strictly compute-matched \textbf{4-arm $\times$ 3-seed factorial} (\texttt{Arm A: P0+SFT+GRPO} vs \texttt{Arm B: Unproj LLM-JEPA} vs \texttt{Arm C1: P0+InfoNCE+DAPO} vs \texttt{Arm C2: P0+SIGReg+DAPO}) across all 7 domains, then scale to \textbf{100--300} GPUs (Phase~2) and \textbf{300--1,000} GPUs (Phase~3).
+\end{itemize}
+
+\section{Collaborative Open-Source Robotics Extension (\texttt{HiveMind} $\times$ Hugging Face \texttt{LeRobot})}
+
+Even if Phase~1 validates \texttt{JEPA-X} on formal proofs and \texttt{DOP853} simulations, true physical generalization requires real servo backlash, friction, and lighting noise. The Hugging~Face \textbf{\texttt{LeRobot}} ecosystem provides the ideal zero-barrier citizen hardware substrate:
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Compatible Citizen Hardware:} Low-cost 6-DOF \textbf{\texttt{SO-100} / \texttt{SO-101}} arms (\texttt{Feetech STS3215} bus servos, \texttt{\$110--\$130} kit) and \textbf{\texttt{Reachy Mini}} desktop platforms, natively producing standardized Parquet + multi-view \texttt{LeRobotDataset} episodes.
+  \item \textbf{Three Standardized Enthusiast Protocols (\texttt{PROTO-R1}--\texttt{R3}):}
+  \begin{enumerate}
+    \item \textbf{\texttt{PROTO-R1} (Planar ArUco \textit{Push-T} Verification):} Printable calibration mat verifying continuous SE(2) pose accuracy and workspace boundary invariance sim-to-real.
+    \item \textbf{\texttt{PROTO-R2} (\texttt{SO-101} Obstacle-Arch Pick-and-Place under Hardware CBF Shield):} Users run \texttt{JEPA-ControlLM} in a non-clamping software/hardware wrapper that logs any near-collision intervention as an authentic physical counterexample while protecting servos.
+    \item \textbf{\texttt{PROTO-R3} (Compliant Insertion \& \texttt{Reachy Mini} Active Perception):} Records force/torque servo load + multi-angle head viewpoints across heterogeneous homes.
+  \end{enumerate}
+  \item \textbf{Privacy-Preserving Federated Learning:} Instead of uploading raw home kitchen/desk video, local \texttt{8\,GB} nodes extract anonymized frozen latent trajectories (\texttt{observation.state}, motor currents, and \texttt{DINOv2}/\texttt{V-JEPA} embeddings) locally, train a compact $\sim$40\,MB \texttt{ker($V_0$)} dynamics/policy adapter on their robot's physical friction and camera geometry, and merge improvements across 50--200 hobbyists via Sparse Top-$k$ + \texttt{TSV-M} without centralizing raw home videos.
+\end{itemize}
+
+\section{\texttt{JEPA-ReachyMini-v1}, \texttt{Mistral Crash Dynamics} (1.5B) Synergy \& Open Invitation to \'{E}cole Polytechnique (\texttt{l'X})}
+
+To validate the diagnostic fix identified in \texttt{E\_CPU\_1} (\texttt{SIGReg} applied \textit{pre-normalization}) and prepare turnkey physical hardware deployment on Pollen~Robotics \textbf{Reachy Mini} (9-DoF: 6-DOF Stewart--Gough parallel head, $\pm 160^\circ$ torso \texttt{body\_yaw}, and 2~antennas; daemon at \texttt{localhost:8000} under \texttt{reachy-mini[mujoco]}), we implemented \texttt{src/hivemind/jepa/reachy\_mini\_jepa.py} and trained \textbf{\texttt{JEPA-ReachyMini-v1}} strictly on CPU (\texttt{0\,MiB} GPU VRAM, 42.48\,s, 2,400 \texttt{DOP853} transitions, \texttt{latent\_dim=64}) with Lie-tangent step actions ($\Delta q$):
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Pre-Normalization \texttt{SIGReg} ($\lambda=0.40$ + unit slice variance):} lifts held-out effective dimensionality to \texttt{RankMe = 24.433 / 64} (exceeding the 22-DoF phase manifold, $11.5\times$ higher than post-norm \texttt{E\_CPU\_1}) with \textbf{0.0\% dead dimensions}, \texttt{0.978} next-latent cosine, \texttt{93.75\%} CBF accuracy, \texttt{0.9596} breach AUROC, and \texttt{max\_p0\_annihilation\_norm = 3.817e-07} under $1.35\times$ servo friction adaptation.
+  \item \textbf{36 Held-Out Wide-Azimuth Tracking Episodes ($\pm 75^\circ$ to $\pm 145^\circ$, $8 \times 0.14\,\text{s}$):} A naive head-only controller violates the $\pm 65^\circ$ neck differential (\texttt{0.0\%} non-clamping safe, \texttt{min\_cbf = -3.8794}); simulating Pollen daemon silent clamping at $\pm 65^\circ$ leaves \texttt{46.69$^\circ$} mean final gaze error. Pure learned JEPA MPC (\texttt{exact\_cbf\_shield=False}, 6.84\,ms CPU) raises non-clamping safety to \textbf{88.89\%} (\texttt{32/36}, \texttt{21.40$^\circ$} error), while adding our analytical Lagrange--Stewart CBF veto (\texttt{13.38\,ms} CPU $\approx 75\text{\,Hz}$) achieves \textbf{100.0\% safety} (\texttt{36/36}, \texttt{min\_cbf = +0.1967}) and cuts gaze error to \textbf{16.09$^\circ$}.
+  \item \textbf{Sovereign Open-Source Alliance (\texttt{Mistral Crash Dynamics}, \texttt{LeRobot} \& \'{E}cole Polytechnique):} On December~3, 2026, Mistral~AI (founded by \texttt{l'X} alumni) unveiled \textbf{Mistral Crash Dynamics} (\textit{Crashtral}, \texttt{1.5B} parameters, \textit{Armadillo} mesh transformer on 40,000 vehicle simulations, open Hugging~Face weights slated for January~2027), independently confirming that compact \texttt{$\sim$1.5B} domain-grounded world models match traditional FEM solvers in seconds~\cite{mistral_crash}. We invite \textbf{\'{E}cole Polytechnique} students (\texttt{PSC}, \texttt{3A}, \texttt{X-IA}, \texttt{X-Robotique}), \texttt{AX} alumni, Hugging~Face \texttt{LeRobot} makers, and Yann LeCun's research group to co-investigate four open challenges: \texttt{CHALLENGE-X1} (Monge--Grassmann $\ker(V_0)$ capacity proofs in Lean~4), \texttt{CHALLENGE-X2} (Stewart--Lagrange non-clamping \texttt{Reachy Mini} \texttt{LeRobotDataset} benchmarks), \texttt{CHALLENGE-X3} (coupling \texttt{Crashtral 1.5B} elastoplastic rollouts to \texttt{JEPA-PhysLM} / \texttt{rusty-SUNDIALS} conservation critics), and \texttt{CHALLENGE-X4} (federated 8\,GB consumer adaptation).
+\end{itemize}
+
+\begin{thebibliography}{9}
+\bibitem{le_jepa} R.~Balestriero and Y.~LeCun, ``LeJEPA: Provable and Scalable Self-Supervised Learning Without the Heuristics,'' Preprint, 2025.
+\bibitem{stp2026} H.~Huang, Y.~LeCun, and R.~Balestriero, ``Semantic Tube Prediction: Beating LLM Data Efficiency with JEPA,'' \textit{arXiv:2602.22617}, ICML 2026.
+\bibitem{mistral_crash} Mistral~AI, ``Mistral Crash Dynamics (\textit{Crashtral}): 1.5B Physics Foundation Model for Automotive Crash Simulation,'' Technical Announcement, Dec.~3, 2026.
+\end{thebibliography}
+
+\end{document}

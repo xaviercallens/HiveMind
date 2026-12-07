@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from hivemind.jepa.jepa_x_specialist_router import (
     JEPA_X_SPECIALIST_REGISTRY,
+    resolve_jepa_x_inference_route,
     route_jepa_x_prompt,
     summarize_registry_scorecard,
 )
@@ -60,3 +61,110 @@ def test_fallback_swarm_and_edge_15b_override() -> None:
     assert dec.mode == "fallback_swarm"
     assert dec.primary_adapter_id == "jepa_x_6way_swarm_fused_p0"
     assert dec.recommended_scale == "1.5b"
+
+
+def test_inference_route_resolution_and_server_endpoints() -> None:
+    from fastapi.testclient import TestClient
+    from hivemind.jepa.jepa_leanlm_server import IndexedLean4Theorem, JepaLeanLMEngine, create_jepa_leanlm_fastapi_app
+
+    exp = resolve_jepa_x_inference_route("hivemind/jepa-physlm-v2", "anything")
+    assert exp["adapter_id"] == "physlm_sundials_p0"
+    assert exp["ollama_tag"] == "hivemind-jepa-physlm:v2"
+
+    swarm = resolve_jepa_x_inference_route(
+        "hivemind/jepa-x-swarm-v2",
+        "Build a Qiskit QuantumCircuit Grover search and Stim stabilizer syndrome",
+    )
+    assert swarm["adapter_id"] == "quantum_p0"
+    assert swarm["ollama_tag"] == "hivemind-jepa-quantumlm:v2"
+
+    thms = [
+        IndexedLean4Theorem(
+            item_id="t1",
+            source="builtin",
+            file_path="Test.lean",
+            theorem_signature="theorem t1 (n : Nat) : n = n",
+            proof_term=":= by rfl",
+            identifiers=frozenset({"Nat", "t1"}),
+        )
+    ]
+    app = create_jepa_leanlm_fastapi_app(
+        JepaLeanLMEngine(indexed_theorems=thms, v2_bank_path=None)
+    )
+    client = TestClient(app)
+
+    r_models = client.get("/v1/models")
+    assert r_models.status_code == 200
+    ids = {m["id"] for m in r_models.json()["data"]}
+    assert {
+        "hivemind/jepa-x-swarm-v2",
+        "hivemind/jepa-physlm-v2",
+        "hivemind/jepa-rustlm-v2",
+        "hivemind/jepa-seclm-v2",
+        "hivemind/jepa-biolm-v2",
+        "hivemind/jepa-quantumlm-v2",
+    } <= ids
+
+    r_jx = client.get("/v2/jepa-x/models")
+    assert r_jx.status_code == 200 and len(r_jx.json()["specialists"]) == 8
+
+    r_rt = client.post("/v2/jepa-x/route", json={"prompt": "Integrate Kepler ODE with DOP853"})
+    assert r_rt.status_code == 200 and r_rt.json()["adapter_id"] == "physlm_sundials_p0"
+
+    r_chat = client.post(
+        "/v1/chat/completions",
+        json={
+            "model": "hivemind/jepa-rustlm-v2",
+            "messages": [{"role": "user", "content": "Verify max3 in Verus"}],
+            "use_ollama": False,
+        },
+    )
+    assert r_chat.status_code == 200
+    body = r_chat.json()
+    assert body["jepa_x_routing"]["adapter_id"] == "rust_verus_p0"
+
+    r_rep = client.post(
+        "/v2/jepa-x/repair-prompt",
+        json={
+            "prompt": "Fix heap buffer overflow in C copy helper with ASan",
+            "turn1_candidate": "strcpy(dst, src);",
+            "verifier_diagnostic": "AddressSanitizer: heap-buffer-overflow on WRITE",
+        },
+    )
+    assert r_rep.status_code == 200
+    rep_body = r_rep.json()
+    assert rep_body["schema"] == "hivemind.jepa_x.turn2_repair_prompt/1"
+    assert rep_body["ollama_tag"] == "hivemind-jepa-seclm:v2"
+    assert rep_body["keep_alive_polite_default"] == 0
+    assert "seclm_cve_oracle_verifier.py" in rep_body["recommended_verifier"]["command"]
+    assert [m["role"] for m in rep_body["messages"]] == ["user", "assistant", "user"]
+    assert "AddressSanitizer: heap-buffer-overflow on WRITE" in rep_body["messages"][2]["content"]
+
+
+def test_build_jepa_x_turn2_repair_messages_domains() -> None:
+    from hivemind.jepa.jepa_x_specialist_router import build_jepa_x_turn2_repair_messages
+
+    phys = build_jepa_x_turn2_repair_messages(
+        "Integrate Van der Pol oscillator with DOP853",
+        "solve_ivp(f, [0, 10], y0)",
+        "AssertionError: energy drift > 1e-6",
+    )
+    assert phys["route"]["adapter_id"] == "physlm_sundials_p0"
+    assert phys["ollama_tag"] == "hivemind-jepa-physlm:v2"
+    assert "physlm_sundials_oracle_verifier.py" in phys["recommended_verifier"]["command"]
+
+    lean = build_jepa_x_turn2_repair_messages(
+        "theorem foo (n : Nat) : n + 0 = n := by sorry",
+        "simp",
+        "unsolved goals: n + 0 = n",
+    )
+    assert lean["route"]["domain"] == "lean4"
+    assert "lake env lean" in lean["recommended_verifier"]["command"]
+
+    bio = build_jepa_x_turn2_repair_messages(
+        "Compute longest ORF and DNA codon table + GUDHI Betti Rips complex",
+        "return ''",
+        "AssertionError: wrong ORF start ATG",
+    )
+    assert bio["route"]["domain"] == "biology"
+    assert "biolm_genomics_oracle_verifier.py" in bio["recommended_verifier"]["command"]

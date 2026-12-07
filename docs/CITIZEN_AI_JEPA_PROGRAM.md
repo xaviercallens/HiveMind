@@ -1,5 +1,8 @@
 # Citizen-AI JEPA-LLM program: goal, milestones, gates (written 2026-11-15, before any E-STP result)
 
+> [!TIP]
+> **Update (`2026-12-05` — Delivered in `JEPA-X v2.0.0` / `Season 36`):** The Citizen-AI ~40 MB $\ker(V_0)$ specialist adapter flywheel (`Theorem T23` CPU linear fusion + deterministic verifier gates) is now operational and documented in [`docs/JEPA_X_USER_GUIDE.md`](JEPA_X_USER_GUIDE.md) and [`ROADMAP.md` §3.25](../ROADMAP.md).
+
 **Long-term goal (the owner's):** a citizen AI served and trained by about **1,000 consumer GPU nodes**, built on
 data- and compute-efficient JEPA-style language models, through HiveMind's OpenTrainer (training) and OpenRouter
 (serving).

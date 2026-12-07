@@ -78,11 +78,18 @@ CLI_TOOLCHAINS = (
 
 
 def _check_cli_toolchains() -> dict[str, str | None]:
+    verus_bin = Path(
+        os.environ.get(
+            "VERUS_BIN",
+            "/mnt/disks/disk-socrateai-local-1/hivemind_work/tools/verus-x86-linux/verus",
+        )
+    )
     extra_paths = [
         str(Path.home() / ".elan" / "bin"),
         str(Path.home() / ".elan" / "toolchains" / "leanprover--lean4---v4.34.1" / "bin"),
         str(Path.home() / ".cargo" / "bin"),
         "/mnt/disks/disk-socrateai-local-1/offload_from_boot/autoevolve-venv/bin",
+        str(verus_bin.parent),
     ]
     search_path = os.pathsep.join(extra_paths + [os.environ.get("PATH", "")])
     found: dict[str, str | None] = {}
@@ -92,7 +99,33 @@ def _check_cli_toolchains() -> dict[str, str | None]:
 
 
 def _check_python_modules() -> dict[str, bool]:
-    return {mod: importlib.util.find_spec(mod) is not None for mod in PYTHON_ORACLE_MODULES}
+    mod_map = {mod: importlib.util.find_spec(mod) is not None for mod in PYTHON_ORACLE_MODULES}
+    missing = [m for m, ok in mod_map.items() if not ok]
+    sci_py = Path(
+        os.environ.get(
+            "JEPA_X_SCI_PYTHON",
+            "/mnt/disks/disk-socrateai-local-1/hivemind_work/tools/jepa_x_sci_venv/bin/python",
+        )
+    )
+    if missing and sci_py.is_file():
+        try:
+            probe_code = (
+                "import importlib.util, json, sys; "
+                "mods = sys.argv[1:]; "
+                "print(json.dumps({m: importlib.util.find_spec(m) is not None for m in mods}))"
+            )
+            raw = subprocess.check_output(
+                [str(sci_py), "-I", "-c", probe_code, *missing],
+                text=True,
+                timeout=8,
+            )
+            sci_found = json.loads(raw)
+            for m, ok in sci_found.items():
+                if ok:
+                    mod_map[m] = True
+        except Exception:
+            pass
+    return mod_map
 
 
 def _count_repo_assets(repo_path: Path) -> dict[str, Any]:

@@ -1,10 +1,10 @@
 {
   "schema": "hivemind.jepa_x.benchmark_inventory_receipt/1",
-  "generated_utc": "2026-12-03T08:05:51Z",
+  "generated_utc": "2026-12-04T19:20:38Z",
   "program_id": "JEPA-X-StepByStep-Master-Expansion-2026",
-  "spec_path": "/mnt/disks/disk-socrateai-local-1/hivemind_work/wt-jepa-x/artifacts/experiments/JEPA_X_MASTER_PROGRAM_SPEC.json",
+  "spec_path": "/home/callensxavier_gmail_com/HiveMind/artifacts/experiments/JEPA_X_MASTER_PROGRAM_SPEC.json",
   "hardware_snapshot": {
-    "free_vram_mib": 12021,
+    "free_vram_mib": 7371,
     "min_free_vram_mib": 4300,
     "vram_floor_ok": true,
     "cpu_only_harness_vram_mib": 0
@@ -14,7 +14,7 @@
     "lake": true,
     "rustc": true,
     "cargo": true,
-    "verus": false,
+    "verus": true,
     "kani": false,
     "gcc": true,
     "clang": true,
@@ -30,12 +30,12 @@
     "sympy": true,
     "scipy": true,
     "numpy": true,
-    "gudhi": false,
-    "Bio": false,
-    "qiskit": false,
+    "gudhi": true,
+    "Bio": true,
+    "qiskit": true,
     "pennylane": false,
-    "stim": false,
-    "qutip": false,
+    "stim": true,
+    "qutip": true,
     "semgrep": false
   },
   "phases": [
@@ -46,7 +46,7 @@
       "adapter_tag": "lean4_prover_p0",
       "local_projects_present": 5,
       "local_projects_total": 5,
-      "local_benchmark_files_total": 472111,
+      "local_benchmark_files_total": 471557,
       "local_projects": [
         {
           "repo": "HiveMind",
@@ -55,12 +55,12 @@
           "file_counts": {
             "lean": 118,
             "rust": 97,
-            "python": 19260,
+            "python": 19281,
             "c_cpp": 0,
             "qasm": 0,
-            "data_json": 8192
+            "data_json": 8202
           },
-          "total_benchmark_files": 27667,
+          "total_benchmark_files": 27698,
           "key_assets": [
             "lean4/JepaLeanMMLeCunSpec.lean",
             "lean4/HiveMindSpec.lean",
@@ -89,14 +89,14 @@
           "path": "/home/callensxavier_gmail_com/SocrateAI-Scientific-DualScaleSimulator",
           "exists": true,
           "file_counts": {
-            "lean": 424,
-            "rust": 180,
-            "python": 1790,
+            "lean": 312,
+            "rust": 135,
+            "python": 1525,
             "c_cpp": 0,
             "qasm": 0,
-            "data_json": 1653
+            "data_json": 1490
           },
-          "total_benchmark_files": 4047,
+          "total_benchmark_files": 3462,
           "key_assets": [
             "lean_foundation/DualScaleFoundation.lean",
             "proofs/MukaiLatticeK3.lean"
@@ -161,7 +161,7 @@
       "adapter_tag": "seclm_cve_p0",
       "local_projects_present": 2,
       "local_projects_total": 2,
-      "local_benchmark_files_total": 27916,
+      "local_benchmark_files_total": 27984,
       "local_projects": [
         {
           "repo": "HiveMind",
@@ -170,12 +170,12 @@
           "file_counts": {
             "lean": 118,
             "rust": 97,
-            "python": 19260,
+            "python": 19281,
             "c_cpp": 0,
             "qasm": 0,
-            "data_json": 8192
+            "data_json": 8202
           },
-          "total_benchmark_files": 27667,
+          "total_benchmark_files": 27698,
           "key_assets": [
             "artifacts/experiments/JEPA_LEANLM_RUN7_3B_7B_CVE_DPO_RECEIPT.json",
             "src/hivemind/security/ (PRSecurityScanner)",
@@ -189,12 +189,12 @@
           "file_counts": {
             "lean": 0,
             "rust": 0,
-            "python": 172,
+            "python": 183,
             "c_cpp": 0,
             "qasm": 0,
-            "data_json": 77
+            "data_json": 103
           },
-          "total_benchmark_files": 249,
+          "total_benchmark_files": 286,
           "key_assets": [
             "Adversarial policy & multimodal safety defense benchmark suites",
             "API_GUIDE.md"
@@ -290,7 +290,7 @@
       "adapter_tag": "biolm_genomics_p0",
       "local_projects_present": 2,
       "local_projects_total": 2,
-      "local_benchmark_files_total": 27905,
+      "local_benchmark_files_total": 27936,
       "local_projects": [
         {
           "repo": "SocrateAI-Scientific-Genetic",
@@ -320,12 +320,12 @@
           "file_counts": {
             "lean": 118,
             "rust": 97,
-            "python": 19260,
+            "python": 19281,
             "c_cpp": 0,
             "qasm": 0,
-            "data_json": 8192
+            "data_json": 8202
           },
-          "total_benchmark_files": 27667,
+          "total_benchmark_files": 27698,
           "key_assets": [
             "Run 7C (+0.505 nat) & Run 8A (+0.398 nat) bio_genomics receipts"
           ]
@@ -343,12 +343,11 @@
       "installed_oracle_python_modules": [
         "datasets",
         "numpy",
-        "scipy"
-      ],
-      "missing_optional_python_modules": [
+        "scipy",
         "gudhi",
         "Bio"
       ],
+      "missing_optional_python_modules": [],
       "oracle_toolchain_ready": true
     },
     {
@@ -358,7 +357,7 @@
       "adapter_tag": "physlm_sundials_p0",
       "local_projects_present": 5,
       "local_projects_total": 5,
-      "local_benchmark_files_total": 16062,
+      "local_benchmark_files_total": 15477,
       "local_projects": [
         {
           "repo": "rusty-SUNDIALS",
@@ -413,14 +412,14 @@
           "path": "/home/callensxavier_gmail_com/SocrateAI-Scientific-DualScaleSimulator",
           "exists": true,
           "file_counts": {
-            "lean": 424,
-            "rust": 180,
-            "python": 1790,
+            "lean": 312,
+            "rust": 135,
+            "python": 1525,
             "c_cpp": 0,
             "qasm": 0,
-            "data_json": 1653
+            "data_json": 1490
           },
-          "total_benchmark_files": 4047,
+          "total_benchmark_files": 3462,
           "key_assets": [
             "Dual-scale stiff ODE/fluid simulation benchmarks"
           ]
@@ -590,13 +589,13 @@
       "installed_oracle_python_modules": [
         "datasets",
         "numpy",
-        "scipy"
-      ],
-      "missing_optional_python_modules": [
+        "scipy",
         "qiskit",
-        "pennylane",
         "stim",
         "qutip"
+      ],
+      "missing_optional_python_modules": [
+        "pennylane"
       ],
       "oracle_toolchain_ready": true
     }
@@ -605,8 +604,8 @@
     "phases_total": 6,
     "phases_toolchain_ready": 6,
     "total_local_projects_present": 21,
-    "total_local_benchmark_files": 545718,
+    "total_local_benchmark_files": 544678,
     "total_public_datasets": 32
   },
-  "receipt_sha256": "678966e6e39f73bec280c28e27158c6414de02a9f5ef77086062a5de663703ac"
+  "receipt_sha256": "408037691c7a1b2c10eea0e38ad455c4a0f810101576ce78c3924d3d15feeb43"
 }

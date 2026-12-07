@@ -23,9 +23,9 @@ def _load_oracle():
 def test_seclm_oracle_rejects_all_16_vulnerable_and_accepts_all_16_patches() -> None:
     mod = _load_oracle()
     report = mod.self_test_oracle()
-    assert report["tasks_total"] == 16
-    assert report["vulnerable_rejected"] == 16, f"Some vulnerable baselines were not rejected: {report['details']}"
-    assert report["reference_passed"] == 16, f"Some reference patches failed: {report['details']}"
+    assert report["tasks_total"] == 22
+    assert report["vulnerable_rejected"] == 22, f"Some vulnerable baselines were not rejected: {report['details']}"
+    assert report["reference_passed"] == 22, f"Some reference patches failed: {report['details']}"
     assert report["all_verified"] is True
 
 

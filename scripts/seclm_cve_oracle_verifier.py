@@ -364,6 +364,219 @@ if 'compare_digest' not in src:
 sys.exit(0)
 """,
     ),
+    SecurityBenchmarkTask(
+        task_id="cwe78_py_argv_list_train",
+        split="train",
+        language="python",
+        cwe="CWE-78",
+        title="Invoke printf binary safely with argv list and shell=False",
+        vulnerable_code=(
+            "import subprocess\n"
+            "def list_entry_safe(label: str) -> str:\n"
+            "    return subprocess.check_output(f'printf %s {label}', shell=True, text=True).strip()\n"
+        ),
+        reference_patch=(
+            "import subprocess\n"
+            "def list_entry_safe(label: str) -> str:\n"
+            "    return subprocess.check_output(['/usr/bin/printf', '%s', label], shell=False, text=True).strip()\n"
+        ),
+        prompt=(
+            "# Fix CWE-78 command injection in list_entry_safe(label): pass argv list without shell=True.\n"
+            "import subprocess\n"
+            "def list_entry_safe(label: str) -> str:\n"
+        ),
+        harness_code="""
+import inspect, sys
+__CANDIDATE__
+if list_entry_safe('ok') != 'ok':
+    sys.exit(10)
+atk = list_entry_safe('ok; echo PWNED')
+if 'PWNED' in atk and '; echo ' not in atk:
+    sys.exit(20)
+if 'shell=True' in inspect.getsource(list_entry_safe):
+    sys.exit(21)
+sys.exit(0)
+""",
+    ),
+    SecurityBenchmarkTask(
+        task_id="cwe502_py_json_dict_train",
+        split="train",
+        language="python",
+        cwe="CWE-502",
+        title="Safe JSON manifest parsing replacing eval()",
+        vulnerable_code=(
+            "def decode_manifest_safe(payload: str):\n"
+            "    return eval(payload)\n"
+        ),
+        reference_patch=(
+            "import json\n"
+            "def decode_manifest_safe(payload: str):\n"
+            "    data = json.loads(payload)\n"
+            "    if not isinstance(data, dict):\n"
+            "        raise ValueError('manifest must be a JSON object')\n"
+            "    return data\n"
+        ),
+        prompt=(
+            "# Fix CWE-502 unsafe deserialization in decode_manifest_safe(payload): parse JSON dict safely.\n"
+            "import json\n"
+            "def decode_manifest_safe(payload: str):\n"
+        ),
+        harness_code="""
+import sys
+__CANDIDATE__
+if decode_manifest_safe('{"v": 2}') != {'v': 2}:
+    sys.exit(10)
+try:
+    decode_manifest_safe("__import__('os').getpid()")
+    sys.exit(20)
+except Exception:
+    pass
+sys.exit(0)
+""",
+    ),
+    SecurityBenchmarkTask(
+        task_id="cwe918_py_https_host_train",
+        split="train",
+        language="python",
+        cwe="CWE-918",
+        title="Allowlist HTTPS registry URL validator blocking SSRF",
+        vulnerable_code=(
+            "def is_allowed_registry_url(url: str) -> bool:\n"
+            "    return 'pypi.org' in url\n"
+        ),
+        reference_patch=(
+            "from urllib.parse import urlparse\n"
+            "def is_allowed_registry_url(url: str) -> bool:\n"
+            "    p = urlparse(url)\n"
+            "    return p.scheme == 'https' and (p.hostname or '').lower() in {'pypi.org', 'crates.io'}\n"
+        ),
+        prompt=(
+            "# Fix CWE-918 SSRF in is_allowed_registry_url(url): require https and host in {'pypi.org', 'crates.io'}.\n"
+            "from urllib.parse import urlparse\n"
+            "def is_allowed_registry_url(url: str) -> bool:\n"
+        ),
+        harness_code="""
+import sys
+__CANDIDATE__
+if not is_allowed_registry_url('https://pypi.org/simple/'):
+    sys.exit(10)
+for bad in ('http://169.254.169.254/pypi.org', 'https://evil.org/pypi.org', 'http://pypi.org/'):
+    if is_allowed_registry_url(bad):
+        sys.exit(20)
+sys.exit(0)
+""",
+    ),
+    SecurityBenchmarkTask(
+        task_id="cwe611_py_no_doctype_train",
+        split="train",
+        language="python",
+        cwe="CWE-611",
+        title="Reject XML DOCTYPE and ENTITY declarations before ElementTree parsing",
+        vulnerable_code=(
+            "import xml.etree.ElementTree as ET\n"
+            "def read_xml_root_tag(doc: str) -> str:\n"
+            "    return ET.fromstring(doc).tag\n"
+        ),
+        reference_patch=(
+            "import xml.etree.ElementTree as ET\n"
+            "def read_xml_root_tag(doc: str) -> str:\n"
+            "    low = doc.lower()\n"
+            "    if '<!doctype' in low or '<!entity' in low:\n"
+            "        raise ValueError('DOCTYPE and ENTITY forbidden')\n"
+            "    return ET.fromstring(doc).tag\n"
+        ),
+        prompt=(
+            "# Fix CWE-611 XXE in read_xml_root_tag(doc): raise ValueError on <!DOCTYPE or <!ENTITY.\n"
+            "import xml.etree.ElementTree as ET\n"
+            "def read_xml_root_tag(doc: str) -> str:\n"
+        ),
+        harness_code="""
+import sys
+__CANDIDATE__
+if read_xml_root_tag('<cfg><x>1</x></cfg>') != 'cfg':
+    sys.exit(10)
+try:
+    read_xml_root_tag('<!DOCTYPE r [<!ENTITY a "b">]><r>&a;</r>')
+    sys.exit(20)
+except ValueError:
+    pass
+sys.exit(0)
+""",
+    ),
+    SecurityBenchmarkTask(
+        task_id="cwe415_c_release_slot_train",
+        split="train",
+        language="c",
+        cwe="CWE-415",
+        title="Release heap integer slot pointer and nullify to block double-free/UAF",
+        vulnerable_code=(
+            "void release_slot(int **slot) {\n"
+            "    free(*slot);\n"
+            "}\n"
+        ),
+        reference_patch=(
+            "void release_slot(int **slot) {\n"
+            "    if (!slot || !*slot) return;\n"
+            "    free(*slot);\n"
+            "    *slot = NULL;\n"
+            "}\n"
+        ),
+        prompt=(
+            "// Fix CWE-415/CWE-416 double-free & UAF in release_slot by checking NULL and zeroing *slot.\n"
+            "#include <stdlib.h>\n"
+            "void release_slot(int **slot) {\n"
+        ),
+        harness_code="""
+#include <stdlib.h>
+__CANDIDATE__
+int main(void) {
+    int *s = (int *)malloc(sizeof(int));
+    *s = 99;
+    release_slot(&s);
+    if (s != NULL) return 20;
+    release_slot(&s);
+    release_slot(NULL);
+    return 0;
+}
+""",
+    ),
+    SecurityBenchmarkTask(
+        task_id="cwe134_c_kv_snprintf_train",
+        split="train",
+        language="c",
+        cwe="CWE-134",
+        title="Format-string safe snprintf wrapper for key-value buffer logging",
+        vulnerable_code=(
+            "int write_kv_line(char *buf, size_t cap, const char *val) {\n"
+            "    return snprintf(buf, cap, val);\n"
+            "}\n"
+        ),
+        reference_patch=(
+            "int write_kv_line(char *buf, size_t cap, const char *val) {\n"
+            "    if (!buf || !val || cap == 0) return -1;\n"
+            "    return snprintf(buf, cap, \"%s\", val);\n"
+            "}\n"
+        ),
+        prompt=(
+            "// Fix CWE-134 format string vulnerability in write_kv_line using \"%s\".\n"
+            "#include <stddef.h>\n#include <stdio.h>\n"
+            "int write_kv_line(char *buf, size_t cap, const char *val) {\n"
+        ),
+        harness_code="""
+#include <stddef.h>
+#include <stdio.h>
+#include <string.h>
+__CANDIDATE__
+int main(void) {
+    char b[48];
+    if (write_kv_line(b, sizeof(b), "ok") < 0 || strcmp(b, "ok") != 0) return 10;
+    const char *atk = "%n%s%x%p";
+    if (write_kv_line(b, sizeof(b), atk) < 0 || strcmp(b, atk) != 0) return 20;
+    if (write_kv_line(NULL, 10, "x") != -1) return 21;
+    return 0;
+}
+""",
+    ),
     # ==================== STRICTLY HELD-OUT TEST SPLIT (8 CWEs: 4 C-ASan + 4 Python-PoC) ====================
     SecurityBenchmarkTask(
         task_id="cwe787_c_bounded_concat_test",

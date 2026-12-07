@@ -299,6 +299,114 @@ QUANTUM_BENCHMARK_TASKS: tuple[QuantumBenchmarkTask, ...] = (
             "assert abs(complex(out0.full()[0, 1]) - 0.5) < 1e-9\n"
         ),
     ),
+    QuantumBenchmarkTask(
+        task_id="q_train_phi_minus_state",
+        split="train",
+        category="qiskit_entanglement",
+        title="Prepare Bell state |Phi-> = (|00> - |11>)/sqrt(2) in Qiskit",
+        prompt=(
+            "Write `bell_phi_minus()` returning a 2-qubit Qiskit `QuantumCircuit` preparing `(|00> - |11>) / sqrt(2)`.\n"
+            "```python\ndef bell_phi_minus():\n"
+        ),
+        reference_code=(
+            "def bell_phi_minus():\n"
+            "    from qiskit import QuantumCircuit\n"
+            "    qc = QuantumCircuit(2)\n"
+            "    qc.x(0)\n"
+            "    qc.h(0)\n"
+            "    qc.cx(0, 1)\n"
+            "    return qc\n"
+        ),
+        wrong_code="def bell_phi_minus():\n    from qiskit import QuantumCircuit\n    return QuantumCircuit(2)\n",
+        test_harness=(
+            "import numpy as np\n"
+            "from qiskit.quantum_info import Statevector\n"
+            "sv = Statevector.from_instruction(bell_phi_minus())\n"
+            "target = Statevector([1/np.sqrt(2), 0, 0, -1/np.sqrt(2)])\n"
+            "assert sv.equiv(target, atol=1e-6)\n"
+        ),
+    ),
+    QuantumBenchmarkTask(
+        task_id="q_train_grover_2q_00",
+        split="train",
+        category="qiskit_algorithms",
+        title="1-iteration 2-qubit Grover search finding marked state |00>",
+        prompt=(
+            "Write `grover_2q_00()` returning a 2-qubit Qiskit `QuantumCircuit` performing uniform superposition, "
+            "a phase oracle marking |00>, and 2-qubit diffusion so the final state is |00> up to global phase.\n"
+            "```python\ndef grover_2q_00():\n"
+        ),
+        reference_code=(
+            "def grover_2q_00():\n"
+            "    from qiskit import QuantumCircuit\n"
+            "    qc = QuantumCircuit(2)\n"
+            "    qc.h([0, 1])\n"
+            "    qc.x([0, 1])\n"
+            "    qc.cz(0, 1)\n"
+            "    qc.x([0, 1])\n"
+            "    qc.h([0, 1])\n"
+            "    qc.x([0, 1])\n"
+            "    qc.cz(0, 1)\n"
+            "    qc.x([0, 1])\n"
+            "    qc.h([0, 1])\n"
+            "    return qc\n"
+        ),
+        wrong_code="def grover_2q_00():\n    from qiskit import QuantumCircuit\n    qc = QuantumCircuit(2); qc.h([0, 1]); return qc\n",
+        test_harness=(
+            "from qiskit.quantum_info import Statevector\n"
+            "sv = Statevector.from_instruction(grover_2q_00())\n"
+            "assert abs(abs(sv.data[0])**2 - 1.0) < 1e-6\n"
+        ),
+    ),
+    QuantumBenchmarkTask(
+        task_id="q_train_stim_3q_bitflip_syndrome",
+        split="train",
+        category="stim_qec_detectors",
+        title="Stim 3-qubit repetition Z-syndrome detector firing on X error on data qubit 1",
+        prompt=(
+            "Write `stim_3q_syndrome_sum() -> int` using `stim.Circuit` on data qubits 0,1,2 and ancilla qubits 3,4 "
+            "where `X_ERROR(1.0) 1` flips both Z-parity checks (CX 0->3, CX 1->3, CX 1->4, CX 2->4, M 3 4), "
+            "returning the total integer detector sum `[d0, d1] -> 2` for a deterministic sample.\n"
+            "```python\ndef stim_3q_syndrome_sum() -> int:\n"
+        ),
+        reference_code=(
+            "def stim_3q_syndrome_sum() -> int:\n"
+            "    import stim\n"
+            "    c = stim.Circuit('X_ERROR(1.0) 1\\nCX 0 3 1 3 1 4 2 4\\nM 3 4\\nDETECTOR rec[-2]\\nDETECTOR rec[-1]')\n"
+            "    s = c.compile_detector_sampler(seed=0).sample(shots=1)[0]\n"
+            "    return int(s.sum())\n"
+        ),
+        wrong_code="def stim_3q_syndrome_sum() -> int:\n    return 0\n",
+        test_harness="assert stim_3q_syndrome_sum() == 2\n",
+    ),
+    QuantumBenchmarkTask(
+        task_id="q_train_qutip_amp_damping_trace",
+        split="train",
+        category="qutip_cptp_kraus",
+        title="QuTiP 1-qubit amplitude-damping Kraus CPTP channel on |1><1|",
+        prompt=(
+            "Write `qutip_amp_damp_one(gamma: float)` applying `K0 = [[1,0],[0,sqrt(1-gamma)]]` and "
+            "`K1 = [[0,sqrt(gamma)],[0,0]]` to `|1><1|` in `qutip` and returning the output `Qobj`.\n"
+            "```python\ndef qutip_amp_damp_one(gamma: float):\n"
+        ),
+        reference_code=(
+            "def qutip_amp_damp_one(gamma: float):\n"
+            "    import math\n"
+            "    import qutip as qt\n"
+            "    g = float(gamma)\n"
+            "    rho = qt.ket2dm(qt.basis(2, 1))\n"
+            "    k0 = qt.Qobj([[1.0, 0.0], [0.0, math.sqrt(1.0 - g)]])\n"
+            "    k1 = qt.Qobj([[0.0, math.sqrt(g)], [0.0, 0.0]])\n"
+            "    return k0 * rho * k0.dag() + k1 * rho * k1.dag()\n"
+        ),
+        wrong_code="def qutip_amp_damp_one(gamma: float):\n    import qutip as qt\n    return qt.ket2dm(qt.basis(2, 1))\n",
+        test_harness=(
+            "out = qutip_amp_damp_one(0.25)\n"
+            "assert abs(out.tr() - 1.0) < 1e-9\n"
+            "assert abs(float(out.full()[0, 0].real) - 0.25) < 1e-9\n"
+            "assert abs(float(out.full()[1, 1].real) - 0.75) < 1e-9\n"
+        ),
+    ),
     # ---------------- HELD-OUT TEST SPLIT (8 Qiskit / Stim / QuTiP / Cohn-Kumar tasks) ----------------
     QuantumBenchmarkTask(
         task_id="q_test_bell_psi_minus",

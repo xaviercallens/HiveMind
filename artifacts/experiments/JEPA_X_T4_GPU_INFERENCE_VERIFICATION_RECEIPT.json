@@ -1,0 +1,72 @@
+{
+  "schema": "hivemind.jepa_x.t4_gpu_inference_verification/1",
+  "generated_utc": "2026-12-05T08:02:23Z",
+  "backbone": "Qwen/Qwen2.5-Coder-1.5B-Instruct (fp16)",
+  "elapsed_s": 24.32,
+  "vram_telemetry": {
+    "before": {
+      "total_mib": 15360,
+      "used_mib": 4821,
+      "free_mib": 10091
+    },
+    "loaded": {
+      "total_mib": 15360,
+      "used_mib": 8073,
+      "free_mib": 6839
+    },
+    "peak": {
+      "total_mib": 15360,
+      "used_mib": 8237,
+      "free_mib": 6675
+    },
+    "after_cleanup": {
+      "total_mib": 15360,
+      "used_mib": 5011,
+      "free_mib": 9901
+    },
+    "min_free_vram_floor_mib": 4300,
+    "vram_floor_ok": true
+  },
+  "domains": {
+    "lean": {
+      "checkpoint": "jepa_leanlm_run8d_1.5b_p0_kernel_grpo.pt",
+      "modules_activated": 18,
+      "schema": "hivemind.jepa.jepa_leanlm_kernel_grpo_p0_ckpt/1",
+      "generated_preview": "omega",
+      "triaxial_passed": true,
+      "lean_kernel_passed": true,
+      "lean_output": "'add_right_cancel_nat' depends on axioms: [propext, Quot.sound]"
+    },
+    "physics_and_rust": {
+      "phys_adapter": {
+        "checkpoint": "jepa_physlm_15b_p0.pt",
+        "modules_activated": 36,
+        "schema": "hivemind.jepa_x.phys_p0_ckpt/1"
+      },
+      "lotka_volterra_oracle_passed": true,
+      "lotka_volterra_val": 1.2726400253179997,
+      "rust_adapter": {
+        "checkpoint": "jepa_rustlm_15b_p0.pt",
+        "modules_activated": 36,
+        "schema": "hivemind.jepa_x.rustlm_p0_ckpt/1"
+      },
+      "rust_preview": "pub fn clamp_step_u64(h: u64, lo: u64, hi: u64) -> u64 {\nif lo <= h && h <= hi { h } else if h < lo { lo } else { hi }\n}",
+      "rustc_test_passed": true,
+      "rustc_err": ""
+    },
+    "astrophysics": {
+      "checkpoint": "jepa_x_federated_swarm_6way_fused_15b_p0.pt",
+      "modules_activated": 36,
+      "schema": "hivemind.jepa_x.federated_6way_swarm_ckpt/1",
+      "aede_potential_oracle_passed": true,
+      "fdm_aede_gpu_cosine": 0.63
+    },
+    "biology": {
+      "checkpoint": "jepa_biolm_15b_p0.pt",
+      "modules_activated": 36,
+      "schema": "hivemind.jepa_x.bio_p0_ckpt/1",
+      "proofreading_oracle_passed": true
+    }
+  },
+  "receipt_sha256": "74202d6b2cfa0ab8f237ef6763e5b1cfe1cbd05b8e05874ac73e9aa52bbbba92"
+}

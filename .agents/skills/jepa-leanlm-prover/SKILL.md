@@ -160,3 +160,16 @@ After `jepa-leanlm:v2` or `jepa-leanlm:latest` synthesizes a tactic block and pa
    curl -s http://127.0.0.1:11434/api/generate -d '{"model": "jepa-leanlm:v2", "keep_alive": 0}'
    curl -s http://127.0.0.1:11434/api/generate -d '{"model": "jepa-leanlm:latest", "keep_alive": 0}'
    ```
+
+---
+
+## 5. `JEPA-LeanLM v3` (`v3.5.6` / `v3.6.0`) & Structural Vacuity Hardening
+
+- **Public HF/Ollama `Q4_K_M` / `Q8_0` CPU-Ready Canaries (`0 MiB` VRAM on CPU):**
+  - `ollama run hf.co/callensxavier/jepa-leanlm-v3-7b-gguf` (`7.62B Q4_K_M`, `4,466.1 MiB`, `MiniF2F-Test` `P0-Kernel-GRPO` `12.5%` `3.00x` Base).
+  - Local tags: `jepa-leanlm:v3-canary` (`1.54B Q8_0`) and `jepa-leanlm-7b:v3-canary` (`7.62B Q4_K_M`).
+- **Mandatory Tri-Axial Structural Vacuity Audit (`src/hivemind/jepa/lean4_kernel_cache_optimizer.py`):**
+  - Run `audit_comparator_and_nanoda_safety(challenge_signature=..., solution_code=...)` before promoting any proof; blocks `vacuous_true_conclusion`, `vacuous_prop_def_true`, `constant` bypasses, and planted control `sorry` markers.
+- **Multi-Domain Swarm Companion (`jepa-x-swarm-and-reachy-mini`):**
+  - For cross-domain proofs/patches or `/v2/jepa-x/repair-prompt` 2-turn loops alongside `RustLM/Verus`, `SecLM`, `BioLM`, `PhysLM`, `QuantumLM`, and `ControlLM` / `Reachy Mini`, activate `jepa-x-swarm-and-reachy-mini`.
+

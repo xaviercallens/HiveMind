@@ -76,6 +76,8 @@ def test_eoy_goals_lean_t27_t28_and_daily_loop(tmp_path: Path) -> None:
     lean_txt = LEAN_SPEC_PATH.read_text(encoding="utf-8")
     assert "theorem sparse_topk_router_preserves_protected_subspace" in lean_txt
     assert "theorem orthogonal_specialist_gram_cross_term_vanishes" in lean_txt
+    assert "theorem welch_grassmann_frame_packing_bound" in lean_txt
+    assert "theorem crowded_subspace_forces_nonzero_coherence" in lean_txt
 
     loop_mod = _load_mod("run_challenge_x_daily_loop", LOOP_SCRIPT_PATH)
     pause_sentinel = tmp_path / "PAUSE"
@@ -88,9 +90,12 @@ def test_eoy_goals_lean_t27_t28_and_daily_loop(tmp_path: Path) -> None:
     assert receipt["status"] == "OK"
     assert receipt["gpu_vram_used_by_loop_mib"] == 0
     assert receipt["challenge_x1_lean_spec"]["zero_sorry_clean"] is True
+    assert receipt["challenge_x1_lean_spec"]["has_t29_welch_grassmann"] is True
+    assert receipt["challenge_x1_lean_spec"]["has_t30_crowded_coherence"] is True
     assert receipt["challenge_x2_reachy_lerobot"]["all_safe"] is True
     assert receipt["challenge_x3_crash_oracle"]["all_verified"] is True
     assert receipt["milestone_status"]["M1.1_lean_t27_t28"] == "ACHIEVED"
+    assert receipt["milestone_status"]["M1.2_lean_welch_grassmann_t29_t30"] == "ACHIEVED"
     assert receipt["milestone_status"]["M2.1_reachy_12ep_lerobot"] == "ACHIEVED"
     assert receipt["milestone_status"]["M3.1_crash_elastoplastic_8tasks"] == "ACHIEVED"
 

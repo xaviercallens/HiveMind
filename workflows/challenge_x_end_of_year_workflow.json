@@ -1,0 +1,27 @@
+{
+  "name": "challenge_x_end_of_year_workflow",
+  "description": "End-of-year (2026-12-07..2026-12-31) multi-agent workflow orchestrating CHALLENGE-X1 (Lean 4 Monge-Grassmann ker(V_0) bounds beyond N=24), CHALLENGE-X2 (Pollen Reachy Mini MuJoCo/physical LeRobotDataset), CHALLENGE-X3 (Crash Elastoplastic conservation oracle & Mistral Crash Dynamics 1.5B bridge), and CHALLENGE-X4 (RTX 2070 8 GB + T4 16 GB gated validation -> 10-100 consumer GPUs).",
+  "entry": "challenge_x_end_of_year_workflow.py",
+  "args": {
+    "type": "object",
+    "properties": {
+      "mode": {
+        "type": "string",
+        "enum": ["daily_cpu_audit", "gpu_small_case_unlocked"],
+        "default": "daily_cpu_audit",
+        "description": "daily_cpu_audit runs with 0 MiB GPU VRAM; gpu_small_case_unlocked executes T4 (after 2026-12-10 when free >= 11,500 MiB) + RTX 2070 validation."
+      },
+      "unlock_t4": {
+        "type": "boolean",
+        "default": false,
+        "description": "Must remain false until external T4 jobs finish (~2-4 days after 2026-12-07)."
+      },
+      "window_id": {
+        "type": "string",
+        "enum": ["W1", "W2", "W3", "W4"],
+        "default": "W1"
+      }
+    },
+    "additionalProperties": false
+  }
+}

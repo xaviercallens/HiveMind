@@ -1,0 +1,48 @@
+{
+  "schema": "hivemind.jepa_x.challenge_x_daily_loop_receipt/1",
+  "status": "OK",
+  "generated_utc": "2026-12-07T06:15:48Z",
+  "gpu_vram_used_by_loop_mib": 0,
+  "gpu_probe_readonly": {
+    "checked_utc": "2026-12-07T06:15:46Z",
+    "t4_embargo_until_utc": "2026-12-10T00:00:00Z",
+    "t4_embargo_active": true,
+    "free_vram_mib": 2973,
+    "external_compute_pids": 1,
+    "t4_ready_for_small_case": false
+  },
+  "challenge_x1_lean_spec": {
+    "theorem_count": 63,
+    "has_t27_sparse_topk": true,
+    "has_t28_orthogonal_gram": true,
+    "zero_sorry_clean": true
+  },
+  "challenge_x2_reachy_lerobot": {
+    "episodes_tested": 12,
+    "non_clamping_safe_episodes": 12,
+    "all_safe": true,
+    "lerobot_frames_exported": 48,
+    "min_cbf_margin": 0.6535
+  },
+  "challenge_x3_crash_oracle": {
+    "tasks_total": 8,
+    "reference_passed": 8,
+    "decoy_rejected": 8,
+    "all_verified": true
+  },
+  "challenge_x4_n24_sparse_top2_cosine": 0.961,
+  "milestone_status": {
+    "M1.1_lean_t27_t28": "ACHIEVED",
+    "M2.1_reachy_12ep_lerobot": "ACHIEVED",
+    "M3.1_crash_elastoplastic_8tasks": "ACHIEVED",
+    "M4.1_gated_gpu_small_case_harness": "PENDING_PR2_VALIDATION",
+    "M4.2_t4_and_rtx2070_real_gpu_run": "QUEUED_UNTIL_T4_FREE"
+  },
+  "next_daily_actions": [
+    "T4 embargo/contention active: keep CUDA_VISIBLE_DEVICES='' locally; run validate_challenge_x_t4_and_rtx2070_small_case.py --role rtx2070-8gb on XAVGAMSRV and wait until 2026-12-10+ for T4 unlock.",
+    "CHALLENGE-X1 (W2): prove Grassmannian Welch/Rankin frame-packing lower bound for N > 24 in JepaLeanMMLeCunSpec.lean.",
+    "CHALLENGE-X2 (W2): run MuJoCo reachy-mini-daemon --sim + ReachyMiniBridge(mode='sdk') closed-loop recording.",
+    "CHALLENGE-X3 (W2): extend crash_elastoplastic_oracle with 3D progressive crumple-truss schema aligned to Armadillo mesh tokens."
+  ],
+  "receipt_sha256": "f79657e6d30255463fa5edb0229048d4f94a07ab61e74b33b376ab4fd62a5d80"
+}

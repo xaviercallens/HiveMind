@@ -1,0 +1,141 @@
+{
+  "schema": "hivemind.jepa_x.challenge_x_eoy_goals/1",
+  "created_utc": "2026-12-07T06:15:00Z",
+  "charter": "0.00 EUR / 0.00 USD Non-Monetary Compute-Reciprocity Charter",
+  "t4_embargo_until_utc": "2026-12-10T00:00:00Z",
+  "t4_min_free_vram_mib": 11500,
+  "rtx2070_max_vram_mib": 6144,
+  "end_of_year_deadline_utc": "2026-12-31T23:59:59Z",
+  "windows": [
+    {
+      "window_id": "W1",
+      "dates": "2026-12-07..2026-12-10",
+      "hardware_mode": "CPU_0_VRAM + optional RTX_2070_8GB (T4 embargoed 2-4 days)",
+      "focus": "Formalize Lean 4 T27-T28, land Crash Elastoplastic Oracle, run RTX 2070 small-case 40 MB brick validation, prepare PRs"
+    },
+    {
+      "window_id": "W2",
+      "dates": "2026-12-10..2026-12-14",
+      "hardware_mode": "Tesla_T4_16GB (once free >= 11,500 MiB) + RTX_2070_8GB",
+      "focus": "Run small-case 2-node (T4 + RTX 2070) P_0 + SIGReg real GPU validation, verify T23 cross-GPU fusion & calibrate MuJoCo Reachy Mini daemon"
+    },
+    {
+      "window_id": "W3",
+      "dates": "2026-12-15..2026-12-23",
+      "hardware_mode": "10..50 consumer 8 GB GPUs (Phase 1 Christmas kickoff)",
+      "focus": "Lock 4-arm x 3-seed factorial (Arms A, B, C1, C2), harvest >= 50k LeRobotDataset/ControlLM trajectories, recruit l'X PSC/3A students"
+    },
+    {
+      "window_id": "W4",
+      "dates": "2026-12-24..2026-12-31",
+      "hardware_mode": "50..100 consumer 8 GB GPUs + physical Reachy Mini / SO-101 units",
+      "focus": "Publish N > 24 Sparse Top-k + TSV-M scaling curves, complete PROTO-R1..R3 citizen LeRobot episodes & stage Jan 2027 Mistral Crash Dynamics bridge"
+    }
+  ],
+  "challenges": {
+    "CHALLENGE-X1": {
+      "title": "Constructive Monge-Grassmann Orthogonal Capacity Bounds in ker(V_0) Beyond N=24 (Lean 4, 0 sorry)",
+      "milestones": [
+        {
+          "id": "M1.1",
+          "window": "W1",
+          "title": "Formalize Sparse Top-k P_0 invariance (T27) & pairwise orthogonal frame cross-term vanishing (T28) in lean4/JepaLeanMMLeCunSpec.lean",
+          "verification": "lake env lean JepaLeanMMLeCunSpec.lean (0 sorry, standard axioms)",
+          "target_date": "2026-12-08"
+        },
+        {
+          "id": "M1.2",
+          "window": "W2",
+          "title": "Prove Welch / Rankin simplex lower bound for N > 24 unit frames in Finite Int/Rat Grassmannian space (0 sorry)",
+          "verification": "lake env lean JepaLeanMMLeCunSpec.lean + theorem_count >= 30",
+          "target_date": "2026-12-14"
+        },
+        {
+          "id": "M1.3",
+          "window": "W4",
+          "title": "Certify T_23 vs Sparse Top-k + TSV-M SVD energy envelope on N in {6,12,18,24,32} trained GPU bricks",
+          "verification": "CPU & GPU algebraic audit receipt SHA-256 + Lean spec",
+          "target_date": "2026-12-31"
+        }
+      ]
+    },
+    "CHALLENGE-X2": {
+      "title": "Lagrange-Stewart Non-Clamping Active Perception on Reachy Mini (MuJoCo --sim & Physical LeRobotDataset)",
+      "milestones": [
+        {
+          "id": "M2.1",
+          "window": "W1",
+          "title": "Verify 12 multi-posture 9-DoF LeRobotDataset episodes via ReachyMiniBridge(dop853_twin) with 0 silent clamp breaches",
+          "verification": "scripts/run_challenge_x_daily_loop.py (12/12 episodes safe) + tests/test_reachy_mini_jepa_v1.py",
+          "target_date": "2026-12-08"
+        },
+        {
+          "id": "M2.2",
+          "window": "W2",
+          "title": "Validate real small-case Reachy/ControlLM pre-norm SIGReg brick on RTX 2070 (<= 6,144 MiB) & MuJoCo reachy-mini-daemon --sim",
+          "verification": "scripts/validate_challenge_x_t4_and_rtx2070_small_case.py --role rtx2070-8gb + loopback :8000 smoke",
+          "target_date": "2026-12-14"
+        },
+        {
+          "id": "M2.3",
+          "window": "W4",
+          "title": "Execute PROTO-R1..R3 on physical Reachy Mini & publish anonymized P_0 adapters (zero raw home videos uploaded)",
+          "verification": "LeRobotDataset episodes >= 100 + max_p0_annihilation < 1e-5",
+          "target_date": "2026-12-31"
+        }
+      ]
+    },
+    "CHALLENGE-X3": {
+      "title": "Elastoplastic Conservation & Dissipation Oracle Bridge for Mistral Crash Dynamics 1.5B (Open Weights Jan 2027)",
+      "milestones": [
+        {
+          "id": "M3.1",
+          "window": "W1",
+          "title": "Implement pure-NumPy 3D lumped-mesh elastoplastic simulator + 8/8 Clausius-Duhem / momentum / energy audit tasks",
+          "verification": "hivemind.jepa.crash_elastoplastic_oracle.verify_all_crash_tasks() == 8/8",
+          "target_date": "2026-12-08"
+        },
+        {
+          "id": "M3.2",
+          "window": "W2",
+          "title": "Validate rusty-SUNDIALS IDA/CVODE & DOP853 stiffness coupling on multi-zone crush rails & export Armadillo-compatible mesh schema",
+          "verification": "crash_elastoplastic_oracle + controllm_dynamics_oracle_verifier 100% pass",
+          "target_date": "2026-12-14"
+        },
+        {
+          "id": "M3.3",
+          "window": "W4",
+          "title": "Finalize plug-and-play Jan 2027 Hugging Face Crashtral 1.5B evaluation harness & P_0 physics-critic adapter slot",
+          "verification": "Dry-run Hugging Face loader + zero-clamping invariant harness GREEN",
+          "target_date": "2026-12-31"
+        }
+      ]
+    },
+    "CHALLENGE-X4": {
+      "title": "Citizen 10-100 Consumer 8 GB GPU Federation (~40 MB P_0 Bricks) with Pre-Normalization SIGReg",
+      "milestones": [
+        {
+          "id": "M4.1",
+          "window": "W1",
+          "title": "Ship gated Turing SM 7.5 small-case validation script (RTX 2070 8 GB + T4 16 GB) with FP16+FP32-master & pre-norm SIGReg",
+          "verification": "scripts/validate_challenge_x_t4_and_rtx2070_small_case.py --role cpu-dry-run + tests",
+          "target_date": "2026-12-08"
+        },
+        {
+          "id": "M4.2",
+          "window": "W2",
+          "title": "Execute real 2-GPU validation (RTX 2070 + T4 once T4 free >= 11,500 MiB after 2026-12-10) & fuse both ~40 MB bricks on CPU",
+          "verification": "CHALLENGE_X_T4_RTX2070_SMALL_CASE_RECEIPT.json (RankMe > 20, ||BAV0^T|| < 1e-5)",
+          "target_date": "2026-12-14"
+        },
+        {
+          "id": "M4.3",
+          "window": "W4",
+          "title": "Complete 10-100 GPU Christmas 4-arm x 3-seed factorial with >= 250k verified trajectories & Sparse Top-2 fusion",
+          "verification": "E_JEPAX_AT_SCALE_PREREGISTRATION factorial receipt SHA-256",
+          "target_date": "2026-12-31"
+        }
+      ]
+    }
+  }
+}

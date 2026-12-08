@@ -811,6 +811,38 @@ theorem triaxial_and_latent_trap_gate_soundness (e_latent tau_trap n_forbidden n
   unfold jepaGateAccepts
   omega
 
+/-- T27 (`CHALLENGE-X1`): Sparse Top-k `ker(V_0)` Routing Preserves Protected Calibration Subspace.
+    For any sparse active specialist routing weights `w_sparse : Vec T` (such as Top-k with `k = 2`
+    selected out of `T > 24` specialists), the merged perturbation inside `ker(V_0)` strictly
+    preserves every calibrated direction `V c` (`V^T V = I_k`): `(W_0 + ΔW_sparse)(V c) = W_0(V c)`. -/
+theorem sparse_topk_router_preserves_protected_subspace {T m r d k : Nat}
+    (W0 : Mat m d) (w_sparse : Vec T)
+    (Bs : Fin T → Mat m r) (As : Fin T → Mat r d)
+    (V : Mat d k) (h_orth : matMul (matT V) V = matId k) (c : Vec k) :
+    matVec
+      (matAdd W0
+        (matWeightedSum w_sparse (fun t => matMul (Bs t) (matMul (As t) (nullspaceProjector V)))))
+      (matVec V c) =
+      matVec W0 (matVec V c) := by
+  exact federated_nullspace_lora_linear_closure W0 w_sparse Bs As V h_orth c
+
+/-- T28 (`CHALLENGE-X1`): Pairwise Orthogonal Specialist Frame Superposition Has Zero Cross-Term.
+    Whenever a family of `M` specialists has mutually orthogonal signatures `vecDot (U i) (U j) = 0`
+    for all `i ≠ j` (including `M > 24`), superposing two distinct active experts decomposes
+    purely additively in squared L2 norm without interference: `||U_i + U_j||^2 = ||U_i||^2 + ||U_j||^2`. -/
+theorem orthogonal_specialist_gram_cross_term_vanishes {M m : Nat}
+    (U : Fin M → Vec m)
+    (h_gram : ∀ i j : Fin M, i ≠ j → vecDot (U i) (U j) = 0)
+    (i j : Fin M) (hij : i ≠ j) :
+    vecNormSq (vecAdd (U i) (U j)) = vecNormSq (U i) + vecNormSq (U j) := by
+  have hdot : vecDot (U i) (U j) = 0 := h_gram i j hij
+  have hdot' : vecDot (U j) (U i) = 0 := by
+    rw [vecDot_comm]
+    exact hdot
+  unfold vecNormSq
+  rw [vecDot_add_left, vecDot_add_right, vecDot_add_right, hdot, hdot']
+  omega
+
 #print axioms matMul_assoc
 #print axioms projector_symmetric
 #print axioms projector_annihilates_basis
@@ -840,5 +872,7 @@ theorem triaxial_and_latent_trap_gate_soundness (e_latent tau_trap n_forbidden n
 #print axioms jepa_bfs_branch_pruning_soundness
 #print axioms specialist_router_onehot_preserves_protected_subspace
 #print axioms triaxial_and_latent_trap_gate_soundness
+#print axioms sparse_topk_router_preserves_protected_subspace
+#print axioms orthogonal_specialist_gram_cross_term_vanishes
 
 end HiveMind.JepaLeanMMLeCunSpec

@@ -90,10 +90,14 @@ def _audit_lean_spec_static() -> dict[str, Any]:
     sorry_hits = sum(1 for ln in non_comment_lines if re.search(r"\bsorry\b", ln))
     has_t27 = "sparse_topk_router_preserves_protected_subspace" in thm_names
     has_t28 = "orthogonal_specialist_gram_cross_term_vanishes" in thm_names
+    has_t29 = "welch_grassmann_frame_packing_bound" in thm_names
+    has_t30 = "crowded_subspace_forces_nonzero_coherence" in thm_names
     return {
         "theorem_count": len(thm_names),
         "has_t27_sparse_topk": has_t27,
         "has_t28_orthogonal_gram": has_t28,
+        "has_t29_welch_grassmann": has_t29,
+        "has_t30_crowded_coherence": has_t30,
         "zero_sorry_clean": sorry_hits == 0,
     }
 
@@ -162,8 +166,14 @@ def run_daily_loop(*, pause_sentinel: Path = PAUSE_SENTINEL) -> dict[str, Any]:
         e4 = pilot.get("experiments", {}).get("E_CPU_4_REAL_7B_SUBSPACE_CROWDING_N24", {})
         e4_n24_sparse = e4.get("scaling_by_N", {}).get("24", {}).get("mean_target_cosine_sparse_top2")
 
+    m12_achieved = (
+        lean_audit["has_t29_welch_grassmann"]
+        and lean_audit["has_t30_crowded_coherence"]
+        and lean_audit["zero_sorry_clean"]
+    )
     milestone_status = {
         "M1.1_lean_t27_t28": "ACHIEVED" if (lean_audit["has_t27_sparse_topk"] and lean_audit["has_t28_orthogonal_gram"] and lean_audit["zero_sorry_clean"]) else "PENDING",
+        "M1.2_lean_welch_grassmann_t29_t30": "ACHIEVED" if m12_achieved else "PENDING",
         "M2.1_reachy_12ep_lerobot": "ACHIEVED" if reachy_check["all_safe"] else "PENDING",
         "M3.1_crash_elastoplastic_8tasks": "ACHIEVED" if crash_check["all_verified"] else "PENDING",
         "M4.1_gated_gpu_small_case_harness": "PENDING_PR2_VALIDATION",
@@ -179,9 +189,16 @@ def run_daily_loop(*, pause_sentinel: Path = PAUSE_SENTINEL) -> dict[str, Any]:
         next_actions.append(
             "T4 unlocked & free: execute scripts/validate_challenge_x_t4_and_rtx2070_small_case.py --role t4-16gb --unlock-t4 and open milestone PR."
         )
+    if m12_achieved:
+        next_actions.append(
+            "CHALLENGE-X1 (M1.3/W4): certify T23 vs Sparse Top-k + TSV-M SVD energy envelope across N in {6,12,18,24,32} trained GPU bricks."
+        )
+    else:
+        next_actions.append(
+            "CHALLENGE-X1 (W2): prove Grassmannian Welch/Rankin frame-packing lower bound for N > 24 in JepaLeanMMLeCunSpec.lean."
+        )
     next_actions.extend(
         [
-            "CHALLENGE-X1 (W2): prove Grassmannian Welch/Rankin frame-packing lower bound for N > 24 in JepaLeanMMLeCunSpec.lean.",
             "CHALLENGE-X2 (W2): run MuJoCo reachy-mini-daemon --sim + ReachyMiniBridge(mode='sdk') closed-loop recording.",
             "CHALLENGE-X3 (W2): extend crash_elastoplastic_oracle with 3D progressive crumple-truss schema aligned to Armadillo mesh tokens.",
         ]

@@ -843,6 +843,196 @@ theorem orthogonal_specialist_gram_cross_term_vanishes {M m : Nat}
   rw [vecDot_add_left, vecDot_add_right, vecDot_add_right, hdot, hdot']
   omega
 
+-- ============================================================================
+-- CHALLENGE-X1 (`M1.2`): Constructive Welch / Monge–Grassmannian Frame Bounds (T29–T30)
+-- ============================================================================
+
+theorem finSum_const_one (n : Nat) : finSum (fun _ : Fin n => (1 : Int)) = (n : Int) := by
+  induction n with
+  | zero => rfl
+  | succ k ih =>
+    simp only [finSum, ih]
+    omega
+
+theorem finSum_le {n : Nat} (f g : Fin n → Int) (h : ∀ i, f i ≤ g i) : finSum f ≤ finSum g := by
+  induction n with
+  | zero => exact Int.le_refl 0
+  | succ k ih =>
+    simp only [finSum]
+    exact Int.add_le_add (ih (fun i => f i.castSucc) (fun i => g i.castSucc) (fun i => h i.castSucc))
+      (h ⟨k, Nat.lt_succ_self k⟩)
+
+theorem finSum_ge_term {n : Nat} (a : Fin n) (f : Fin n → Int) (hf : ∀ i, 0 ≤ f i) :
+    f a ≤ finSum f := by
+  have hleft : finSum (fun i => (if a = i then (1 : Int) else 0) * f i) = f a := finSum_delta_left a f
+  rw [← hleft]
+  apply finSum_le
+  intro i
+  by_cases hai : a = i <;> simp [hai, hf i]
+
+theorem finSum_mul_finSum {m n : Nat} (f : Fin m → Int) (g : Fin n → Int) :
+    finSum f * finSum g = finSum (fun i => finSum (fun j => f i * g j)) := by
+  rw [← finSum_mul_right f (finSum g)]
+  apply finSum_congr
+  intro i
+  exact (finSum_mul_left (f i) g).symm
+
+theorem finSum_split_diag_row {M : Nat} (a : Fin M) (g : Fin M → Int) :
+    finSum g = g a + finSum (fun j => if a = j then 0 else g j) := by
+  have hleft : finSum (fun j => (if a = j then (1 : Int) else 0) * g j) = g a := finSum_delta_left a g
+  have hsplit : finSum g =
+      finSum (fun j => (if a = j then (1 : Int) else 0) * g j + (if a = j then 0 else g j)) := by
+    apply finSum_congr
+    intro j
+    by_cases haj : a = j <;> simp [haj]
+  rw [hsplit, finSum_add, hleft]
+
+theorem finSum_split_diag {M : Nat} (F : Fin M → Fin M → Int) :
+    finSum (fun i => finSum (fun j => F i j)) =
+      finSum (fun i => F i i) + finSum (fun i => finSum (fun j => if i = j then 0 else F i j)) := by
+  rw [← finSum_add]
+  apply finSum_congr
+  intro i
+  exact finSum_split_diag_row i (fun j => F i j)
+
+/-- `d × d` frame covariance operator `K = ∑_i U_i U_i^T` on `Vec d`. -/
+def frameCov {M d : Nat} (U : Fin M → Vec d) : Mat d d :=
+  fun x y => finSum (fun i => U i x * U i y)
+
+theorem trace_frameCov {M d : Nat} (U : Fin M → Vec d) :
+    finSum (fun x => frameCov U x x) = finSum (fun i => vecNormSq (U i)) := by
+  unfold frameCov vecNormSq vecDot
+  exact finSum_swap (fun x i => U i x * U i x)
+
+/-- Cyclic Frobenius identity `tr((U^T U)^2) = tr((U U^T)^2)` over `Vec d`. -/
+theorem frob_frameCov_eq_gram_sq {M d : Nat} (U : Fin M → Vec d) :
+    finSum (fun x => finSum (fun y => frameCov U x y * frameCov U x y)) =
+      finSum (fun i => finSum (fun j => vecDot (U i) (U j) * vecDot (U i) (U j))) := by
+  have hL :
+      finSum (fun x => finSum (fun y => frameCov U x y * frameCov U x y)) =
+        finSum (fun x => finSum (fun y => finSum (fun i => finSum (fun j => (U i x * U i y) * (U j x * U j y))))) := by
+    apply finSum_congr; intro x
+    apply finSum_congr; intro y
+    exact finSum_mul_finSum (fun i => U i x * U i y) (fun j => U j x * U j y)
+  have hR :
+      finSum (fun i => finSum (fun j => vecDot (U i) (U j) * vecDot (U i) (U j))) =
+        finSum (fun i => finSum (fun j => finSum (fun x => finSum (fun y => (U i x * U j x) * (U i y * U j y))))) := by
+    apply finSum_congr; intro i
+    apply finSum_congr; intro j
+    exact finSum_mul_finSum (fun x => U i x * U j x) (fun y => U i y * U j y)
+  rw [hL, hR]
+  have hswap1 :
+      finSum (fun x => finSum (fun y => finSum (fun i => finSum (fun j => (U i x * U i y) * (U j x * U j y))))) =
+        finSum (fun x => finSum (fun i => finSum (fun y => finSum (fun j => (U i x * U i y) * (U j x * U j y))))) := by
+    apply finSum_congr; intro x
+    exact finSum_swap (fun y i => finSum (fun j => (U i x * U i y) * (U j x * U j y)))
+  have hswap2 :
+      finSum (fun x => finSum (fun i => finSum (fun y => finSum (fun j => (U i x * U i y) * (U j x * U j y))))) =
+        finSum (fun i => finSum (fun x => finSum (fun y => finSum (fun j => (U i x * U i y) * (U j x * U j y))))) := by
+    exact finSum_swap (fun x i => finSum (fun y => finSum (fun j => (U i x * U i y) * (U j x * U j y))))
+  have hswap3 :
+      finSum (fun i => finSum (fun x => finSum (fun y => finSum (fun j => (U i x * U i y) * (U j x * U j y))))) =
+        finSum (fun i => finSum (fun x => finSum (fun j => finSum (fun y => (U i x * U i y) * (U j x * U j y))))) := by
+    apply finSum_congr; intro i
+    apply finSum_congr; intro x
+    exact finSum_swap (fun y j => (U i x * U i y) * (U j x * U j y))
+  have hswap4 :
+      finSum (fun i => finSum (fun x => finSum (fun j => finSum (fun y => (U i x * U i y) * (U j x * U j y))))) =
+        finSum (fun i => finSum (fun j => finSum (fun x => finSum (fun y => (U i x * U i y) * (U j x * U j y))))) := by
+    apply finSum_congr; intro i
+    exact finSum_swap (fun x j => finSum (fun y => (U i x * U i y) * (U j x * U j y)))
+  rw [hswap1, hswap2, hswap3, hswap4]
+  apply finSum_congr; intro i
+  apply finSum_congr; intro j
+  apply finSum_congr; intro x
+  apply finSum_congr; intro y
+  have hs : (U i x * U i y) * (U j x * U j y) = (U i x * U j x) * (U i y * U j y) := by
+    rw [Int.mul_assoc, ← Int.mul_assoc (U i y) (U j x) (U j y), Int.mul_comm (U i y) (U j x),
+        Int.mul_assoc (U j x) (U i y) (U j y), ← Int.mul_assoc]
+  exact hs
+
+/-- T29 (`CHALLENGE-X1` / `M1.2`): Exact Welch–Grassmannian Frame-Packing Lower Bound.
+    For ANY `M` specialist frames `U : Fin M → Vec d` of uniform squared norm `R = ‖U_i‖²`,
+    the pairwise off-diagonal squared Gram coherence satisfies:
+    `M * (M - d) * R² ≤ d * ∑_{i ≠ j} ⟨U_i, U_j⟩²`. -/
+theorem welch_grassmann_frame_packing_bound {M d : Nat} (U : Fin M → Vec d) (R : Int)
+    (h_norm : ∀ i, vecNormSq (U i) = R) :
+    (M : Int) * ((M : Int) - (d : Int)) * (R * R) ≤
+      (d : Int) * finSum (fun i => finSum (fun j => if i = j then 0 else vecDot (U i) (U j) * vecDot (U i) (U j))) := by
+  have hcs := cauchy_schwarz_sq (fun x : Fin d => frameCov U x x) (fun _ : Fin d => (1 : Int))
+  have hdot : vecDot (fun x : Fin d => frameCov U x x) (fun _ : Fin d => (1 : Int)) = (M : Int) * R := by
+    unfold vecDot
+    rw [finSum_congr (g := fun x => frameCov U x x) (fun x => Int.mul_one (frameCov U x x))]
+    rw [trace_frameCov, finSum_congr (g := fun _ : Fin M => R) h_norm, finSum_const]
+  have hones : vecNormSq (fun _ : Fin d => (1 : Int)) = (d : Int) := by
+    unfold vecNormSq vecDot
+    rw [finSum_congr (g := fun _ : Fin d => (1 : Int)) (fun _ => Int.mul_one 1)]
+    exact finSum_const_one d
+  have hdiag_le_frob :
+      vecNormSq (fun x : Fin d => frameCov U x x) ≤
+        finSum (fun x => finSum (fun y => frameCov U x y * frameCov U x y)) := by
+    unfold vecNormSq vecDot
+    apply finSum_le
+    intro x
+    exact finSum_ge_term x (fun y => frameCov U x y * frameCov U x y) (fun y => int_sq_nonneg _)
+  have hbound1 : ((M : Int) * R) * ((M : Int) * R) ≤
+      finSum (fun x => finSum (fun y => frameCov U x y * frameCov U x y)) * (d : Int) := by
+    rw [hdot, hones] at hcs
+    have hmul : vecNormSq (fun x : Fin d => frameCov U x x) * (d : Int) ≤
+        finSum (fun x => finSum (fun y => frameCov U x y * frameCov U x y)) * (d : Int) :=
+      Int.mul_le_mul_of_nonneg_right hdiag_le_frob (Int.natCast_nonneg d)
+    exact Int.le_trans hcs hmul
+  rw [frob_frameCov_eq_gram_sq, finSum_split_diag] at hbound1
+  have hdiag_sum : finSum (fun i : Fin M => vecDot (U i) (U i) * vecDot (U i) (U i)) = (M : Int) * (R * R) := by
+    rw [finSum_congr (g := fun _ : Fin M => R * R) (fun i => by change vecNormSq (U i) * vecNormSq (U i) = R * R; rw [h_norm i])]
+    exact finSum_const M (R * R)
+  rw [hdiag_sum] at hbound1
+  have hLHS : ((M : Int) * R) * ((M : Int) * R) = ((M : Int) * (M : Int)) * (R * R) := by
+    rw [Int.mul_assoc (M : Int) R ((M : Int) * R), ← Int.mul_assoc R (M : Int) R,
+        Int.mul_comm R (M : Int), Int.mul_assoc (M : Int) R R, ← Int.mul_assoc (M : Int) (M : Int) (R * R)]
+  have hRHS1 : ((M : Int) * (R * R) +
+      finSum (fun i => finSum (fun j => if i = j then 0 else vecDot (U i) (U j) * vecDot (U i) (U j)))) * (d : Int) =
+      (d : Int) * ((M : Int) * (R * R)) +
+      (d : Int) * finSum (fun i => finSum (fun j => if i = j then 0 else vecDot (U i) (U j) * vecDot (U i) (U j))) := by
+    rw [Int.mul_comm _ (d : Int), Int.mul_add]
+  have hmid : (M : Int) * ((M : Int) - (d : Int)) * (R * R) =
+      ((M : Int) * (M : Int)) * (R * R) - (d : Int) * ((M : Int) * (R * R)) := by
+    rw [Int.mul_sub, Int.sub_mul, Int.mul_comm (M : Int) (d : Int), Int.mul_assoc (d : Int) (M : Int) (R * R)]
+  rw [hLHS, hRHS1] at hbound1
+  rw [hmid]
+  omega
+
+/-- T30 (`CHALLENGE-X1` / `M1.2`): Subspace Crowding Impossibility Beyond Rank `d` (e.g., `N > 24`).
+    Whenever active specialist count `M` strictly exceeds subspace dimension `d` (`d < M`) and each
+    specialist carries positive energy (`0 < R`), pairwise off-diagonal coherence CANNOT vanish
+    (`0 < ∑_{i ≠ j} ⟨U_i, U_j⟩²`), proving why dense `T23` capacity saturates at `N > d` and
+    requires Sparse Top-`k` / TSV-M routing. -/
+theorem crowded_subspace_forces_nonzero_coherence {M d : Nat} (U : Fin M → Vec d) (R : Int)
+    (h_crowd : d < M) (h_pos : 0 < R) (h_norm : ∀ i, vecNormSq (U i) = R) :
+    0 < finSum (fun i => finSum (fun j => if i = j then 0 else vecDot (U i) (U j) * vecDot (U i) (U j))) := by
+  have hwelch := welch_grassmann_frame_packing_bound U R h_norm
+  have hM_pos : (0 : Int) < (M : Int) := by omega
+  have hMd_pos : (0 : Int) < (M : Int) - (d : Int) := by omega
+  have hR2_pos : 0 < R * R := Int.mul_pos h_pos h_pos
+  have hprod_pos : 0 < (M : Int) * ((M : Int) - (d : Int)) * (R * R) :=
+    Int.mul_pos (Int.mul_pos hM_pos hMd_pos) hR2_pos
+  have hd_nonneg : (0 : Int) ≤ (d : Int) := Int.natCast_nonneg d
+  by_cases hgt : 0 < finSum (fun i => finSum (fun j => if i = j then 0 else vecDot (U i) (U j) * vecDot (U i) (U j)))
+  · exact hgt
+  · have h_off_nonneg :
+        0 ≤ finSum (fun i => finSum (fun j => if i = j then 0 else vecDot (U i) (U j) * vecDot (U i) (U j))) := by
+      apply finSum_nonneg; intro i
+      apply finSum_nonneg; intro j
+      by_cases hij : i = j
+      · simp [hij]
+      · simp only [hij, ↓reduceIte]
+        exact int_sq_nonneg _
+    have hzero :
+        finSum (fun i => finSum (fun j => if i = j then 0 else vecDot (U i) (U j) * vecDot (U i) (U j))) = 0 := by
+      omega
+    rw [hzero, Int.mul_zero] at hwelch
+    omega
+
 #print axioms matMul_assoc
 #print axioms projector_symmetric
 #print axioms projector_annihilates_basis
@@ -874,5 +1064,7 @@ theorem orthogonal_specialist_gram_cross_term_vanishes {M m : Nat}
 #print axioms triaxial_and_latent_trap_gate_soundness
 #print axioms sparse_topk_router_preserves_protected_subspace
 #print axioms orthogonal_specialist_gram_cross_term_vanishes
+#print axioms welch_grassmann_frame_packing_bound
+#print axioms crowded_subspace_forces_nonzero_coherence
 
 end HiveMind.JepaLeanMMLeCunSpec

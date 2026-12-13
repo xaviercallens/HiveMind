@@ -126,3 +126,57 @@ Sym R@5 = 0.8438.
 4. There is no direct leakage of test tasks into DPO/RFT data.
 
 Next: BioLM needs training to reach 94–95 %, under a separate amendment written before it runs, as this document requires.
+
+## Amendment B1: BioLM training to a 5-seed mean ≥ 89 (13 Dec 2026, written before any training or task building)
+
+**Owner, 13 Dec, after the re-score:** "start the BioLM and target 89 %, it will be enough". The gate drops from 94 to
+**89** by the owner's decision. QuantumLM is not trained: it met its rule.
+
+**Start:** `jepa_bio_v2_7b_p0.pt`. Its re-score is mean 85.48, range 80.98–94.73.
+
+### New tasks: selection rule, fixed before opening the repositories
+
+1. **Sources:** `SocrateAI-Scientific-Oncology-Epigenetics` at tag **v2.4.0** and `SocrateAI-Scientific-Genetic-pr` at
+   its current `HEAD`, whose sha is recorded in the receipt. They are read only, as data; none of their experiments are
+   run.
+2. **Eligibility:** a top-level Python function is eligible when all of these hold:
+   1. it is pure: it uses only the standard library, `math` or `numpy`; it does no file, network or GPU I/O; any
+      randomness it uses is seeded;
+   2. its body has 60 lines or fewer;
+   3. at least one existing `pytest` test in the same repository calls it.
+3. **Task:** each eligible function becomes one task. The prompt gives its signature and a one-paragraph description.
+   The reference is the function, the wrong code is a trivial stub, and the harness holds the `assert` checks taken
+   from or derived from its repo tests. A task whose reference fails its own harness is dropped.
+4. **Deduplication:** a task is dropped if its prompt **or** its reference code reaches a difflib similarity of
+   **≥ 0.85** to any of the 8 historical test tasks.
+5. **Order and cap:** tasks are taken in sorted `path::function` order, up to **48**.
+6. **Split** by `int(sha256(task_id), 16) % 4`:
+   - 0 gives **validation**;
+   - 1 gives the **extended test**, frozen and report-only;
+   - 2 and 3 give **train**.
+
+   The task list and its sha256 are committed before training starts.
+
+No task is chosen or edited because it resembles a failing historical test (`isoelectric_point`, `longest_orf`).
+
+### Training: changes to the loop, in code
+
+- A new driver `scripts/train_jepa_x_biolm_b1.py` reuses the loop's own pieces: backbone, ker(V_0) LoRA, compiler
+  mining, DPO/RFT step, latent stage.
+- **Selection** is made on the validation tasks only. The 8 historical test tasks are **never** evaluated during training.
+- Training data: the historical train tasks plus the new train tasks, through the loop's compiler mining.
+- The zero-forget check is unchanged: WikiText and LAMBADA NLL against the base.
+- No Hugging Face push. The loop receipt on Disk 2 is backed up first.
+- **Budget:** at most 4 iterations and **2.5 GPU-hours** of training, under the T4 guards (≥ 4,300 MiB free) with the
+  polite-wait. When the budget runs out, the run stops and reports as it stands.
+
+### Gate (fixed now)
+
+- The best-on-validation checkpoint is scored **once** by `rescore_jepa_x_bio_quantum.py` on the 8 historical test
+  tasks, with seeds 1–5.
+- **Met:** the mean published composite is **≥ 89.0**. The local check is the real pytest result.
+- The extended test, the validation score, the model-dependent part and the range are reported beside it, never instead
+  of it.
+- **Not met:** the run reports "not met" and stops. No extra iterations, and no re-run with other seeds.
+- **Expectation, stated in advance:** a mean of 89 needs about 7.2/8 at Turn-1 on average, against about 6.4/8 today.
+  "Not met" is a plausible outcome.

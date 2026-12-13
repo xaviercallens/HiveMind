@@ -71,3 +71,58 @@ The run uses the T4 under the usual guards: at least 4,300 MiB free; the loop's 
 ## Not changed
 
 LeanLM v3, SecLM v2 and PhysLM v2: no re-score and no training.
+
+## Results (13 Dec 2026, 18:18–20:14 Paris, T4, no training)
+
+Receipts:
+- `artifacts/experiments/E_JEPAX_BQ_RESCORE_BIO_2026-12-13.json`;
+- `artifacts/experiments/E_JEPAX_BQ_RESCORE_QUANTUM_2026-12-13.json`;
+- the leakage audit, `E_JEPAX_BQ_LEAKAGE_AUDIT_2026-12-13.json`.
+
+### BioLM (`jepa_bio_v2_7b_p0.pt`): **NOT MET**
+
+Sym R@5 = 0.6484. Local checks: real pytest on SocrateAI-Scientific-Genetic, 22 tests passed, so the 1.0 is
+genuine.
+
+| seed | T1 | T2 | published composite | model-dependent (/85) |
+|---|---|---|---|---|
+| 1 | 6/8 | 7/8 | 80.98 | 65.98 |
+| 2 | 6/8 | 8/8 | 84.73 | 69.73 |
+| 3 | 7/8 | 7/8 | 85.98 | 70.98 |
+| 4 | 8/8 | 8/8 | 94.73 | 79.73 |
+| 5 | 6/8 | 7/8 | 80.98 | 65.98 |
+
+- Mean **85.48**, range [80.98, 94.73], against the rule's ≥ 94.0.
+- The published 94.84 is the best draw. Seed 4 reproduces it at 8/8; the other seeds get 6–7/8 at Turn-1.
+- The test tasks that usually fail are `isoelectric_point` and `longest_orf`, the two the v2 publication said were "closed".
+- Model-dependent part: mean 70.48 out of 85.
+
+### QuantumLM (`jepa_quantumlm_7b_nf4_p0.pt`): **MET AND STABLE**, with a caveat
+
+Sym R@5 = 0.8438.
+
+| seed | T1 | T2 | published composite | model-dependent (/85) |
+|---|---|---|---|---|
+| 1 | 2/8 | 4/8 | 52.66 | 37.66 |
+| 2 | 3/8 | 4/8 | 57.66 | 42.66 |
+| 3 | 2/8 | 3/8 | 48.91 | 33.91 |
+| 4 | 2/8 | 2/8 | 45.16 | 30.16 |
+| 5 | 2/8 | 4/8 | 52.66 | 37.66 |
+
+- Mean **51.41**, exactly the published 51.41, range [45.16, 57.66], against the rule's ≥ 51.0.
+- Model-dependent part: mean 36.41 out of 85.
+- **Caveat: QuantumLM's "local checks" run no test.** `spec['local_checks']` only records that repositories and files
+  exist: `quantum_computing_repo_present`, `triangular_lean_files: 9` and `rusty_sundials_qf_pgpe_present`. The 15
+  points these checks contribute are therefore not a verification. Without them the mean is 36.41.
+- `rx_from_h_rz_h` was solved on 2 seeds. That task is close to the `rx_decomp` pairs in the mined corpus (audit
+  finding 4), so it may be contaminated.
+
+### Audit, summarised
+
+1. `local_project_pass_rate` is hard-coded to 1.0. It is a real test for BioLM and a file-presence check for QuantumLM.
+2. The loop's ratchet chooses checkpoints **on the 8 test tasks**, which is test-set selection. Combined with sampling
+   noise at 8 tasks (one task is worth 5 points at T1), this explains a published best draw.
+3. Train and test tasks are templated near-duplicates in both domains.
+4. There is no direct leakage of test tasks into DPO/RFT data.
+
+Next: BioLM needs training to reach 94–95 %, under a separate amendment written before it runs, as this document requires.

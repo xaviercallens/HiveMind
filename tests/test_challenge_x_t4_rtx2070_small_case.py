@@ -107,7 +107,10 @@ def test_gpu_embargo_contention_and_turing_precision_gates(monkeypatch) -> None:
     assert ok_rtx["allowed"] is True and ok_rtx["vram_cap_mib"] == 6144
 
 
-def test_two_node_small_case_training_fusion_and_cli_dryrun() -> None:
+def test_two_node_small_case_training_fusion_and_cli_dryrun(monkeypatch) -> None:
+    # the CLI's cpu-dry-run sets CUDA_VISIBLE_DEVICES=""; setenv records the original state (even "unset") and
+    # restores it at teardown, so the suite's environment stays unchanged (test_collection_has_no_env_side_effects.py)
+    monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "")
     b_rtx = run_small_case_specialist_brick("cpu-dry-run", "rtx2070_controllm_reachy", device="cpu", steps=24, seed=42)
     b_t4 = run_small_case_specialist_brick(
         "cpu-dry-run", "t4_lean4_monge", device="cpu", steps=24, seed=137, v0_shared=b_rtx["artifacts"]["v0"]

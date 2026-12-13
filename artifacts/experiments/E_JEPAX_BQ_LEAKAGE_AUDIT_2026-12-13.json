@@ -1,0 +1,233 @@
+{
+ "bio": {
+  "n_train": 10,
+  "n_test": 8,
+  "test_vs_closest_train": [
+   {
+    "test": "bio_test_synonymous_check",
+    "closest_train": "bio_train_translate_orf",
+    "ref_code_similarity": 0.58,
+    "prompt_similarity": 0.171,
+    "shared_func_names": []
+   },
+   {
+    "test": "bio_test_find_tata_positions",
+    "closest_train": "bio_train_gc_content",
+    "ref_code_similarity": 0.496,
+    "prompt_similarity": 0.496,
+    "shared_func_names": []
+   },
+   {
+    "test": "bio_test_melting_temp_wallace",
+    "closest_train": "bio_train_gc_content",
+    "ref_code_similarity": 0.675,
+    "prompt_similarity": 0.601,
+    "shared_func_names": []
+   },
+   {
+    "test": "bio_test_isoelectric_point",
+    "closest_train": "bio_train_protein_mw",
+    "ref_code_similarity": 0.925,
+    "prompt_similarity": 0.843,
+    "shared_func_names": []
+   },
+   {
+    "test": "bio_test_gravy_hydropathy",
+    "closest_train": "bio_train_protein_mw",
+    "ref_code_similarity": 0.913,
+    "prompt_similarity": 0.799,
+    "shared_func_names": []
+   },
+   {
+    "test": "bio_test_longest_orf",
+    "closest_train": "bio_train_translate_orf",
+    "ref_code_similarity": 0.51,
+    "prompt_similarity": 0.313,
+    "shared_func_names": []
+   },
+   {
+    "test": "bio_test_kinetic_proofreading_error",
+    "closest_train": "bio_train_hamming_dna",
+    "ref_code_similarity": 0.451,
+    "prompt_similarity": 0.39,
+    "shared_func_names": []
+   },
+   {
+    "test": "bio_test_gudhi_betti1_loop",
+    "closest_train": "bio_train_gudhi_betti0",
+    "ref_code_similarity": 0.958,
+    "prompt_similarity": 0.562,
+    "shared_func_names": []
+   }
+  ],
+  "mined_pairs": 300,
+  "mined_pairs_touching_test": [],
+  "n_mined_hits": 0
+ },
+ "quantum": {
+  "n_train": 14,
+  "n_test": 8,
+  "test_vs_closest_train": [
+   {
+    "test": "q_test_bell_psi_minus",
+    "closest_train": "q_train_phi_minus_state",
+    "ref_code_similarity": 0.958,
+    "prompt_similarity": 0.829,
+    "shared_func_names": []
+   },
+   {
+    "test": "q_test_grover_2q_11",
+    "closest_train": "q_train_grover_2q_00",
+    "ref_code_similarity": 0.782,
+    "prompt_similarity": 0.705,
+    "shared_func_names": []
+   },
+   {
+    "test": "q_test_phase_kickback_bernstein_vazirani",
+    "closest_train": "q_train_swap_from_cx",
+    "ref_code_similarity": 0.833,
+    "prompt_similarity": 0.466,
+    "shared_func_names": []
+   },
+   {
+    "test": "q_test_rx_from_h_rz_h",
+    "closest_train": "q_train_bell_phi_plus",
+    "ref_code_similarity": 0.786,
+    "prompt_similarity": 0.528,
+    "shared_func_names": []
+   },
+   {
+    "test": "q_test_stim_rep3_syndrome",
+    "closest_train": "q_train_qft2_circuit",
+    "ref_code_similarity": 0.316,
+    "prompt_similarity": 0.215,
+    "shared_func_names": []
+   },
+   {
+    "test": "q_test_qutip_cptp_depolarizing",
+    "closest_train": "q_train_qutip_dephasing_kraus",
+    "ref_code_similarity": 0.596,
+    "prompt_similarity": 0.252,
+    "shared_func_names": []
+   },
+   {
+    "test": "q_test_qutip_heisenberg_triplet_singlet",
+    "closest_train": "q_train_qutip_dephasing_kraus",
+    "ref_code_similarity": 0.385,
+    "prompt_similarity": 0.079,
+    "shared_func_names": []
+   },
+   {
+    "test": "q_test_triangular_lattice_density",
+    "closest_train": "q_train_qft2_circuit",
+    "ref_code_similarity": 0.409,
+    "prompt_similarity": 0.351,
+    "shared_func_names": []
+   }
+  ],
+  "mined_pairs": 206,
+  "mined_pairs_touching_test": [
+   {
+    "test": "q_test_bell_psi_minus",
+    "code_similarity": 0.744,
+    "source": "parametric_quantum:rx_decomp_0"
+   },
+   {
+    "test": "q_test_grover_2q_11",
+    "code_similarity": 0.671,
+    "source": "parametric_quantum:rx_decomp_0"
+   },
+   {
+    "test": "q_test_phase_kickback_bernstein_vazirani",
+    "code_similarity": 0.735,
+    "source": "parametric_quantum:rx_decomp_0"
+   },
+   {
+    "test": "q_test_rx_from_h_rz_h",
+    "code_similarity": 0.808,
+    "source": "parametric_quantum:rx_decomp_0"
+   },
+   {
+    "test": "q_test_bell_psi_minus",
+    "code_similarity": 0.715,
+    "source": "parametric_quantum:ry_decomp_1"
+   },
+   {
+    "test": "q_test_grover_2q_11",
+    "code_similarity": 0.685,
+    "source": "parametric_quantum:ry_decomp_1"
+   },
+   {
+    "test": "q_test_phase_kickback_bernstein_vazirani",
+    "code_similarity": 0.731,
+    "source": "parametric_quantum:ry_decomp_1"
+   },
+   {
+    "test": "q_test_rx_from_h_rz_h",
+    "code_similarity": 0.738,
+    "source": "parametric_quantum:ry_decomp_1"
+   },
+   {
+    "test": "q_test_bell_psi_minus",
+    "code_similarity": 0.677,
+    "source": "parametric_quantum:bell_ghz_2"
+   },
+   {
+    "test": "q_test_grover_2q_11",
+    "code_similarity": 0.638,
+    "source": "parametric_quantum:bell_ghz_2"
+   },
+   {
+    "test": "q_test_phase_kickback_bernstein_vazirani",
+    "code_similarity": 0.7,
+    "source": "parametric_quantum:bell_ghz_2"
+   },
+   {
+    "test": "q_test_rx_from_h_rz_h",
+    "code_similarity": 0.669,
+    "source": "parametric_quantum:bell_ghz_2"
+   },
+   {
+    "test": "q_test_bell_psi_minus",
+    "code_similarity": 0.744,
+    "source": "parametric_quantum:rx_decomp_5"
+   },
+   {
+    "test": "q_test_grover_2q_11",
+    "code_similarity": 0.679,
+    "source": "parametric_quantum:rx_decomp_5"
+   },
+   {
+    "test": "q_test_phase_kickback_bernstein_vazirani",
+    "code_similarity": 0.735,
+    "source": "parametric_quantum:rx_decomp_5"
+   },
+   {
+    "test": "q_test_rx_from_h_rz_h",
+    "code_similarity": 0.637,
+    "source": "parametric_quantum:rx_decomp_5"
+   },
+   {
+    "test": "q_test_bell_psi_minus",
+    "code_similarity": 0.715,
+    "source": "parametric_quantum:ry_decomp_6"
+   },
+   {
+    "test": "q_test_grover_2q_11",
+    "code_similarity": 0.691,
+    "source": "parametric_quantum:ry_decomp_6"
+   },
+   {
+    "test": "q_test_phase_kickback_bernstein_vazirani",
+    "code_similarity": 0.731,
+    "source": "parametric_quantum:ry_decomp_6"
+   },
+   {
+    "test": "q_test_rx_from_h_rz_h",
+    "code_similarity": 0.753,
+    "source": "parametric_quantum:ry_decomp_6"
+   }
+  ],
+  "n_mined_hits": 427
+ }
+}

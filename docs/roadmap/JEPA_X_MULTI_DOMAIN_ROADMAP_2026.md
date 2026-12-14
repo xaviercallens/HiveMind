@@ -42,7 +42,8 @@ Every JEPA-X AUROC was traced to its receipt, its evaluation code and its train/
 **Conclusions**
 - SecLM's CVE preference holds up after deduplication (0.93–0.97).
 - LeanLM's trap detection does not. On varied traps drawn from held-out theorems the v2 encoder sits at 0.61, and at chance for lemma substitution. The next LeanLM work should train against these four families (validation split only) and report trap v3, not the 40-trap figure.
-- Not yet checked: trap v3 with the Run 8F encoder, and whether the Run 6F encoder's training corpus contained the held-out theorems.
+- **Run 6F encoder vs v2 benchmark split overlap (`2026-12-14`, `E_JEPAX_RUN6F_V2_SPLIT_OVERLAP_AUDIT_2026-12-14.json`):** Confirmed. All 8 public sources in the v2 benchmark (`1,261` theorems) were ingested into the Run 6 / Run 6F `110,631`-pair corpus (`92%` train via `assign_deterministic_split(..., seed=20261130)`), while `benchmark_jepa_v2_vs_v1.py` and `benchmark_lean_trap_v3.py` shuffled independently (`seed=20261201`). Verified **18/19 (`94.74%`)** of eligible repo-local `hivemind_spec_lean4` held-out theorems sit in Run 6F's train pool (expected `~14.2%` per-item gradient exposure over 2,400 steps). Thus v2's `0.6085` Trap v3 score is an optimistic upper bound; future Trap v3 runs must filter `assign_deterministic_split != "train"` or score unseen deduplicated theorems.
+- **CPU Trap v3 baseline (`JEPA_LEANLM_TRAP_V3_CPU_PREP_RECEIPT.json`):** Train-only multi-family negatives + coherence features on repo `lean4/` (`245` theorems, `159/37/49` split) lifted single-shot validation-selected held-out test AUROC from `0.5898` to **`0.6968 [0.577, 0.793]`** (`tactic_reverse 0.880`, `stmt_mutation 0.761`, `swap_nearest 0.627`, `lemma_subst 0.563`). Still open: Trap v3 with the Run 8F encoder and GPU training on deduplicated `/mnt/data` Mathlib.
 
 **CHALLENGE-X M4.2, T4 half (14 Dec 2026, 00:13 Paris):**
 - ‖BAV₀ᵀ‖ = 8.3e-7: met.

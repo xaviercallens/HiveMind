@@ -136,9 +136,11 @@ def test_templates_and_spot_scripts_have_zero_private_tokens() -> None:
     )
     targets = [
         SCRIPTS_DIR / "dedup_lean4_and_train_trap_v3_cpu.py",
+        SCRIPTS_DIR / "audit_run6f_v2_split_overlap.py",
         SPOT_LAUNCHER,
         SPOT_WORKER,
         CPU_PREP_RECEIPT,
+        REPO_ROOT / "artifacts" / "experiments" / "E_JEPAX_RUN6F_V2_SPLIT_OVERLAP_AUDIT_2026-12-14.json",
         TEMPLATES_DIR / "README.md",
         TEMPLATES_DIR / "training_config_template.yaml",
         TEMPLATES_DIR / "train_p0_specialist_template.py",
@@ -152,3 +154,30 @@ def test_templates_and_spot_scripts_have_zero_private_tokens() -> None:
         txt = path.read_text(encoding="utf-8")
         assert pub.PRIVATE_TOKEN_RE.findall(txt) == [], f"PRIVATE_TOKEN_RE hit in {path}"
         assert private_re.findall(txt) == [], f"Private repo token hit in {path}"
+
+
+def test_run6f_v2_split_overlap_audit_and_post_audit_publishers() -> None:
+    audit_mod = _load_mod(
+        "audit_run6f_v2_split_overlap_test",
+        SCRIPTS_DIR / "audit_run6f_v2_split_overlap.py",
+    )
+    receipt_path = REPO_ROOT / "artifacts" / "experiments" / "E_JEPAX_RUN6F_V2_SPLIT_OVERLAP_AUDIT_2026-12-14.json"
+    assert receipt_path.is_file()
+    sealed = json.loads(receipt_path.read_text(encoding="utf-8"))
+    assert sealed["schema"] == "hivemind.jepa_x.run6f_v2_split_overlap_audit/1"
+    assert sealed["verdict"] == "OVERLAP_CONFIRMED_INDEPENDENT_SEEDS"
+    assert sealed["public_sources_present_in_run6f"] == sealed["public_sources_total_in_v2"] == 8
+    assert sealed["repo_local_hivemind_spec_lean4_verification"]["eligible_v2_heldout_in_run6f_train"] >= 15
+
+    live = audit_mod.run_overlap_audit()
+    assert live["verdict"] == sealed["verdict"]
+    assert live["repo_local_hivemind_spec_lean4_verification"] == sealed["repo_local_hivemind_spec_lean4_verification"]
+
+    ollama_txt = (SCRIPTS_DIR / "publish_jepa_x_ollama.py").read_text(encoding="utf-8")
+    hf_txt = (SCRIPTS_DIR / "publish_jepa_x_v2_loop_and_goals_hf.py").read_text(encoding="utf-8")
+    assert "0.919 LeanTrap AUROC" not in ollama_txt
+    assert "Composite 94.84/100 (Owner-Approved)" not in ollama_txt
+    assert "85.48" in ollama_txt and "0.6085" in ollama_txt
+    assert '"Run8F_RankMe_and_LeanTrap_AUROC": "106.2 / 0.9187"' not in hf_txt
+    assert "85.48" in hf_txt and "0.6085" in hf_txt and "0.9257" in hf_txt
+

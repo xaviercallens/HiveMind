@@ -63,19 +63,19 @@ Source: `docs/roadmap/JEPA_X_MULTI_DOMAIN_ROADMAP_2026.md` §0b and `docs/E_JEPA
 
 - [x] Re-score the CyberNative CVE DPO AUROC on the 145 test pairs without a train near-duplicate (`scripts/rescore_cve_dpo_dedup.py`). Results: SecLM 0.9375 → **0.9257** [0.897, 0.951]; Run 7C 0.9741 → **0.9671** [0.950, 0.981]. Receipt `E_JEPAX_CVE_DEDUP_RESCORE_2026-12-13.json`.
 - [x] Replace the 40-trap Lean benchmark with one trap per held-out theorem in four families, with no fixed template and no training negative (`scripts/benchmark_lean_trap_v3.py`, CPU). Result: v2 scores **0.6085** [0.554, 0.665] on 199 traps, and lemma substitution is at chance (0.485). Receipt: `E_JEPAX_LEAN_TRAP_V3_2026-12-13.json`.
-- [ ] Train LeanLM against the four trap v3 families, selecting on validation only, and report trap v3.
+- [ ] Train LeanLM against the four trap v3 families on GPU (dedup Mathlib `/mnt/data`), selecting on validation only, and report trap v3. *(CPU prep pipeline & validation-selected head upgraded in `scripts/dedup_lean4_and_train_trap_v3_cpu.py`: repo `lean4/` 49-theorem test AUROC `0.5898 -> 0.6968 [0.577, 0.793]`, `lemma_subst 0.309 -> 0.563`; GPU Run 8 / Spot L4 training still open.)*
 - [ ] Re-run the trap v3 benchmark with the Run 8F encoder (the published 0.9187); v3 has only scored the v2 (Run 6F) encoder so far.
-- [ ] Check whether the Run 6F encoder's training corpus contains the held-out theorems of the v2 benchmark.
-- [ ] Owner: correct the HF and Zenodo cards:
+- [x] Check whether the Run 6F encoder's training corpus contains the held-out theorems of the v2 benchmark (`scripts/audit_run6f_v2_split_overlap.py`). **Confirmed overlap:** all 8 public v2 sources (`1,261` theorems) were in the Run 6 / 6F `110,631`-pair corpus (`92%` train via `seed=20261130`), while v2/Trap v3 split independently (`seed=20261201`) — verified **18/19 (94.74%)** of eligible repo-local `hivemind_spec_lean4` held-out theorems sit in Run 6F's train pool. Receipt: `E_JEPAX_RUN6F_V2_SPLIT_OVERLAP_AUDIT_2026-12-14.json`.
+- [ ] Owner: push corrected HF and Zenodo cards live *(card generator scripts `scripts/publish_jepa_x_v2_loop_and_goals_hf.py` and `scripts/publish_jepa_x_ollama.py` updated locally with audited figures; live push requires owner tokens)*:
   - BioLM 94.84, which was a best draw; the 5-seed mean is 85.48;
   - LeanTrap 0.9187 and 0.9422, which come from the 40-trap benchmark;
   - QuantumLM's local checks, which only test that files exist;
   - Reachy 0.9596, which is simulation only.
-- [ ] Stop quoting the AUROCs of the v2 autonomous loop (`organon_mann_whitney_null200`, n = 8 tasks, CI as wide as [0.27, 1.0]).
-- [ ] The loop selects checkpoints on the test tasks (`jepa_x_v2_autonomous_improvement_loop.py`). Move selection to a validation split, as B1 does.
+- [x] Stop quoting the AUROCs of the v2 autonomous loop (`organon_mann_whitney_null200`, n = 8 tasks, CI as wide as [0.27, 1.0]): flagged `small_n_not_informative` for `n < 20` in `scripts/jepa_x_v2_autonomous_improvement_loop.py` and excluded from campaign/router claims.
+- [x] The loop selects checkpoints on the test tasks (`jepa_x_v2_autonomous_improvement_loop.py`). Moved ratchet selection to a disjoint validation split (`split_train_validation_tasks`) and single final evaluation on held-out test tasks.
 - [x] BioLM B1 verdict: **NOT MET**, 78.30 (range 73.05–85.55) against the gate of 89, below the start checkpoint's 85.48. Overfitted its 3 validation tasks (extended test 0/2 on all 5 seeds). Not promoted.
-- [ ] BioLM: any new attempt needs a new pre-registered amendment with at least 12 validation tasks.
-- [ ] CHALLENGE-X M4.2: the T4 half ran on 2026-12-14. ‖BAV₀ᵀ‖ 8.3e-7 is met, but **RankMe 18.6 and 15.9 miss the > 20 gate**. Needs a pre-registered re-run with more steps or a larger brick, and fp16 autocast actually in use (`amp_dtype` recorded None). The RTX 2070 half is blocked: XAVGAMSRV has been unreachable since its reboot.
+- [ ] BioLM B2 GPU run: pre-registered Amendment B2 (`>= 12` validation tasks, `>= 8` extended test tasks) added to `docs/E_JEPAX_BIO_QUANTUM_RESCORE_PREREGISTRATION.md`; GPU execution pending.
+- [ ] CHALLENGE-X M4.2 live GPU re-run: pre-registered spec added and `src/hivemind/jepa/small_case_gpu_validator.py` hardened with real FP16 autocast + `GradScaler` + balanced perturbation (`RankMe 49.36 / 48.47 > 20` on CPU dry-run). Live T4 re-run and RTX 2070 (`XAVGAMSRV`) half pending.
 
 ## Incidents (1)
 

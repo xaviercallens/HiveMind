@@ -1,8 +1,8 @@
 {
   "schema": "hivemind.jepa_leanlm.trap_v3_cpu_prep_receipt/1",
-  "generated_utc": "2026-12-14T13:06:04Z",
+  "generated_utc": "2026-12-14T15:01:30Z",
   "runtime_mode": "CPU_ONLY (0 MiB GPU VRAM)",
-  "elapsed_seconds": 6.37,
+  "elapsed_seconds": 4.21,
   "lean_roots": [
     "lean4"
   ],
@@ -28,9 +28,11 @@
   "trap_v3_cpu_training": {
     "selection_protocol": "validation_only_single_final_test",
     "feature_dim": 384,
-    "epochs_trained": 45,
-    "selected_epoch": 45,
-    "best_validation_auroc": 0.6165,
+    "pair_coherence_features": 12,
+    "train_trap_negatives_total": 530,
+    "epochs_trained": 60,
+    "selected_epoch": 55,
+    "best_validation_auroc": 0.7253,
     "baseline_cosine_test": {
       "n_traps": 49,
       "n_valid": 49,
@@ -43,51 +45,51 @@
     "trained_head_test": {
       "n_traps": 49,
       "n_valid": 49,
-      "auroc": 0.5898,
+      "auroc": 0.6968,
       "ci95": [
-        0.4761,
-        0.691
+        0.5773,
+        0.7926
       ]
     },
     "trained_head_test_by_family": {
       "swap_nearest": {
         "n_traps": 22,
         "n_valid": 49,
-        "auroc": 0.577,
+        "auroc": 0.6271,
         "ci95": [
-          0.4434,
-          0.731
+          0.4917,
+          0.7542
         ]
       },
       "lemma_subst": {
         "n_traps": 7,
         "n_valid": 49,
-        "auroc": 0.309,
+        "auroc": 0.5627,
         "ci95": [
-          0.1312,
-          0.4315
+          0.3761,
+          0.7289
         ]
       },
       "tactic_reverse": {
         "n_traps": 10,
         "n_valid": 49,
-        "auroc": 0.7184,
+        "auroc": 0.8796,
         "ci95": [
-          0.5306,
-          0.8755
+          0.7796,
+          0.9531
         ]
       },
       "stmt_mutation": {
         "n_traps": 10,
         "n_valid": 49,
-        "auroc": 0.6857,
+        "auroc": 0.7612,
         "ci95": [
-          0.4878,
-          0.8694
+          0.5571,
+          0.9245
         ]
       }
     },
-    "auroc_lift_over_baseline": 0.0613
+    "auroc_lift_over_baseline": 0.1683
   },
-  "receipt_sha256": "88b232d325c155270fa6e78cb6e1a48e223998797cb326df8f7beaa7a2125c5d"
+  "receipt_sha256": "aac5e44c023aa8039415c76aec8dca2052d11ab68439998de381562f19366d72"
 }

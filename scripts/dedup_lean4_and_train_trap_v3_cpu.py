@@ -291,24 +291,29 @@ def encode_hashed_lean_view(texts: Sequence[str], *, dim: int = 384) -> np.ndarr
 
 
 class JepaTrapV3EnergyHead(nn.Module):
-    """Compact CPU-trainable JEPA predictor + pairwise compatibility energy head for Trap v3."""
+    """Compact regularized CPU JEPA predictor + pairwise compatibility energy head for Trap v3."""
 
-    def __init__(self, dim: int = 384, hidden_dim: int = 192) -> None:
+    def __init__(self, dim: int = 384, hidden_dim: int = 64, pair_feat_dim: int = 12) -> None:
         super().__init__()
         self.proj_sig = nn.Sequential(
             nn.Linear(dim, hidden_dim),
+            nn.LayerNorm(hidden_dim),
             nn.GELU(),
+            nn.Dropout(0.20),
             nn.Linear(hidden_dim, hidden_dim),
         )
         self.proj_prf = nn.Sequential(
             nn.Linear(dim, hidden_dim),
+            nn.LayerNorm(hidden_dim),
             nn.GELU(),
+            nn.Dropout(0.20),
             nn.Linear(hidden_dim, hidden_dim),
         )
         self.pair_head = nn.Sequential(
-            nn.Linear(hidden_dim * 3 + 4, hidden_dim),
+            nn.Linear(hidden_dim * 2 + 1 + pair_feat_dim, hidden_dim),
+            nn.LayerNorm(hidden_dim),
             nn.GELU(),
-            nn.Dropout(0.15),
+            nn.Dropout(0.20),
             nn.Linear(hidden_dim, 1),
         )
 
@@ -321,42 +326,269 @@ class JepaTrapV3EnergyHead(nn.Module):
         hs = F.normalize(self.proj_sig(z_sig), dim=-1)
         hp = F.normalize(self.proj_prf(z_prf), dim=-1)
         pred_err = (hs - hp).pow(2).sum(dim=-1, keepdim=True)
-        feat = torch.cat([hs * hp, (hs - hp).abs(), hs + hp, pred_err, pair_stats], dim=-1)
+        feat = torch.cat([hs * hp, (hs - hp).abs(), pred_err, pair_stats], dim=-1)
         return self.pair_head(feat).squeeze(-1)
 
 
-def _pair_lexical_features(sigs: Sequence[str], prfs: Sequence[str]) -> np.ndarray:
-    """Explicit signature-proof alignment signals (shared identifier ratio, length ratio, operator match)."""
-    out = np.zeros((len(sigs), 3), dtype=np.float32)
-    for i, (s, p) in enumerate(zip(sigs, prfs)):
-        ts = set(_TOKEN_RE.findall(s))
-        tp = set(_TOKEN_RE.findall(p))
-        overlap = len(ts & tp) / float(max(1, len(ts)))
-        jacc = len(ts & tp) / float(max(1, len(ts | tp)))
-        len_ratio = math.log1p(len(p)) / max(1.0, math.log1p(len(s)))
-        out[i] = (overlap, jacc, len_ratio)
-    return out
+_SIG_OPS = (" = ", " ≠ ", " ≤ ", " < ", " ≥ ", " > ", " + ", " * ", " ∧ ", " ∨ ")
+
+
+def _extract_tactic_heads(proof: str) -> list[str]:
+    lines = [ln.strip() for ln in proof.splitlines() if ln.strip()]
+    body = [ln for ln in lines if ln not in (":= by", "by")]
+    heads: list[str] = []
+    for ln in body:
+        m = re.match(r"([A-Za-z_][A-Za-z0-9_']*)", ln)
+        heads.append(m.group(1) if m else ln[:8])
+    return heads
+
+
+def _extract_proof_idents(proof: str) -> list[str]:
+    from benchmark_lean_trap_v3 import IDENT_RE
+
+    return sorted(set(IDENT_RE.findall(proof)))
+
+
+class TrainSplitCoherenceStats:
+    """Pairwise co-occurrence, tactic-order, and operator statistics fitted STRICTLY on train_items."""
+
+    def __init__(self, train_items: Sequence[dict[str, str]]) -> None:
+        self.n_train = max(1, len(train_items))
+        self.ident_df: dict[str, int] = {}
+        self.sig_tok_df: dict[str, int] = {}
+        self.ident_sig_co: dict[tuple[str, str], int] = {}
+        self.ident_pair_co: dict[tuple[str, str], int] = {}
+        self.first_tac: dict[str, int] = {}
+        self.last_tac: dict[str, int] = {}
+        self.tac_order: dict[tuple[str, str], int] = {}
+        self.op_tok_co: dict[tuple[str, str], int] = {}
+        self.op_df: dict[str, int] = {}
+        self.prf_tok_df: dict[str, int] = {}
+
+        for row in train_items:
+            s = row["sig"]
+            p = row["proof"]
+            s_toks = set(_TOKEN_RE.findall(s))
+            p_toks = set(_TOKEN_RE.findall(p))
+            p_idents = _extract_proof_idents(p)
+
+            for st in s_toks:
+                self.sig_tok_df[st] = self.sig_tok_df.get(st, 0) + 1
+            for pt in p_toks:
+                self.prf_tok_df[pt] = self.prf_tok_df.get(pt, 0) + 1
+            for ident in p_idents:
+                self.ident_df[ident] = self.ident_df.get(ident, 0) + 1
+                for st in s_toks:
+                    k = (ident, st)
+                    self.ident_sig_co[k] = self.ident_sig_co.get(k, 0) + 1
+            for a_i, ia in enumerate(p_idents):
+                for ib in p_idents[a_i + 1 :]:
+                    kp = (ia, ib) if ia <= ib else (ib, ia)
+                    self.ident_pair_co[kp] = self.ident_pair_co.get(kp, 0) + 1
+
+            heads = _extract_tactic_heads(p)
+            if heads:
+                self.first_tac[heads[0]] = self.first_tac.get(heads[0], 0) + 1
+                self.last_tac[heads[-1]] = self.last_tac.get(heads[-1], 0) + 1
+                for i in range(len(heads)):
+                    for j in range(i + 1, min(len(heads), i + 5)):
+                        kt = (heads[i], heads[j])
+                        self.tac_order[kt] = self.tac_order.get(kt, 0) + 1
+
+            for op in _SIG_OPS:
+                if op in s:
+                    self.op_df[op] = self.op_df.get(op, 0) + 1
+                    for pt in p_toks:
+                        ko = (op, pt)
+                        self.op_tok_co[ko] = self.op_tok_co.get(ko, 0) + 1
+
+    def featurize(self, sigs: Sequence[str], prfs: Sequence[str]) -> np.ndarray:
+        """Compute 12 train-grounded signature-proof compatibility features (zero val/test leakage)."""
+        out = np.zeros((len(sigs), 12), dtype=np.float32)
+        n = float(self.n_train)
+        for i, (s, p) in enumerate(zip(sigs, prfs)):
+            ts = set(_TOKEN_RE.findall(s))
+            tp = set(_TOKEN_RE.findall(p))
+            overlap = len(ts & tp) / float(max(1, len(ts)))
+            jacc = len(ts & tp) / float(max(1, len(ts | tp)))
+            len_ratio = math.log1p(len(p)) / max(1.0, math.log1p(len(s)))
+
+            # Identifier-signature lexical & train-PMI coherence (targets lemma_subst & swap_nearest)
+            s_parts = {tok.lower() for tok in ts if len(tok) >= 2}
+            p_idents = _extract_proof_idents(p)
+            if p_idents:
+                stem_hits: list[float] = []
+                pmi_scores: list[float] = []
+                for ident in p_idents:
+                    parts = [w.lower() for w in re.split(r"[._]+", ident) if len(w) >= 2]
+                    hit = sum(1 for w in parts if any(w in sp or sp in w for sp in s_parts)) / float(max(1, len(parts)))
+                    stem_hits.append(hit)
+                    id_df = self.ident_df.get(ident, 0)
+                    best_pmi = 0.0
+                    if id_df > 0 and ts:
+                        best_pmi = max(
+                            math.log((self.ident_sig_co.get((ident, st), 0) + 0.1) * n / ((id_df + 1.0) * (self.sig_tok_df.get(st, 0) + 1.0)))
+                            for st in ts
+                        )
+                    pmi_scores.append(best_pmi)
+                min_stem = min(stem_hits)
+                mean_stem = float(sum(stem_hits) / len(stem_hits))
+                min_ident_pmi = min(pmi_scores)
+                # Internal proof-identifier coherence (minimum pairwise co-occurrence in train)
+                if len(p_idents) >= 2:
+                    co_min = min(
+                        max(
+                            self.ident_pair_co.get((ia, ib) if ia <= ib else (ib, ia), 0)
+                            for ib in p_idents
+                            if ib != ia
+                        )
+                        for ia in p_idents
+                    )
+                    intra_co = math.log1p(co_min)
+                else:
+                    intra_co = 0.0
+            else:
+                min_stem, mean_stem, min_ident_pmi, intra_co = 0.5, 0.5, 0.0, 0.0
+
+            # Tactic-line ordering features learned strictly on train proofs (targets tactic_reverse)
+            heads = _extract_tactic_heads(p)
+            if len(heads) >= 2:
+                fwd_score = 0.0
+                rev_score = 0.0
+                for a_i in range(len(heads)):
+                    for b_i in range(a_i + 1, min(len(heads), a_i + 5)):
+                        fwd_score += self.tac_order.get((heads[a_i], heads[b_i]), 0)
+                        rev_score += self.tac_order.get((heads[b_i], heads[a_i]), 0)
+                order_ratio = (fwd_score - rev_score) / max(1.0, fwd_score + rev_score)
+                endpoint_bal = (
+                    math.log1p(self.first_tac.get(heads[0], 0))
+                    + math.log1p(self.last_tac.get(heads[-1], 0))
+                    - math.log1p(self.first_tac.get(heads[-1], 0))
+                    - math.log1p(self.last_tac.get(heads[0], 0))
+                )
+            else:
+                order_ratio = 0.0
+                endpoint_bal = 0.0
+
+            # Signature-operator vs proof-token compatibility (targets stmt_mutation)
+            present_ops = [op for op in _SIG_OPS if op in s]
+            if present_ops and tp:
+                op_pmis = []
+                for op in present_ops:
+                    odf = self.op_df.get(op, 0)
+                    if odf > 0:
+                        best_op = max(
+                            math.log((self.op_tok_co.get((op, pt), 0) + 0.1) * n / ((odf + 1.0) * (self.prf_tok_df.get(pt, 0) + 1.0)))
+                            for pt in tp
+                        )
+                    else:
+                        best_op = -2.0
+                    op_pmis.append(best_op)
+                min_op_pmi = min(op_pmis)
+                mean_op_pmi = float(sum(op_pmis) / len(op_pmis))
+            else:
+                min_op_pmi, mean_op_pmi = 0.0, 0.0
+
+            rare_op_flag = float((" ≠ " in s) or (" ∨ " in s))
+            out[i] = (
+                overlap,
+                jacc,
+                len_ratio,
+                min_stem,
+                mean_stem,
+                min_ident_pmi,
+                intra_co,
+                order_ratio,
+                endpoint_bal,
+                min_op_pmi,
+                mean_op_pmi,
+                rare_op_flag,
+            )
+        return out
+
+
+def _build_multi_family_train_traps(
+    sigs: Sequence[str],
+    proofs: Sequence[str],
+    *,
+    seed: int,
+) -> list[dict[str, Any]]:
+    """Generate all applicable Trap v3 families per training theorem (strictly inside train split)."""
+    from benchmark_lean_trap_v3 import IDENT_RE, STMT_SWAPS
+
+    rng = random.Random(seed)
+    n = len(sigs)
+    sig_sh = [shingles(s) for s in sigs]
+    idents = [sorted(set(IDENT_RE.findall(p))) for p in proofs]
+    forbidden = {f.strip() for f in FORBIDDEN_TRAPS}
+    traps: list[dict[str, Any]] = []
+
+    for i in range(n):
+        # 1. swap_nearest
+        best_j, best = -1, -1.0
+        for j in range(n):
+            if j == i or proofs[j] == proofs[i] or sigs[j] == sigs[i]:
+                continue
+            sc = jaccard(sig_sh[i], sig_sh[j])
+            if sc > best:
+                best_j, best = j, sc
+        if best_j >= 0 and proofs[best_j].strip() not in forbidden:
+            traps.append({"index": i, "family": "swap_nearest", "sig": sigs[i], "proof": proofs[best_j]})
+
+        # 2. lemma_subst
+        if idents[i]:
+            pool = [x for j in range(n) if j != i for x in idents[j] if x not in idents[i]]
+            if pool:
+                target = rng.choice(idents[i])
+                cand = proofs[i].replace(target, rng.choice(pool), 1)
+                if cand != proofs[i] and cand.strip() not in forbidden:
+                    traps.append({"index": i, "family": "lemma_subst", "sig": sigs[i], "proof": cand})
+
+        # 3. tactic_reverse
+        lines = [ln for ln in proofs[i].splitlines() if ln.strip()]
+        body = [ln for ln in lines if ln.strip() not in (":= by", "by")]
+        if len(body) >= 2 and body[::-1] != body:
+            head = [ln for ln in lines if ln.strip() in (":= by", "by")][:1]
+            rev_prf = "\n".join(head + body[::-1])
+            if rev_prf.strip() not in forbidden:
+                traps.append({"index": i, "family": "tactic_reverse", "sig": sigs[i], "proof": rev_prf})
+
+        # 4. stmt_mutation
+        for a, b in STMT_SWAPS:
+            if a in sigs[i]:
+                mut_sig = sigs[i].replace(a, b, 1)
+                if proofs[i].strip() not in forbidden:
+                    traps.append({"index": i, "family": "stmt_mutation", "sig": mut_sig, "proof": proofs[i]})
+                break
+
+    return traps
 
 
 def _build_split_tensors(
     split_items: Sequence[dict[str, str]],
     *,
+    stats: TrainSplitCoherenceStats,
     dim: int,
     seed: int,
+    multi_family_train: bool = False,
 ) -> dict[str, Any]:
     sigs = [x["sig"] for x in split_items]
     prfs = [x["proof"] for x in split_items]
-    traps = build_traps(sigs, prfs, seed=seed)
+    traps = (
+        _build_multi_family_train_traps(sigs, prfs, seed=seed)
+        if multi_family_train
+        else build_traps(sigs, prfs, seed=seed)
+    )
     t_sigs = [t["sig"] for t in traps]
     t_prfs = [t["proof"] for t in traps]
 
     z_vs = torch.from_numpy(encode_hashed_lean_view(sigs, dim=dim))
     z_vp = torch.from_numpy(encode_hashed_lean_view(prfs, dim=dim))
-    p_v = torch.from_numpy(_pair_lexical_features(sigs, prfs))
+    p_v = torch.from_numpy(stats.featurize(sigs, prfs))
 
     z_ts = torch.from_numpy(encode_hashed_lean_view(t_sigs, dim=dim))
     z_tp = torch.from_numpy(encode_hashed_lean_view(t_prfs, dim=dim))
-    p_t = torch.from_numpy(_pair_lexical_features(t_sigs, t_prfs))
+    p_t = torch.from_numpy(stats.featurize(t_sigs, t_prfs))
 
     return {
         "traps": traps,
@@ -381,22 +613,31 @@ def train_and_evaluate_trap_v3_cpu(
     test_items: Sequence[dict[str, str]],
     *,
     dim: int = 384,
-    epochs: int = 45,
-    lr: float = 2.5e-3,
+    epochs: int = 60,
+    lr: float = 2.0e-3,
     seed: int = 20261214,
 ) -> dict[str, Any]:
     """Train JEPA Trap v3 Energy Head on CPU, select strictly on validation, score test ONCE."""
     torch.manual_seed(seed)
-    tr = _build_split_tensors(train_items, dim=dim, seed=seed + 1)
-    va = _build_split_tensors(val_items, dim=dim, seed=seed + 2)
-    te = _build_split_tensors(test_items, dim=dim, seed=seed + 3)
+    stats = TrainSplitCoherenceStats(train_items)
+    tr = _build_split_tensors(train_items, stats=stats, dim=dim, seed=seed + 1, multi_family_train=True)
+    va = _build_split_tensors(val_items, stats=stats, dim=dim, seed=seed + 2, multi_family_train=False)
+    te = _build_split_tensors(test_items, stats=stats, dim=dim, seed=seed + 3, multi_family_train=False)
+
+    # Standardize pairwise features using TRAIN mean/std ONLY (zero val/test leakage)
+    p_tr_all = torch.cat([tr["p_v"], tr["p_t"]], dim=0)
+    p_mean = p_tr_all.mean(dim=0, keepdim=True)
+    p_std = p_tr_all.std(dim=0, keepdim=True).clamp_min(1e-3)
+    for b in (tr, va, te):
+        b["p_v"] = ((b["p_v"] - p_mean) / p_std).clamp(-6.0, 6.0)
+        b["p_t"] = ((b["p_t"] - p_mean) / p_std).clamp(-6.0, 6.0)
 
     # Baseline untuned cosine energy on test split
     base_te_trap, base_te_valid = _baseline_cosine_energies(te)
     base_test_metrics = auroc_with_ci(base_te_trap, base_te_valid, n_boot=400)
 
-    model = JepaTrapV3EnergyHead(dim=dim, hidden_dim=192)
-    opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=1e-2)
+    model = JepaTrapV3EnergyHead(dim=dim, hidden_dim=64, pair_feat_dim=int(tr["p_v"].shape[-1]))
+    opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=5e-2)
 
     best_val_auroc = -1.0
     best_epoch = 0
@@ -405,13 +646,16 @@ def train_and_evaluate_trap_v3_cpu(
     z_s_tr = torch.cat([tr["z_vs"], tr["z_ts"]], dim=0)
     z_p_tr = torch.cat([tr["z_vp"], tr["z_tp"]], dim=0)
     st_tr = torch.cat([tr["p_v"], tr["p_t"]], dim=0)
-    y_tr = torch.cat([torch.zeros(len(train_items)), torch.ones(len(train_items))], dim=0)
+    n_pos = len(tr["z_vs"])
+    n_neg = len(tr["z_ts"])
+    y_tr = torch.cat([torch.zeros(n_pos), torch.ones(n_neg)], dim=0)
+    pos_weight = torch.tensor([float(n_pos) / max(1.0, float(n_neg))], dtype=torch.float32)
 
     for ep in range(1, epochs + 1):
         model.train()
         opt.zero_grad()
         logits = model(z_s_tr, z_p_tr, st_tr)
-        loss = F.binary_cross_entropy_with_logits(logits, y_tr)
+        loss = F.binary_cross_entropy_with_logits(logits, y_tr, pos_weight=pos_weight)
         loss.backward()
         opt.step()
 
@@ -442,6 +686,8 @@ def train_and_evaluate_trap_v3_cpu(
     return {
         "selection_protocol": "validation_only_single_final_test",
         "feature_dim": dim,
+        "pair_coherence_features": int(tr["p_v"].shape[-1]),
+        "train_trap_negatives_total": n_neg,
         "epochs_trained": epochs,
         "selected_epoch": best_epoch,
         "best_validation_auroc": round(best_val_auroc, 4),
@@ -492,7 +738,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--max-files", type=int, default=50000)
     parser.add_argument("--max-theorems", type=int, default=50000)
     parser.add_argument("--dedup-jaccard", type=float, default=0.85)
-    parser.add_argument("--epochs", type=int, default=45)
+    parser.add_argument("--epochs", type=int, default=60)
     parser.add_argument("--dim", type=int, default=384)
     parser.add_argument("--seed", type=int, default=20261214)
     parser.add_argument("--export-dir", type=Path, default=DEFAULT_EXPORT_DIR)

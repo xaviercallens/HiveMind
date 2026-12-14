@@ -196,3 +196,37 @@ Run as registered. Training started at commit `8ada4708` and stopped after 4 ite
 - Per this amendment, no further run is made under B1. `jepa_bio_b1_7b_p0.pt` (sha256 `f43ac16f…3a57ff`) is not promoted, and the published BioLM checkpoint stays `jepa_bio_v2_7b_p0.pt` (5-seed mean 85.48).
 - Receipts: `artifacts/experiments/E_JEPAX_BQ_B1_TRAINING_2026-12-13.json`, `E_JEPAX_BQ_B1_RESCORE_BIO_2026-12-13.json`.
 - A future attempt needs a new amendment, with a validation set large enough to select on (at least 12 tasks).
+
+## Amendment B2 (Pre-Registered Before Any GPU Run): BioLM Validation-Hardened Training (>= 12 Validation Tasks)
+
+**Written and committed before any B2 task extraction or GPU training runs.**
+
+- **Start checkpoint:** `jepa_bio_v2_7b_p0.pt` (5-seed mean `85.48`, range `[80.98, 94.73]`).
+- **Root cause addressed from B1:** B1 selected checkpoints on only `3` validation tasks, overfitting validation (`48.06 -> 95.66`) while regressing on historical test (`85.48 -> 78.30`) and scoring `0/2` on extended test.
+- **Validation-set minimum gate (hard pre-flight refusal):** B2 refuses to start training unless `len(val_tasks) >= 12` AND `len(extended_test_tasks) >= 8`, extracted strictly from pure Python/BioPython/GUDHI/NumPy unit-tested functions in public repositories (`SocrateAI-Scientific-Oncology-Epigenetics` v2.4.0, `SocrateAI-Scientific-Genetic`, and public BioPython/GUDHI tutorial suites) with `difflib` normalized-code similarity `< 0.85` against every historical test task.
+- **Disjoint split & selection discipline:**
+  - Deterministic `sha256(task_id) % 5`: `0` → validation (`>= 12` tasks), `1` → frozen extended test (`>= 8` tasks, report-only), `2, 3, 4` → train.
+  - Ratchet checkpoint selection evaluates ONLY `val_tasks` (never the 8 historical test tasks and never `extended_test_tasks`).
+  - Zero-forgetting gate unchanged (`WikiText Δ <= +0.005`, `LAMBADA Δ <= +0.005`, `||BAV_0^T|| < 1e-5`).
+  - Hardware & FinOps gate: local T4 (`>= 4,300 MiB` free VRAM) OR ephemeral self-destructing GCP Spot T4/L4 (`--max-hours 3` via `scripts/run_ephemeral_gcp_spot_posttrain.sh`, outputs synced to private SocrateAI GCS Datalake).
+- **Fixed promotion rule:**
+  - After training completes, restore the validation-best checkpoint and run `rescore_jepa_x_bio_quantum.py` **once** across seeds `1..5` on the 8 historical test tasks AND once on `extended_test_tasks`.
+  - **Met & promoted:** 5-seed mean published composite `>= 89.0` (real pytest local check) AND `extended_test_tasks` pass rate `>=` start checkpoint.
+  - **Not met:** report honestly, do not promote, and do not re-run with alternate seeds.
+
+## CHALLENGE-X M4.2 Pre-Registered T4 & RTX 2070 Re-Run Spec (2026-12-14)
+
+**Written and committed before re-running M4.2 on live T4 / RTX 2070 hardware.**
+
+- **Prior T4 half result (`CHALLENGE_X_M42_T4_HALF_RECEIPT_2026-12-13.json`):** `||BAV_0^T|| = 8.3e-7` met, but `RankMe = 18.6 / 15.9` missed the `> 20` gate and `amp_dtype` recorded `None`. RTX 2070 half blocked while `XAVGAMSRV` was unreachable.
+- **Code changes locked before re-run (`src/hivemind/jepa/small_case_gpu_validator.py`):**
+  - Explicit Turing-safe `torch.amp.autocast("cuda", dtype=torch.float16)` + `torch.amp.GradScaler("cuda")` on SM 7.5 (`amp_dtype = "float16"` recorded in receipt; `"bfloat16"` on SM `>= 8.0`; `"float32"` on CPU).
+  - Spectrally balanced `ker(V_0)` target perturbation (`0.35 / sqrt(rank)`), `eval_samples = 128`, `steps = 48`, `sigreg_weight = 0.08`.
+  - Verified on CPU dry-run (`CHALLENGE_X_T4_RTX2070_SMALL_CASE_DRYRUN_RECEIPT.json`): `RankMe = 49.36 / 48.47 > 20`, `||BAV_0^T|| = 3.73e-7`, `0.0%` collapsed dims.
+- **Fixed M4.2 pass gates (both hardware roles):**
+  1. `amp_dtype == "float16"` (Turing SM 7.5: Tesla T4 & RTX 2070) or `"bfloat16"` (L4/Ada SM 8.9).
+  2. `max_p0_annihilation < 1e-5` and `prose_drift_l2 < 1e-5`.
+  3. `rankme_effective_dim > 20.0` AND `collapsed_dims_pct == 0.0`.
+  4. Peak VRAM strictly within `T4 >= 4,300 MiB` free headroom / `RTX 2070 <= 6,656 MiB` WDDM ceiling.
+  5. Two-brick federated fusion orthogonality `mean|cos_ij| < 0.20` and `||BAV_0^T|| < 1e-5`.
+

@@ -54,7 +54,7 @@ def composite(t1: float, t2: float, sym: float, local: float) -> float:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--domain", required=True, choices=["bio", "quantum"])
+    ap.add_argument("--domain", required=True, choices=["bio", "quantum", "phys"])
     ap.add_argument("--checkpoint", required=True, type=Path)
     ap.add_argument("--seeds", type=int, nargs="+", default=[1, 2, 3, 4, 5])
     ap.add_argument("--num-samples", type=int, default=8)
@@ -134,7 +134,7 @@ def main(argv: list[str] | None = None) -> int:
         args.out.write_text(json.dumps({"partial": True, "per_seed": per_seed}, indent=1), encoding="utf-8")
 
     pub = [r["composite_published"] for r in per_seed]
-    target = {"bio": 94.0, "quantum": 51.0}[args.domain]
+    target = {"bio": 94.0, "quantum": 51.0, "phys": 85.0}[args.domain]
     receipt = {
         "schema": "hivemind.jepa_x.rescore.v1",
         "experiment_id": "E-JEPAX-BQ",

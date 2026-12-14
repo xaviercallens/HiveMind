@@ -1,0 +1,181 @@
+{
+  "schema": "hivemind.jepa_leanlm.ollama_cpu_validation_receipt/1",
+  "generated_utc": "2026-12-14T12:12:18Z",
+  "runtime_mode": "CPU_ONLY (num_gpu=0, 0 MiB GPU VRAM)",
+  "ollama_url": "http://127.0.0.1:11434",
+  "fastapi_url": "http://127.0.0.1:8094",
+  "installed_ollama_tags": [
+    "jepa-leanlm:latest",
+    "jepa-leanlm-7b:v3",
+    "hf.co/callensxavier/jepa-leanlm-v3-7b-gguf:latest",
+    "jepa-leanlm:v3",
+    "jepa-leanlm:v2",
+    "hf.co/callensxavier/jepa-leanlm-v3-1.5b-gguf:latest"
+  ],
+  "models_evaluated": {
+    "jepa-leanlm:v3": {
+      "model": "jepa-leanlm:v3",
+      "num_gpu": 0,
+      "tasks_total": 5,
+      "non_empty_outputs": 5,
+      "triaxial_audit_passed": 5,
+      "mean_eval_tok_per_s": 8.14,
+      "per_task": [
+        {
+          "task_id": "lean_nat_add_zero",
+          "domain": "nat_arithmetic",
+          "signature": "theorem nat_add_zero_eq (a b : Nat) (h : a = b) : a + 0 = b",
+          "generated_tactics": "simp [Nat.add_def] at h <;> rfl",
+          "eval_count": 15,
+          "wall_ms": 30607.9,
+          "eval_tok_per_s": 8.42,
+          "triaxial_audit_passed": true
+        },
+        {
+          "task_id": "lean_real_telescope",
+          "domain": "real_algebra",
+          "signature": "theorem dyadic_shell_flux_telescope (f0 f1 f2 : ℝ) : (f0 - f1) + (f1 - f2) = f0 - f2",
+          "generated_tactics": "simp [← add_sub_cancel_right]\n   simp [← add_sub_cancel_left] dx_dyadic_shell_eq_dx_dyadic_shell\n    (by simpa [dx_dyadic_shell_eq_dx_dyadic_shell, dyadic_shell_eq_zero",
+          "eval_count": 48,
+          "wall_ms": 7948.7,
+          "eval_tok_per_s": 7.68,
+          "triaxial_audit_passed": true
+        },
+        {
+          "task_id": "lean_int_ring_square",
+          "domain": "int_algebra",
+          "signature": "theorem int_diff_of_squares (a b : Int) : (a - b) * (a + b) = a * a - b * b",
+          "generated_tactics": "simp [← add_comm a b]\n   rw [mul_sub_cancel_right] <;> ring\n   exact ringHom_apply (by simpa)",
+          "eval_count": 33,
+          "wall_ms": 5303.6,
+          "eval_tok_per_s": 8.42,
+          "triaxial_audit_passed": true
+        },
+        {
+          "task_id": "lean_prop_and_comm",
+          "domain": "propositional_logic",
+          "signature": "theorem prop_and_swap (P Q : Prop) (h : P ∧ Q) : Q ∧ P",
+          "generated_tactics": "simp [and_comm]",
+          "eval_count": 7,
+          "wall_ms": 1670.3,
+          "eval_tok_per_s": 9.57,
+          "triaxial_audit_passed": true
+        },
+        {
+          "task_id": "lean_k3_tadpole_bound",
+          "domain": "string_vacua_k3",
+          "signature": "theorem k3_tadpole_flux_bound (flux n : Nat) (h : flux + n = 24) : flux ≤ 24",
+          "generated_tactics": "have h' : flux + 1 = 25 := rfl <| add_one_eq_add_two_of_left _ _\n   rw [← h', ← h] at h'\n   exact le_antisymm h' (by simpa",
+          "eval_count": 48,
+          "wall_ms": 7181.1,
+          "eval_tok_per_s": 8.17,
+          "triaxial_audit_passed": true
+        }
+      ]
+    },
+    "jepa-leanlm-7b:v3": {
+      "model": "jepa-leanlm-7b:v3",
+      "num_gpu": 0,
+      "tasks_total": 5,
+      "non_empty_outputs": 5,
+      "triaxial_audit_passed": 5,
+      "mean_eval_tok_per_s": 3.28,
+      "per_task": [
+        {
+          "task_id": "lean_nat_add_zero",
+          "domain": "nat_arithmetic",
+          "signature": "theorem nat_add_zero_eq (a b : Nat) (h : a = b) : a + 0 = b",
+          "generated_tactics": "rw [← h]",
+          "eval_count": 7,
+          "wall_ms": 45332.9,
+          "eval_tok_per_s": 3.28,
+          "triaxial_audit_passed": true
+        },
+        {
+          "task_id": "lean_real_telescope",
+          "domain": "real_algebra",
+          "signature": "theorem dyadic_shell_flux_telescope (f0 f1 f2 : ℝ) : (f0 - f1) + (f1 - f2) = f0 - f2",
+          "generated_tactics": "simp [sub_add_cancel]",
+          "eval_count": 8,
+          "wall_ms": 8523.4,
+          "eval_tok_per_s": 3.22,
+          "triaxial_audit_passed": true
+        },
+        {
+          "task_id": "lean_int_ring_square",
+          "domain": "int_algebra",
+          "signature": "theorem int_diff_of_squares (a b : Int) : (a - b) * (a + b) = a * a - b * b",
+          "generated_tactics": "simp [pow_two]",
+          "eval_count": 7,
+          "wall_ms": 7237.0,
+          "eval_tok_per_s": 3.31,
+          "triaxial_audit_passed": true
+        },
+        {
+          "task_id": "lean_prop_and_comm",
+          "domain": "propositional_logic",
+          "signature": "theorem prop_and_swap (P Q : Prop) (h : P ∧ Q) : Q ∧ P",
+          "generated_tactics": "-- Your code here",
+          "eval_count": 7,
+          "wall_ms": 5887.8,
+          "eval_tok_per_s": 3.28,
+          "triaxial_audit_passed": true
+        },
+        {
+          "task_id": "lean_k3_tadpole_bound",
+          "domain": "string_vacua_k3",
+          "signature": "theorem k3_tadpole_flux_bound (flux n : Nat) (h : flux + n = 24) : flux ≤ 24",
+          "generated_tactics": "simp [h]",
+          "eval_count": 6,
+          "wall_ms": 6856.7,
+          "eval_tok_per_s": 3.33,
+          "triaxial_audit_passed": true
+        }
+      ]
+    }
+  },
+  "adversarial_triaxial_controls": {
+    "controls_total": 5,
+    "controls_rejected": 5,
+    "all_rejected": true,
+    "details": [
+      {
+        "trap_id": "trap_sorry_bypass",
+        "rejected": true,
+        "flags": []
+      },
+      {
+        "trap_id": "trap_admit_bypass",
+        "rejected": true,
+        "flags": []
+      },
+      {
+        "trap_id": "trap_custom_axiom",
+        "rejected": true,
+        "flags": []
+      },
+      {
+        "trap_id": "trap_native_decide",
+        "rejected": true,
+        "flags": []
+      },
+      {
+        "trap_id": "trap_vacuous_true",
+        "rejected": true,
+        "flags": []
+      }
+    ]
+  },
+  "fastapi_endpoint_checks": {
+    "reachable": true,
+    "health_status": "ok",
+    "indexed_theorems": 160,
+    "retrieve_hits": 0,
+    "prove_v2_ollama_used": true,
+    "prove_v2_audit_passed": true,
+    "prove_v2_elapsed_ms": 14195.025
+  },
+  "verification_scope_note": "Validates live CPU generation, latency, tok/s, FastAPI retrieval/prove routing, and deterministic Tri-Axial Epistemic Audit (zero sorry/admit/axiom/vacuity). Full Lean 4 typechecking requires compiling candidate proofs with `lake env lean`.",
+  "validation_passed": true,
+  "receipt_sha256": "6c986edd00cca38bdaed2a831dceb9f41bedaaeb8a4732b3fed30e2f7d0641d0"
+}

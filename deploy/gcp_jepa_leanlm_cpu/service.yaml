@@ -1,0 +1,56 @@
+# Copyright (c) 2024-2026 Xavier Callens / Project HiveMind. Licensed under the AGPL-3.0.
+# GCP Cloud Run Knative specification for CPU-only JEPA-LeanLM (Ollama + FastAPI).
+# Strictly enforces AGENTS.md Section 2 FinOps rules:
+#   - minScale: "0" ($0.00/mo idle cost, zero idle replicas)
+#   - maxScale: "2" (bounded burst inside $150/mo GCP budget)
+#   - cpu-throttling: "true" (request-based CPU billing)
+#   - startup-cpu-boost: "true" (fast 0 -> 1 cold start)
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: jepa-leanlm-cpu
+  namespace: gen-lang-client-0625573011
+  labels:
+    cloud.googleapis.com/location: us-central1
+    app.kubernetes.io/part-of: hivemind-jepa-x
+    finops.hivemind.io/scale-to-zero: "true"
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/minScale: "0"
+        autoscaling.knative.dev/maxScale: "2"
+        run.googleapis.com/cpu-throttling: "true"
+        run.googleapis.com/startup-cpu-boost: "true"
+        run.googleapis.com/execution-environment: gen2
+    spec:
+      containerConcurrency: 4
+      timeoutSeconds: 300
+      containers:
+        - image: us-central1-docker.pkg.dev/gen-lang-client-0625573011/hivemind/jepa-leanlm-cpu:latest
+          ports:
+            - name: http1
+              containerPort: 8080
+          env:
+            - name: CUDA_VISIBLE_DEVICES
+              value: ""
+            - name: OLLAMA_NUM_GPU
+              value: "0"
+            - name: HIVEMIND_FINOPS_MIN_INSTANCES
+              value: "0"
+          resources:
+            limits:
+              cpu: "4000m"
+              memory: "4Gi"
+          startupProbe:
+            httpGet:
+              path: /v2/health
+              port: 8080
+            initialDelaySeconds: 2
+            periodSeconds: 3
+            failureThreshold: 30
+          livenessProbe:
+            httpGet:
+              path: /v2/health
+              port: 8080
+            periodSeconds: 30

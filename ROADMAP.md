@@ -13,6 +13,22 @@
 
 ---
 
+## 🧪 JEPA-X status and Christmas targets (updated 2026-12-14)
+
+Corrected figures are in [`docs/roadmap/JEPA_X_MULTI_DOMAIN_ROADMAP_2026.md` §0b](docs/roadmap/JEPA_X_MULTI_DOMAIN_ROADMAP_2026.md), PR #1158. Open items are in the "JEPA-X measurement audit" section of [`TODO.md`](TODO.md). A daily improvement loop runs on the T4 until 25 Dec: pre-registered, selection on validation only, test scored once with 5 seeds.
+
+| Specialist | Honest current figure | Christmas target | State |
+|---|---|---|---|
+| LeanLM | trap v3 AUROC 0.61 [0.55, 0.66]; the old 40-trap 0.92 is retired | train against the 4 trap v3 families, report trap v3 | open |
+| SecLM | CVE AUROC 0.926 on 145 deduplicated pairs (Run 7C: 0.967) | keep it, plus the ASan/PoC pass rate | met |
+| PhysLM | 90.55 composite (8 tasks, single draw) | re-score with 5 seeds | to verify |
+| BioLM | 85.48 (5-seed mean). Amendment B1: 78.30, NOT MET | ≥ 89, 5-seed mean, new amendment with ≥ 12 validation tasks | open |
+| QuantumLM | 51.41 (5-seed mean), of which 15 points are file-presence checks | ≥ 51 with real local checks | met, caveat |
+| CHALLENGE-X M4.2 | T4: ‖BAV₀ᵀ‖ met, RankMe 18.6/15.9 below the > 20 gate; RTX 2070 unreachable | both halves pass | open |
+| CHALLENGE-X M4.3 | — | 4-arm × 3-seed factorial (31 Dec) | needs volunteer or rented GPUs |
+
+---
+
 ## 🧭 0. Operating Model (from 2026-10-23): Scientific Lead & Engineering Coordinator
 
 | Role | Who | Owns | Does not own |

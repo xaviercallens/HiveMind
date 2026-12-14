@@ -294,9 +294,7 @@ def generate_parametric_quantum_pairs(n_pairs: int = 240) -> list[dict[str, str]
                 if _is_clean(view_a) and _is_clean(view_b):
                     pairs.append({"domain": "quantum", "source": f"parametric_quantum:{gname}_{idx}", "view_a": view_a, "view_b": view_b})
                 idx += 1
-                if len(pairs) >= n_pairs:
-                    return decontaminate_quantum_pairs_against_tests(pairs)
-    return decontaminate_quantum_pairs_against_tests(pairs)
+    return decontaminate_quantum_pairs_against_tests(pairs)[:n_pairs]
 
 
 def generate_parametric_physics_pairs(n_pairs: int = 180) -> list[dict[str, str]]:

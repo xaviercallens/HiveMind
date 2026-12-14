@@ -197,3 +197,31 @@ def test_biolm_b2_builder_end_to_end_and_strict_gate(tmp_path: Path) -> None:
     assert data["b2_gate_passed"] is False
     assert len(data["tasks"]) == 1
     assert data["tasks"][0]["split"] in ("train", "validation", "test_ext")
+
+
+def test_release_gcp_gpu_and_cpu_vms_script_finops_guards() -> None:
+    import subprocess
+
+    script = SCRIPTS_DIR / "release_gcp_gpu_and_cpu_vms.sh"
+    assert script.is_file()
+    syn = subprocess.run(["bash", "-n", str(script)], capture_output=True, text=True, check=False)
+    assert syn.returncode == 0, syn.stderr
+
+    txt = script.read_text(encoding="utf-8")
+    assert "socrate-forwarding-rule" in txt and "34.54.227.33" in txt
+    assert "socreateai-agora-hermes-node1" in txt
+    assert "hm-kafka-" in txt and "scheduler jobs pause" in txt
+    assert "refusing to delete persistent GPU VM" in txt
+
+    dry = subprocess.run(
+        ["bash", str(script), "--dry-run", "--wait-spot", "--cpu-vm", "my-cpu-vm:us-central1-a"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert dry.returncode == 0, dry.stderr
+    assert "DRY-RUN" in dry.stdout
+    assert "socreateai-agora-hermes-node1" in dry.stdout
+    assert "my-cpu-vm:us-central1-a" in dry.stdout
+    assert "34.54.227.33" in dry.stdout
+

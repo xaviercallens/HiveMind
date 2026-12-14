@@ -262,3 +262,72 @@ def test_campaign_kits_exist_and_have_zero_private_tokens() -> None:
         txt = path.read_text(encoding="utf-8")
         assert pub.PRIVATE_TOKEN_RE.findall(txt) == [], f"PRIVATE_TOKEN_RE hit in {path}"
         assert private_re.findall(txt) == [], f"Private repo token hit in {path}"
+
+
+def test_producer_agent_jepa_x_presets_resolve_cleanly(monkeypatch: pytest.MonkeyPatch) -> None:
+    import json
+    import httpx
+    from hivemind.router import hivemind_producer_agent as agent
+
+    monkeypatch.setenv("HIVEMIND_API_KEY", "hm-test-key")
+    monkeypatch.setenv("HIVEMIND_ENDPOINT_TOKEN", "s" * 24)
+    seen_heartbeats: list[dict] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path.endswith("/v1/hivemind/catalog"):
+            return httpx.Response(
+                200,
+                json={
+                    "tiers": [
+                        {
+                            "tier_id": "bee-rusty-sundials",
+                            "ollama_tag": "bee-sundials:latest",
+                            "suggested_cost_per_1k": 0.4,
+                            "suggested_capacity_1k": 50.0,
+                        },
+                        {
+                            "tier_id": "coder-lite",
+                            "ollama_tag": "coder-lite:latest",
+                            "suggested_cost_per_1k": 0.2,
+                            "suggested_capacity_1k": 80.0,
+                        },
+                        {
+                            "tier_id": "bee-lean-prover",
+                            "ollama_tag": "jepa-leanlm:latest",
+                            "suggested_cost_per_1k": 0.5,
+                            "suggested_capacity_1k": 40.0,
+                        },
+                    ]
+                },
+            )
+        if request.url.path.endswith("/v1/hivemind/producer/heartbeat"):
+            seen_heartbeats.append(json.loads(request.content.decode("utf-8")))
+            return httpx.Response(200, json={"ok": True})
+        return httpx.Response(404)
+
+    transport = httpx.MockTransport(handler)
+    for preset, expected_tier, expected_local in (
+        ("jepa-controllm-v2", "bee-rusty-sundials", "hivemind-jepa-controllm:v2"),
+        ("jepa-reachy-mini-v1", "coder-lite", "hivemind-jepa-reachy-mini:v1"),
+        ("jepa-crashlm-v1", "bee-rusty-sundials", "hivemind-jepa-crashlm:v1"),
+        ("jepa-leanlm-v2", "bee-lean-prover", "jepa-leanlm:v2"),
+    ):
+        rc = agent.main(
+            [
+                "--gateway",
+                "https://gw.example.com",
+                "--endpoint",
+                "https://node.example.com",
+                "--preset",
+                preset,
+                "--skip-preflight",
+                "--no-residency",
+                "--once",
+            ],
+            transport=transport,
+        )
+        assert rc == 0
+        last = seen_heartbeats[-1]
+        assert last["models"][0]["id"] == expected_tier
+        assert last["models"][0]["local_name"] == expected_local
+

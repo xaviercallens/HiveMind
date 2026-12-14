@@ -85,7 +85,7 @@ def test_triaxial_structural_vacuity_and_constant_detection() -> None:
 
 
 def test_jepa_lazy_exports_remain_torch_free() -> None:
-    assert len(JEPA_X_SPECIALIST_REGISTRY) == 8
+    assert len(JEPA_X_SPECIALIST_REGISTRY) == 11
     dec = route_jepa_x_prompt("Verify Rust Verus requires/ensures for SUNDIALS CVODE ODE")
     assert dec.mode == "federated_linear_fusion"
     assert "jepa_x_project_scanner" in sys.modules or callable(scan_local_project_with_jepa_x)
@@ -142,7 +142,7 @@ def test_cli_jepa_x_subcommands(tmp_path: Path, capsys: pytest.CaptureFixture[st
     rc_sc = hivemind_cli_main(["jepa-x", "--scorecard", "--json"])
     assert rc_sc == 0
     sc_out = json.loads(capsys.readouterr().out)
-    assert len(sc_out["specialists"]) == 8
+    assert len(sc_out["specialists"]) == 11
 
     rc_rt = hivemind_cli_main(
         ["jepa-x", "--route", "Compute BioPython DNA codon and GUDHI Betti Rips homology", "--json"]

@@ -2,7 +2,7 @@
 # CPU-Only JEPA-LeanLM (Ollama + FastAPI /v2/jepa/* + /v1/chat/completions) for GCP Cloud Run
 # Enforces scale-to-zero (minScale=0, request-based CPU billing, 0 MiB GPU VRAM).
 
-FROM python:3.11-slim
+FROM python:3.12-slim@sha256:4840d514c583a4d3d8cad3940e68dee6f0f6f3635c12fcd0a3d74c21a5b93a54
 
 ARG OLLAMA_VERSION=v0.40.22
 ARG OLLAMA_HF_MODEL=hf.co/callensxavier/jepa-leanlm-v3-1.5b-gguf
@@ -14,6 +14,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     OLLAMA_NUM_GPU="0" \
     OLLAMA_MODELS="/opt/ollama_models" \
     HIVEMIND_JEPA_HF_MODEL="${OLLAMA_HF_MODEL}" \
+    HOME="/home/app" \
     PORT="8080"
 
 RUN apt-get update -qq && \
@@ -43,6 +44,10 @@ RUN (OLLAMA_HOST=127.0.0.1:11434 OLLAMA_NUM_GPU=0 ollama serve >/tmp/ollama_buil
     ollama cp "${OLLAMA_HF_MODEL}" jepa-leanlm:v3 && \
     ollama cp "${OLLAMA_HF_MODEL}" jepa-leanlm:latest && \
     pkill -f "ollama serve" || true
+
+RUN useradd --system --uid 10001 --create-home --home-dir /home/app app && \
+    chown -R app:app /app /opt/ollama_models /home/app
+USER app
 
 EXPOSE 8080
 ENTRYPOINT ["/app/entrypoint.sh"]

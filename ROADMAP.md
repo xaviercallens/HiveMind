@@ -13,19 +13,19 @@
 
 ---
 
-## 🧪 JEPA-X status and Christmas targets (updated 2026-12-14)
+## 🧪 JEPA-X status and Christmas targets (updated 2026-12-14, targets approved by the owner)
 
-Corrected figures are in [`docs/roadmap/JEPA_X_MULTI_DOMAIN_ROADMAP_2026.md` §0b](docs/roadmap/JEPA_X_MULTI_DOMAIN_ROADMAP_2026.md), PR #1158. Open items are in the "JEPA-X measurement audit" section of [`TODO.md`](TODO.md). A daily improvement loop runs on the T4 until 25 Dec: pre-registered, selection on validation only, test scored once with 5 seeds.
+Corrected figures are in [`docs/roadmap/JEPA_X_MULTI_DOMAIN_ROADMAP_2026.md` §0b](docs/roadmap/JEPA_X_MULTI_DOMAIN_ROADMAP_2026.md); the pre-registration of the targets and runs is [`docs/E_JEPAX_CHRISTMAS_TARGETS_PREREGISTRATION.md`](docs/E_JEPAX_CHRISTMAS_TARGETS_PREREGISTRATION.md). A daily improvement loop uses the T4 until 25 Dec: pre-registered, selection on validation only, test scored once with 5 seeds.
 
 | Specialist | Honest current figure | Christmas target | State |
 |---|---|---|---|
-| LeanLM | trap v3 AUROC 0.61 [0.55, 0.66]; the old 40-trap 0.92 is retired | train against the 4 trap v3 families, report trap v3 | open |
-| SecLM | CVE AUROC 0.926 on 145 deduplicated pairs (Run 7C: 0.967) | keep it, plus the ASan/PoC pass rate | met |
-| PhysLM | 90.55 composite (8 tasks, single draw) | re-score with 5 seeds | to verify |
-| BioLM | 85.48 (5-seed mean). Amendment B1: 78.30, NOT MET | ≥ 89, 5-seed mean, new amendment with ≥ 12 validation tasks | open |
-| QuantumLM | 51.41 (5-seed mean), of which 15 points are file-presence checks | ≥ 51 with real local checks | met, caveat |
-| CHALLENGE-X M4.2 | T4: ‖BAV₀ᵀ‖ met, RankMe 18.6/15.9 below the > 20 gate; RTX 2070 unreachable | both halves pass | open |
-| CHALLENGE-X M4.3 | — | 4-arm × 3-seed factorial (31 Dec) | needs volunteer or rented GPUs |
+| LeanLM | trap v3 AUROC 0.61 [0.55, 0.66] on the v2 encoder, an upper bound: about 92 % of those theorems were in the encoder's training pool | ≥ 0.70 overall and `lemma_subst` ≥ 0.60 on theorems the encoder never saw, and ≥ 0.05 above a control | training run queued 2026-12-14 |
+| SecLM | CVE AUROC 0.926 on 145 deduplicated pairs (Run 7C: 0.967) | ≥ 0.94 | open |
+| BioLM | 85.48 (5-seed mean); amendment B1 78.30, NOT MET | ≥ 88, selected on at least 12 validation tasks | open |
+| QuantumLM | 51.41 (5-seed mean), of which 15 points are file-presence checks | ≥ 45 once those checks are real tests | open |
+| PhysLM | **87.16** (5-seed mean, 81.91–90.66); the checkpoint was chosen on these 8 tasks | ≥ 85 | **met 2026-12-14** |
+| CHALLENGE-X M4.2 | T4: ‖BAV₀ᵀ‖ met; RankMe 18.6/15.9 (d = 128) and 18.1/18.6 (d = 256) against > 20; the test is a synthetic toy. RTX 2070 unreachable | RankMe > 20 on a real adapter | open |
+| CHALLENGE-X M4.3 | none | 4-arm × 3-seed factorial (31 Dec) | needs volunteer or rented GPUs |
 
 ---
 

@@ -1,0 +1,58 @@
+{
+  "schema": "hivemind.jepa_x.t4_rtx2070_small_case_receipt/1",
+  "generated_utc": "2026-12-13T23:13:22Z",
+  "role": "t4-16gb",
+  "gate": {
+    "role": "t4-16gb",
+    "allowed": true,
+    "device": "cuda",
+    "precision_policy": {
+      "autocast_dtype": "float16",
+      "master_adapter_dtype": "float32"
+    },
+    "free_mib": 14912,
+    "checked_utc": "2026-12-13T23:13:12Z"
+  },
+  "brick_rtx2070": {
+    "role": "t4-16gb",
+    "domain": "rtx2070_controllm_reachy",
+    "device": "cuda",
+    "steps": 32,
+    "heldout_loss_before": 3.180272,
+    "heldout_loss_after": 1.292928,
+    "heldout_gain_pct": 59.35,
+    "rankme_effective_dim": 18.584,
+    "collapsed_dims_pct": 0.0,
+    "p0_annihilation_norm": 8.318e-07,
+    "prose_drift_mse": 9.24e-15,
+    "peak_cuda_mib": 20.721
+  },
+  "brick_t4": {
+    "role": "t4-16gb",
+    "domain": "t4_lean4_monge",
+    "device": "cuda",
+    "steps": 32,
+    "heldout_loss_before": 3.864741,
+    "heldout_loss_after": 1.510392,
+    "heldout_gain_pct": 60.92,
+    "rankme_effective_dim": 15.937,
+    "collapsed_dims_pct": 0.0,
+    "p0_annihilation_norm": 8.034e-07,
+    "prose_drift_mse": 8.781e-15,
+    "peak_cuda_mib": 20.721
+  },
+  "two_node_fusion": {
+    "schema": "hivemind.jepa_x.two_node_gpu_fusion_summary/1",
+    "bricks_merged": [
+      "rtx2070_controllm_reachy",
+      "t4_lean4_monge"
+    ],
+    "cross_specialist_cosine": -0.0035,
+    "uniform_t23_p0_annihilation_norm": 6.42e-07,
+    "tsvm_whitened_p0_annihilation_norm": 1.247e-06,
+    "uniform_t23_target_cosine": 0.5451,
+    "sparse_top1_target_cosine": 0.7728,
+    "all_orthogonality_gates_passed": true
+  },
+  "receipt_sha256": "982ca1932a729b316da6e91e27c3a101d846ec9604e9c40478f52b9a16559094"
+}

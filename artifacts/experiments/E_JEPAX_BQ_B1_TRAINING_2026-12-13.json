@@ -1,0 +1,155 @@
+{
+ "schema": "hivemind.jepa_x.biolm_b1_training.v1",
+ "amendment": "B1",
+ "tasks_sha256": "ae0fb2348213102e55e6c678e10fe3dac4ad22ee025016204b088341c85b6110",
+ "n_train_historical": 10,
+ "n_train_b1": 7,
+ "n_validation": 3,
+ "n_test_ext": 2,
+ "local_checks": {
+  "present": true,
+  "repo": "SocrateAI-Scientific-Genetic",
+  "pytest_passed": true,
+  "tests_passed_count": 22,
+  "elapsed_s": 0.39
+ },
+ "history": [
+  {
+   "tag": "start",
+   "val_turn1": 0.3333,
+   "val_turn2": 0.3333,
+   "sym_r5": 0.6484,
+   "val_composite": 48.06,
+   "iteration": 0
+  },
+  {
+   "tag": "it1",
+   "val_turn1": 0.6667,
+   "val_turn2": 1.0,
+   "sym_r5": 0.6719,
+   "val_composite": 81.75,
+   "iteration": 1,
+   "zero_forget_ok": true,
+   "wiki_delta": 0.000743,
+   "lambada_delta": 0.00054,
+   "train_mine_t2": 0.7647,
+   "dpo": {
+    "updates": 16,
+    "mean_dpo_loss": 0.6925,
+    "mean_rft_loss": 0.3726
+   },
+   "gpu_seconds": 2550.1,
+   "selected": true
+  },
+  {
+   "tag": "it2",
+   "val_turn1": 0.6667,
+   "val_turn2": 1.0,
+   "sym_r5": 0.6953,
+   "val_composite": 82.1,
+   "iteration": 2,
+   "zero_forget_ok": true,
+   "wiki_delta": 0.000779,
+   "lambada_delta": 0.000137,
+   "train_mine_t2": 0.7647,
+   "dpo": {
+    "updates": 16,
+    "mean_dpo_loss": 0.6675,
+    "mean_rft_loss": 0.3481
+   },
+   "gpu_seconds": 4422.1,
+   "selected": true
+  },
+  {
+   "tag": "it3",
+   "val_turn1": 1.0,
+   "val_turn2": 1.0,
+   "sym_r5": 0.7109,
+   "val_composite": 95.66,
+   "iteration": 3,
+   "zero_forget_ok": true,
+   "wiki_delta": 0.000877,
+   "lambada_delta": 0.000619,
+   "train_mine_t2": 0.7647,
+   "dpo": {
+    "updates": 14,
+    "mean_dpo_loss": 0.619,
+    "mean_rft_loss": 0.3652
+   },
+   "gpu_seconds": 6319.3,
+   "selected": true
+  },
+  {
+   "tag": "it4",
+   "val_turn1": 0.6667,
+   "val_turn2": 1.0,
+   "sym_r5": 0.6953,
+   "val_composite": 82.1,
+   "iteration": 4,
+   "zero_forget_ok": true,
+   "wiki_delta": 0.00106,
+   "lambada_delta": 0.000337,
+   "train_mine_t2": 0.7647,
+   "dpo": {
+    "updates": 14,
+    "mean_dpo_loss": 0.5683,
+    "mean_rft_loss": 0.3499
+   },
+   "gpu_seconds": 8283.0,
+   "selected": false
+  }
+ ],
+ "selected_iteration": 3,
+ "selected_validation": {
+  "tag": "it3",
+  "val_turn1": 1.0,
+  "val_turn2": 1.0,
+  "sym_r5": 0.7109,
+  "val_composite": 95.66,
+  "iteration": 3,
+  "zero_forget_ok": true,
+  "wiki_delta": 0.000877,
+  "lambada_delta": 0.000619,
+  "train_mine_t2": 0.7647,
+  "dpo": {
+   "updates": 14,
+   "mean_dpo_loss": 0.619,
+   "mean_rft_loss": 0.3652
+  },
+  "gpu_seconds": 6319.3,
+  "selected": true
+ },
+ "stop_reason": "max_iters",
+ "extended_test_report_only": [
+  {
+   "seed": 1,
+   "turn1": 0.0,
+   "turn2": 0.0
+  },
+  {
+   "seed": 2,
+   "turn1": 0.0,
+   "turn2": 0.0
+  },
+  {
+   "seed": 3,
+   "turn1": 0.0,
+   "turn2": 0.0
+  },
+  {
+   "seed": 4,
+   "turn1": 0.0,
+   "turn2": 0.0
+  },
+  {
+   "seed": 5,
+   "turn1": 0.0,
+   "turn2": 0.0
+  }
+ ],
+ "out_checkpoint": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/jepa_bio_b1_7b_p0.pt",
+ "gpu_seconds": 9412.4,
+ "wall_seconds": 9412.4,
+ "hf_push": false,
+ "note": "the 8 historical test tasks were not evaluated during training"
+}

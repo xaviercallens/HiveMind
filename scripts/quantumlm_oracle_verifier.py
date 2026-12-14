@@ -18,6 +18,7 @@ from __future__ import annotations
 import os
 import re
 import subprocess
+import sys
 import tempfile
 import time
 from dataclasses import dataclass
@@ -691,13 +692,56 @@ def verify_quantum_task(task: QuantumBenchmarkTask, candidate_text: str, *, time
         }
 
 
-def run_local_quantum_project_checks() -> dict[str, Any]:
-    """Audit public local quantum & universal-optimality repositories."""
+def run_local_quantum_project_checks(
+    *,
+    quantum_repo_dir: Path | None = None,
+    python_bin: str | None = None,
+    timeout_s: float = 60.0,
+) -> dict[str, Any]:
+    """Audit public local quantum repositories by running actual pytest suites (never file-presence-only)."""
+    repo_dir = quantum_repo_dir if quantum_repo_dir is not None else QUANTUM_REPO_DIR
+    repo_present = repo_dir.is_dir()
+    test_files = (
+        sorted(p for p in repo_dir.rglob("test_*.py") if ".git" not in p.parts and ".venv" not in p.parts)
+        if repo_present
+        else []
+    )
+
+    executed_real_tests = False
+    pytest_passed = False
+    pytest_returncode: int | None = None
+    pytest_summary = "no_local_pytest_suite_found"
+    if repo_present and test_files:
+        py_exec = python_bin or (str(SCI_VENV_PYTHON) if SCI_VENV_PYTHON.is_file() else sys.executable)
+        try:
+            proc = subprocess.run(
+                [py_exec, "-m", "pytest", "-q", "--tb=short"],
+                cwd=str(repo_dir),
+                capture_output=True,
+                text=True,
+                timeout=timeout_s,
+            )
+            executed_real_tests = True
+            pytest_returncode = int(proc.returncode)
+            pytest_passed = proc.returncode == 0
+            tail = [ln.strip() for ln in (proc.stdout + "\n" + proc.stderr).splitlines() if ln.strip()]
+            pytest_summary = tail[-1][:200] if tail else f"rc={proc.returncode}"
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            executed_real_tests = True
+            pytest_passed = False
+            pytest_summary = f"error:{type(exc).__name__}"
+
     return {
-        "quantum_computing_repo_present": QUANTUM_REPO_DIR.is_dir(),
+        "quantum_computing_repo_present": repo_present,
         "triangular_optimality_lean_present": TRIANGULAR_LEAN_DIR.is_dir(),
         "triangular_lean_files": len(list((TRIANGULAR_LEAN_DIR / "lean").rglob("*.lean"))) if (TRIANGULAR_LEAN_DIR / "lean").is_dir() else 0,
         "rusty_sundials_qf_pgpe_present": (RUSTY_SUNDIALS_DIR / "crates" / "qf-pgpe").is_dir(),
+        "local_test_files_found": len(test_files),
+        "executed_real_tests": executed_real_tests,
+        "pytest_passed": pytest_passed,
+        "pytest_returncode": pytest_returncode,
+        "pytest_summary": pytest_summary,
+        "local_project_pass_rate": 1.0 if (executed_real_tests and pytest_passed) else 0.0,
     }
 
 

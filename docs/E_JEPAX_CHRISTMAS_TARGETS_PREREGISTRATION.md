@@ -32,3 +32,20 @@ Every target is measured on examples not used for selection, with model selectio
 ## Later today, pre-registered separately before it starts
 
 LeanLM training against the four trap v3 families, with families generated from train theorems only and selection on a validation split disjoint from the 199 held-out theorems.
+
+## Results of the morning runs (14 Dec)
+
+- **PhysLM re-score: MET.** 5 seeds on the 8 test tasks: 81.91, 81.91, 90.66, 90.66, 90.66. Mean **87.16**, gate ≥ 85. The local project checks pass (real pytest). Caveat as registered: the checkpoint was chosen on these same 8 tasks. Receipt: `E_JEPAX_PHYSLM_RESCORE_2026-12-14.json`.
+- **M4.2 second attempt (d_model 256): NOT MET.** RankMe 18.09 and 18.56, against > 20. The orthogonality gates passed (‖BAV₀ᵀ‖ ~ 1e-6). RankMe barely moved with the width (18.6 → 18.1), as expected for a synthetic problem. One run, as registered; no further search. Receipt: `CHALLENGE_X_M42_T4_D256_RECEIPT_2026-12-14.json`.
+- Another session's PR #1160 re-defines the M4.2 evaluation (128 evaluation samples, a rebalanced target) so that RankMe reaches 49 on CPU. That changes the test, not the model; it should be read as a different gate and not as this one being met.
+
+## Run 3: LeanLM trap v3 training (written 14 Dec 17:05, before the run)
+
+Motivation: the audit in PR #1160 (`E_JEPAX_RUN6F_V2_SPLIT_OVERLAP_AUDIT_2026-12-14.json`) shows that about 92 % of the v2 benchmark theorems were in Run 6F's training pool, so trap v3 = 0.6085 on the v2 encoder is an upper bound. This run therefore tests on theorems the encoder never trained on.
+
+- **Script:** `scripts/run_jepa_leanlm_trap_v3_t4.py`. Both arms are `Run8F_15B_HypersphericalUniformity_GradCache16_DualP0` (1.54B, same seed 20261202, 400 steps, lr 1.6e-4, uniformity 0.8, same data), through Run 8's own `main`, with an output directory of its own. Run 8's progress, receipts and checkpoints are not touched.
+- **Test traps:** 192 (64 per family: `swap_nearest`, `lemma_subst`, `tactic_reverse`) from Run 8's `eval` split (6 % of the corpus by `sha256(signature)`, never in training). Validation traps (threshold only): 64, from the `holdout` split. `stmt_mutation` is not in this run: the in-process evaluator uses one signature for both the valid and the trap pair.
+- **Control:** Run 8's original negative generator. **Treatment:** negatives drawn from the same three families applied to *training* theorems (nearest-signature proof among 48 random candidates, one identifier replaced by one from another proof, tactic lines reversed), chosen uniformly.
+- **No selection:** the final milestone (step 400) is the result. Milestones are reported for information.
+- **Gate (treatment):** trap v3 AUROC ≥ 0.70 overall **and** `lemma_subst` ≥ 0.60 **and** treatment − control ≥ 0.05 overall (so that a gain from the shared 8F setup alone does not count). Zero-forgetting as in Run 8 (WikiText and LAMBADA deltas ≤ 0.005).
+- **Budget:** two arms, about 1.2 GPU-hours each; no repeat. "Not met" is a plausible outcome and will be reported as such.

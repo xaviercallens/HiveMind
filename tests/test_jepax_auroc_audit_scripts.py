@@ -87,3 +87,27 @@ def test_subset_metrics() -> None:
     m = cve.subset_metrics(rc, rr, [0, 1, 2], n_boot=200)
     assert m["n_pairs"] == 3 and m["pref_acc"] == 1.0 and m["dpo_reward_auroc"] == pytest.approx(round(8.5 / 9, 4), abs=1e-4)  # one tie counts 0.5
     assert cve.subset_metrics(rc, rr, []) == {"n_pairs": 0}
+
+
+run9 = _load("run_jepa_leanlm_trap_v3_t4")
+
+
+def _items():
+    return [{"view_a": s, "view_b": p, "sig_sha256": str(i)} for i, (s, p) in enumerate(zip(SIGS, PROOFS))]
+
+
+def test_run9_negative_is_never_the_valid_proof_and_is_deterministic() -> None:
+    import random
+
+    pool = _items()
+    for i, it in enumerate(pool):
+        a = run9.make_v3_negative(it, pool, random.Random(i))
+        b = run9.make_v3_negative(it, pool, random.Random(i))
+        assert a == b and a != it["view_b"] and a.strip()
+        assert a.strip() not in {f.strip() for f in trap.FORBIDDEN_TRAPS}
+
+
+def test_run9_families_restricted_to_proof_side() -> None:
+    traps = trap.build_traps(SIGS, PROOFS, families=run9.TRAIN_FAMILIES)
+    assert {t["planned_family"] for t in traps} <= set(run9.TRAIN_FAMILIES)
+    assert all(t["sig"] == SIGS[t["index"]] for t in traps)

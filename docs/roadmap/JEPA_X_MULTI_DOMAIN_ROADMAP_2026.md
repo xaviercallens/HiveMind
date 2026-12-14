@@ -14,15 +14,43 @@ All core Phase 0–6 building blocks from §1–§4 below are now implemented, s
 - **2,121 Clean Mined Local-Project Pairs (`0` private tokens):** [`mine_local_projects_jepa_x_corpus.py`](../../scripts/mine_local_projects_jepa_x_corpus.py) (`lean4=533`, `security=364`, `rust_verus=161`, `bio=300`, `phys=557`, `quantum=206`) + `5` verified public PRs (`triangular-universal-optimality-lean#5`, `rusty-SUNDIALS#94`, `SocrateAI-Scientific-Agora-K3-DarkMatter#106`, `SocrateAI-Scientific-Genetic#4`, `HiveMind` PR `#1149`).
 - **Wave 2 `ker(V_0)` Specialist Results (`JEPA_X_V2_AUTONOMOUS_LOOP_RECEIPT.json`):**
   - `JEPA-PhysLM v2`: **`90.55 / 100`** composite (`>= 89.0%` target achieved, `87.5%` T2 Pass@8, `Sym R@5 = 95.31%`, *opposite finding:* `phys_test_kepler_conservation`).
-  - `JEPA-BioLM v2`: **`100.0%` T1/T2 Pass@8** (`8/8`, `94.84 / 100` composite, owner-approved achieved).
-  - `JEPA-LeanLM v3`: `98.0%` CVE DPO, `0.919` LeanTrap AUROC, `100%` Core + `T1–T26` (`0 sorry`), owner-approved achieved.
+  - `JEPA-BioLM v2`: **`100.0%` T1/T2 Pass@8** (`8/8`, `94.84 / 100` composite, owner-approved achieved). **Audit 2026-12-13: 94.84 was a best draw; the 5-seed mean is 85.48 (§0b).**
+  - `JEPA-LeanLM v3`: `98.0%` CVE DPO, `0.919` LeanTrap AUROC (**audit 2026-12-13: the 40-trap benchmark is mostly two fixed strings; see §0b**), `100%` Core + `T1–T26` (`0 sorry`), owner-approved achieved.
   - `JEPA-SecLM v2`: Reviewer **`95.0%`**; Patcher promoted (`jepa_security_v2_7b_p0.pt`) to **`81.80 / 100` (`75.0%` T1/T2 Pass@8 `6/8`**, `2x` v1, *opposite findings:* `cwe787_c_bounded_concat_test`, `cwe611_py_xml_xxe_test`).
   - `JEPA-RustLM / Verus`: **`97.60 / 100`** (`100%` Verus+Z3 T2, `-0.40 pt` to `98.0%` target, queued for Wave 3 polite-GPU completion).
-  - `JEPA-QuantumLM`: **`51.41 / 100`** (`62.5%` T2, `80.0%` target queued for Wave 3 polite-GPU completion).
+  - `JEPA-QuantumLM`: **`51.41 / 100`** (`62.5%` T2, `80.0%` target queued for Wave 3 polite-GPU completion). **Audit 2026-12-13: 5-seed mean 51.41, of which 15 points are file-presence checks (§0b).**
 - **Theorem $T_{23}$ 6-Way Fusion & HiveMind Inference Stack:** `7B` 6-way linear blend achieved **`mean|cos_ij| = 0.02385`**, **`99.21%` energy at `r=64`** (`99.96%` at `r=128`), `||BAV_0^T|| = 1.41e-07`, exported on CPU (`0 MiB` VRAM) to `Q4_K_M` GGUF (`4,466.1 MiB`), registered as 6 Ollama tags (`hivemind-jepa-x-swarm:v2`, `hivemind-jepa-physlm:v2`, `hivemind-jepa-rustlm:v2`, `hivemind-jepa-seclm:v2`, `hivemind-jepa-biolm:v2`, `hivemind-jepa-quantumlm:v2`), and wired into [`jepa_x_specialist_router.py`](../../src/hivemind/jepa/jepa_x_specialist_router.py) (`/v2/jepa-x/models`, `/v2/jepa-x/route`, `/v2/jepa-x/repair-prompt`, `/v1/chat/completions`) + [`catalog.py`](../../src/hivemind/router/catalog.py).
 - **Wave 3 Active Priorities (`Season 36`, [`ROADMAP.md` §3.25](../../ROADMAP.md)):** `HM-S36-01` (2-Turn Verifier-in-the-Loop SDK & Agent Gatekeeper), `HM-S36-02` (`OpenTrainer` `p0_oracle_lora` ~40 MB Community Specialist Flywheel), `HM-S36-03` (On-Prem DevSecOps `JEPA-SecLM` PR Gate), `HM-S36-04` (`RustLM + PhysLM` Verified Digital-Twin Pack), `HM-S36-05` (Polite-GPU Wave 3 target closure for `RustLM`, `SecLM Patcher`, `QuantumLM`, `Kepler`).
 
 ---
+
+## 0b. Measurement audit and corrected figures (2026-12-13/14)
+
+Every JEPA-X AUROC was traced to its receipt, its evaluation code and its train/test split. Scripts and receipts are on branch `feat/jepax-auroc-audit-fixes`. CIs are 95 %.
+
+| Specialist / measure | Published | Corrected or re-measured | What changed |
+|---|---|---|---|
+| **LeanLM, trap detection** | 0.9187 (Run 8F), 0.9422 (v2), on the 40-trap benchmark | **0.6085 [0.554, 0.665]** on trap v3: 199 held-out theorems, one trap each, v2 encoder | 27 of the old 40 traps were 2 fixed strings, and Run 8 trained on a near-copy of one of them. v3 draws its traps only from held-out text. By family: swapped nearest proof 0.695 [0.63, 0.76], tactics reversed 0.591, statement mutated 0.570, lemma substituted 0.485 (chance). |
+| LeanLM, swapped proof (random other theorem) | 0.9308 (n = 238) | unchanged | A random partner is an easy negative. Against the most similar theorem it falls to 0.695. |
+| **SecLM 7B, CVE DPO reward** | 0.9375 | **0.9257 [0.897, 0.951]** on the 145 test pairs with no train near-duplicate | The published 0.9375 was reproduced exactly first. The 55 near-duplicate pairs score 0.963. |
+| **Run 7C 7B, CVE** | 0.9741 | **0.9671 [0.950, 0.981]**, clean subset | Reproduced at 0.9742 first. Pair accuracy is 97.9 %. |
+| **BioLM** | 94.84 composite | 5-seed mean **85.48**. Amendment B1: **78.30, NOT MET** | 94.84 was the best of 5 draws. B1 overfitted its 3 validation tasks. |
+| QuantumLM | 51.41 | 51.41 (met), of which 15 points are file-presence checks | Model-dependent part: 36.41. |
+| ReachyMini, unsafe-breach detection | 0.9596 | unchanged, **simulation only** | DOP853-simulated transitions, labelled by the CBF formula itself. |
+| v2 loop AUROCs (phys / sec / bio / quantum) | 0.86–1.0 | **not informative** | n = 8 tasks; the CI reaches [0.27, 1.0]. |
+
+**Conclusions**
+- SecLM's CVE preference holds up after deduplication (0.93–0.97).
+- LeanLM's trap detection does not. On varied traps drawn from held-out theorems the v2 encoder sits at 0.61, and at chance for lemma substitution. The next LeanLM work should train against these four families (validation split only) and report trap v3, not the 40-trap figure.
+- Not yet checked: trap v3 with the Run 8F encoder, and whether the Run 6F encoder's training corpus contained the held-out theorems.
+
+**CHALLENGE-X M4.2, T4 half (14 Dec 2026, 00:13 Paris):**
+- ‖BAV₀ᵀ‖ = 8.3e-7: met.
+- **RankMe 18.6 and 15.9 against the > 20 gate: not met.**
+- Two-brick fusion orthogonality: passed.
+- The bricks are small (d = 128, 32 steps, 21 MiB peak), and `amp_dtype` is recorded as None.
+- The RTX 2070 half is blocked: XAVGAMSRV has been unreachable since its reboot.
+- Receipt: `artifacts/experiments/CHALLENGE_X_M42_T4_HALF_RECEIPT_2026-12-13.json`.
 
 ## 1. Key Architectural Lesson from Run 7 & Run 8 (Guardrail Against Regressions)
 

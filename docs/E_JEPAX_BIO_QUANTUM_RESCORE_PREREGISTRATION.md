@@ -180,3 +180,19 @@ No task is chosen or edited because it resembles a failing historical test (`iso
 - **Not met:** the run reports "not met" and stops. No extra iterations, and no re-run with other seeds.
 - **Expectation, stated in advance:** a mean of 89 needs about 7.2/8 at Turn-1 on average, against about 6.4/8 today.
   "Not met" is a plausible outcome.
+
+## Amendment B1, result (14 Dec 2026, 00:12 Paris): **NOT MET**
+
+Run as registered. Training started at commit `8ada4708` and stopped after 4 iterations (`max_iters`, 9,412 GPU-seconds), with iteration 3 selected on validation. The single scoring then ran on the 8 historical test tasks with 5 seeds.
+
+| | Validation (3 tasks) | Extended test (2 tasks, report only) | **Historical test (8 tasks, 5 seeds)** |
+|---|---|---|---|
+| Start checkpoint | 48.06 | not scored | 85.48 (seeds 80.98–94.73) |
+| B1, iteration 3 | 95.66 | **0/2 on all 5 seeds** | **78.30** (73.05–85.55) |
+
+- Gate: mean ≥ 89.0, so **not met**. B1 also scores below its start checkpoint (78.30 against 85.48).
+- Diagnosis: selection on 3 validation tasks overfitted. Validation rose from 48 to 96 while both extended-test tasks stayed unsolved and the historical test fell.
+- Sym R@5 rose from 0.648 to 0.703 and no forgetting was detected (WikiText Δ 0.0009, LAMBADA Δ 0.0006). The retrieval side improved; the code-generation side regressed.
+- Per this amendment, no further run is made under B1. `jepa_bio_b1_7b_p0.pt` (sha256 `f43ac16f…3a57ff`) is not promoted, and the published BioLM checkpoint stays `jepa_bio_v2_7b_p0.pt` (5-seed mean 85.48).
+- Receipts: `artifacts/experiments/E_JEPAX_BQ_B1_TRAINING_2026-12-13.json`, `E_JEPAX_BQ_B1_RESCORE_BIO_2026-12-13.json`.
+- A future attempt needs a new amendment, with a validation set large enough to select on (at least 12 tasks).

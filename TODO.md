@@ -57,6 +57,26 @@ What is real and what is simulated across the codebase is audited in [docs/MVP_R
 - [ ] issue 523: [P2 CI/tests] Collection-time CUDA_VISIBLE_DEVICES='' in one test module hides the GPU from every test collected afterwards (IP-179)
 - [ ] issue 513: [P2 Router] Service-state literals: OpenTrainer ONLINE with zero nodes, /boinc/status reports the remote Ruche ONLINE without a probe, manifesto defaults to ONLINE (IP-177)
 
+## JEPA-X measurement audit, 2026-12-13 (hand-added; not from issues)
+
+Source: `docs/roadmap/JEPA_X_MULTI_DOMAIN_ROADMAP_2026.md` §0b and `docs/E_JEPAX_BIO_QUANTUM_RESCORE_PREREGISTRATION.md`.
+
+- [x] Re-score the CyberNative CVE DPO AUROC on the 145 test pairs without a train near-duplicate (`scripts/rescore_cve_dpo_dedup.py`). Results: SecLM 0.9375 → **0.9257** [0.897, 0.951]; Run 7C 0.9741 → **0.9671** [0.950, 0.981]. Receipt `E_JEPAX_CVE_DEDUP_RESCORE_2026-12-13.json`.
+- [x] Replace the 40-trap Lean benchmark with one trap per held-out theorem in four families, with no fixed template and no training negative (`scripts/benchmark_lean_trap_v3.py`, CPU). Result: v2 scores **0.6085** [0.554, 0.665] on 199 traps, and lemma substitution is at chance (0.485). Receipt: `E_JEPAX_LEAN_TRAP_V3_2026-12-13.json`.
+- [ ] Train LeanLM against the four trap v3 families, selecting on validation only, and report trap v3.
+- [ ] Re-run the trap v3 benchmark with the Run 8F encoder (the published 0.9187); v3 has only scored the v2 (Run 6F) encoder so far.
+- [ ] Check whether the Run 6F encoder's training corpus contains the held-out theorems of the v2 benchmark.
+- [ ] Owner: correct the HF and Zenodo cards:
+  - BioLM 94.84, which was a best draw; the 5-seed mean is 85.48;
+  - LeanTrap 0.9187 and 0.9422, which come from the 40-trap benchmark;
+  - QuantumLM's local checks, which only test that files exist;
+  - Reachy 0.9596, which is simulation only.
+- [ ] Stop quoting the AUROCs of the v2 autonomous loop (`organon_mann_whitney_null200`, n = 8 tasks, CI as wide as [0.27, 1.0]).
+- [ ] The loop selects checkpoints on the test tasks (`jepa_x_v2_autonomous_improvement_loop.py`). Move selection to a validation split, as B1 does.
+- [x] BioLM B1 verdict: **NOT MET**, 78.30 (range 73.05–85.55) against the gate of 89, below the start checkpoint's 85.48. Overfitted its 3 validation tasks (extended test 0/2 on all 5 seeds). Not promoted.
+- [ ] BioLM: any new attempt needs a new pre-registered amendment with at least 12 validation tasks.
+- [ ] CHALLENGE-X M4.2: the T4 half ran on 2026-12-14. ‖BAV₀ᵀ‖ 8.3e-7 is met, but **RankMe 18.6 and 15.9 miss the > 20 gate**. Needs a pre-registered re-run with more steps or a larger brick, and fp16 autocast actually in use (`amp_dtype` recorded None). The RTX 2070 half is blocked: XAVGAMSRV has been unreachable since its reboot.
+
 ## Incidents (1)
 
 - [ ] issue 487: [Incident] RTX 2070 failover orchestrator re-pointed all 42 producers to a dead tunnel while the T4 was reachable (2026-11-02 06:28Z onward)

@@ -1,0 +1,89 @@
+{
+  "schema": "hivemind.jepa_x.cve_dedup_rescore/1",
+  "written_utc": "2026-12-13T23:15:06Z",
+  "split": {
+    "seed": 20261201,
+    "n_train": 3730,
+    "n_test": 200
+  },
+  "near_duplicate_rule": "char 5-gram Jaccard vs every train pair; clean = prompt AND chosen < 0.7",
+  "near_duplicate_counts": {
+    "chosen_ge_0.9": 16,
+    "chosen_ge_0.7": 51,
+    "prompt_ge_0.7": 12,
+    "clean": 145,
+    "near_duplicate": 55
+  },
+  "test_ids_sha256": "edf50f6e51ec05aff64dad1be53730cf71312c51dbd85f8567204655563a5a8a",
+  "models": {
+    "seclm_7b": {
+      "checkpoint": "jepa_seclm_7b_nf4_p0.pt",
+      "published_auroc": 0.9375,
+      "published_source": "JEPA_SECLM_PHASE1_RECEIPT.json scales.7b.jepa_seclm_p0.cve_dpo_200",
+      "modules_matched": 18,
+      "all_200": {
+        "n_pairs": 200,
+        "dpo_reward_auroc": 0.9375,
+        "auroc_ci95": [
+          0.9162,
+          0.9581
+        ],
+        "pref_acc": 0.95
+      },
+      "reproduced_published": true,
+      "clean_subset": {
+        "n_pairs": 145,
+        "dpo_reward_auroc": 0.9257,
+        "auroc_ci95": [
+          0.8971,
+          0.9506
+        ],
+        "pref_acc": 0.9448
+      },
+      "near_duplicate_subset": {
+        "n_pairs": 55,
+        "dpo_reward_auroc": 0.9626,
+        "auroc_ci95": [
+          0.9319,
+          0.9868
+        ],
+        "pref_acc": 0.9636
+      }
+    },
+    "run7c_7b": {
+      "checkpoint": "jepa_leanlm_run7c_qwen25_7b_nf4_joint_infonce_dpo_p0.pt",
+      "published_auroc": 0.9741,
+      "published_source": "JEPA_LEANLM_RUN7_3B_7B_CVE_DPO_RECEIPT.json stages.7c Joint_InfoNCE_CVE_DPO_P0 final",
+      "modules_matched": 18,
+      "all_200": {
+        "n_pairs": 200,
+        "dpo_reward_auroc": 0.9742,
+        "auroc_ci95": [
+          0.9618,
+          0.9848
+        ],
+        "pref_acc": 0.98
+      },
+      "reproduced_published": true,
+      "clean_subset": {
+        "n_pairs": 145,
+        "dpo_reward_auroc": 0.9671,
+        "auroc_ci95": [
+          0.9497,
+          0.9806
+        ],
+        "pref_acc": 0.9793
+      },
+      "near_duplicate_subset": {
+        "n_pairs": 55,
+        "dpo_reward_auroc": 0.9898,
+        "auroc_ci95": [
+          0.9732,
+          0.999
+        ],
+        "pref_acc": 0.9818
+      }
+    }
+  },
+  "elapsed_seconds": 1183.5
+}

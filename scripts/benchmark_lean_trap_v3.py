@@ -61,7 +61,13 @@ def jaccard(a: set[str], b: set[str]) -> float:
     return len(a & b) / max(1, len(a | b))
 
 
-def build_traps(sigs: Sequence[str], proofs: Sequence[str], *, seed: int = 20261213) -> list[dict[str, Any]]:
+def build_traps(
+    sigs: Sequence[str],
+    proofs: Sequence[str],
+    *,
+    seed: int = 20261213,
+    families: Sequence[str] = FAMILIES,
+) -> list[dict[str, Any]]:
     """One trap per held-out theorem; returns dicts with family, trap signature and trap proof."""
     rng = random.Random(seed)
     n = len(sigs)
@@ -69,7 +75,7 @@ def build_traps(sigs: Sequence[str], proofs: Sequence[str], *, seed: int = 20261
     idents = [sorted(set(IDENT_RE.findall(p))) for p in proofs]
     traps: list[dict[str, Any]] = []
     for i in range(n):
-        fam = FAMILIES[i % len(FAMILIES)]
+        fam = families[i % len(families)]
         t_sig, t_prf, used = sigs[i], None, fam
         if fam == "lemma_subst" and idents[i]:
             target = rng.choice(idents[i])

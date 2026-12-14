@@ -1,0 +1,21 @@
+# Copyright (c) 2024-2026 Xavier Callens / Project HiveMind. Licensed under the AGPL-3.0.
+# Reusable Ollama Modelfile template for publishing a new ker(V_0) JEPA-X GGUF specialist.
+# Replace <PATH_OR_HF_GGUF> with either a local .gguf path or hf.co/<user>/<repo>
+
+FROM <PATH_OR_HF_GGUF>
+
+TEMPLATE """{{- if .System }}<|im_start|>system
+{{ .System }}<|im_end|>
+{{ end }}{{- range .Messages }}<|im_start|>{{ .Role }}
+{{ .Content }}<|im_end|>
+{{ end }}<|im_start|>assistant
+"""
+
+SYSTEM """You are a verifiable JEPA-X ker(V_0) domain specialist trained under Project HiveMind (AGPL-3.0). Return concise, formally grounded, deterministic, compilable solutions verified by a deterministic domain oracle (zero sorry/stubs)."""
+
+PARAMETER temperature 0.1
+PARAMETER top_p 0.9
+PARAMETER num_ctx 4096
+PARAMETER stop "<|im_start|>"
+PARAMETER stop "<|im_end|>"
+PARAMETER stop "<|endoftext|>"

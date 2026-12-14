@@ -1,6 +1,6 @@
 {
   "schema": "hivemind.jepa_x.t4_rtx2070_small_case_receipt/1",
-  "generated_utc": "2026-12-07T06:19:34Z",
+  "generated_utc": "2026-12-14T07:07:07Z",
   "role": "cpu-dry-run",
   "gate": {
     "role": "cpu-dry-run",
@@ -10,34 +10,42 @@
       "autocast_dtype": "float32",
       "master_adapter_dtype": "float32"
     },
-    "checked_utc": "2026-12-07T06:19:33Z"
+    "checked_utc": "2026-12-14T07:07:07Z"
   },
   "brick_rtx2070": {
     "role": "cpu-dry-run",
     "domain": "rtx2070_controllm_reachy",
     "device": "cpu",
-    "steps": 32,
-    "heldout_loss_before": 3.180272,
-    "heldout_loss_after": 1.49368,
-    "heldout_gain_pct": 53.03,
-    "rankme_effective_dim": 18.779,
+    "amp_dtype": "float32",
+    "steps": 20,
+    "d_model": 128,
+    "eval_samples": 128,
+    "heldout_loss_before": 0.211198,
+    "heldout_loss_after": 0.113173,
+    "heldout_gain_pct": 46.41,
+    "rankme_effective_dim": 51.019,
+    "rankme_gate_passed": true,
     "collapsed_dims_pct": 0.0,
-    "p0_annihilation_norm": 1.238e-06,
-    "prose_drift_mse": 2.345e-14,
+    "p0_annihilation_norm": 2.881e-07,
+    "prose_drift_mse": 1.063e-14,
     "peak_cuda_mib": 0.0
   },
   "brick_t4": {
     "role": "cpu-dry-run",
     "domain": "t4_lean4_monge",
     "device": "cpu",
-    "steps": 32,
-    "heldout_loss_before": 3.864741,
-    "heldout_loss_after": 1.773414,
-    "heldout_gain_pct": 54.11,
-    "rankme_effective_dim": 16.378,
+    "amp_dtype": "float32",
+    "steps": 20,
+    "d_model": 128,
+    "eval_samples": 128,
+    "heldout_loss_before": 0.215352,
+    "heldout_loss_after": 0.11562,
+    "heldout_gain_pct": 46.31,
+    "rankme_effective_dim": 48.407,
+    "rankme_gate_passed": true,
     "collapsed_dims_pct": 0.0,
-    "p0_annihilation_norm": 1.19e-06,
-    "prose_drift_mse": 2.121e-14,
+    "p0_annihilation_norm": 3.492e-07,
+    "prose_drift_mse": 1.091e-14,
     "peak_cuda_mib": 0.0
   },
   "two_node_fusion": {
@@ -46,12 +54,12 @@
       "rtx2070_controllm_reachy",
       "t4_lean4_monge"
     ],
-    "cross_specialist_cosine": -0.003,
-    "uniform_t23_p0_annihilation_norm": 8.652e-07,
-    "tsvm_whitened_p0_annihilation_norm": 1.173e-06,
-    "uniform_t23_target_cosine": 0.5264,
-    "sparse_top1_target_cosine": 0.7458,
+    "cross_specialist_cosine": -0.0131,
+    "uniform_t23_p0_annihilation_norm": 2.242e-07,
+    "tsvm_whitened_p0_annihilation_norm": 3.043e-07,
+    "uniform_t23_target_cosine": 0.462,
+    "sparse_top1_target_cosine": 0.6525,
     "all_orthogonality_gates_passed": true
   },
-  "receipt_sha256": "ea504c4192f0e4d111d4d2070c4a737ab44e88d3fb2a67511682b97f9e20ec10"
+  "receipt_sha256": "52357c28694bd8c23397309e62e1aed8ea215f61f996afb3e1801af403980748"
 }

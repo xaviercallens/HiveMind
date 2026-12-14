@@ -531,6 +531,39 @@ def main(
             elif preset_key in ("jepa-leanlm-v2", "jepa-leanlm:v2", "jepa-leanlm-v2:latest", "hivemind-jepa-leanlm-v2"):
                 preset_key = "bee-lean-prover"
                 default_local_name = "jepa-leanlm:v2"
+            else:
+                jepa_x_presets = {
+                    "jepa-x-swarm-v2": ("bee-lean-prover", "hf.co/callensxavier/jepa-x-swarm-v2-gguf"),
+                    "jepa-x-swarm": ("bee-lean-prover", "hf.co/callensxavier/jepa-x-swarm-v2-gguf"),
+                    "hivemind-jepa-x-swarm:v2": ("bee-lean-prover", "hf.co/callensxavier/jepa-x-swarm-v2-gguf"),
+                    "jepa-x-swarm:v2": ("bee-lean-prover", "hf.co/callensxavier/jepa-x-swarm-v2-gguf"),
+                    "jepa-physlm-v2": ("bee-rusty-sundials", "hivemind-jepa-physlm:v2"),
+                    "jepa-physlm": ("bee-rusty-sundials", "hivemind-jepa-physlm:v2"),
+                    "hivemind-jepa-physlm:v2": ("bee-rusty-sundials", "hivemind-jepa-physlm:v2"),
+                    "jepa-rustlm-v2": ("coder", "hivemind-jepa-rustlm:v2"),
+                    "jepa-rustlm": ("coder", "hivemind-jepa-rustlm:v2"),
+                    "hivemind-jepa-rustlm:v2": ("coder", "hivemind-jepa-rustlm:v2"),
+                    "jepa-seclm-v2": ("coder", "hivemind-jepa-seclm:v2"),
+                    "jepa-seclm": ("coder", "hivemind-jepa-seclm:v2"),
+                    "hivemind-jepa-seclm:v2": ("coder", "hivemind-jepa-seclm:v2"),
+                    "jepa-biolm-v2": ("coder", "hivemind-jepa-biolm:v2"),
+                    "jepa-biolm": ("coder", "hivemind-jepa-biolm:v2"),
+                    "hivemind-jepa-biolm:v2": ("coder", "hivemind-jepa-biolm:v2"),
+                    "jepa-quantumlm-v2": ("coder", "hivemind-jepa-quantumlm:v2"),
+                    "jepa-quantumlm": ("coder", "hivemind-jepa-quantumlm:v2"),
+                    "hivemind-jepa-quantumlm:v2": ("coder", "hivemind-jepa-quantumlm:v2"),
+                    "jepa-controllm-v2": ("bee-rusty-sundials", "hivemind-jepa-controllm:v2"),
+                    "jepa-controllm": ("bee-rusty-sundials", "hivemind-jepa-controllm:v2"),
+                    "hivemind-jepa-controllm:v2": ("bee-rusty-sundials", "hivemind-jepa-controllm:v2"),
+                    "jepa-reachy-mini-v1": ("coder-lite", "hivemind-jepa-reachy-mini:v1"),
+                    "jepa-reachy-mini": ("coder-lite", "hivemind-jepa-reachy-mini:v1"),
+                    "hivemind-jepa-reachy-mini:v1": ("coder-lite", "hivemind-jepa-reachy-mini:v1"),
+                    "jepa-crashlm-v1": ("bee-rusty-sundials", "hivemind-jepa-crashlm:v1"),
+                    "jepa-crashlm": ("bee-rusty-sundials", "hivemind-jepa-crashlm:v1"),
+                    "hivemind-jepa-crashlm:v1": ("bee-rusty-sundials", "hivemind-jepa-crashlm:v1"),
+                }
+                if preset_key in jepa_x_presets:
+                    preset_key, default_local_name = jepa_x_presets[preset_key]
             tier = next((t for t in tiers if t.get("tier_id") == preset_key), None)
             if tier is None:
                 parser.error(f"unknown preset {args.preset!r}; choose one of: {', '.join(str(t.get('tier_id')) for t in tiers)}")

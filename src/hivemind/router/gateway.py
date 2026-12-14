@@ -1196,7 +1196,8 @@ class BodyLimitMiddleware:
 LINK_TYPO_PAGES = frozenset({
     "/", "/signup", "/register", "/login", "/connexion", "/join", "/rejoindre", "/noel", "/quick",
     "/portal", "/playground", "/community",
-    "/benchmarks", "/boinc", "/crowdgpt-raid", "/raid", "/raid-noel", "/arena-noel", "/life-as-a-bee", "/manifesto", "/manifeste", "/game",
+    "/benchmarks", "/boinc", "/crowdgpt-raid", "/raid", "/raid-noel", "/arena-noel", "/xmas-jepa", "/challenge-x",
+    "/life-as-a-bee", "/manifesto", "/manifeste", "/game",
     "/en", "/fr", "/de", "/es",
 })
 _LINK_TYPO_RE = re.compile(r"^(/[a-z0-9-]*?)(?:[)\]\[>\"'.,;:!*]|%29|%5[bBdD]|%22|%27|%3[eE]).*$")
@@ -2727,6 +2728,64 @@ def create_router_app(
 
         return await run_in_threadpool(_run_route)
 
+    @app.get("/v1/hivemind/jepa-x/models")
+    def get_jepa_x_specialist_models() -> dict[str, Any]:
+        """Public zero-VRAM catalog of all JEPA-X ker(V_0) specialists, honest post-audit notes, and verifier commands."""
+        from hivemind.jepa.jepa_x_specialist_router import (
+            RECOMMENDED_VERIFIER_BY_DOMAIN,
+            summarize_registry_scorecard,
+        )
+
+        live_set = set(store.live_models(clock(), PRODUCER_TTL_S))
+        scorecard = summarize_registry_scorecard()
+        for row in scorecard:
+            pub_id = str(row.get("public_model_id") or "")
+            row["live_on_swarm"] = pub_id in live_set or pub_id.removeprefix("hivemind/") in live_set
+        return {
+            "schema": "hivemind.openrouter.jepa_x_models/1",
+            "specialist_count": len(scorecard),
+            "routing_strategy": "sparse_topk_tsvm_k2 (E_CPU_4 / Lean4 T27-T30)",
+            "specialists": scorecard,
+            "recommended_verifiers": RECOMMENDED_VERIFIER_BY_DOMAIN,
+            "charter": "0.00 EUR / 0.00 USD Non-Monetary Compute-Reciprocity Charter",
+        }
+
+    @app.post("/v1/hivemind/jepa-x/route")
+    async def route_jepa_x_gateway(request: Request) -> dict[str, Any]:
+        """Zero-VRAM JEPA-X ker(V_0) specialist routing across Lean 4, SecLM, Rust, Bio, Phys, Quantum, Control, Reachy Mini & Crash."""
+        from hivemind.jepa.jepa_x_specialist_router import resolve_jepa_x_inference_route
+
+        if not anon_compute_limiter.allow(client_key(request), clock()):
+            raise RouterError(429, "Too many requests; try again in a minute.", "rate_limit_error", "rate_limited")
+        raw = await request.body()
+        body = _parse_json_dict(raw)
+        prompt_val = body.get("prompt")
+        if not isinstance(prompt_val, str) or not prompt_val.strip():
+            raise RouterError(400, "'prompt' must be a non-empty string.", "invalid_request_error", "invalid_request")
+        req_model = str(body.get("model") or "hivemind/jepa-x-swarm-v2").strip()[:128]
+        prefer_edge = bool(body.get("prefer_edge_15b", False))
+        return resolve_jepa_x_inference_route(req_model, prompt_val.strip()[:4096], prefer_edge_15b=prefer_edge)
+
+    @app.post("/v1/hivemind/jepa-x/repair-prompt")
+    async def repair_prompt_jepa_x_gateway(request: Request) -> dict[str, Any]:
+        """HM-S36-01 2-Turn Verifier-in-the-Loop self-repair prompt builder on the public OpenRouter gateway."""
+        from hivemind.jepa.jepa_x_specialist_router import build_jepa_x_turn2_repair_messages
+
+        if not anon_compute_limiter.allow(client_key(request), clock()):
+            raise RouterError(429, "Too many requests; try again in a minute.", "rate_limit_error", "rate_limited")
+        raw = await request.body()
+        body = _parse_json_dict(raw)
+        try:
+            return build_jepa_x_turn2_repair_messages(
+                str(body.get("prompt") or "")[:4096],
+                str(body.get("turn1_candidate") or "")[:8192],
+                str(body.get("verifier_diagnostic") or "")[:4096],
+                requested_model=str(body.get("model") or "hivemind/jepa-x-swarm-v2").strip()[:128],
+                prefer_edge_15b=bool(body.get("prefer_edge_15b", False)),
+            )
+        except ValueError as exc:
+            raise RouterError(400, str(exc), "invalid_request_error", "invalid_request") from None
+
     @app.get("/v1/hivemind/partner-models")
     def partner_models() -> dict[str, Any]:
         """Pre-wired federated partner models (e.g. CrowdGPT Vxtzq/Crowd-v1) ready for producer & Playground routing."""
@@ -3488,6 +3547,74 @@ def create_router_app(
             feedback_summary=onboarding_feedback.summary(),
         )
         return JSONResponse(payload, headers={"Cache-Control": "no-store"})
+
+    @app.api_route("/xmas-jepa", methods=["GET", "HEAD"], response_class=HTMLResponse)
+    @app.api_route("/challenge-x", methods=["GET", "HEAD"], response_class=HTMLResponse)
+    def jepa_x_campaigns_hub(request: Request) -> HTMLResponse:
+        """Bilingual hub for Christmas 2026 Massive Campaign, Yann LeCun Support, and l'X / Reachy Mini Robotics."""
+        from hivemind.router.jepa_x_campaigns_page import (
+            jepa_x_campaigns_csp,
+            pick_campaigns_language,
+            render_jepa_x_campaigns_page,
+        )
+
+        is_x = request.url.path == "/challenge-x"
+        lang = pick_campaigns_language(
+            request.query_params.get("lang"),
+            request.headers.get("accept-language"),
+            default="fr",
+        )
+        nonce = secrets.token_urlsafe(18)
+        gw_origin = str(request.base_url).rstrip("/")
+        live_set = set(store.live_models(clock(), PRODUCER_TTL_S))
+        page = render_jepa_x_campaigns_page(
+            lang=lang,
+            nonce=nonce,
+            gateway_url=gw_origin,
+            path="/challenge-x" if is_x else "/xmas-jepa",
+            live_telemetry=build_live_telemetry_snapshot(),
+            live_models=live_set,
+        )
+        return HTMLResponse(
+            page,
+            headers={
+                "Content-Security-Policy": jepa_x_campaigns_csp(nonce),
+                "Cache-Control": "no-store",
+                "Vary": "Accept-Language",
+                "Content-Language": lang,
+                "X-Content-Type-Options": "nosniff",
+                "X-Frame-Options": "DENY",
+                "Referrer-Policy": "strict-origin-when-cross-origin",
+            },
+        )
+
+    @app.get("/v1/hivemind/campaigns/jepa-x-2026")
+    def get_jepa_x_campaigns_status() -> JSONResponse:
+        """Public JSON status for Christmas Massive Campaign, Yann LeCun support, and l'X / Robotics challenges."""
+        from hivemind.router.jepa_x_campaigns_page import build_jepa_x_campaigns_payload
+
+        live_set = set(store.live_models(clock(), PRODUCER_TTL_S))
+        payload = build_jepa_x_campaigns_payload(
+            live_telemetry=build_live_telemetry_snapshot(),
+            live_models=live_set,
+        )
+        return JSONResponse(payload, headers={"Cache-Control": "no-store"})
+
+    @app.get("/calendar/jepa-x-xmas-2026.ics")
+    def get_jepa_x_xmas_calendar_ics() -> Any:
+        """Public RFC 5545 iCalendar feed for Christmas Massive, Yann LeCun Audit, and l'X Robotics sessions."""
+        from fastapi.responses import Response
+        from hivemind.router.jepa_x_campaigns_page import render_jepa_x_xmas_ics
+
+        return Response(
+            content=render_jepa_x_xmas_ics(),
+            media_type="text/calendar; charset=utf-8",
+            headers={
+                "Content-Disposition": 'inline; filename="jepa-x-xmas-2026.ics"',
+                "Cache-Control": "no-store",
+                "X-Content-Type-Options": "nosniff",
+            },
+        )
 
     blind_ab_arena = BlindArenaCollector()
     arena_vote_limiter = SlidingWindowLimiter(60, 60.0)

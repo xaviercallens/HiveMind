@@ -40,7 +40,8 @@ def main(argv: list[str] | None = None) -> int:
         default="cpu-dry-run",
     )
     parser.add_argument("--unlock-t4", action="store_true", help="Required after embargo date when T4 is free.")
-    parser.add_argument("--steps", type=int, default=32)
+    parser.add_argument("--steps", type=int, default=48)
+    parser.add_argument("--d-model", type=int, default=128)
     args = parser.parse_args(argv)
 
     if args.role == "cpu-dry-run":
@@ -48,21 +49,26 @@ def main(argv: list[str] | None = None) -> int:
 
     gate = check_gpu_execution_gate(args.role, unlock_t4=args.unlock_t4)
     device = gate["device"]
+    amp_dtype = str(gate["precision_policy"]["autocast_dtype"])
 
     brick_rtx = run_small_case_specialist_brick(
         role=args.role,
         domain="rtx2070_controllm_reachy",
         device=device,
         steps=args.steps,
+        d_model=args.d_model,
         seed=42,
+        amp_dtype=amp_dtype,
     )
     brick_t4 = run_small_case_specialist_brick(
         role=args.role,
         domain="t4_lean4_monge",
         device=device,
         steps=args.steps,
+        d_model=args.d_model,
         seed=137,
         v0_shared=brick_rtx["artifacts"]["v0"],
+        amp_dtype=amp_dtype,
     )
     fusion = fuse_and_validate_two_node_bricks(brick_rtx, brick_t4)
 

@@ -166,6 +166,29 @@ def run_daily_loop(*, pause_sentinel: Path = PAUSE_SENTINEL) -> dict[str, Any]:
         e4 = pilot.get("experiments", {}).get("E_CPU_4_REAL_7B_SUBSPACE_CROWDING_N24", {})
         e4_n24_sparse = e4.get("scaling_by_N", {}).get("24", {}).get("mean_target_cosine_sparse_top2")
 
+    dryrun_path = REPO_ROOT / "artifacts" / "experiments" / "CHALLENGE_X_T4_RTX2070_SMALL_CASE_DRYRUN_RECEIPT.json"
+    m41_ok = False
+    if dryrun_path.is_file():
+        dry = json.loads(dryrun_path.read_text(encoding="utf-8"))
+        b_rtx = dry.get("brick_rtx2070") or {}
+        b_t4 = dry.get("brick_t4") or {}
+        fus = dry.get("two_node_fusion") or {}
+        m41_ok = bool(
+            fus.get("all_orthogonality_gates_passed")
+            and float(b_rtx.get("rankme_effective_dim", 0.0)) > 20.0
+            and float(b_t4.get("rankme_effective_dim", 0.0)) > 20.0
+            and b_rtx.get("amp_dtype") is not None
+        )
+
+    m42_t4_half_path = REPO_ROOT / "artifacts" / "experiments" / "CHALLENGE_X_M42_T4_HALF_RECEIPT_2026-12-13.json"
+    m42_status = "QUEUED_UNTIL_T4_FREE" if not gpu_probe["t4_ready_for_small_case"] else "READY_TO_EXECUTE"
+    if m42_t4_half_path.is_file():
+        t4_rec = json.loads(m42_t4_half_path.read_text(encoding="utf-8"))
+        r1 = float((t4_rec.get("brick_rtx2070") or {}).get("rankme_effective_dim", 0.0))
+        r2 = float((t4_rec.get("brick_t4") or {}).get("rankme_effective_dim", 0.0))
+        if r1 <= 20.0 or r2 <= 20.0:
+            m42_status = "RERUN_REQUIRED_RANKME_AND_RTX2070"
+
     m12_achieved = (
         lean_audit["has_t29_welch_grassmann"]
         and lean_audit["has_t30_crowded_coherence"]
@@ -176,14 +199,14 @@ def run_daily_loop(*, pause_sentinel: Path = PAUSE_SENTINEL) -> dict[str, Any]:
         "M1.2_lean_welch_grassmann_t29_t30": "ACHIEVED" if m12_achieved else "PENDING",
         "M2.1_reachy_12ep_lerobot": "ACHIEVED" if reachy_check["all_safe"] else "PENDING",
         "M3.1_crash_elastoplastic_8tasks": "ACHIEVED" if crash_check["all_verified"] else "PENDING",
-        "M4.1_gated_gpu_small_case_harness": "PENDING_PR2_VALIDATION",
-        "M4.2_t4_and_rtx2070_real_gpu_run": "QUEUED_UNTIL_T4_FREE" if not gpu_probe["t4_ready_for_small_case"] else "READY_TO_EXECUTE",
+        "M4.1_gated_gpu_small_case_harness": "ACHIEVED" if m41_ok else "PENDING_PR2_VALIDATION",
+        "M4.2_t4_and_rtx2070_real_gpu_run": m42_status,
     }
 
     next_actions = []
     if not gpu_probe["t4_ready_for_small_case"]:
         next_actions.append(
-            "T4 embargo/contention active: keep CUDA_VISIBLE_DEVICES='' locally; run validate_challenge_x_t4_and_rtx2070_small_case.py --role rtx2070-8gb on XAVGAMSRV and wait until 2026-12-10+ for T4 unlock."
+            "Re-run M4.2 on T4 (fp16 autocast + RankMe > 20 gate now wired) and RTX 2070 once XAVGAMSRV is reachable."
         )
     else:
         next_actions.append(
@@ -199,8 +222,9 @@ def run_daily_loop(*, pause_sentinel: Path = PAUSE_SENTINEL) -> dict[str, Any]:
         )
     next_actions.extend(
         [
-            "CHALLENGE-X2 (W2): run MuJoCo reachy-mini-daemon --sim + ReachyMiniBridge(mode='sdk') closed-loop recording.",
-            "CHALLENGE-X3 (W2): extend crash_elastoplastic_oracle with 3D progressive crumple-truss schema aligned to Armadillo mesh tokens.",
+            "CHALLENGE-X2 (W3): run MuJoCo reachy-mini-daemon --sim + ReachyMiniBridge(mode='sdk') closed-loop recording & launch l'X student onboarding.",
+            "CHALLENGE-X3 (W3): prepare Jan 2027 Mistral Crash Dynamics 1.5B evaluation harness & P_0 physics-critic adapter slot.",
+            "JEPA-X Audit Closure: train LeanLM against the 4 trap v3 families (validation-only selection) and prepare BioLM B2 amendment (>=12 validation tasks).",
         ]
     )
 

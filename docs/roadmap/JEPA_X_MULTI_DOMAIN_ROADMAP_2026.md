@@ -193,3 +193,18 @@ User & operator guide: **[`docs/JEPA_X_USER_GUIDE.md`](../JEPA_X_USER_GUIDE.md)*
 | **`HM-S36-04`** | **Critical Systems & Open Robotics Pack (`RustLM + PhysLM + Reachy Mini`)** | `hivemind-jepa-rustlm:v2`, `hivemind-jepa-physlm:v2`, `src/hivemind/jepa/reachy_mini_jepa.py` | Formally verified Verus/SUNDIALS/`DOP853` digital twin + `JEPA-ReachyMini-v1` + `JEPA-ControlLM`. | `3,000 PTS / $HIVE` |
 | **`HM-S36-05`** | **Wave 3 Polite-GPU Target Closure & `Challenge-X1..X4`** | `scripts/jepa_x_v2_autonomous_improvement_loop.py`, `JEPAXatacaleplan.md` | Non-intrusive Wave 3 target closure (`RustLM`, `SecLM Patcher`, `QuantumLM`, `Kepler`) + `l'X`/`LeRobot`/`Mistral Crash Dynamics` research tracks. | `3,500 PTS / $HIVE` |
 
+---
+
+## 8. Post-Audit Loop Hardening, New HiveMind Models & 2026–2027 Campaign Launch (`2026-12-14`)
+
+- **Loop Hardening (`M4.1`/`M4.2` & Validation-Only Selection):**
+  - [`small_case_gpu_validator.py`](../../src/hivemind/jepa/small_case_gpu_validator.py) now executes real Turing-safe AMP autocast (`amp_dtype="float16"` on SM 7.5, `"float32"` on CPU) and balanced `ker(V_0)` conditioning, clearing `RankMe > 20` on CPU dry-run (`49.36 / 48.47`, `||BAV0^T|| = 3.73e-7`, `M4.1 = ACHIEVED`) ready for the T4 + RTX 2070 `M4.2` re-run.
+  - [`jepa_x_v2_autonomous_improvement_loop.py`](../../scripts/jepa_x_v2_autonomous_improvement_loop.py) now enforces strictly disjoint `(train, validation, test)` splitting via `split_train_validation_tasks`, selecting checkpoints on `validation` only and scoring `test` once at the end.
+- **New Models Integrated Across HiveMind (`8 → 11` `ker(V_0)` Specialists):**
+  - Added `hivemind/jepa-controllm-v2`, `hivemind/jepa-reachy-mini-v1`, and `hivemind/jepa-crashlm-v1` (plus honest Dec 13–14 `audit_note` annotations across all 11 specialists) into [`jepa_x_specialist_router.py`](../../src/hivemind/jepa/jepa_x_specialist_router.py), [`catalog.py`](../../src/hivemind/router/catalog.py), [`jepa_leanlm_server.py`](../../src/hivemind/jepa/jepa_leanlm_server.py), [`hivemind_producer_agent.py`](../../src/hivemind/router/hivemind_producer_agent.py), and the public OpenRouter gateway (`/v1/hivemind/jepa-x/models`, `/v1/hivemind/jepa-x/route`, `/v1/hivemind/jepa-x/repair-prompt`).
+- **Coordinated Campaign Hub (`/xmas-jepa`, `/challenge-x`, `/v1/hivemind/campaigns/jepa-x-2026`, `/calendar/jepa-x-xmas-2026.ics`) & Launch Kits:**
+  - **Christmas 2026 Massive Campaign (`Dec 15 – Jan 5`):** [`docs/campaigns/XMAS_2026_MASSIVE_CAMPAIGN_KIT.md`](../campaigns/XMAS_2026_MASSIVE_CAMPAIGN_KIT.md)
+  - **Yann LeCun & Randall Balestriero Open-Science Support Campaign:** [`docs/campaigns/YANN_LECUN_SUPPORT_CAMPAIGN_KIT.md`](../campaigns/YANN_LECUN_SUPPORT_CAMPAIGN_KIT.md)
+  - **École Polytechnique (`l'X`) Students & Reachy Mini / `LeRobot` Robotics Kit:** [`docs/campaigns/POLYTECHNIQUE_X_STUDENTS_AND_ROBOTICS_KIT.md`](../campaigns/POLYTECHNIQUE_X_STUDENTS_AND_ROBOTICS_KIT.md)
+
+

@@ -13,15 +13,17 @@ from hivemind.jepa.jepa_x_specialist_router import (
 
 
 def test_registry_invariants_and_zero_prose_forgetting() -> None:
-    assert len(JEPA_X_SPECIALIST_REGISTRY) == 8
+    assert len(JEPA_X_SPECIALIST_REGISTRY) == 11
     for aid, spec in JEPA_X_SPECIALIST_REGISTRY.items():
         assert spec.adapter_id == aid
         assert 0.0 < spec.score_out_of_100 <= 100.0
         assert abs(spec.wiki_prose_delta) < 0.005, f"Prose drift exceeded threshold for {aid}"
         assert spec.max_p0_annihilation < 1e-5, f"P0 annihilation violated for {aid}"
         assert spec.local_projects
+        assert spec.audit_note
     rows = summarize_registry_scorecard()
-    assert len(rows) == 8
+    assert len(rows) == 11
+    assert all("audit_note" in r and r["audit_note"] for r in rows)
 
 
 def test_lesson_i4_security_reviewer_vs_asan_patcher_separation() -> None:
@@ -45,6 +47,9 @@ def test_single_domain_routing_across_all_jepa_x_specialists() -> None:
     assert route_jepa_x_prompt("Compute DNA codon ORF translation and GUDHI Betti Rips topology").primary_adapter_id == "biolm_genomics_p0"
     assert route_jepa_x_prompt("Integrate Hamiltonian Kepler ODE via symplectic Verlet and SUNDIALS CVODE").primary_adapter_id == "physlm_sundials_p0"
     assert route_jepa_x_prompt("Build Qiskit QuantumCircuit for Grover and Stim stabilizer syndrome").primary_adapter_id == "quantum_p0"
+    assert route_jepa_x_prompt("Synthesize a Control Barrier Function CBF MPC controller for Acrobot and CartPole").primary_adapter_id == "controllm_dynamics_p0"
+    assert route_jepa_x_prompt("Plan non-clamping Stewart-Gough head_yaw and body_yaw on Reachy Mini MuJoCo LeRobotDataset").primary_adapter_id == "reachy_mini_jepa_p0"
+    assert route_jepa_x_prompt("Verify Clausius-Duhem elastoplastic plastic dissipation for Mistral Crash Armadillo crush rail").primary_adapter_id == "crash_elastoplastic_p0"
 
 
 def test_theorem_t23_cross_domain_federated_linear_fusion() -> None:
@@ -103,10 +108,13 @@ def test_inference_route_resolution_and_server_endpoints() -> None:
         "hivemind/jepa-seclm-v2",
         "hivemind/jepa-biolm-v2",
         "hivemind/jepa-quantumlm-v2",
+        "hivemind/jepa-controllm-v2",
+        "hivemind/jepa-reachy-mini-v1",
+        "hivemind/jepa-crashlm-v1",
     } <= ids
 
     r_jx = client.get("/v2/jepa-x/models")
-    assert r_jx.status_code == 200 and len(r_jx.json()["specialists"]) == 8
+    assert r_jx.status_code == 200 and len(r_jx.json()["specialists"]) == 11
 
     r_rt = client.post("/v2/jepa-x/route", json={"prompt": "Integrate Kepler ODE with DOP853"})
     assert r_rt.status_code == 200 and r_rt.json()["adapter_id"] == "physlm_sundials_p0"

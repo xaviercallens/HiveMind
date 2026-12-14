@@ -1,15 +1,16 @@
 {
   "schema": "hivemind.jepa_x.challenge_x_daily_loop_receipt/1",
   "status": "OK",
-  "generated_utc": "2026-12-07T06:36:21Z",
+  "generated_utc": "2026-12-14T06:55:49Z",
   "gpu_vram_used_by_loop_mib": 0,
   "gpu_probe_readonly": {
-    "checked_utc": "2026-12-07T06:36:20Z",
+    "checked_utc": "2026-12-14T06:55:48Z",
     "t4_embargo_until_utc": "2026-12-10T00:00:00Z",
-    "t4_embargo_active": true,
-    "free_vram_mib": 2973,
-    "external_compute_pids": 1,
-    "t4_ready_for_small_case": false
+    "t4_embargo_active": false,
+    "free_vram_mib": null,
+    "external_compute_pids": 0,
+    "t4_ready_for_small_case": false,
+    "nvidia_smi_available": false
   },
   "challenge_x1_lean_spec": {
     "theorem_count": 73,
@@ -38,14 +39,15 @@
     "M1.2_lean_welch_grassmann_t29_t30": "ACHIEVED",
     "M2.1_reachy_12ep_lerobot": "ACHIEVED",
     "M3.1_crash_elastoplastic_8tasks": "ACHIEVED",
-    "M4.1_gated_gpu_small_case_harness": "PENDING_PR2_VALIDATION",
-    "M4.2_t4_and_rtx2070_real_gpu_run": "QUEUED_UNTIL_T4_FREE"
+    "M4.1_gated_gpu_small_case_harness": "ACHIEVED",
+    "M4.2_t4_and_rtx2070_real_gpu_run": "RERUN_REQUIRED_RANKME_AND_RTX2070"
   },
   "next_daily_actions": [
-    "T4 embargo/contention active: keep CUDA_VISIBLE_DEVICES='' locally; run validate_challenge_x_t4_and_rtx2070_small_case.py --role rtx2070-8gb on XAVGAMSRV and wait until 2026-12-10+ for T4 unlock.",
+    "Re-run M4.2 on T4 (fp16 autocast + RankMe > 20 gate now wired) and RTX 2070 once XAVGAMSRV is reachable.",
     "CHALLENGE-X1 (M1.3/W4): certify T23 vs Sparse Top-k + TSV-M SVD energy envelope across N in {6,12,18,24,32} trained GPU bricks.",
-    "CHALLENGE-X2 (W2): run MuJoCo reachy-mini-daemon --sim + ReachyMiniBridge(mode='sdk') closed-loop recording.",
-    "CHALLENGE-X3 (W2): extend crash_elastoplastic_oracle with 3D progressive crumple-truss schema aligned to Armadillo mesh tokens."
+    "CHALLENGE-X2 (W3): run MuJoCo reachy-mini-daemon --sim + ReachyMiniBridge(mode='sdk') closed-loop recording & launch l'X student onboarding.",
+    "CHALLENGE-X3 (W3): prepare Jan 2027 Mistral Crash Dynamics 1.5B evaluation harness & P_0 physics-critic adapter slot.",
+    "JEPA-X Audit Closure: train LeanLM against the 4 trap v3 families (validation-only selection) and prepare BioLM B2 amendment (>=12 validation tasks)."
   ],
-  "receipt_sha256": "c333e923803df1788b596a12f60dc252fef2f7947fda00e47dcacc5aa24f2de0"
+  "receipt_sha256": "acfee1a46a92ee49fdfdafba92f7ac6a45bc1ab008e62d92fd0f39ce0e6dab12"
 }

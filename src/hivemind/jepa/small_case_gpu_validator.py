@@ -232,6 +232,7 @@ def run_small_case_specialist_brick(
         "domain": domain,
         "device": str(dev),
         "steps": steps,
+        "d_model": d_model,
         "heldout_loss_before": round(loss_before, 6),
         "heldout_loss_after": round(loss_after, 6),
         "heldout_gain_pct": round(gain_pct, 2),

@@ -41,6 +41,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--unlock-t4", action="store_true", help="Required after embargo date when T4 is free.")
     parser.add_argument("--steps", type=int, default=32)
+    parser.add_argument("--d-model", type=int, default=128, help="Brick width; recorded in the receipt.")
     args = parser.parse_args(argv)
 
     if args.role == "cpu-dry-run":
@@ -54,6 +55,7 @@ def main(argv: list[str] | None = None) -> int:
         domain="rtx2070_controllm_reachy",
         device=device,
         steps=args.steps,
+        d_model=args.d_model,
         seed=42,
     )
     brick_t4 = run_small_case_specialist_brick(
@@ -61,6 +63,7 @@ def main(argv: list[str] | None = None) -> int:
         domain="t4_lean4_monge",
         device=device,
         steps=args.steps,
+        d_model=args.d_model,
         seed=137,
         v0_shared=brick_rtx["artifacts"]["v0"],
     )

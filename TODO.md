@@ -77,6 +77,15 @@ Source: `docs/roadmap/JEPA_X_MULTI_DOMAIN_ROADMAP_2026.md` §0b and `docs/E_JEPA
 - [ ] BioLM: any new attempt needs a new pre-registered amendment with at least 12 validation tasks.
 - [ ] CHALLENGE-X M4.2: the T4 half ran on 2026-12-14. ‖BAV₀ᵀ‖ 8.3e-7 is met, but **RankMe 18.6 and 15.9 miss the > 20 gate**. Needs a pre-registered re-run with more steps or a larger brick, and fp16 autocast actually in use (`amp_dtype` recorded None). The RTX 2070 half is blocked: XAVGAMSRV has been unreachable since its reboot.
 
+### Christmas targets (owner-approved 2026-12-14, `docs/E_JEPAX_CHRISTMAS_TARGETS_PREREGISTRATION.md`)
+
+- [ ] LeanLM trap v3 AUROC ≥ 0.70, lemma substitution ≥ 0.60 (today 0.61 / 0.49).
+- [ ] SecLM CVE AUROC ≥ 0.94 on the deduplicated pairs (today 0.926).
+- [ ] BioLM composite ≥ 88, 5-seed mean, with ≥ 12 validation tasks (today 85.48).
+- [ ] QuantumLM composite ≥ 45 once file-presence checks are replaced by real tests.
+- [ ] PhysLM composite ≥ 85, 5-seed mean (re-score today).
+- [ ] CHALLENGE-X M4.2 RankMe > 20 (the test is a synthetic linear toy; owner to decide whether to redefine it on a real adapter).
+
 ## Incidents (1)
 
 - [ ] issue 487: [Incident] RTX 2070 failover orchestrator re-pointed all 42 producers to a dead tunnel while the T4 was reachable (2026-11-02 06:28Z onward)

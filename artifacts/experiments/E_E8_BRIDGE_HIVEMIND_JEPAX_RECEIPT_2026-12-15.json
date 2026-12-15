@@ -1,0 +1,288 @@
+{
+  "arithmetic_frustration_bridge": {
+    "epistemic_boundaries": {
+      "double_scale_k3_link": "Tier C hypothesis only; no proven theorem links arithmetic phi to double-scale IR/UV roots",
+      "frobenius_reading": "Tier C reading only",
+      "g_vs_phi_correlation": "Not claimed (NSM only known for Z, A2, E8, Leech; >=10 lattices required before scalarization)",
+      "kappa_status": "Tier B computation, normalization-dependent / indicative only"
+    },
+    "key_lattices": [
+      {
+        "auto_dual_evenness_error": 4.1717633301514215e-35,
+        "delta_euler_max_rel": 0.0,
+        "delta_mobius_max_rel": 0.0,
+        "dimension": 2,
+        "dirichlet_invertible_unshifted": true,
+        "g_nsm_compression": {
+          "tier": "L",
+          "value": 0.08018753738744804
+        },
+        "is_exact_hecke_eigenform_up_to_n": true,
+        "kappa_auto_dual_indicative": 1.0718790301203973,
+        "lattice": "A2",
+        "phi_arithmetic": {
+          "tier": "L/C (GRH for exact -0.5; no zeros in Re(s) > d/2)",
+          "value_under_grh": -0.5,
+          "zero_free_in_abs_conv_half_plane": true
+        }
+      },
+      {
+        "auto_dual_evenness_error": 7.005e-53,
+        "delta_euler_max_rel": 0.0,
+        "delta_mobius_max_rel": 0.0,
+        "dimension": 8,
+        "dirichlet_invertible_unshifted": true,
+        "g_nsm_compression": {
+          "tier": "L",
+          "value": 0.07168209876543209
+        },
+        "is_exact_hecke_eigenform_up_to_n": true,
+        "kappa_auto_dual_indicative": 6.982113249154349,
+        "lattice": "E8",
+        "phi_arithmetic": {
+          "tier": "L/C (GRH for exact -0.5; no zeros in Re(s) > d/2)",
+          "value_under_grh": -0.5,
+          "zero_free_in_abs_conv_half_plane": true
+        }
+      },
+      {
+        "auto_dual_evenness_error": 5.00777258026e-44,
+        "delta_euler_max_rel": 0.011585891949997916,
+        "delta_mobius_max_rel": 1.5094166207669497,
+        "dimension": 24,
+        "dirichlet_invertible_unshifted": false,
+        "g_nsm_compression": {
+          "tier": "L (Conway-Sloane; not re-integrated)",
+          "value": 0.065771
+        },
+        "is_exact_hecke_eigenform_up_to_n": false,
+        "kappa_auto_dual_indicative": 41.47177381671708,
+        "lattice": "Leech",
+        "phi_arithmetic": {
+          "certified_sigma_star_ub": 13.411071409718387,
+          "certified_upper_bound_phi": 1.411071409718387,
+          "lower_bound_note": "Unverified externally; independent zero certification required for lower bound",
+          "tier": "B (upper bound certified here)"
+        }
+      },
+      {
+        "auto_dual_evenness_error": 5.00777257789e-44,
+        "delta_euler_max_rel": 0.4966859906000072,
+        "delta_mobius_max_rel": 0.9511305769999034,
+        "dimension": 24,
+        "dirichlet_invertible_unshifted": true,
+        "g_nsm_compression": {
+          "tier": "uncomputed",
+          "value": null
+        },
+        "is_exact_hecke_eigenform_up_to_n": false,
+        "kappa_auto_dual_indicative": 39.23263555461664,
+        "lattice": "24A1",
+        "phi_arithmetic": {
+          "conjecture_c_prediction": "phi > 0 (non-eigenform: c_L = N_roots - 65520/691 != 0)",
+          "status": "uncomputed_zero_search",
+          "tier": "C"
+        }
+      },
+      {
+        "auto_dual_evenness_error": 5.00777254399e-44,
+        "delta_euler_max_rel": 0.8784841704424232,
+        "delta_mobius_max_rel": 1.975059019387775,
+        "dimension": 24,
+        "dirichlet_invertible_unshifted": true,
+        "g_nsm_compression": {
+          "tier": "uncomputed",
+          "value": null
+        },
+        "is_exact_hecke_eigenform_up_to_n": false,
+        "kappa_auto_dual_indicative": 20.946339747463046,
+        "lattice": "3E8",
+        "phi_arithmetic": {
+          "conjecture_c_prediction": "phi > 0 (non-eigenform: c_L = N_roots - 65520/691 != 0)",
+          "status": "uncomputed_zero_search",
+          "tier": "C"
+        }
+      },
+      {
+        "auto_dual_evenness_error": 5.00777252467e-44,
+        "delta_euler_max_rel": 0.9248270218581708,
+        "delta_mobius_max_rel": 1.6264460932263083,
+        "dimension": 24,
+        "dirichlet_invertible_unshifted": true,
+        "g_nsm_compression": {
+          "tier": "uncomputed",
+          "value": null
+        },
+        "is_exact_hecke_eigenform_up_to_n": false,
+        "kappa_auto_dual_indicative": 15.721683802562017,
+        "lattice": "D24",
+        "phi_arithmetic": {
+          "conjecture_c_prediction": "phi > 0 (non-eigenform: c_L = N_roots - 65520/691 != 0)",
+          "status": "uncomputed_zero_search",
+          "tier": "C"
+        }
+      }
+    ],
+    "kill_criteria": {
+      "leech_sigma_star_discrepancy": 8.171241461241152e-14,
+      "leech_sigma_star_ieee_ub": 13.411071409718387,
+      "leech_sigma_star_interval_cross_check_passed": true,
+      "leech_sigma_star_mpmath_ub": 13.411071409718305,
+      "mobius_euler_eigenform_separation_passed": true
+    },
+    "n_max": 150,
+    "niemeier_non_eigenform_count": 24,
+    "total_lattices": 26
+  },
+  "generated_at_utc": "2026-12-15T18:36:43.878094+00:00",
+  "hivemind_certified_compression": {
+    "codeword_certification_controls": {
+      "negative_non_lattice_rejected": true,
+      "negative_radius_violation_rejected": true,
+      "valid_e8_certified": true
+    },
+    "isotropic_gaussian_2p5_bpd": {
+      "candidates": [
+        {
+          "achieved_rate_bits_per_dim": 2.4869,
+          "certified": true,
+          "kind": "Z",
+          "relative_mse": 0.047228
+        },
+        {
+          "achieved_rate_bits_per_dim": 2.4872,
+          "certified": true,
+          "kind": "A2",
+          "relative_mse": 0.045256
+        },
+        {
+          "achieved_rate_bits_per_dim": 2.5181,
+          "certified": true,
+          "kind": "E8",
+          "relative_mse": 0.037685
+        }
+      ],
+      "covering_bound_gain_vs_z_pct": 31.1718,
+      "mse_gain_vs_z_pct": 20.2072,
+      "selected_kind": "E8"
+    },
+    "sparse_88pct_zeros_0p8_bpd": {
+      "candidates": [
+        {
+          "achieved_rate_bits_per_dim": 0.784,
+          "certified": true,
+          "kind": "Z",
+          "relative_mse": 0.016206
+        },
+        {
+          "achieved_rate_bits_per_dim": 0.7925,
+          "certified": true,
+          "kind": "A2",
+          "relative_mse": 0.02198
+        },
+        {
+          "achieved_rate_bits_per_dim": 0.804,
+          "certified": true,
+          "kind": "E8",
+          "relative_mse": 0.017777
+        }
+      ],
+      "mse_gain_vs_z_pct": 0.0,
+      "selected_kind": "Z"
+    }
+  },
+  "jepax_certified_pruning": {
+    "harmonic_exact_rational_20k": {
+      "false_rejections": 0,
+      "n_branches": 20000,
+      "n_pruned": 17638,
+      "n_valid": 1034,
+      "negative_control_eps_div_10_false_rejections": 41,
+      "pruned_fraction": 0.8819
+    },
+    "real_pytorch_mlp_ibp_certified": {
+      "epsilon_cert": 0.323457,
+      "exact_lipschitz_upper": 1.697056,
+      "lipschitz_discretization_slack": 0.133667,
+      "max_grid_residual": 0.189791,
+      "negative_control_eps_div_10": {
+        "epsilon_used": 0.032346,
+        "false_rejections": 131
+      },
+      "sound_pruning_eval": {
+        "certified_zero_false_rejections": true,
+        "false_rejections": 0,
+        "n_branches": 2000,
+        "n_pruned": 721,
+        "n_valid": 138,
+        "pruned_fraction": 0.3605
+      },
+      "surrogate_lipschitz_upper": 5.785501,
+      "train_final_loss": 0.008606,
+      "train_initial_loss": 0.224039
+    },
+    "stage0_exact_laws": {
+      "crash_negative_dissipation_rejected": true,
+      "crash_valid_passed": true,
+      "reachy_neck_yaw_violation_rejected": true,
+      "reachy_neutral_cbf_passed": true
+    }
+  },
+  "jepax_e8_trajectory_clustering": {
+    "grouping_audits": [
+      {
+        "case_name": "contractive_tanh_L0.9",
+        "claimed_lipschitz": 0.9,
+        "n_pairs": 1000,
+        "passed": true,
+        "true_lipschitz": 0.9,
+        "violations": 0,
+        "worst_measured_to_bound_ratio": 0.503549
+      },
+      {
+        "case_name": "neutral_tanh_L1.0",
+        "claimed_lipschitz": 1.0,
+        "n_pairs": 1000,
+        "passed": true,
+        "true_lipschitz": 1.0,
+        "violations": 0,
+        "worst_measured_to_bound_ratio": 0.402326
+      },
+      {
+        "case_name": "expanding_tanh_L1.6",
+        "claimed_lipschitz": 1.6,
+        "n_pairs": 1000,
+        "passed": true,
+        "true_lipschitz": 1.6,
+        "violations": 0,
+        "worst_measured_to_bound_ratio": 0.40192
+      },
+      {
+        "case_name": "negative_control_linear_true1.6_claimed1.0",
+        "claimed_lipschitz": 1.0,
+        "n_pairs": 1000,
+        "passed": false,
+        "true_lipschitz": 1.6,
+        "violations": 1000,
+        "worst_measured_to_bound_ratio": 3.670016
+      }
+    ],
+    "reachy_64d_e8_rollout_cache": {
+      "cell_diameter_bound": 0.45254833995939064,
+      "cell_hits": 18,
+      "certified_reuses": 18,
+      "certified_zero_verdict_mismatches": true,
+      "dim": 64,
+      "dynamics_lipschitz": 0.6200002841635894,
+      "fallbacks_loose_bound": 0,
+      "n_e8_blocks": 8,
+      "reuse_rate": 0.1875,
+      "scale": 0.08,
+      "total_queries": 96,
+      "unique_cells": 78,
+      "verdict_mismatches": 0
+    }
+  },
+  "receipt_sha256": "5eafcfd17ba20bc2c816e0136ceeb21f36cceee3bdcd6093dc1f96bdfc16cd04",
+  "schema": "hivemind.e8_frustration_bridge_receipt.v1"
+}

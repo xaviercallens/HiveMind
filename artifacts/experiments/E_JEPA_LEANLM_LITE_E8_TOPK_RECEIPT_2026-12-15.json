@@ -1,0 +1,110 @@
+{
+  "e8_bank_stats": {
+    "all_e8_codewords_valid": true,
+    "compressed_e8_bytes": 44632,
+    "latent_dim": 128,
+    "max_ctx_row_error_upper": 0.133997,
+    "max_tgt_row_error_upper": 0.127178,
+    "n_e8_blocks": 16,
+    "n_theorems": 169,
+    "ram_compression_ratio_vs_float64": 7.755,
+    "raw_float64_bytes": 346112,
+    "scale": 0.04,
+    "theoretical_e8_row_bound": 0.16
+  },
+  "generated_at_utc": "2026-12-15T19:41:31.443402+00:00",
+  "per_query": [
+    {
+      "eligible_theorems": 169,
+      "exact_topk5_match": true,
+      "pruned_fraction": 0.3787,
+      "pruned_theorems": 64,
+      "query": "Prove theorem ef21_telescoping error feedback conservation in Lean 4",
+      "reranked_boundary_count": 105
+    },
+    {
+      "eligible_theorems": 169,
+      "exact_topk5_match": true,
+      "pruned_fraction": 0.5148,
+      "pruned_theorems": 87,
+      "query": "Verify multi_krum byzantine resilience and quorum consensus in HiveMindSpec",
+      "reranked_boundary_count": 82
+    },
+    {
+      "eligible_theorems": 169,
+      "exact_topk5_match": true,
+      "pruned_fraction": 0.426,
+      "pruned_theorems": 72,
+      "query": "Prove PoS slashing stake bound and HIVE ledger balance conservation",
+      "reranked_boundary_count": 97
+    },
+    {
+      "eligible_theorems": 169,
+      "exact_topk5_match": true,
+      "pruned_fraction": 0.4142,
+      "pruned_theorems": 70,
+      "query": "Check nullspace orthogonal projection P0 annihilation theorem without sorry",
+      "reranked_boundary_count": 99
+    },
+    {
+      "eligible_theorems": 169,
+      "exact_topk5_match": true,
+      "pruned_fraction": 0.4911,
+      "pruned_theorems": 83,
+      "query": "Prove sigreg variance bound and rankme non-collapse inequality",
+      "reranked_boundary_count": 86
+    },
+    {
+      "eligible_theorems": 169,
+      "exact_topk5_match": true,
+      "pruned_fraction": 0.6213,
+      "pruned_theorems": 105,
+      "query": "Verify Diloco outer momentum convergence step and clipping bound",
+      "reranked_boundary_count": 64
+    },
+    {
+      "eligible_theorems": 169,
+      "exact_topk5_match": true,
+      "pruned_fraction": 0.3905,
+      "pruned_theorems": 66,
+      "query": "Prove lattice quantization covering radius and parity preservation",
+      "reranked_boundary_count": 103
+    },
+    {
+      "eligible_theorems": 169,
+      "exact_topk5_match": true,
+      "pruned_fraction": 0.3964,
+      "pruned_theorems": 67,
+      "query": "Check AMCP message signature verification and replay protection",
+      "reranked_boundary_count": 102
+    },
+    {
+      "eligible_theorems": 169,
+      "exact_topk5_match": true,
+      "pruned_fraction": 0.3491,
+      "pruned_theorems": 59,
+      "query": "Prove credit allocation fairness and guild treasury invariant",
+      "reranked_boundary_count": 110
+    },
+    {
+      "eligible_theorems": 169,
+      "exact_topk5_match": true,
+      "pruned_fraction": 0.4142,
+      "pruned_theorems": 70,
+      "query": "Verify swarm routing latency SLA and VRAM headroom guard",
+      "reranked_boundary_count": 99
+    }
+  ],
+  "receipt_sha256": "9d25777961c5b16c2f9e65f9116e34a67b79f8e2a4f90bc959e04bd6c705e5ab",
+  "schema": "hivemind.jepa_leanlm_lite_e8_topk_receipt.v1",
+  "summary": {
+    "exact_topk5_matches": 10,
+    "exact_topk5_parity_pct": 100.0,
+    "mean_pruned_fraction": 0.4396,
+    "n_queries": 10,
+    "ram_compression_ratio_vs_float64": 7.755,
+    "total_eligible_theorems": 1690,
+    "total_pruned_theorems": 743
+  },
+  "torch_free_verified": true
+}

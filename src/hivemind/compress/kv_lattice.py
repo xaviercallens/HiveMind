@@ -251,3 +251,225 @@ def lattice_quantize(kind: str, x: torch.Tensor, scale: float, measure_rate: boo
     c = DECODERS_T[kind](rows / float(scale))
     rate = factorised_rate_t(kind, c, ctx) if measure_rate else float("nan")
     return from_rows(kind, c * float(scale), x.shape), rate
+
+
+# Exact covering radii for the unscaled lattices in DECODERS_T:
+#   - Z^8: sqrt(8)/2 = sqrt(2)
+#   - A2:  1 / sqrt(3)
+#   - E8:  1.0  (29.3% tighter worst-case Euclidean error per 8D block than Z^8)
+COVERING_RADIUS_T: Dict[str, float] = {
+    "Z": math.sqrt(2.0),
+    "A2": 1.0 / SQRT3,
+    "E8": 1.0,
+}
+
+
+def _rd_up_f64(val: float, steps: int = 4) -> float:
+    out = float(val)
+    for _ in range(steps):
+        out = math.nextafter(out, math.inf)
+    return out
+
+
+def is_lattice_point_t(kind: str, c: torch.Tensor, tol: float = 1e-9) -> torch.Tensor:
+    """Torch per-row lattice membership check for Z^n, A2, and E8."""
+    if kind not in DECODERS_T:
+        raise KeyError(kind)
+    if isinstance(tol, bool) or not isinstance(tol, (int, float)) or not math.isfinite(float(tol)) or float(tol) <= 0.0:
+        raise ValueError("tol must be a strictly positive finite float")
+    if not isinstance(c, torch.Tensor) or c.numel() == 0 or c.dtype == torch.bool or not bool(torch.isfinite(c).all()):
+        raise ValueError("c must be a non-empty finite torch.Tensor")
+    c64 = c.to(torch.float64)
+    if kind == "Z":
+        return ((c64 - torch.round(c64)).abs() < float(tol)).all(dim=-1)
+    if kind == "A2":
+        return is_a2_point(c64, tol=float(tol))
+    # E8 = D8 U (D8 + 1/2): all coordinates integer OR all half-integer, with even sum.
+    if c64.shape[-1] != 8:
+        raise ValueError("E8 points must have last dimension 8")
+    integral = ((c64 - torch.round(c64)).abs() < float(tol)).all(dim=-1)
+    half = ((c64 - 0.5 - torch.round(c64 - 0.5)).abs() < float(tol)).all(dim=-1)
+    even_sum = torch.remainder(torch.round(c64.sum(dim=-1)), 2.0).abs() < float(tol)
+    return (integral | half) & even_sum
+
+
+def certify_kv_lattice_quantize(
+    kind: str,
+    x: torch.Tensor,
+    scale: float,
+    measure_rate: bool = True,
+) -> Tuple[torch.Tensor, float, Dict[str, object]]:
+    """Quantise ``x`` on ``scale · L`` and emit an outward-rounded covering-radius error certificate."""
+    if kind not in DECODERS_T:
+        raise KeyError(kind)
+    if isinstance(scale, bool) or not isinstance(scale, (int, float)) or not math.isfinite(float(scale)) or float(scale) <= 0.0:
+        raise ValueError("scale must be positive and finite")
+    if not isinstance(measure_rate, bool):
+        raise ValueError("measure_rate must be a boolean")
+    if not isinstance(x, torch.Tensor) or x.numel() == 0 or x.dtype == torch.bool or not bool(torch.isfinite(x).all()):
+        raise ValueError("x must be a non-empty finite torch.Tensor")
+
+    s = float(scale)
+    x64 = x.detach().to(torch.float64)
+    rows, ctx = to_rows(kind, x64)
+    c = DECODERS_T[kind](rows / s)
+    valid_members = bool(is_lattice_point_t(kind, c).all().item())
+    q_rows = c * s
+
+    # Outward-rounded per-row and global Euclidean residual upper bounds
+    diff = rows - q_rows
+    row_l2 = torch.linalg.vector_norm(diff, ord=2, dim=-1)
+    max_row_err_hi = _rd_up_f64(float(row_l2.max().item()) * (1.0 + 1e-13), steps=4)
+    rcov = COVERING_RADIUS_T[kind]
+    row_bound_hi = _rd_up_f64(s * rcov * (1.0 + 1e-13), steps=4)
+
+    n_rows = int(rows.shape[0])
+    global_l2_hi = _rd_up_f64(float(torch.linalg.vector_norm(diff.reshape(-1), ord=2).item()) * (1.0 + 1e-13), steps=4)
+    global_bound_hi = _rd_up_f64(row_bound_hi * math.sqrt(float(n_rows)), steps=4)
+
+    x_norm_sq = float((rows * rows).sum().item())
+    res_norm_sq = float((diff * diff).sum().item())
+    rel_mse = (res_norm_sq / x_norm_sq) if x_norm_sq > 0.0 else 0.0
+
+    certified = valid_members and (max_row_err_hi <= row_bound_hi) and (global_l2_hi <= global_bound_hi)
+    rate = factorised_rate_t(kind, c, ctx) if measure_rate else float("nan")
+    x_hat = from_rows(kind, q_rows, x.shape)
+    cert: Dict[str, object] = {
+        "kind": kind,
+        "scale": s,
+        "n_rows": n_rows,
+        "covering_radius": rcov,
+        "all_codewords_valid": valid_members,
+        "max_row_l2_error_upper": max_row_err_hi,
+        "theoretical_row_bound": row_bound_hi,
+        "global_l2_error_upper": global_l2_hi,
+        "global_l2_theoretical_bound": global_bound_hi,
+        "relative_mse": rel_mse,
+        "certified": certified,
+        "codewords": c,
+    }
+    return x_hat, rate, cert
+
+
+def calibrate_kv_scale_for_rate_t(
+    kind: str,
+    x: torch.Tensor,
+    target_bits_per_dim: float,
+    *,
+    tol: float = 0.03,
+    iters: int = 32,
+) -> Tuple[float, float]:
+    """Bisection on log-scale so ``factorised_rate_t`` on KV tensor ``x`` matches ``target_bits_per_dim``."""
+    if kind not in DECODERS_T:
+        raise KeyError(kind)
+    if (
+        isinstance(target_bits_per_dim, bool)
+        or not isinstance(target_bits_per_dim, (int, float))
+        or not math.isfinite(float(target_bits_per_dim))
+        or float(target_bits_per_dim) < 0.0
+    ):
+        raise ValueError("target_bits_per_dim must be a finite non-negative float")
+    if not isinstance(x, torch.Tensor) or x.numel() == 0 or x.dtype == torch.bool or not bool(torch.isfinite(x).all()):
+        raise ValueError("x must be a non-empty finite torch.Tensor")
+
+    rows, ctx = to_rows(kind, x.detach().to(torch.float64))
+    sd = float(rows.std().item())
+    if sd <= 0.0:
+        sd = 1.0
+
+    def _rate_at(s_val: float) -> float:
+        return factorised_rate_t(kind, DECODERS_T[kind](rows / s_val), ctx)
+
+    lo, hi = math.log(sd * 1e-3), math.log(sd * 1e3)
+    r_lo, r_hi = _rate_at(math.exp(lo)), _rate_at(math.exp(hi))
+    if not (r_hi <= float(target_bits_per_dim) <= r_lo):
+        raise ValueError(
+            f"target {target_bits_per_dim} bits/dim outside reachable range [{r_hi:.3f}, {r_lo:.3f}] for {kind}"
+        )
+    for _ in range(iters):
+        mid = 0.5 * (lo + hi)
+        r = _rate_at(math.exp(mid))
+        if abs(r - float(target_bits_per_dim)) <= float(tol):
+            return math.exp(mid), r
+        if r > float(target_bits_per_dim):
+            lo = mid
+        else:
+            hi = mid
+    s_best = math.exp(0.5 * (lo + hi))
+    return s_best, _rate_at(s_best)
+
+
+def select_optimal_kv_lattice_t(
+    x: torch.Tensor,
+    *,
+    target_bits_per_dim: float = 2.5,
+    candidates: Tuple[str, ...] = ("Z", "A2", "E8"),
+    rate_tol: float = 0.03,
+) -> Dict[str, object]:
+    """Select the lowest-MSE certified lattice across ``candidates`` at matched rate for a KV tensor.
+
+    Operationalizes E11's empirical finding: E8 wins on dense isotropic KV heads while Z wins on
+    sparse/outlier heads, avoiding regressions from blindly forcing a single lattice.
+    """
+    if not isinstance(x, torch.Tensor) or x.numel() == 0 or x.dtype == torch.bool or not bool(torch.isfinite(x).all()):
+        raise ValueError("x must be a non-empty finite torch.Tensor")
+    if not candidates:
+        raise ValueError("candidates must be non-empty")
+
+    x64 = x.detach().to(torch.float64)
+    sd = max(float(x64.std().item()), 1e-3)
+    records: list[Dict[str, object]] = []
+    for kind in candidates:
+        if kind not in DECODERS_T:
+            raise KeyError(kind)
+        try:
+            scale, _ = calibrate_kv_scale_for_rate_t(kind, x64, target_bits_per_dim, tol=rate_tol)
+        except ValueError:
+            scale = sd
+        x_hat, rate, cert = certify_kv_lattice_quantize(kind, x64, scale, measure_rate=True)
+        records.append(
+            {
+                "kind": kind,
+                "scale": scale,
+                "achieved_rate_bits_per_dim": rate,
+                "relative_mse": float(cert["relative_mse"]),
+                "certified": bool(cert["certified"]),
+                "global_l2_theoretical_bound": float(cert["global_l2_theoretical_bound"]),
+                "x_hat": x_hat,
+                "certificate": cert,
+            }
+        )
+
+    certified_pool = [r for r in records if r["certified"]]
+    pool = certified_pool if certified_pool else records
+    winner = min(pool, key=lambda r: (float(r["relative_mse"]), float(r["global_l2_theoretical_bound"])))
+
+    z_rec = next((r for r in records if r["kind"] == "Z"), None)
+    if z_rec is not None and float(z_rec["relative_mse"]) > 0.0:
+        mse_gain_vs_z_pct = (
+            100.0 * (float(z_rec["relative_mse"]) - float(winner["relative_mse"])) / float(z_rec["relative_mse"])
+        )
+    else:
+        mse_gain_vs_z_pct = 0.0
+
+    return {
+        "selected_kind": str(winner["kind"]),
+        "selected_scale": float(winner["scale"]),
+        "achieved_rate_bits_per_dim": float(winner["achieved_rate_bits_per_dim"]),
+        "relative_mse": float(winner["relative_mse"]),
+        "certified": bool(winner["certified"]),
+        "mse_gain_vs_z_pct": float(mse_gain_vs_z_pct),
+        "x_hat": winner["x_hat"],
+        "certificate": winner["certificate"],
+        "candidates": [
+            {
+                "kind": str(r["kind"]),
+                "scale": float(r["scale"]),
+                "achieved_rate_bits_per_dim": float(r["achieved_rate_bits_per_dim"]),
+                "relative_mse": float(r["relative_mse"]),
+                "certified": bool(r["certified"]),
+                "global_l2_theoretical_bound": float(r["global_l2_theoretical_bound"]),
+            }
+            for r in records
+        ],
+    }

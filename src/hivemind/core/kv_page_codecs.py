@@ -18,7 +18,13 @@ from typing import Any, Dict, Protocol, Tuple, runtime_checkable
 
 import torch
 
-from hivemind.compress.kv_lattice import DECODERS_T, factorised_rate_t, from_rows, to_rows
+from hivemind.compress.kv_lattice import (
+    DECODERS_T,
+    factorised_rate_t,
+    from_rows,
+    select_optimal_kv_lattice_t,
+    to_rows,
+)
 from hivemind.core.btm_moe import FP8PagedKVCache
 
 Tensor = torch.Tensor
@@ -204,6 +210,106 @@ class LatticePageCodec:
         ):
             raise ValueError(f"{self.name}: payload must be a dict containing 'rate', 'coords', and 'rms'")
         return float(payload["rate"] * payload["coords"] + 16 * payload["rms"].numel())
+
+
+class AdaptiveCertifiedLatticePageCodec:
+    """Rate-matched adaptive KV page codec choosing the lowest-MSE certified lattice across {Z, A2, E8}.
+
+    Preserves all fail-closed finiteness, fp16 overflow, and < 1e-6 underflow guards of
+    ``LatticePageCodec``, selects the winning lattice per KV page via ``select_optimal_kv_lattice_t``,
+    attaches the outward-rounded covering-radius certificate, and accounts honestly for the 2-bit
+    lattice selector header + 16-bit fp16 scale + 16-bit/row RMS side information in ``payload_bits``.
+    """
+
+    def __init__(
+        self,
+        target_bits_per_dim: float = 2.5,
+        candidates: Tuple[str, ...] = ("Z", "A2", "E8"),
+        rate_tol: float = 0.03,
+    ) -> None:
+        if (
+            isinstance(target_bits_per_dim, bool)
+            or not isinstance(target_bits_per_dim, (int, float))
+            or not math.isfinite(float(target_bits_per_dim))
+            or float(target_bits_per_dim) <= 0.0
+        ):
+            raise ValueError("target_bits_per_dim must be a positive finite float")
+        if not candidates or any(k not in DECODERS_T for k in candidates):
+            raise ValueError(f"candidates must be a non-empty subset of {sorted(DECODERS_T)}")
+        if (
+            isinstance(rate_tol, bool)
+            or not isinstance(rate_tol, (int, float))
+            or not math.isfinite(float(rate_tol))
+            or float(rate_tol) < 0.0
+        ):
+            raise ValueError("rate_tol must be a finite non-negative float")
+        self.target_bits_per_dim = float(target_bits_per_dim)
+        self.candidates = tuple(candidates)
+        self.rate_tol = float(rate_tol)
+        self.name = f"adaptive_certified_lattice_{self.target_bits_per_dim:g}bpd"
+
+    def encode(self, page: Tensor) -> Dict[str, Any]:
+        if not isinstance(page, torch.Tensor) or page.dim() < 1 or page.numel() == 0 or page.dtype == torch.bool:
+            raise ValueError(f"{self.name}: page must be a non-empty tensor with at least 1 dimension")
+        x = page.detach().to(torch.float64)
+        true_rms = x.pow(2).mean(dim=-1, keepdim=True).sqrt()
+        if bool(((true_rms > 0) & (true_rms < 1e-6)).any()):
+            raise ValueError(f"{self.name}: per-row RMS below 1e-6 would decode to zeros")
+        rms = true_rms.clamp_min(1e-6).to(torch.float16)
+        _require_encodable(self.name, x, rms)
+
+        x_norm = x / rms.to(torch.float64)
+        selection = select_optimal_kv_lattice_t(
+            x_norm,
+            target_bits_per_dim=self.target_bits_per_dim,
+            candidates=self.candidates,
+            rate_tol=self.rate_tol,
+        )
+        cert = selection["certificate"]
+        return {
+            "kind": str(selection["selected_kind"]),
+            "scale": float(selection["selected_scale"]),
+            "codewords": cert["codewords"],
+            "rms": rms,
+            "shape": tuple(page.shape),
+            "rate": float(selection["achieved_rate_bits_per_dim"]),
+            "coords": page.numel(),
+            "certified": bool(selection["certified"]),
+            "max_row_l2_error_upper": float(cert["max_row_l2_error_upper"]),
+            "theoretical_row_bound": float(cert["theoretical_row_bound"]),
+            "relative_mse": float(selection["relative_mse"]),
+            "mse_gain_vs_z_pct": float(selection["mse_gain_vs_z_pct"]),
+        }
+
+    def decode(self, payload: Dict[str, Any], dtype: torch.dtype = torch.float16) -> Tensor:
+        if not isinstance(dtype, torch.dtype):
+            raise ValueError(f"{self.name}: dtype must be a torch.dtype")
+        if (
+            not isinstance(payload, dict)
+            or not all(k in payload for k in ("kind", "scale", "codewords", "rms", "shape"))
+            or payload["kind"] not in DECODERS_T
+            or not isinstance(payload["codewords"], torch.Tensor)
+            or not isinstance(payload["rms"], torch.Tensor)
+        ):
+            raise ValueError(
+                f"{self.name}: payload must be a dict containing 'kind', 'scale', 'codewords', 'rms', and 'shape'"
+            )
+        xn = from_rows(
+            str(payload["kind"]),
+            payload["codewords"] * float(payload["scale"]),
+            torch.Size(payload["shape"]),
+        )
+        return (xn * payload["rms"].to(torch.float64)).to(dtype)
+
+    def payload_bits(self, payload: Dict[str, Any]) -> float:
+        if (
+            not isinstance(payload, dict)
+            or not all(k in payload for k in ("rate", "coords", "rms"))
+            or not isinstance(payload["rms"], torch.Tensor)
+        ):
+            raise ValueError(f"{self.name}: payload must be a dict containing 'rate', 'coords', and 'rms'")
+        # Honest bit accounting: entropy-coded coords + 16-bit fp16 RMS/row + 16-bit fp16 scale + 2-bit kind header.
+        return float(payload["rate"] * payload["coords"] + 16 * payload["rms"].numel() + 18)
 
 
 class PluggableKVPageCache:

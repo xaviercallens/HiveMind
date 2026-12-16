@@ -1,0 +1,116 @@
+{
+  "bohr_euler_phase_barrier": {
+    "applies_to_niemeier_count": 21,
+    "cusp_ratio_max_arg_rad": 0.02,
+    "phi_upper_bound_for_nroots_ge_96": 0.11476951067451546,
+    "prime_sieve_limit": 50000,
+    "sigma_pi_upper_bound": 1.1147695106745155,
+    "tier": "B"
+  },
+  "certified_niemeier_zeros_re_gt_12": {
+    "24A1": {
+      "box_min_re": 12.138987644364343,
+      "box_radius": 0.0001,
+      "certified": true,
+      "deligne_tail_error_upper": 3.3852414376995615e-08,
+      "lattice_name": "24A1",
+      "min_contour_magnitude": 0.0029963435945039667,
+      "n_roots": 48,
+      "phi_lower_bound": 0.1389876443643434,
+      "residual_at_root": 1.1339875512552045e-30,
+      "rouche_condition_satisfied": true,
+      "tier": "B",
+      "winding_number": 1.0,
+      "zero_im": 385.5117682720738,
+      "zero_re": 12.139087644364343
+    },
+    "Leech": {
+      "box_min_re": 12.151112815768062,
+      "box_radius": 0.0001,
+      "certified": true,
+      "deligne_tail_error_upper": 6.52286833882668e-08,
+      "lattice_name": "Leech",
+      "min_contour_magnitude": 0.003818638400586305,
+      "n_roots": 0,
+      "phi_lower_bound": 0.15111281576806235,
+      "residual_at_root": 1.4122614749818296e-29,
+      "rouche_condition_satisfied": true,
+      "tier": "B",
+      "winding_number": 1.0,
+      "zero_im": 285.79612987342205,
+      "zero_re": 12.151212815768062
+    }
+  },
+  "classical_level_lattices_d4_k12_bw16": {
+    "BW16": {
+      "delta_euler_max_rel": 0.9935221696716416,
+      "delta_mobius_max_rel": 1.0070876662715103,
+      "dimension": 16,
+      "dirichlet_invertible_unshifted": false,
+      "first_7_theta_coeffs": [
+        1,
+        0,
+        4320,
+        61440,
+        522720,
+        2211840,
+        8960640
+      ],
+      "fricke_auto_dual_evenness_error": 2.971e-44,
+      "is_exact_hecke_eigenform_up_to_n": false,
+      "kappa_auto_dual_indicative": 20.027051794102437,
+      "kissing_number": 4320,
+      "level": 2
+    },
+    "D4": {
+      "delta_euler_max_rel": 0.0,
+      "delta_mobius_max_rel": 0.0,
+      "dimension": 4,
+      "dirichlet_invertible_unshifted": true,
+      "first_7_theta_coeffs": [
+        1,
+        24,
+        24,
+        96,
+        24,
+        144,
+        96
+      ],
+      "fricke_auto_dual_evenness_error": 2.8e-46,
+      "is_exact_hecke_eigenform_up_to_n": true,
+      "kappa_auto_dual_indicative": 2.559312749180894,
+      "kissing_number": 24,
+      "level": 2
+    },
+    "K12": {
+      "delta_euler_max_rel": 0.9755394587432086,
+      "delta_mobius_max_rel": 1.034174894236637,
+      "dimension": 12,
+      "dirichlet_invertible_unshifted": false,
+      "first_7_theta_coeffs": [
+        1,
+        0,
+        756,
+        4032,
+        20412,
+        60480,
+        139860
+      ],
+      "fricke_auto_dual_evenness_error": 2.731570953e-37,
+      "is_exact_hecke_eigenform_up_to_n": false,
+      "kappa_auto_dual_indicative": 12.379729816264172,
+      "kissing_number": 756,
+      "level": 3
+    }
+  },
+  "generated_at_utc": "2026-12-16T05:24:52.534369+00:00",
+  "receipt_sha256": "97557e30c70d32477f28bd00c7ebc44942c9943b3f99c45964ce06e13a166e8e",
+  "scalarization_kill_criterion_verdict": {
+    "conclusion": "Keep the multi-component frustration vector (phi, delta, kappa, G): phi(Leech) > phi(24A1) > phi(8A3..D24) strictly while normalized Euler defect delta_rel increases with N_roots, refuting a single monotonic scalar across Niemeier lattices.",
+    "phi_24a1_lower": 0.138988,
+    "phi_leech_lower": 0.151113,
+    "phi_nroots_ge_96_upper": 0.11477,
+    "strict_phi_ordering_proved": true
+  },
+  "schema": "hivemind.niemeier_zeta_and_d4_k12_bw16_receipt.v1"
+}

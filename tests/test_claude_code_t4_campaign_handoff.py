@@ -119,6 +119,36 @@ def test_t4_campaign_launcher_dry_run_and_safety_refusals() -> None:
     )
     assert bad_stage.returncode != 0
 
+    # 5. Self-host guard (Claude Code PR #1173 review blocker #2): running on socreateai-agora-hermes-node1
+    #    MUST auto-enable --keep-t4 so the active T4 host / HiveMind daemon is never self-stopped.
+    import os
+
+    env_self = os.environ.copy()
+    env_self["CAMPAIGN_HOST_OVERRIDE"] = "socreateai-agora-hermes-node1"
+    self_host = subprocess.run(
+        [
+            "bash",
+            str(LAUNCHER_SH),
+            "--dry-run",
+            "--stage",
+            "rust_verus",
+            "--python",
+            "/opt/autoevolve-venv/bin/python",
+            "--auto-release-after",
+        ],
+        cwd=REPO_ROOT,
+        env=env_self,
+        capture_output=True,
+        text=True,
+        timeout=10.0,
+        check=False,
+    )
+    assert self_host.returncode == 0, f"self-host guard dry-run failed: {self_host.stderr}"
+    assert "[SELF-HOST GUARD]" in self_host.stdout
+    assert "release_gcp_gpu_and_cpu_vms.sh --keep-t4 --dry-run" in self_host.stdout
+    assert "Python Bin      : /opt/autoevolve-venv/bin/python" in self_host.stdout
+    assert "score_jepa_x2_honest_auroc.py" in self_host.stdout
+
 
 SKILL_MD = REPO_ROOT / ".agents" / "skills" / "jepa-x2-t4-campaign-ops" / "SKILL.md"
 

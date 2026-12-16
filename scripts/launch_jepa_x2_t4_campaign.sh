@@ -25,7 +25,12 @@ CKPT_DIR="${JEPA_CKPT_DIR:-/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa
 RUN_ID="${RUN_ID:-$(date -u +%Y%m%d-%H%M%S)}"
 OUTPUT_DIR="/tmp/jepa_x2_t4_campaign_${RUN_ID}"
 AUTO_RELEASE_AFTER=0
+KEEP_T4=0
+FORCE_STOP_SELF=0
+ALLOW_UNSCORED_GPU=0
+PYTHON_OVERRIDE="${JEPA_PYTHON:-}"
 MIN_FREE_VRAM_MIB=4300
+T4_SELF_HOSTNAME="socreateai-agora-hermes-node1"
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -57,12 +62,28 @@ while [ $# -gt 0 ]; do
       OUTPUT_DIR="${2:-}"
       shift 2
       ;;
+    --python)
+      PYTHON_OVERRIDE="${2:-}"
+      shift 2
+      ;;
     --auto-release-after)
       AUTO_RELEASE_AFTER=1
       shift
       ;;
+    --keep-t4)
+      KEEP_T4=1
+      shift
+      ;;
+    --force-stop-self)
+      FORCE_STOP_SELF=1
+      shift
+      ;;
+    --allow-unscored-gpu)
+      ALLOW_UNSCORED_GPU=1
+      shift
+      ;;
     *)
-      echo "Unknown arg: $1 (supported: --dry-run --stage rust_bio_quantum|rust_verus|bio|quantum|all|m42|lean4|python|phys --scale 1.5b|7b --gpu-budget-seconds N --max-iters N --ckpt-dir DIR --output-dir DIR --auto-release-after)" >&2
+      echo "Unknown arg: $1 (supported: --dry-run --stage rust_bio_quantum|rust_verus|bio|quantum|all|m42|lean4|python|phys --scale 1.5b|7b --gpu-budget-seconds N --max-iters N --ckpt-dir DIR --output-dir DIR --python PATH --auto-release-after --keep-t4 --force-stop-self --allow-unscored-gpu)" >&2
       exit 2
       ;;
   esac
@@ -102,9 +123,29 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$HERE/.." && pwd)"
 cd "$REPO_ROOT"
 
+# Resolve Python environment: explicit --python / JEPA_PYTHON -> T4 autoevolve-venv -> repo .venv -> python3
 PYTHON_BIN="python3"
-if [ -x "$REPO_ROOT/.venv/bin/python" ]; then
-  PYTHON_BIN="$REPO_ROOT/.venv/bin/python"
+if [ -n "$PYTHON_OVERRIDE" ]; then
+  PYTHON_BIN="$PYTHON_OVERRIDE"
+else
+  for py_cand in \
+    "$HOME/autoevolve-venv/bin/python" \
+    "/opt/autoevolve-venv/bin/python" \
+    "$HOME/.venvs/autoevolve-venv/bin/python" \
+    "$REPO_ROOT/.venv/bin/python"; do
+    if [ -x "$py_cand" ]; then
+      PYTHON_BIN="$py_cand"
+      break
+    fi
+  done
+fi
+
+# Self-host safety: never stop socreateai-agora-hermes-node1 from inside itself unless explicitly forced
+HOST_SHORT="${CAMPAIGN_HOST_OVERRIDE:-$(hostname -s 2>/dev/null || hostname 2>/dev/null || echo unknown)}"
+SELF_HOST_GUARD=0
+if [ "$HOST_SHORT" = "$T4_SELF_HOSTNAME" ] && [ "$FORCE_STOP_SELF" = "0" ]; then
+  KEEP_T4=1
+  SELF_HOST_GUARD=1
 fi
 
 check_t4_vram_guard() {
@@ -239,10 +280,32 @@ run_domain_stage() {
     target_ckpt="$ckpt_15b"
   fi
 
+  local auroc_scorer="$REPO_ROOT/scripts/score_jepa_x2_honest_auroc.py"
+  local baseline_json="${OUTPUT_DIR}/${s_key}_baseline_auroc.json"
+  local treatment_json="${OUTPUT_DIR}/${s_key}_treatment_auroc.json"
+
   echo ""
-  echo "=== [Stage ${s_key} | GPU Train (${SCALE}, ${eff_budget}s max) -> CPU Honest AUROC & Oracle (${ollama_tag}, 0 MiB VRAM)] ==="
+  echo "=== [Stage ${s_key} | CPU Baseline -> GPU Train (${SCALE}, ${eff_budget}s max) -> CPU Honest AUROC (${ollama_tag}, 0 MiB VRAM)] ==="
   echo "  [Goal] ${auroc_goal}"
   ensure_warmstart_ckpt "$hf_repo" "$target_ckpt"
+
+  # Phase 0: Mandatory Untouched Warm-Start Baseline Honest AUROC on CPU (0 MiB GPU VRAM)
+  if [ -f "$auroc_scorer" ]; then
+    echo "  [Phase 0: Untouched Warm-Start Baseline Honest AUROC | CPU 0 MiB VRAM]"
+    run_cmd env CUDA_VISIBLE_DEVICES="" OLLAMA_NUM_GPU=0 "$PYTHON_BIN" "$auroc_scorer" \
+      --domain "$s_key" \
+      --phase baseline \
+      --checkpoint "${CKPT_DIR}/${target_ckpt}" \
+      --output "$baseline_json"
+  else
+    if [ "$DRY_RUN" = "1" ]; then
+      echo "  [ACTION REQUIRED] scripts/score_jepa_x2_honest_auroc.py not found yet; add CPU baseline/treatment AUROC scorer (N>=48 dedup pairs, 10,000-resample 95% CI) before spending T4 GPU hours."
+    elif [ "$ALLOW_UNSCORED_GPU" = "0" ] && [[ "$s_key" =~ ^(rust_verus|bio|quantum)$ ]]; then
+      echo "REFUSED: scripts/score_jepa_x2_honest_auroc.py is missing. Measure untouched warm-start baseline AUROC on CPU BEFORE spending T4 GPU hours (or pass --allow-unscored-gpu explicitly)." >&2
+      exit 1
+    fi
+  fi
+
   check_t4_vram_guard
 
   # Phase 1: GPU Training (warm-started ker(V_0) P_0 post-training, Turing FP16, oracle-rejected hard negatives)
@@ -256,24 +319,32 @@ run_domain_stage() {
       --gpu-budget-seconds "$eff_budget"
   fi
 
-  # Phase 2: CPU-Only Deterministic Oracle & Honest AUROC Verification (0 MiB GPU VRAM)
+  # Phase 2: CPU-Only Deterministic Oracle & Paired Treatment Honest AUROC Verification (0 MiB GPU VRAM)
   echo "  [CPU-Only Honest AUROC & Oracle Verification | CUDA_VISIBLE_DEVICES='' OLLAMA_NUM_GPU=0]"
-  if [ "$s_key" = "python" ] && [ "$oracle_script" = "scripts/python_jepa_x2_oracle_verifier.py" ]; then
+  if [ -f "$auroc_scorer" ]; then
+    run_cmd env CUDA_VISIBLE_DEVICES="" OLLAMA_NUM_GPU=0 "$PYTHON_BIN" "$auroc_scorer" \
+      --domain "$s_key" \
+      --phase treatment \
+      --baseline-json "$baseline_json" \
+      --output "$treatment_json"
+  elif [ "$s_key" = "python" ] && [ "$oracle_script" = "scripts/python_jepa_x2_oracle_verifier.py" ]; then
     run_cmd env CUDA_VISIBLE_DEVICES="" OLLAMA_NUM_GPU=0 "$PYTHON_BIN" "$oracle_script"
   else
-    echo "  -> CUDA_VISIBLE_DEVICES=\"\" OLLAMA_NUM_GPU=0 ${PYTHON_BIN} ${oracle_script}  (score frozen N>=48 dedup pairs + 5-seed suite on CPU)"
+    echo "  -> CUDA_VISIBLE_DEVICES=\"\" OLLAMA_NUM_GPU=0 ${PYTHON_BIN} scripts/score_jepa_x2_honest_auroc.py --domain ${s_key}  (paired baseline vs treatment N>=48 dedup pairs + 10,000-resample 95% CI on CPU; oracle=${oracle_script})"
   fi
 }
 
 echo "========================================================================"
 echo " HiveMind JEPA-X^2 Tesla T4 Campaign Launcher (Rust / Bio / Quantum Focus)"
 echo "  Run ID          : ${RUN_ID}"
+echo "  Host            : ${HOST_SHORT}"
+echo "  Python Bin      : ${PYTHON_BIN}"
 echo "  Stage Selector  : ${STAGE}"
 echo "  Model Scale     : ${SCALE}"
 echo "  Checkpoint Dir  : ${CKPT_DIR}"
 echo "  Output Dir      : ${OUTPUT_DIR}"
 echo "  Dry-Run Mode    : ${DRY_RUN}"
-echo "  Auto-Release VM : ${AUTO_RELEASE_AFTER}"
+echo "  Auto-Release VM : ${AUTO_RELEASE_AFTER} (keep_t4=${KEEP_T4}, self_host_guard=${SELF_HOST_GUARD})"
 echo "========================================================================"
 
 if [ "$DRY_RUN" = "0" ]; then
@@ -307,11 +378,17 @@ esac
 if [ "$AUTO_RELEASE_AFTER" = "1" ]; then
   echo ""
   echo "=== [Post-Campaign Mandatory FinOps VM Release] ==="
-  if [ "$DRY_RUN" = "1" ]; then
-    run_cmd bash scripts/release_gcp_gpu_and_cpu_vms.sh --dry-run
-  else
-    run_cmd bash scripts/release_gcp_gpu_and_cpu_vms.sh
+  release_args=()
+  if [ "$KEEP_T4" = "1" ]; then
+    release_args+=("--keep-t4")
+    if [ "$SELF_HOST_GUARD" = "1" ]; then
+      echo "  [SELF-HOST GUARD] Running on ${T4_SELF_HOSTNAME}; passing --keep-t4 so this active session & HiveMind daemon are NOT stopped."
+    fi
   fi
+  if [ "$DRY_RUN" = "1" ]; then
+    release_args+=("--dry-run")
+  fi
+  run_cmd bash scripts/release_gcp_gpu_and_cpu_vms.sh "${release_args[@]}"
 fi
 
 echo ""

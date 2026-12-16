@@ -203,8 +203,49 @@ def mine_lean_theorems(repo_dir: Path, domain: str, source_tag: str, max_items: 
     return pairs
 
 
+def _norm_code_for_dedup(text: str) -> str:
+    text = re.sub(r"#.*", "", text or "")
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def decontaminate_quantum_pairs_against_tests(
+    pairs: list[dict[str, str]],
+    *,
+    max_similarity: float = 0.75,
+) -> list[dict[str, str]]:
+    """Drop mined/parametric quantum pairs near-duplicate to held-out QuantumLM test tasks (audit finding #4)."""
+    import difflib
+
+    try:
+        import quantumlm_oracle_verifier as qm
+    except Exception:
+        return pairs
+
+    test_refs = [_norm_code_for_dedup(t.reference_code) for t in qm.QUANTUM_BENCHMARK_TASKS if t.split == "test"]
+    test_prompts = [_norm_code_for_dedup(t.prompt) for t in qm.QUANTUM_BENCHMARK_TASKS if t.split == "test"]
+    clean: list[dict[str, str]] = []
+    for p in pairs:
+        src = str(p.get("source", ""))
+        if "rx_decomp" in src:
+            continue
+        va = _norm_code_for_dedup(p.get("view_a", ""))
+        vb = _norm_code_for_dedup(p.get("view_b", ""))
+        too_close = any(
+            difflib.SequenceMatcher(None, vb, ref).ratio() >= max_similarity
+            for ref in test_refs
+            if ref
+        ) or any(
+            difflib.SequenceMatcher(None, va, prm).ratio() >= max_similarity
+            for prm in test_prompts
+            if prm
+        )
+        if not too_close:
+            clean.append(p)
+    return clean
+
+
 def generate_parametric_quantum_pairs(n_pairs: int = 240) -> list[dict[str, str]]:
-    """Generate deterministic parametric Qiskit/Stim/QuTiP View A<->B pairs (disjoint from QiskitHumanEval eval_128)."""
+    """Generate deterministic parametric Qiskit/Stim/QuTiP View A<->B pairs (decontaminated against held-out tests)."""
     pairs: list[dict[str, str]] = []
     angles = [
         ("pi/2", "math.pi / 2.0"),
@@ -214,11 +255,12 @@ def generate_parametric_quantum_pairs(n_pairs: int = 240) -> list[dict[str, str]
         ("2*pi/3", "2.0 * math.pi / 3.0"),
         ("3*pi/4", "3.0 * math.pi / 4.0"),
     ]
+    # Audit 2026-12-13 finding #4: `rx_decomp` (H-Rz-H) removed due to 0.81 similarity to held-out `q_test_rx_from_h_rz_h`.
     gates = [
         (
-            "rx_decomp",
-            "Decompose Rx({lbl}) on qubit {q} using H, Rz, H",
-            "    import math\n    from qiskit import QuantumCircuit\n    qc = QuantumCircuit({nq})\n    qc.h({q})\n    qc.rz({expr}, {q})\n    qc.h({q})\n    return qc",
+            "cz_phase_kickback",
+            "Prepare {nq}-qubit CZ phase-kickback circuit targeting qubit {q} with phase {lbl}",
+            "    import math\n    from qiskit import QuantumCircuit\n    qc = QuantumCircuit({nq})\n    tgt = ({q} + 1) % {nq}\n    qc.h({q})\n    qc.x(tgt)\n    qc.cz({q}, tgt)\n    qc.p({expr}, {q})\n    qc.h({q})\n    return qc",
         ),
         (
             "ry_decomp",
@@ -252,9 +294,7 @@ def generate_parametric_quantum_pairs(n_pairs: int = 240) -> list[dict[str, str]
                 if _is_clean(view_a) and _is_clean(view_b):
                     pairs.append({"domain": "quantum", "source": f"parametric_quantum:{gname}_{idx}", "view_a": view_a, "view_b": view_b})
                 idx += 1
-                if len(pairs) >= n_pairs:
-                    return pairs
-    return pairs
+    return decontaminate_quantum_pairs_against_tests(pairs)[:n_pairs]
 
 
 def generate_parametric_physics_pairs(n_pairs: int = 180) -> list[dict[str, str]]:
@@ -436,7 +476,7 @@ def mine_all_domains() -> dict[str, Any]:
             + mine_python_functions(HOME / "SocrateAI-Scientific-Mensura", "phys", "SocrateAI-Scientific-Mensura", 100)
             + generate_parametric_physics_pairs(180)
         ),
-        "quantum": (
+        "quantum": decontaminate_quantum_pairs_against_tests(
             mine_python_functions(HOME / "SocrateAI-Scientific-QuantumComputing", "quantum", "SocrateAI-Scientific-QuantumComputing", 160)
             + mine_python_functions(HOME / "SocrateAI-Wolfram-Hypergraph", "quantum", "SocrateAI-Wolfram-Hypergraph", 80)
             + mine_lean_theorems(HOME / "triangular-universal-optimality-lean" / "lean", "quantum", "triangular-universal-optimality-lean", 60)

@@ -1,5 +1,5 @@
 # Copyright (c) 2024-2026 Xavier Callens / Project HiveMind. Licensed under the AGPL-3.0.
-"""Contract & guardrail tests for the Claude Code JEPA-X^2 Tesla T4 GPU campaign launch PR."""
+"""Contract & guardrail tests for the Claude Code JEPA-X^2 Rust/Bio/Quantum T4 campaign dispatch PR."""
 
 from __future__ import annotations
 
@@ -23,15 +23,32 @@ PRIVATE_TOKEN_RE = re.compile(
 )
 
 
-def test_dispatch_manifest_schema_order_and_sha256() -> None:
+def test_dispatch_manifest_rust_bio_quantum_honest_auroc_and_sha256() -> None:
     assert DISPATCH_JSON.is_file()
     data = json.loads(DISPATCH_JSON.read_text(encoding="utf-8"))
     assert data["schema"] == "hivemind.claude_code.t4_campaign_dispatch/1"
     assert data["target_agent"] == "claude_code"
     assert data["target_host"] == "socreateai-agora-hermes-node1"
     assert data["gcp_project"] == "gen-lang-client-0625573011"
-    assert data["canonical_stage_order"] == ["lean4", "python", "rust_verus", "bio", "phys", "quantum"]
-    assert [s["domain_key"] for s in data["stages"]] == data["canonical_stage_order"]
+    assert data["campaign_focus"] == "jepa_x2_rust_bio_quantum_honest_auroc"
+    assert data["active_stage_order"] == ["rust_verus", "bio", "quantum"]
+    assert [s["domain_key"] for s in data["stages"]] == ["rust_verus", "bio", "quantum"]
+
+    # Honest AUROC contract enforced for all 3 active domains
+    auroc_policy = data["honest_auroc_contract"]
+    assert auroc_policy["min_heldout_pairs"] >= 48
+    assert auroc_policy["min_positives"] >= 24
+    assert auroc_policy["min_hard_negatives"] >= 24
+    assert auroc_policy["bootstrap_resamples"] >= 10000
+    assert auroc_policy["require_paired_baseline_vs_treatment_ci"] is True
+    assert auroc_policy["forbid_file_presence_points"] is True
+    assert auroc_policy["forbid_n8_headline_auroc"] is True
+
+    for st in data["stages"]:
+        assert st["honest_auroc_gate1"] < st["honest_auroc_target"]
+        assert st["honest_auroc_ci_lo_gate1"] < st["honest_auroc_gate1"]
+        assert st["max_gpu_seconds"] <= 10800
+        assert st["warmstart_hf_repo"].startswith("callensxavier/")
 
     # Hard AGENTS.md constraints present in dispatch contract
     hc = data["hard_constraints"]
@@ -53,9 +70,9 @@ def test_dispatch_manifest_schema_order_and_sha256() -> None:
 def test_t4_campaign_launcher_dry_run_and_safety_refusals() -> None:
     assert LAUNCHER_SH.is_file()
 
-    # 1. Full 6-stage + M4.2 + auto-release dry-run succeeds cleanly on CPU
+    # 1. Default focused Rust -> Bio -> Quantum + auto-release dry-run succeeds cleanly on CPU
     ok_res = subprocess.run(
-        ["bash", str(LAUNCHER_SH), "--dry-run", "--stage", "all", "--scale", "7b", "--auto-release-after"],
+        ["bash", str(LAUNCHER_SH), "--dry-run", "--scale", "7b", "--auto-release-after"],
         cwd=REPO_ROOT,
         capture_output=True,
         text=True,
@@ -63,8 +80,9 @@ def test_t4_campaign_launcher_dry_run_and_safety_refusals() -> None:
         check=False,
     )
     assert ok_res.returncode == 0, f"dry-run failed: {ok_res.stderr}"
-    for token in ("Stage 0: M4.2", "Stage lean4", "Stage python", "Stage rust_verus", "Stage bio", "Stage phys", "Stage quantum"):
+    for token in ("Stage rust_verus", "Stage bio", "Stage quantum", "Honest AUROC"):
         assert token in ok_res.stdout
+    assert "Stage phys" not in ok_res.stdout  # PhysLM already met in PR #1172
 
     # 2. Negative control: touching /opt/hivemind/t4/ MUST be refused fail-closed
     bad_dir = subprocess.run(
@@ -80,7 +98,7 @@ def test_t4_campaign_launcher_dry_run_and_safety_refusals() -> None:
 
     # 3. Negative control: exceeding 6h (21600s) FinOps ceiling MUST be refused
     bad_budget = subprocess.run(
-        ["bash", str(LAUNCHER_SH), "--dry-run", "--stage", "lean4", "--gpu-budget-seconds", "30000"],
+        ["bash", str(LAUNCHER_SH), "--dry-run", "--stage", "quantum", "--gpu-budget-seconds", "30000"],
         cwd=REPO_ROOT,
         capture_output=True,
         text=True,

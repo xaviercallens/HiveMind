@@ -1,19 +1,23 @@
 #!/usr/bin/env bash
 # Copyright (c) 2024-2026 Xavier Callens / Project HiveMind. Licensed under the AGPL-3.0.
-# JEPA-X^2 6-Stage Tesla T4 GPU Training / CPU Inference Campaign Launcher for Claude Code.
+# JEPA-X^2 Tesla T4 GPU Training / CPU Inference Campaign Launcher for Claude Code.
+#
+# Default campaign (`--stage rust_bio_quantum`): focused 3-stage honest-AUROC & 5-seed sprint
+#   rust_verus -> bio -> quantum
+# warm-starting strictly from prior-campaign checkpoints (synced with PR #1171 & PR #1172 where
+# PhysLM 5-seed 87.16 is already met and M4.2 d256 is already logged).
 #
 # Enforces AGENTS.md Section 1 & Section 2 invariants before executing any GPU workload:
 #   - Hard refusal if any output/work path touches protected `/opt/hivemind/t4/`.
 #   - Hard ceiling on `--gpu-budget-seconds` (<= 21600s / 6h per stage).
 #   - Checks Tesla T4 free VRAM >= 4,300 MiB (unless --dry-run) and enforces Turing float16 AMP.
-#   - Warm-starts strictly from prior-campaign checkpoints in canonical order:
-#       m42 -> lean4 -> python -> rust_verus -> bio -> phys -> quantum
-#   - Executes ALL inference & deterministic oracle verification on CPU (CUDA_VISIBLE_DEVICES="" / OLLAMA_NUM_GPU=0).
+#   - Executes ALL inference, honest AUROC scoring (N>=48 pairs, 95% CI), and oracles on CPU
+#     (`CUDA_VISIBLE_DEVICES=""` / `OLLAMA_NUM_GPU=0`, 0 MiB GPU VRAM).
 #   - Optional `--auto-release-after` runs `scripts/release_gcp_gpu_and_cpu_vms.sh` cleanly at completion.
 set -euo pipefail
 
 DRY_RUN=0
-STAGE="all"
+STAGE="rust_bio_quantum"
 SCALE="7b"
 GPU_BUDGET_SECONDS=""
 MAX_ITERS="2"
@@ -58,7 +62,7 @@ while [ $# -gt 0 ]; do
       shift
       ;;
     *)
-      echo "Unknown arg: $1 (supported: --dry-run --stage all|m42|lean4|python|rust_verus|bio|phys|quantum --scale 1.5b|7b --gpu-budget-seconds N --max-iters N --ckpt-dir DIR --output-dir DIR --auto-release-after)" >&2
+      echo "Unknown arg: $1 (supported: --dry-run --stage rust_bio_quantum|rust_verus|bio|quantum|all|m42|lean4|python|phys --scale 1.5b|7b --gpu-budget-seconds N --max-iters N --ckpt-dir DIR --output-dir DIR --auto-release-after)" >&2
       exit 2
       ;;
   esac
@@ -149,16 +153,46 @@ run_cmd() {
 
 run_stage_m42() {
   echo ""
-  echo "=== [Stage 0: M4.2 T4 Small-Case Gate (Turing float16 AMP + RankMe > 20)] ==="
+  echo "=== [Optional Stage 0: M4.2 T4 Small-Case Gate (Turing float16 AMP + RankMe > 20)] ==="
   check_t4_vram_guard
   run_cmd "$PYTHON_BIN" scripts/validate_challenge_x_t4_and_rtx2070_small_case.py --role t4-16gb --unlock-t4 --steps 48
 }
 
 run_domain_stage() {
   local s_key="$1"
-  local hf_repo="" ckpt_7b="" ckpt_15b="" loop_domain="" default_budget="" oracle_script="" ollama_tag=""
+  local hf_repo="" ckpt_7b="" ckpt_15b="" loop_domain="" default_budget="" oracle_script="" ollama_tag="" auroc_goal=""
 
   case "$s_key" in
+    rust_verus)
+      hf_repo="callensxavier/jepa-rustlm-verus-v1"
+      ckpt_7b="jepa_rust_verus_v2_7b_p0.pt"
+      ckpt_15b="jepa_rustlm_15b_p0.pt"
+      loop_domain="rust_verus"
+      default_budget="9000"
+      oracle_script="scripts/rust_verus_oracle_verifier.py"
+      ollama_tag="hivemind-jepa-rustlm:v2"
+      auroc_goal="Honest AUROC >= 0.82 Gate1 / >= 0.88 Target (N>=48 dedup pairs, CI_lo >= 0.72/0.80)"
+      ;;
+    bio)
+      hf_repo="callensxavier/jepa-biolm-v1"
+      ckpt_7b="jepa_bio_v2_7b_p0.pt"
+      ckpt_15b="jepa_biolm_15b_p0.pt"
+      loop_domain="bio"
+      default_budget="9000"
+      oracle_script="scripts/biolm_oracle_verifier.py"
+      ollama_tag="hivemind-jepa-biolm:v2"
+      auroc_goal="Honest AUROC >= 0.78 Gate1 / >= 0.85 Target (N>=48 dedup pairs, B2 >= 12 val, 5-seed >= 87.5/89.0)"
+      ;;
+    quantum)
+      hf_repo="callensxavier/jepa-quantumlm-v1"
+      ckpt_7b="jepa_quantum_v2_7b_p0.pt"
+      ckpt_15b="jepa_quantumlm_15b_p0.pt"
+      loop_domain="quantum"
+      default_budget="10800"
+      oracle_script="scripts/quantumlm_oracle_verifier.py"
+      ollama_tag="hivemind-jepa-quantumlm:v2"
+      auroc_goal="Honest AUROC >= 0.72 Gate1 / >= 0.80 Target (N>=48 dedup pairs, real pytest 0 file-presence pts, 5-seed >= 55/68)"
+      ;;
     lean4)
       hf_repo="callensxavier/jepa-leanlm-v3"
       ckpt_7b="jepa_leanlm_run8d_7b_p0_kernel_grpo.pt"
@@ -167,6 +201,7 @@ run_domain_stage() {
       default_budget="10800"
       oracle_script="scripts/benchmark_lean_trap_v3.py"
       ollama_tag="jepa-leanlm:v2"
+      auroc_goal="Trap v3 dedup AUROC >= 0.80 Gate1 / >= 0.90 Target"
       ;;
     python)
       hf_repo="callensxavier/jepa-seclm-v1"
@@ -180,24 +215,7 @@ run_domain_stage() {
         oracle_script="scripts/seclm_cve_oracle_verifier.py"
       fi
       ollama_tag="hivemind-jepa-seclm:v2"
-      ;;
-    rust_verus)
-      hf_repo="callensxavier/jepa-rustlm-verus-v1"
-      ckpt_7b="jepa_rust_verus_v2_7b_p0.pt"
-      ckpt_15b="jepa_rustlm_15b_p0.pt"
-      loop_domain="rust_verus"
-      default_budget="7200"
-      oracle_script="scripts/rust_verus_oracle_verifier.py"
-      ollama_tag="hivemind-jepa-rustlm:v2"
-      ;;
-    bio)
-      hf_repo="callensxavier/jepa-biolm-v1"
-      ckpt_7b="jepa_bio_v2_7b_p0.pt"
-      ckpt_15b="jepa_biolm_15b_p0.pt"
-      loop_domain="bio"
-      default_budget="7200"
-      oracle_script="scripts/biolm_oracle_verifier.py"
-      ollama_tag="hivemind-jepa-biolm:v2"
+      auroc_goal="CVE Reviewer AUROC >= 0.93 + Python 12-task oracle >= 88%/95%"
       ;;
     phys)
       hf_repo="callensxavier/jepa-physlm-sundials-v1"
@@ -207,15 +225,7 @@ run_domain_stage() {
       default_budget="7200"
       oracle_script="scripts/physlm_sundials_oracle_verifier.py"
       ollama_tag="hivemind-jepa-physlm:v2"
-      ;;
-    quantum)
-      hf_repo="callensxavier/jepa-quantumlm-v1"
-      ckpt_7b="jepa_quantum_v2_7b_p0.pt"
-      ckpt_15b="jepa_quantumlm_15b_p0.pt"
-      loop_domain="quantum"
-      default_budget="10800"
-      oracle_script="scripts/quantumlm_oracle_verifier.py"
-      ollama_tag="hivemind-jepa-quantumlm:v2"
+      auroc_goal="PhysLM 5-seed 87.16 already met in PR #1172; optional Kepler refinement"
       ;;
     *)
       echo "Unknown stage: '${s_key}'" >&2
@@ -230,11 +240,12 @@ run_domain_stage() {
   fi
 
   echo ""
-  echo "=== [Stage ${s_key} | GPU Train (${SCALE}, ${eff_budget}s max) -> CPU Infer (${ollama_tag}, 0 MiB VRAM)] ==="
+  echo "=== [Stage ${s_key} | GPU Train (${SCALE}, ${eff_budget}s max) -> CPU Honest AUROC & Oracle (${ollama_tag}, 0 MiB VRAM)] ==="
+  echo "  [Goal] ${auroc_goal}"
   ensure_warmstart_ckpt "$hf_repo" "$target_ckpt"
   check_t4_vram_guard
 
-  # Phase 1: GPU Training (warm-started ker(V_0) P_0 post-training, Turing FP16)
+  # Phase 1: GPU Training (warm-started ker(V_0) P_0 post-training, Turing FP16, oracle-rejected hard negatives)
   if [ "$s_key" = "bio" ] && [ -f "$REPO_ROOT/scripts/train_jepa_x_biolm_b2.py" ]; then
     run_cmd "$PYTHON_BIN" scripts/train_jepa_x_biolm_b2.py
   else
@@ -245,17 +256,17 @@ run_domain_stage() {
       --gpu-budget-seconds "$eff_budget"
   fi
 
-  # Phase 2: CPU-Only Deterministic Oracle & Zero-VRAM Inference Verification
-  echo "  [CPU-Only Oracle & Inference Verification | CUDA_VISIBLE_DEVICES='' OLLAMA_NUM_GPU=0]"
+  # Phase 2: CPU-Only Deterministic Oracle & Honest AUROC Verification (0 MiB GPU VRAM)
+  echo "  [CPU-Only Honest AUROC & Oracle Verification | CUDA_VISIBLE_DEVICES='' OLLAMA_NUM_GPU=0]"
   if [ "$s_key" = "python" ] && [ "$oracle_script" = "scripts/python_jepa_x2_oracle_verifier.py" ]; then
     run_cmd env CUDA_VISIBLE_DEVICES="" OLLAMA_NUM_GPU=0 "$PYTHON_BIN" "$oracle_script"
   else
-    echo "  -> CUDA_VISIBLE_DEVICES=\"\" OLLAMA_NUM_GPU=0 ${PYTHON_BIN} ${oracle_script}  (verify deterministic oracle on CPU)"
+    echo "  -> CUDA_VISIBLE_DEVICES=\"\" OLLAMA_NUM_GPU=0 ${PYTHON_BIN} ${oracle_script}  (score frozen N>=48 dedup pairs + 5-seed suite on CPU)"
   fi
 }
 
 echo "========================================================================"
-echo " HiveMind JEPA-X^2 Tesla T4 Campaign Launcher (Claude Code Handoff)"
+echo " HiveMind JEPA-X^2 Tesla T4 Campaign Launcher (Rust / Bio / Quantum Focus)"
 echo "  Run ID          : ${RUN_ID}"
 echo "  Stage Selector  : ${STAGE}"
 echo "  Model Scale     : ${SCALE}"
@@ -270,6 +281,11 @@ if [ "$DRY_RUN" = "0" ]; then
 fi
 
 case "$STAGE" in
+  rust_bio_quantum)
+    for st in rust_verus bio quantum; do
+      run_domain_stage "$st"
+    done
+    ;;
   all)
     run_stage_m42
     for st in lean4 python rust_verus bio phys quantum; do
@@ -283,7 +299,7 @@ case "$STAGE" in
     run_domain_stage "$STAGE"
     ;;
   *)
-    echo "Unsupported --stage '${STAGE}' (use all|m42|lean4|python|rust_verus|bio|phys|quantum)." >&2
+    echo "Unsupported --stage '${STAGE}' (use rust_bio_quantum|rust_verus|bio|quantum|all|m42|lean4|python|phys)." >&2
     exit 2
     ;;
 esac

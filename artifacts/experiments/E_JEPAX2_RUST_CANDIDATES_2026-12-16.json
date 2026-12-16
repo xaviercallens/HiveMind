@@ -1,0 +1,554 @@
+{
+ "schema": "hivemind.jepa_x2.honest_auroc/1",
+ "written_utc": "2026-12-16T19:48:32Z",
+ "domain": "rust_verus",
+ "candidates": {
+  "n": 63,
+  "oracle_pass": 30,
+  "oracle_fail": 33,
+  "by_kind_and_label": [
+   [
+    "localrename",
+    true
+   ],
+   [
+    "mutant",
+    false
+   ],
+   [
+    "mutant",
+    true
+   ],
+   [
+    "reference",
+    true
+   ],
+   [
+    "reflow",
+    true
+   ],
+   [
+    "rename",
+    false
+   ],
+   [
+    "rename",
+    true
+   ],
+   [
+    "wrong",
+    false
+   ]
+  ],
+  "dedup_rule": "char 5-gram Jaccard < 0.85 vs every train reference"
+ },
+ "n_requirement_met": true,
+ "candidate_set_sha256": "c9ba02c4989be4df4aceb70cd8548d0a83af6447d6a2e2827dd75b2681c92021",
+ "rows": [
+  {
+   "task_id": "verus_test_max3_u64",
+   "kind": "reference",
+   "body": "{\n    let ab = if a >= b { a } else { b };\n    if ab >= c { ab } else { c }\n}",
+   "max_train_jaccard": 0.7059,
+   "passed": true,
+   "oracle_stage": "verus_verified"
+  },
+  {
+   "task_id": "verus_test_max3_u64",
+   "kind": "reflow",
+   "body": "{ let ab = if a >= b { a } else { b }; if ab >= c { ab } else { c } }",
+   "max_train_jaccard": 0.7059,
+   "passed": true,
+   "oracle_stage": "verus_verified"
+  },
+  {
+   "task_id": "verus_test_max3_u64",
+   "kind": "localrename",
+   "body": "{\n    let ab_r = if a >= b { a } else { b };\n    if ab_r >= c { ab_r } else { c }\n}",
+   "max_train_jaccard": 0.4937,
+   "passed": true,
+   "oracle_stage": "verus_verified"
+  },
+  {
+   "task_id": "verus_test_max3_u64",
+   "kind": "wrong_body",
+   "body": "{\n    a\n}",
+   "max_train_jaccard": 0.0172,
+   "passed": false,
+   "oracle_stage": "smt_failed"
+  },
+  {
+   "task_id": "verus_test_max3_u64",
+   "kind": "mutant_0",
+   "body": "{\n    let ab = if a > b { a } else { b };\n    if ab >= c { ab } else { c }\n}",
+   "max_train_jaccard": 0.6912,
+   "passed": true,
+   "oracle_stage": "verus_verified"
+  },
+  {
+   "task_id": "verus_test_sat_sub_u64",
+   "kind": "reference",
+   "body": "{\n    if a >= b { a - b } else { 0 }\n}",
+   "max_train_jaccard": 0.641,
+   "passed": true,
+   "oracle_stage": "verus_verified"
+  },
+  {
+   "task_id": "verus_test_sat_sub_u64",
+   "kind": "reflow",
+   "body": "{ if a >= b { a - b } else { 0 } }",
+   "max_train_jaccard": 0.641,
+   "passed": true,
+   "oracle_stage": "verus_verified"
+  },
+  {
+   "task_id": "verus_test_sat_sub_u64",
+   "kind": "wrong_body",
+   "body": "{\n    a\n}",
+   "max_train_jaccard": 0.0172,
+   "passed": false,
+   "oracle_stage": "smt_failed"
+  },
+  {
+   "task_id": "verus_test_sat_sub_u64",
+   "kind": "mutant_0",
+   "body": "{\n    if a > b { a - b } else { 0 }\n}",
+   "max_train_jaccard": 0.4651,
+   "passed": true,
+   "oracle_stage": "verus_verified"
+  },
+  {
+   "task_id": "verus_test_sat_sub_u64",
+   "kind": "mutant_1",
+   "body": "{\n    if a >= b { a + b } else { 0 }\n}",
+   "max_train_jaccard": 0.4545,
+   "passed": false,
+   "oracle_stage": "smt_failed"
+  },
+  {
+   "task_id": "verus_test_sat_sub_u64",
+   "kind": "mutant_2",
+   "body": "{\n    if a >= b { a - b } else { 1 }\n}",
+   "max_train_jaccard": 0.641,
+   "passed": false,
+   "oracle_stage": "smt_failed"
+  },
+  {
+   "task_id": "verus_test_bdf_order_clamp",
+   "kind": "reference",
+   "body": "{\n    if delta < 0 {\n        if q > 1 { q - 1 } else { 1 }\n    } else if delta > 0 {\n        if q < 5 { q + 1 } else { 5 }\n    } else {\n        q\n    }\n}",
+   "max_train_jaccard": 0.117,
+   "passed": true,
+   "oracle_stage": "verus_verified"
+  },
+  {
+   "task_id": "verus_test_bdf_order_clamp",
+   "kind": "reflow",
+   "body": "{ if delta < 0 { if q > 1 { q - 1 } else { 1 } } else if delta > 0 { if q < 5 { q + 1 } else { 5 } } else { q } }",
+   "max_train_jaccard": 0.117,
+   "passed": true,
+   "oracle_stage": "verus_verified"
+  },
+  {
+   "task_id": "verus_test_bdf_order_clamp",
+   "kind": "wrong_body",
+   "body": "{\n    0\n}",
+   "max_train_jaccard": 0.0,
+   "passed": false,
+   "oracle_stage": "smt_failed"
+  },
+  {
+   "task_id": "verus_test_bdf_order_clamp",
+   "kind": "mutant_0",
+   "body": "{\n    if delta < 0 {\n        if q < 1 { q - 1 } else { 1 }\n    } else if delta > 0 {\n        if q < 5 { q + 1 } else { 5 }\n    } else {\n        q\n    }\n}",
+   "max_train_jaccard": 0.1196,
+   "passed": true,
+   "oracle_stage": "verus_verified"
+  },
+  {
+   "task_id": "verus_test_bdf_order_clamp",
+   "kind": "mutant_1",
+   "body": "{\n    if delta > 0 {\n        if q > 1 { q - 1 } else { 1 }\n    } else if delta > 0 {\n        if q < 5 { q + 1 } else { 5 }\n    } else {\n        q\n    }\n}",
+   "max_train_jaccard": 0.1236,
+   "passed": true,
+   "oracle_stage": "verus_verified"
+  },
+  {
+   "task_id": "verus_test_bdf_order_clamp",
+   "kind": "mutant_2",
+   "body": "{\n    if delta < 0 {\n        if q > 1 { q - 1 } else { 1 }\n    } else if delta > 0 {\n        if q < 5 { q - 1 } else { 5 }\n    } else {\n        q\n    }\n}",
+   "max_train_jaccard": 0.1236,
+   "passed": false,
+   "oracle_stage": "smt_failed"
+  },
+  {
+   "task_id": "verus_test_bdf_order_clamp",
+   "kind": "mutant_3",
+   "body": "{\n    if delta < 0 {\n        if q > 1 { q + 1 } else { 1 }\n    } else if delta > 0 {\n        if q < 5 { q + 1 } else { 5 }\n    } else {\n        q\n    }\n}",
+   "max_train_jaccard": 0.099,
+   "passed": false,
+   "oracle_stage": "smt_failed"
+  },
+  {
+   "task_id": "verus_test_bdf_order_clamp",
+   "kind": "mutant_4",
+   "body": "{\n    if delta < 1 {\n        if q > 1 { q - 1 } else { 1 }\n    } else if delta > 0 {\n        if q < 5 { q + 1 } else { 5 }\n    } else {\n        q\n    }\n}",
+   "max_train_jaccard": 0.1158,
+   "passed": true,
+   "oracle_stage": "verus_verified"
+  },
+  {
+   "task_id": "verus_test_bdf_order_clamp",
+   "kind": "mutant_5",
+   "body": "{\n    if delta < 0 {\n        if q > 0 { q - 1 } else { 1 }\n    } else if delta > 0 {\n        if q < 5 { q + 1 } else { 5 }\n    } else {\n        q\n    }\n}",
+   "max_train_jaccard": 0.1209,
+   "passed": false,
+   "oracle_stage": "smt_failed"
+  },
+  {
+   "task_id": "verus_test_step_grow_capped",
+   "kind": "reference",
+   "body": "{\n    let doubled = h + h;\n    if doubled > h_max { h_max } else { doubled }\n}",
+   "max_train_jaccard": 0.1319,
+   "passed": true,
+   "oracle_stage": "verus_verified"
+  },
+  {
+   "task_id": "verus_test_step_grow_capped",
+   "kind": "reflow",
+   "body": "{ let doubled = h + h; if doubled > h_max { h_max } else { doubled } }",
+   "max_train_jaccard": 0.1319,
+   "passed": true,
+   "oracle_stage": "verus_verified"
+  },
+  {
+   "task_id": "verus_test_step_grow_capped",
+   "kind": "localrename",
+   "body": "{\n    let doubled_r = h + h;\n    if doubled_r > h_max { h_max } else { doubled_r }\n}",
+   "max_train_jaccard": 0.129,
+   "passed": true,
+   "oracle_stage": "verus_verified"
+  },
+  {
+   "task_id": "verus_test_step_grow_capped",
+   "kind": "wrong_body",
+   "body": "{\n    h + h\n}",
+   "max_train_jaccard": 0.0,
+   "passed": false,
+   "oracle_stage": "smt_failed"
+  },
+  {
+   "task_id": "verus_test_step_grow_capped",
+   "kind": "mutant_0",
+   "body": "{\n    let doubled = h + h;\n    if doubled < h_max { h_max } else { doubled }\n}",
+   "max_train_jaccard": 0.1573,
+   "passed": false,
+   "oracle_stage": "smt_failed"
+  },
+  {
+   "task_id": "verus_test_step_grow_capped",
+   "kind": "mutant_1",
+   "body": "{\n    let doubled = h - h;\n    if doubled > h_max { h_max } else { doubled }\n}",
+   "max_train_jaccard": 0.1319,
+   "passed": false,
+   "oracle_stage": "smt_failed"
+  },
+  {
+   "task_id": "verus_test_ceil_div_u64",
+   "kind": "reference",
+   "body": "{\n    if n == 0 { 0 } else { (n - 1) / 4 + 1 }\n}",
+   "max_train_jaccard": 0.1613,
+   "passed": true,
+   "oracle_stage": "verus_verified"
+  },
+  {
+   "task_id": "verus_test_ceil_div_u64",
+   "kind": "reflow",
+   "body": "{ if n == 0 { 0 } else { (n - 1) / 4 + 1 } }",
+   "max_train_jaccard": 0.1613,
+   "passed": true,
+   "oracle_stage": "verus_verified"
+  },
+  {
+   "task_id": "verus_test_ceil_div_u64",
+   "kind": "wrong_body",
+   "body": "{\n    n / 4\n}",
+   "max_train_jaccard": 0.0,
+   "passed": false,
+   "oracle_stage": "smt_failed"
+  },
+  {
+   "task_id": "verus_test_ceil_div_u64",
+   "kind": "mutant_0",
+   "body": "{\n    if n == 0 { 0 } else { (n - 1) / 4 - 1 }\n}",
+   "max_train_jaccard": 0.2,
+   "passed": false,
+   "oracle_stage": "smt_failed"
+  },
+  {
+   "task_id": "verus_test_ceil_div_u64",
+   "kind": "mutant_1",
+   "body": "{\n    if n == 0 { 0 } else { (n + 1) / 4 + 1 }\n}",
+   "max_train_jaccard": 0.1429,
+   "passed": false,
+   "oracle_stage": "smt_failed"
+  },
+  {
+   "task_id": "verus_test_ceil_div_u64",
+   "kind": "mutant_2",
+   "body": "{\n    if n != 0 { 0 } else { (n - 1) / 4 + 1 }\n}",
+   "max_train_jaccard": 0.1613,
+   "passed": false,
+   "oracle_stage": "smt_failed"
+  },
+  {
+   "task_id": "verus_test_ceil_div_u64",
+   "kind": "mutant_3",
+   "body": "{\n    if n == 1 { 0 } else { (n - 1) / 4 + 1 }\n}",
+   "max_train_jaccard": 0.1613,
+   "passed": false,
+   "oracle_stage": "smt_failed"
+  },
+  {
+   "task_id": "verus_test_ceil_div_u64",
+   "kind": "mutant_4",
+   "body": "{\n    if n == 0 { 0 } else { (n - 0) / 4 + 1 }\n}",
+   "max_train_jaccard": 0.1429,
+   "passed": false,
+   "oracle_stage": "smt_failed"
+  },
+  {
+   "task_id": "verus_test_in_range_offset",
+   "kind": "reference",
+   "body": "{\n    if idx + 1 < cap { idx + 1 } else { 0 }\n}",
+   "max_train_jaccard": 0.1754,
+   "passed": true,
+   "oracle_stage": "verus_verified"
+  },
+  {
+   "task_id": "verus_test_in_range_offset",
+   "kind": "rename_1",
+   "body": "{\n    if pos_delta_1 + 1 < lim_zeta_1 { pos_delta_1 + 1 } else { 0 }\n}",
+   "max_train_jaccard": 0.1111,
+   "passed": false,
+   "oracle_stage": "rustc_type_or_parse_error"
+  },
+  {
+   "task_id": "verus_test_in_range_offset",
+   "kind": "rename_2",
+   "body": "{\n    if pos_delta_2 + 1 < lim_zeta_2 { pos_delta_2 + 1 } else { 0 }\n}",
+   "max_train_jaccard": 0.1111,
+   "passed": false,
+   "oracle_stage": "rustc_type_or_parse_error"
+  },
+  {
+   "task_id": "verus_test_in_range_offset",
+   "kind": "rename_3",
+   "body": "{\n    if pos_delta_3 + 1 < lim_zeta_3 { pos_delta_3 + 1 } else { 0 }\n}",
+   "max_train_jaccard": 0.1111,
+   "passed": false,
+   "oracle_stage": "rustc_type_or_parse_error"
+  },
+  {
+   "task_id": "verus_test_in_range_offset",
+   "kind": "reflow",
+   "body": "{ if idx + 1 < cap { idx + 1 } else { 0 } }",
+   "max_train_jaccard": 0.1754,
+   "passed": true,
+   "oracle_stage": "verus_verified"
+  },
+  {
+   "task_id": "verus_test_in_range_offset",
+   "kind": "wrong_body",
+   "body": "{\n    idx + 1\n}",
+   "max_train_jaccard": 0.0,
+   "passed": false,
+   "oracle_stage": "smt_failed"
+  },
+  {
+   "task_id": "verus_test_in_range_offset",
+   "kind": "mutant_0",
+   "body": "{\n    if idx + 1 > cap { idx + 1 } else { 0 }\n}",
+   "max_train_jaccard": 0.2182,
+   "passed": false,
+   "oracle_stage": "smt_failed"
+  },
+  {
+   "task_id": "verus_test_in_range_offset",
+   "kind": "mutant_1",
+   "body": "{\n    if idx - 1 < cap { idx + 1 } else { 0 }\n}",
+   "max_train_jaccard": 0.1667,
+   "passed": false,
+   "oracle_stage": "smt_failed"
+  },
+  {
+   "task_id": "verus_test_in_range_offset",
+   "kind": "mutant_2",
+   "body": "{\n    if idx + 1 < cap { idx + 1 } else { 1 }\n}",
+   "max_train_jaccard": 0.1818,
+   "passed": false,
+   "oracle_stage": "smt_failed"
+  },
+  {
+   "task_id": "verus_test_in_range_offset",
+   "kind": "mutant_3",
+   "body": "{\n    if idx + 0 < cap { idx + 1 } else { 0 }\n}",
+   "max_train_jaccard": 0.1695,
+   "passed": false,
+   "oracle_stage": "smt_failed"
+  },
+  {
+   "task_id": "verus_test_median3_u64",
+   "kind": "reference",
+   "body": "{\n    if (a <= b && b <= c) || (c <= b && b <= a) {\n        b\n    } else if (b <= a && a <= c) || (c <= a && a <= b) {\n        a\n    } else {\n        c\n    }\n}",
+   "max_train_jaccard": 0.2222,
+   "passed": true,
+   "oracle_stage": "verus_verified"
+  },
+  {
+   "task_id": "verus_test_median3_u64",
+   "kind": "reflow",
+   "body": "{ if (a <= b && b <= c) || (c <= b && b <= a) { b } else if (b <= a && a <= c) || (c <= a && a <= b) { a } else { c } }",
+   "max_train_jaccard": 0.2222,
+   "passed": true,
+   "oracle_stage": "verus_verified"
+  },
+  {
+   "task_id": "verus_test_median3_u64",
+   "kind": "wrong_body",
+   "body": "{\n    0\n}",
+   "max_train_jaccard": 0.0,
+   "passed": false,
+   "oracle_stage": "smt_failed"
+  },
+  {
+   "task_id": "verus_test_median3_u64",
+   "kind": "mutant_0",
+   "body": "{\n    if (a < b && b <= c) || (c <= b && b <= a) {\n        b\n    } else if (b <= a && a <= c) || (c <= a && a <= b) {\n        a\n    } else {\n        c\n    }\n}",
+   "max_train_jaccard": 0.2162,
+   "passed": true,
+   "oracle_stage": "verus_verified"
+  },
+  {
+   "task_id": "verus_test_median3_u64",
+   "kind": "mutant_1",
+   "body": "{\n    if (a <= b || b <= c) || (c <= b && b <= a) {\n        b\n    } else if (b <= a && a <= c) || (c <= a && a <= b) {\n        a\n    } else {\n        c\n    }\n}",
+   "max_train_jaccard": 0.2105,
+   "passed": true,
+   "oracle_stage": "verus_verified"
+  },
+  {
+   "task_id": "verus_test_median3_u64",
+   "kind": "mutant_2",
+   "body": "{\n    if (a <= b && b <= c) && (c <= b && b <= a) {\n        b\n    } else if (b <= a && a <= c) || (c <= a && a <= b) {\n        a\n    } else {\n        c\n    }\n}",
+   "max_train_jaccard": 0.2105,
+   "passed": true,
+   "oracle_stage": "verus_verified"
+  },
+  {
+   "task_id": "verus_test_count_down_zero",
+   "kind": "reference",
+   "body": "{\n    let mut i: u64 = 0;\n    let mut acc: u64 = 0;\n    while i < n\n        invariant\n            0 <= i <= n,\n            n <= 10_000,\n            acc == 3 * i,\n        decreases n - i,\n    {\n        acc = acc + 3;\n        i = i + 1;\n    }\n    acc\n}",
+   "max_train_jaccard": 0.7922,
+   "passed": true,
+   "oracle_stage": "verus_verified"
+  },
+  {
+   "task_id": "verus_test_count_down_zero",
+   "kind": "rename_1",
+   "body": "{\n    let mut i: u64 = 0;\n    let mut sum_gamma_1: u64 = 0;\n    while i < n\n        invariant\n            0 <= i <= n,\n            n <= 10_000,\n            sum_gamma_1 == 3 * i,\n        decreases n - i,\n    {\n        sum_gamma_1 = sum_gamma_1 + 3;\n        i = i + 1;\n    }\n    sum_gamma_1\n}",
+   "max_train_jaccard": 0.5269,
+   "passed": true,
+   "oracle_stage": "verus_verified"
+  },
+  {
+   "task_id": "verus_test_count_down_zero",
+   "kind": "rename_2",
+   "body": "{\n    let mut i: u64 = 0;\n    let mut sum_gamma_2: u64 = 0;\n    while i < n\n        invariant\n            0 <= i <= n,\n            n <= 10_000,\n            sum_gamma_2 == 3 * i,\n        decreases n - i,\n    {\n        sum_gamma_2 = sum_gamma_2 + 3;\n        i = i + 1;\n    }\n    sum_gamma_2\n}",
+   "max_train_jaccard": 0.5269,
+   "passed": true,
+   "oracle_stage": "verus_verified"
+  },
+  {
+   "task_id": "verus_test_count_down_zero",
+   "kind": "rename_3",
+   "body": "{\n    let mut i: u64 = 0;\n    let mut sum_gamma_3: u64 = 0;\n    while i < n\n        invariant\n            0 <= i <= n,\n            n <= 10_000,\n            sum_gamma_3 == 3 * i,\n        decreases n - i,\n    {\n        sum_gamma_3 = sum_gamma_3 + 3;\n        i = i + 1;\n    }\n    sum_gamma_3\n}",
+   "max_train_jaccard": 0.5269,
+   "passed": true,
+   "oracle_stage": "verus_verified"
+  },
+  {
+   "task_id": "verus_test_count_down_zero",
+   "kind": "reflow",
+   "body": "{ let mut i: u64 = 0; let mut acc: u64 = 0; while i < n invariant 0 <= i <= n, n <= 10_000, acc == 3 * i, decreases n - i, { acc = acc + 3; i = i + 1; } acc }",
+   "max_train_jaccard": 0.7922,
+   "passed": true,
+   "oracle_stage": "verus_verified"
+  },
+  {
+   "task_id": "verus_test_count_down_zero",
+   "kind": "localrename",
+   "body": "{\n    let mut i_r: u64 = 0;\n    let mut acc_r: u64 = 0;\n    while i_r < n\n        invariant\n            0 <= i_r <= n,\n            n <= 10_000,\n            acc_r == 3 * i_r,\n        decreases n - i_r,\n    {\n        acc_r = acc_r + 3;\n        i_r = i_r + 1;\n    }\n    acc_r\n}",
+   "max_train_jaccard": 0.4192,
+   "passed": true,
+   "oracle_stage": "verus_verified"
+  },
+  {
+   "task_id": "verus_test_count_down_zero",
+   "kind": "wrong_body",
+   "body": "{\n    n + 3\n}",
+   "max_train_jaccard": 0.0,
+   "passed": false,
+   "oracle_stage": "smt_failed"
+  },
+  {
+   "task_id": "verus_test_count_down_zero",
+   "kind": "mutant_0",
+   "body": "{\n    let mut i: u64 = 0;\n    let mut acc: u64 = 0;\n    while i < n\n        invariant\n            0 < i <= n,\n            n <= 10_000,\n            acc == 3 * i,\n        decreases n - i,\n    {\n        acc = acc + 3;\n        i = i + 1;\n    }\n    acc\n}",
+   "max_train_jaccard": 0.7405,
+   "passed": false,
+   "oracle_stage": "smt_failed"
+  },
+  {
+   "task_id": "verus_test_count_down_zero",
+   "kind": "mutant_1",
+   "body": "{\n    let mut i: u64 = 0;\n    let mut acc: u64 = 0;\n    while i > n\n        invariant\n            0 <= i <= n,\n            n <= 10_000,\n            acc == 3 * i,\n        decreases n - i,\n    {\n        acc = acc + 3;\n        i = i + 1;\n    }\n    acc\n}",
+   "max_train_jaccard": 0.7358,
+   "passed": false,
+   "oracle_stage": "smt_failed"
+  },
+  {
+   "task_id": "verus_test_count_down_zero",
+   "kind": "mutant_2",
+   "body": "{\n    let mut i: u64 = 0;\n    let mut acc: u64 = 0;\n    while i < n\n        invariant\n            0 <= i <= n,\n            n <= 10_000,\n            acc == 3 * i,\n        decreases n - i,\n    {\n        acc = acc - 3;\n        i = i + 1;\n    }\n    acc\n}",
+   "max_train_jaccard": 0.7692,
+   "passed": false,
+   "oracle_stage": "smt_failed"
+  },
+  {
+   "task_id": "verus_test_count_down_zero",
+   "kind": "mutant_3",
+   "body": "{\n    let mut i: u64 = 0;\n    let mut acc: u64 = 0;\n    while i < n\n        invariant\n            0 <= i <= n,\n            n <= 10_000,\n            acc == 3 * i,\n        decreases n + i,\n    {\n        acc = acc + 3;\n        i = i + 1;\n    }\n    acc\n}",
+   "max_train_jaccard": 0.7358,
+   "passed": false,
+   "oracle_stage": "smt_failed"
+  },
+  {
+   "task_id": "verus_test_count_down_zero",
+   "kind": "mutant_4",
+   "body": "{\n    let mut i: u64 = 0;\n    let mut acc: u64 = 0;\n    while i < n\n        invariant\n            0 <= i <= n,\n            n <= 10_000,\n            acc != 3 * i,\n        decreases n - i,\n    {\n        acc = acc + 3;\n        i = i + 1;\n    }\n    acc\n}",
+   "max_train_jaccard": 0.7643,
+   "passed": false,
+   "oracle_stage": "smt_failed"
+  },
+  {
+   "task_id": "verus_test_count_down_zero",
+   "kind": "mutant_5",
+   "body": "{\n    let mut i: u64 = 1;\n    let mut acc: u64 = 0;\n    while i < n\n        invariant\n            0 <= i <= n,\n            n <= 10_000,\n            acc == 3 * i,\n        decreases n - i,\n    {\n        acc = acc + 3;\n        i = i + 1;\n    }\n    acc\n}",
+   "max_train_jaccard": 0.7547,
+   "passed": false,
+   "oracle_stage": "smt_failed"
+  }
+ ],
+ "elapsed_seconds": 78.1
+}

@@ -107,7 +107,7 @@ def test_gpu_embargo_contention_and_turing_precision_gates(monkeypatch) -> None:
     assert ok_rtx["allowed"] is True and ok_rtx["vram_cap_mib"] == 6144
 
 
-def test_two_node_small_case_training_fusion_and_cli_dryrun(monkeypatch) -> None:
+def test_two_node_small_case_training_fusion_and_cli_dryrun(monkeypatch, tmp_path: Path) -> None:
     # the CLI's cpu-dry-run sets CUDA_VISIBLE_DEVICES=""; setenv records the original state (even "unset") and
     # restores it at teardown, so the suite's environment stays unchanged (test_collection_has_no_env_side_effects.py)
     monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "")
@@ -124,15 +124,18 @@ def test_two_node_small_case_training_fusion_and_cli_dryrun(monkeypatch) -> None
     assert fused["sparse_top1_target_cosine"] > fused["uniform_t23_target_cosine"]
 
     cli = _load_mod("validate_challenge_x_t4_and_rtx2070_small_case", CLI_PATH)
-    rc = cli.main(["--role", "cpu-dry-run", "--steps", "20"])
+    # write to a temporary path so running the test never rewrites the committed dry-run receipt
+    tmp_out = tmp_path / "dryrun_receipt.json"
+    rc = cli.main(["--role", "cpu-dry-run", "--steps", "20", "--output", str(tmp_out)])
     assert rc == 0
 
-    rec = json.loads(DRYRUN_RECEIPT.read_text(encoding="utf-8"))
-    assert rec["role"] == "cpu-dry-run"
-    assert rec["brick_rtx2070"]["peak_cuda_mib"] == 0.0
-    assert rec["two_node_fusion"]["all_orthogonality_gates_passed"] is True
-    recomputed = seal_validation_receipt({k: v for k, v in rec.items() if k != "receipt_sha256"})["receipt_sha256"]
-    assert rec["receipt_sha256"] == recomputed
+    for receipt_file in (tmp_out, DRYRUN_RECEIPT):
+        rec = json.loads(receipt_file.read_text(encoding="utf-8"))
+        assert rec["role"] == "cpu-dry-run"
+        assert rec["brick_rtx2070"]["peak_cuda_mib"] == 0.0
+        assert rec["two_node_fusion"]["all_orthogonality_gates_passed"] is True
+        recomputed = seal_validation_receipt({k: v for k, v in rec.items() if k != "receipt_sha256"})["receipt_sha256"]
+        assert rec["receipt_sha256"] == recomputed
 
     pub = _load_mod("publish_jepa_x_model_bundle_hf", PUBLISHER_PATH)
     priv_re = re.compile(

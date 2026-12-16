@@ -6,7 +6,7 @@
   ],
   "campaign_focus": "jepa_x2_rust_bio_quantum_honest_auroc",
   "created_at_utc": "2026-12-16T14:38:00+00:00",
-  "dispatch_sha256": "381fad8d0f246eea0f369adabbf47be123846a7f54fd2f3b523dc22488519822",
+  "dispatch_sha256": "3d82e8a4a2958eb7d59e3b126d404cd102ad209c874f1b9782eedad07cafe28c",
   "gcp_project": "gen-lang-client-0625573011",
   "gcp_zone": "us-east4-b",
   "handoff_doc": "docs/CLAUDE_CODE_HANDOFF_JEPA_X2_T4_CAMPAIGN_2026_12_16.md",
@@ -116,7 +116,7 @@
       "task_5seed_gate1_pct": 96.0,
       "task_5seed_target_pct": 98.0,
       "warmstart_ckpt_15b": "jepa_rustlm_15b_p0.pt",
-      "warmstart_ckpt_7b": "jepa_rust_verus_v2_7b_p0.pt",
+      "warmstart_ckpt_7b": "jepa_rustlm_7b_nf4_p0.pt",
       "warmstart_hf_repo": "callensxavier/jepa-rustlm-verus-v1"
     },
     {
@@ -136,6 +136,7 @@
       "task_5seed_target_pct": 89.0,
       "warmstart_ckpt_15b": "jepa_biolm_15b_p0.pt",
       "warmstart_ckpt_7b": "jepa_bio_v2_7b_p0.pt",
+      "warmstart_ckpt_7b_fallback": "jepa_biolm_7b_nf4_p0.pt",
       "warmstart_hf_repo": "callensxavier/jepa-biolm-v1"
     },
     {
@@ -154,13 +155,13 @@
       "task_5seed_gate1_pct": 55.0,
       "task_5seed_target_pct": 68.0,
       "warmstart_ckpt_15b": "jepa_quantumlm_15b_p0.pt",
-      "warmstart_ckpt_7b": "jepa_quantum_v2_7b_p0.pt",
+      "warmstart_ckpt_7b": "jepa_quantumlm_7b_nf4_p0.pt",
       "warmstart_hf_repo": "callensxavier/jepa-quantumlm-v1"
     }
   ],
   "synced_claude_code_prs": {
     "1171": "T4 rescue integrated (M4.2 --output, night probe, T4 telemetry)",
-    "1172": "PhysLM 5-seed 87.16 MET, M4.2 d256 logged, LeanLM Run 3 driver ready (do NOT re-run PhysLM/M4.2 here)"
+    "1172": "PhysLM 5-seed 87.16 MET, M4.2 d256 logged, LeanLM Trap v3 Run 3 completed NOT MET (control 0.638 vs treatment 0.637 on 192 unseen traps; do NOT re-run PhysLM/M4.2/Run3 here)"
   },
   "target_agent": "claude_code",
   "target_host": "socreateai-agora-hermes-node1"

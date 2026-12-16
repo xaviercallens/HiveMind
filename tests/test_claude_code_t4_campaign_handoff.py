@@ -44,6 +44,11 @@ def test_dispatch_manifest_rust_bio_quantum_honest_auroc_and_sha256() -> None:
     assert auroc_policy["forbid_file_presence_points"] is True
     assert auroc_policy["forbid_n8_headline_auroc"] is True
 
+    stages_by_key = {st["domain_key"]: st for st in data["stages"]}
+    assert stages_by_key["rust_verus"]["warmstart_ckpt_7b"] == "jepa_rustlm_7b_nf4_p0.pt"
+    assert stages_by_key["quantum"]["warmstart_ckpt_7b"] == "jepa_quantumlm_7b_nf4_p0.pt"
+    assert stages_by_key["bio"]["warmstart_ckpt_7b_fallback"] == "jepa_biolm_7b_nf4_p0.pt"
+
     for st in data["stages"]:
         assert st["honest_auroc_gate1"] < st["honest_auroc_target"]
         assert st["honest_auroc_ci_lo_gate1"] < st["honest_auroc_gate1"]
@@ -80,7 +85,14 @@ def test_t4_campaign_launcher_dry_run_and_safety_refusals() -> None:
         check=False,
     )
     assert ok_res.returncode == 0, f"dry-run failed: {ok_res.stderr}"
-    for token in ("Stage rust_verus", "Stage bio", "Stage quantum", "Honest AUROC"):
+    for token in (
+        "Stage rust_verus",
+        "Stage bio",
+        "Stage quantum",
+        "Honest AUROC",
+        "jepa_rustlm_7b_nf4_p0.pt",
+        "jepa_quantumlm_7b_nf4_p0.pt",
+    ):
         assert token in ok_res.stdout
     assert "Stage phys" not in ok_res.stdout  # PhysLM already met in PR #1172
 

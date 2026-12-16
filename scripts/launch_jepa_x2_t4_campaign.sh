@@ -169,11 +169,19 @@ check_t4_vram_guard() {
 ensure_warmstart_ckpt() {
   local hf_repo="$1"
   local ckpt_file="$2"
+  local fallback_file="${3:-}"
   local ckpt_path="${CKPT_DIR}/${ckpt_file}"
   if [ -f "$ckpt_path" ]; then
     echo "  [Warm-Start] Found local prior-campaign checkpoint: ${ckpt_path}"
+    RESOLVED_CKPT_FILE="$ckpt_file"
     return 0
   fi
+  if [ -n "$fallback_file" ] && [ -f "${CKPT_DIR}/${fallback_file}" ]; then
+    echo "  [Warm-Start] Found local fallback checkpoint: ${CKPT_DIR}/${fallback_file}"
+    RESOLVED_CKPT_FILE="$fallback_file"
+    return 0
+  fi
+  RESOLVED_CKPT_FILE="$ckpt_file"
   echo "  [Warm-Start] Local checkpoint absent; will fetch: hf download ${hf_repo} ${ckpt_file} --local-dir ${CKPT_DIR}"
   if [ "$DRY_RUN" = "0" ]; then
     mkdir -p "$CKPT_DIR"
@@ -201,12 +209,12 @@ run_stage_m42() {
 
 run_domain_stage() {
   local s_key="$1"
-  local hf_repo="" ckpt_7b="" ckpt_15b="" loop_domain="" default_budget="" oracle_script="" ollama_tag="" auroc_goal=""
+  local hf_repo="" ckpt_7b="" ckpt_7b_fallback="" ckpt_15b="" loop_domain="" default_budget="" oracle_script="" ollama_tag="" auroc_goal=""
 
   case "$s_key" in
     rust_verus)
       hf_repo="callensxavier/jepa-rustlm-verus-v1"
-      ckpt_7b="jepa_rust_verus_v2_7b_p0.pt"
+      ckpt_7b="jepa_rustlm_7b_nf4_p0.pt"
       ckpt_15b="jepa_rustlm_15b_p0.pt"
       loop_domain="rust_verus"
       default_budget="9000"
@@ -217,6 +225,7 @@ run_domain_stage() {
     bio)
       hf_repo="callensxavier/jepa-biolm-v1"
       ckpt_7b="jepa_bio_v2_7b_p0.pt"
+      ckpt_7b_fallback="jepa_biolm_7b_nf4_p0.pt"
       ckpt_15b="jepa_biolm_15b_p0.pt"
       loop_domain="bio"
       default_budget="9000"
@@ -226,7 +235,7 @@ run_domain_stage() {
       ;;
     quantum)
       hf_repo="callensxavier/jepa-quantumlm-v1"
-      ckpt_7b="jepa_quantum_v2_7b_p0.pt"
+      ckpt_7b="jepa_quantumlm_7b_nf4_p0.pt"
       ckpt_15b="jepa_quantumlm_15b_p0.pt"
       loop_domain="quantum"
       default_budget="10800"
@@ -276,8 +285,10 @@ run_domain_stage() {
 
   local eff_budget="${GPU_BUDGET_SECONDS:-$default_budget}"
   local target_ckpt="$ckpt_7b"
+  local target_fallback="$ckpt_7b_fallback"
   if [ "$SCALE" = "1.5b" ]; then
     target_ckpt="$ckpt_15b"
+    target_fallback=""
   fi
 
   local auroc_scorer="$REPO_ROOT/scripts/score_jepa_x2_honest_auroc.py"
@@ -287,7 +298,8 @@ run_domain_stage() {
   echo ""
   echo "=== [Stage ${s_key} | CPU Baseline -> GPU Train (${SCALE}, ${eff_budget}s max) -> CPU Honest AUROC (${ollama_tag}, 0 MiB VRAM)] ==="
   echo "  [Goal] ${auroc_goal}"
-  ensure_warmstart_ckpt "$hf_repo" "$target_ckpt"
+  RESOLVED_CKPT_FILE="$target_ckpt"
+  ensure_warmstart_ckpt "$hf_repo" "$target_ckpt" "$target_fallback"
 
   # Phase 0: Mandatory Untouched Warm-Start Baseline Honest AUROC on CPU (0 MiB GPU VRAM)
   if [ -f "$auroc_scorer" ]; then
@@ -295,7 +307,7 @@ run_domain_stage() {
     run_cmd env CUDA_VISIBLE_DEVICES="" OLLAMA_NUM_GPU=0 "$PYTHON_BIN" "$auroc_scorer" \
       --domain "$s_key" \
       --phase baseline \
-      --checkpoint "${CKPT_DIR}/${target_ckpt}" \
+      --checkpoint "${CKPT_DIR}/${RESOLVED_CKPT_FILE}" \
       --output "$baseline_json"
   else
     if [ "$DRY_RUN" = "1" ]; then

@@ -1,0 +1,85 @@
+{
+  "schema": "hivemind.jepa_x.run6f_v2_split_overlap_audit/1",
+  "generated_utc": "2026-12-14T15:00:02Z",
+  "verdict": "OVERLAP_CONFIRMED_INDEPENDENT_SEEDS",
+  "summary": "All 8 public sources in the v2 benchmark (1,261 theorems) were ingested into the Run 6 / Run 6F 110,631-pair corpus (102,884 train pairs via hash split seed=20261130, 92% train). Because benchmark_jepa_v2_vs_v1.py and benchmark_lean_trap_v3.py split independently via random.Random(20261201) without excluding Run 6F train_records, ~92% of eligible public v2 held-out theorems sit in Run 6F's train pool (verified 18/19 = 94.74% on repo-local hivemind_spec_lean4). Consequently, the v2 benchmark held out theorems from the ridge predictor only, NOT from the Run 6F encoder \u2014 making Trap v3 AUROC 0.6085 an optimistic upper bound.",
+  "run6f_corpus_reference": {
+    "total_deduplicated_pairs": 110631,
+    "train_pairs": 102884,
+    "lean4_frontier_total_pairs": 34079,
+    "run6f_split_rule": "assign_deterministic_split(sha256(norm_ws(sig)), eval=0.06, holdout=0.02, seed=20261130)",
+    "v2_benchmark_split_rule": "random.Random(20261201).shuffle(range(n))[:85%] / [85%:]",
+    "splits_aligned": false
+  },
+  "shared_public_sources": {
+    "anthropics_alpoge_rh": {
+      "v2_benchmark_count": 120,
+      "run6f_corpus_count": 1983
+    },
+    "anthropics_flt": {
+      "v2_benchmark_count": 120,
+      "run6f_corpus_count": 4973
+    },
+    "hivemind_spec_lean4": {
+      "v2_benchmark_count": 160,
+      "run6f_corpus_count": 119
+    },
+    "openai_euler": {
+      "v2_benchmark_count": 60,
+      "run6f_corpus_count": 3171
+    },
+    "openai_navierstokes": {
+      "v2_benchmark_count": 60,
+      "run6f_corpus_count": 3162
+    },
+    "user_k3_darkmatter_swampland": {
+      "v2_benchmark_count": 207,
+      "run6f_corpus_count": 184
+    },
+    "user_navierstokes_mechanica": {
+      "v2_benchmark_count": 257,
+      "run6f_corpus_count": 256
+    },
+    "user_string_vacua_dualscale": {
+      "v2_benchmark_count": 277,
+      "run6f_corpus_count": 179
+    }
+  },
+  "public_sources_present_in_run6f": 8,
+  "public_sources_total_in_v2": 8,
+  "repo_local_hivemind_spec_lean4_verification": {
+    "total_harvested": 160,
+    "v2_heldout_va_idx_count": 24,
+    "all_theorems_run6f_split": {
+      "train": 113,
+      "eval": 4,
+      "holdout": 3,
+      "length_filtered_out": 40
+    },
+    "v2_heldout_run6f_split": {
+      "train": 18,
+      "eval": 1,
+      "holdout": 0,
+      "length_filtered_out": 5
+    },
+    "eligible_v2_heldout_in_run6f_train": 18,
+    "eligible_v2_heldout_total": 19,
+    "eligible_v2_heldout_in_run6f_train_pct": 94.74
+  },
+  "gradient_step_exposure_estimate": {
+    "run6f_optimizer_steps": 2400,
+    "effective_batch_size": 8,
+    "lean4_frontier_sampling_weight": 0.25,
+    "estimated_lean4_frontier_train_pool": 31353,
+    "estimated_lean4_frontier_draws": 4800,
+    "per_item_seen_in_gradient_step_prob": 0.142
+  },
+  "trap_v3_reference": {
+    "corpus_theorems": 1322,
+    "held_out_theorems": 199,
+    "overall_auroc": 0.6085,
+    "lemma_subst_auroc": 0.4853
+  },
+  "remediation": "Future encoder-disjoint Trap v3 evaluations must either (a) filter held-out theorems to assign_run6f_split(sig_sha256) != 'train' or (b) evaluate strictly on freshly mined Lean 4 theorems deduplicated against the Run 6 corpus SHA-256 set.",
+  "receipt_sha256": "beffe82600c4caa02ca375580b7b6f0161007ce353624cdd7b57bc1603354d41"
+}

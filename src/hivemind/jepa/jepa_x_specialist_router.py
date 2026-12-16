@@ -46,6 +46,7 @@ class JepaXSpecialistSpec:
     ollama_tag: str = ""
     v2_ckpt_7b: str = ""
     target_pct: float = 0.0
+    audit_note: str = ""
 
 
 JEPA_X_SPECIALIST_REGISTRY: dict[str, JepaXSpecialistSpec] = {
@@ -59,7 +60,7 @@ JEPA_X_SPECIALIST_REGISTRY: dict[str, JepaXSpecialistSpec] = {
         ckpt_7b="jepa_leanlm_run8d_7b_p0_kernel_grpo.pt",
         recommended_scale="7b",
         score_out_of_100=89.0,
-        primary_metric="MiniF2F-Test 3.00x Base (6/48 vs 2/48), 27/27 Lean4 T1-T24 0 sorry",
+        primary_metric="MiniF2F-Test 3.00x Base (6/48 vs 2/48), 30/30 Lean4 T1-T30 0 sorry",
         wiki_prose_delta=-0.0005,
         max_p0_annihilation=1.00e-7,
         local_projects=(
@@ -76,6 +77,7 @@ JEPA_X_SPECIALIST_REGISTRY: dict[str, JepaXSpecialistSpec] = {
         ollama_tag="jepa-leanlm:v2",
         v2_ckpt_7b="jepa_leanlm_run8d_7b_p0_kernel_grpo.pt",
         target_pct=95.0,
+        audit_note="Lean4 T1-T30 zero sorry verified; next sprint targets trap v3 training on validation split.",
     ),
     "lean4_trap_scorer_p0": JepaXSpecialistSpec(
         adapter_id="lean4_trap_scorer_p0",
@@ -86,8 +88,8 @@ JEPA_X_SPECIALIST_REGISTRY: dict[str, JepaXSpecialistSpec] = {
         ckpt_15b="jepa_leanlm_run8f_15b_uniformity_dual_p0.pt",
         ckpt_7b="jepa_leanlm_run8c_7b_nf4_unified_dual_p0.pt",
         recommended_scale="1.5b",
-        score_out_of_100=91.9,
-        primary_metric="LeanTrap AUROC=0.9187, RankMe=106.2, Verb R@5=69.5%, Alpha R@5=46.1%",
+        score_out_of_100=60.85,
+        primary_metric="Trap v3 (199 held-out) AUROC=0.6085 [0.554, 0.665] (old 40-trap 0.9187 retired); RankMe=106.2",
         wiki_prose_delta=-0.0004,
         max_p0_annihilation=2.43e-7,
         local_projects=("HiveMind/src/hivemind/jepa",),
@@ -99,6 +101,7 @@ JEPA_X_SPECIALIST_REGISTRY: dict[str, JepaXSpecialistSpec] = {
         ollama_tag="jepa-leanlm-v2-infonce:latest",
         v2_ckpt_7b="jepa_leanlm_run8c_7b_nf4_unified_dual_p0.pt",
         target_pct=95.0,
+        audit_note="Audit 2026-12-13: 40-trap 0.9187 retired; v2 encoder scores 0.6085 [0.554, 0.665] on trap v3 (lemma_subst 0.485).",
     ),
     "seclm_reviewer_p0": JepaXSpecialistSpec(
         adapter_id="seclm_reviewer_p0",
@@ -109,8 +112,8 @@ JEPA_X_SPECIALIST_REGISTRY: dict[str, JepaXSpecialistSpec] = {
         ckpt_15b="jepa_seclm_15b_p0.pt",
         ckpt_7b="jepa_seclm_7b_nf4_p0.pt",
         recommended_scale="7b",
-        score_out_of_100=95.0,
-        primary_metric="CVE DPO Acc=95.0% (AUROC=0.9375), RankMe=96.0, Verb/Sym R@5=100.0%/99.2%",
+        score_out_of_100=92.57,
+        primary_metric="Dedup CVE AUROC=0.9257 [0.897, 0.951] (145 clean pairs; Run 7C: 0.9671), RankMe=96.0",
         wiki_prose_delta=-0.00011,
         max_p0_annihilation=5.51e-7,
         local_projects=("HiveMind/src/hivemind/security", "xPersonaShield"),
@@ -122,6 +125,7 @@ JEPA_X_SPECIALIST_REGISTRY: dict[str, JepaXSpecialistSpec] = {
         ollama_tag="hivemind-jepa-seclm:v2",
         v2_ckpt_7b="jepa_seclm_7b_nf4_p0.pt",
         target_pct=95.0,
+        audit_note="Audit 2026-12-13: holds up after deduplication (0.9257 SecLM 7B, 0.9671 Run 7C on 145 clean pairs).",
     ),
     "seclm_asan_patcher_p0": JepaXSpecialistSpec(
         adapter_id="seclm_asan_patcher_p0",
@@ -146,6 +150,7 @@ JEPA_X_SPECIALIST_REGISTRY: dict[str, JepaXSpecialistSpec] = {
         ollama_tag="hivemind-jepa-seclm:v2",
         v2_ckpt_7b="jepa_security_v2_7b_p0.pt",
         target_pct=95.0,
+        audit_note="Gaps documented: cwe787_c_bounded_concat_test & cwe611_py_xml_xxe_test; 5-seed re-score queued.",
     ),
     "rust_verus_p0": JepaXSpecialistSpec(
         adapter_id="rust_verus_p0",
@@ -169,6 +174,7 @@ JEPA_X_SPECIALIST_REGISTRY: dict[str, JepaXSpecialistSpec] = {
         ollama_tag="hivemind-jepa-rustlm:v2",
         v2_ckpt_7b="jepa_rust_verus_v2_7b_p0.pt",
         target_pct=98.0,
+        audit_note="0.40 pt to 98.0% target; Wave 3 validation-selected 5-seed closure queued.",
     ),
     "biolm_genomics_p0": JepaXSpecialistSpec(
         adapter_id="biolm_genomics_p0",
@@ -179,8 +185,8 @@ JEPA_X_SPECIALIST_REGISTRY: dict[str, JepaXSpecialistSpec] = {
         ckpt_15b="jepa_biolm_15b_p0.pt",
         ckpt_7b="jepa_bio_v2_7b_p0.pt",
         recommended_scale="7b",
-        score_out_of_100=94.84,
-        primary_metric="v2 Organon [B]: BioPython+GUDHI Pass@8=100.0% (8/8), 25/25 local genetic pytest, Score=94.84/100",
+        score_out_of_100=85.48,
+        primary_metric="5-seed mean=85.48/100 (best draw 94.84; B1 amendment 78.30 NOT MET), 25/25 local genetic pytest",
         wiki_prose_delta=0.00093,
         max_p0_annihilation=4.12e-7,
         local_projects=("SocrateAI-Scientific-Genetic-pr", "SocrateAI-Scientific-Oncology-Epigenetics"),
@@ -192,7 +198,8 @@ JEPA_X_SPECIALIST_REGISTRY: dict[str, JepaXSpecialistSpec] = {
         public_model_id="hivemind/jepa-biolm-v2",
         ollama_tag="hivemind-jepa-biolm:v2",
         v2_ckpt_7b="jepa_bio_v2_7b_p0.pt",
-        target_pct=95.0,
+        target_pct=89.0,
+        audit_note="Audit 2026-12-13: 5-seed mean 85.48 (not 94.84 best draw); next amendment requires >=12 validation tasks.",
     ),
     "physlm_sundials_p0": JepaXSpecialistSpec(
         adapter_id="physlm_sundials_p0",
@@ -204,7 +211,7 @@ JEPA_X_SPECIALIST_REGISTRY: dict[str, JepaXSpecialistSpec] = {
         ckpt_7b="jepa_phys_v2_7b_p0.pt",
         recommended_scale="7b",
         score_out_of_100=90.55,
-        primary_metric="v2 Organon [B]: Score=90.55/100 (>=89% target), RankMe=102.2, Sym R@5=95.3%, Robertson err=2.89e-15",
+        primary_metric="Single-draw composite=90.55/100 (5-seed verification queued), RankMe=102.2, Sym R@5=95.3%",
         wiki_prose_delta=0.00090,
         max_p0_annihilation=3.80e-7,
         local_projects=(
@@ -223,6 +230,7 @@ JEPA_X_SPECIALIST_REGISTRY: dict[str, JepaXSpecialistSpec] = {
         ollama_tag="hivemind-jepa-physlm:v2",
         v2_ckpt_7b="jepa_phys_v2_7b_p0.pt",
         target_pct=89.0,
+        audit_note="Audit 2026-12-14: 90.55 is a single draw over 8 tasks; 5-seed re-score queued for Xmas loop.",
     ),
     "quantum_p0": JepaXSpecialistSpec(
         adapter_id="quantum_p0",
@@ -233,8 +241,8 @@ JEPA_X_SPECIALIST_REGISTRY: dict[str, JepaXSpecialistSpec] = {
         ckpt_15b="jepa_quantumlm_15b_p0.pt",
         ckpt_7b="jepa_quantumlm_7b_nf4_p0.pt",
         recommended_scale="7b",
-        score_out_of_100=78.4,
-        primary_metric="RankMe=106.2, Verb/Sym R@5=89.8%/89.8% (0% symmetry drop), Wave 2 target >=80%",
+        score_out_of_100=51.41,
+        primary_metric="5-seed mean=51.41/100 (15 pts file-presence checks; model-dependent 36.41), RankMe=106.2",
         wiki_prose_delta=0.00048,
         max_p0_annihilation=1.57e-7,
         local_projects=(
@@ -251,6 +259,82 @@ JEPA_X_SPECIALIST_REGISTRY: dict[str, JepaXSpecialistSpec] = {
         ollama_tag="hivemind-jepa-quantumlm:v2",
         v2_ckpt_7b="jepa_quantum_v2_7b_p0.pt",
         target_pct=80.0,
+        audit_note="Audit 2026-12-13: 5-seed mean 51.41 includes 15 file-presence pts; replacing with real local checks.",
+    ),
+    "controllm_dynamics_p0": JepaXSpecialistSpec(
+        adapter_id="controllm_dynamics_p0",
+        domain="control",
+        sub_role="cbf_dynamics_mpc",
+        display_name="JEPA-ControlLM v2 (Non-Clamping CBF Safety & Continuous Dynamics)",
+        hf_repo_id="callensxavier/jepa-x-swarm-fused-v1",
+        ckpt_15b="jepa_controllm_15b_p0.pt",
+        ckpt_7b="jepa_controllm_v2_7b_p0.pt",
+        recommended_scale="7b",
+        score_out_of_100=85.0,
+        primary_metric="12/12 DOP853/Verlet non-clamping reference pass & 12/12 decoy reject; Xmas 4-arm x 3-seed factorial active",
+        wiki_prose_delta=0.0,
+        max_p0_annihilation=1.41e-7,
+        local_projects=("HiveMind/scripts", "SocrateAI-Scientific-QuantumFluids", "rusty-SUNDIALS"),
+        keywords=(
+            "controllm", "acrobot", "cartpole", "control barrier function", "cbf",
+            "reach-avoid", "powered descent", "soft-landing", "mpc", "trajectory planning",
+            "lyapunov", "so-101", "so-100", "lerobot",
+        ),
+        public_model_id="hivemind/jepa-controllm-v2",
+        ollama_tag="hivemind-jepa-controllm:v2",
+        v2_ckpt_7b="jepa_controllm_v2_7b_p0.pt",
+        target_pct=90.0,
+        audit_note="Deterministic DOP853/Verlet oracle verified (12/12 ref pass, 12/12 decoy reject); GPU factorial queued for Phase 1.",
+    ),
+    "reachy_mini_jepa_p0": JepaXSpecialistSpec(
+        adapter_id="reachy_mini_jepa_p0",
+        domain="robotics",
+        sub_role="embodied_stewart_world_model",
+        display_name="JEPA-ReachyMini-v1 (Pollen Robotics 9-DoF Stewart-Gough World Model & LeRobot)",
+        hf_repo_id="callensxavier/jepa-x-swarm-fused-v1",
+        ckpt_15b="jepa_reachy_mini_v1_p0_cpu.pt",
+        ckpt_7b="jepa_reachy_mini_v1_p0_cpu.pt",
+        recommended_scale="1.5b",
+        score_out_of_100=95.96,
+        primary_metric="Simulation-only CPU world model: RankMe=24.43/64, 0% dead dims, CBF-shielded 36/36 safe, 16.09 deg gaze error",
+        wiki_prose_delta=0.0,
+        max_p0_annihilation=3.82e-7,
+        local_projects=("HiveMind/src/hivemind/jepa", "pollen-robotics/reachy_mini", "huggingface/lerobot"),
+        keywords=(
+            "reachy", "reachy mini", "reachy-mini", "stewart", "stewart-gough", "body_yaw",
+            "head_yaw", "goto_target", "set_target", "mujoco", "lerobotdataset",
+            "pollen robotics", "active perception", "proto-r1", "proto-r2", "proto-r3",
+        ),
+        public_model_id="hivemind/jepa-reachy-mini-v1",
+        ollama_tag="hivemind-jepa-reachy-mini:v1",
+        v2_ckpt_7b="jepa_reachy_mini_v1_p0_cpu.pt",
+        target_pct=95.0,
+        audit_note="Audit 2026-12-13: unsafe_breach_auroc=0.9596 is DOP853 simulation only; MuJoCo --sim & physical PROTO-R1..R3 queued.",
+    ),
+    "crash_elastoplastic_p0": JepaXSpecialistSpec(
+        adapter_id="crash_elastoplastic_p0",
+        domain="crash_mechanics",
+        sub_role="clausius_duhem_crash_bridge",
+        display_name="JEPA-CrashLM v1 (Clausius-Duhem Elastoplastic Oracle & Mistral Crash Dynamics 1.5B Bridge)",
+        hf_repo_id="callensxavier/jepa-x-swarm-fused-v1",
+        ckpt_15b="jepa_crashlm_v1_p0.pt",
+        ckpt_7b="jepa_crashlm_v1_p0.pt",
+        recommended_scale="1.5b",
+        score_out_of_100=88.0,
+        primary_metric="3D lumped-mesh Clausius-Duhem oracle 8/8 ref pass & 8/8 decoy reject; Jan 2027 Crashtral 1.5B ready",
+        wiki_prose_delta=0.0,
+        max_p0_annihilation=1.41e-7,
+        local_projects=("HiveMind/src/hivemind/jepa", "rusty-SUNDIALS"),
+        keywords=(
+            "crash", "crashtral", "mistral crash", "elastoplastic", "clausius-duhem",
+            "plastic dissipation", "armadillo", "crumple", "crush rail", "yield stress",
+            "isotropic hardening", "impact mechanics",
+        ),
+        public_model_id="hivemind/jepa-crashlm-v1",
+        ollama_tag="hivemind-jepa-crashlm:v1",
+        v2_ckpt_7b="jepa_crashlm_v1_p0.pt",
+        target_pct=90.0,
+        audit_note="Analytical 8/8 Clausius-Duhem CPU oracle verified; plug-and-play slot ready for Jan 2027 Mistral Crash Dynamics 1.5B open weights.",
     ),
 }
 
@@ -376,6 +460,7 @@ def summarize_registry_scorecard() -> list[dict[str, Any]]:
             "wiki_prose_delta": s.wiki_prose_delta,
             "max_p0_annihilation": s.max_p0_annihilation,
             "primary_metric": s.primary_metric,
+            "audit_note": s.audit_note,
             "local_projects": list(s.local_projects),
         }
         for s in JEPA_X_SPECIALIST_REGISTRY.values()
@@ -399,6 +484,18 @@ JEPA_X_PUBLIC_TO_ADAPTER: dict[str, str] = {
     "hivemind/jepa-quantumlm-v2": "quantum_p0",
     "hivemind-jepa-quantumlm:v2": "quantum_p0",
     "jepa-quantumlm:v2": "quantum_p0",
+    "hivemind/jepa-controllm-v2": "controllm_dynamics_p0",
+    "hivemind/jepa-controllm": "controllm_dynamics_p0",
+    "hivemind-jepa-controllm:v2": "controllm_dynamics_p0",
+    "jepa-controllm:v2": "controllm_dynamics_p0",
+    "hivemind/jepa-reachy-mini-v1": "reachy_mini_jepa_p0",
+    "hivemind/jepa-reachy-mini": "reachy_mini_jepa_p0",
+    "hivemind-jepa-reachy-mini:v1": "reachy_mini_jepa_p0",
+    "jepa-reachy-mini:v1": "reachy_mini_jepa_p0",
+    "hivemind/jepa-crashlm-v1": "crash_elastoplastic_p0",
+    "hivemind/jepa-crashlm": "crash_elastoplastic_p0",
+    "hivemind-jepa-crashlm:v1": "crash_elastoplastic_p0",
+    "jepa-crashlm:v1": "crash_elastoplastic_p0",
 }
 
 
@@ -415,6 +512,7 @@ def resolve_jepa_x_inference_route(
         spec = JEPA_X_SPECIALIST_REGISTRY[aid]
         return {
             "mode": "explicit_specialist",
+            "routing_strategy": "sparse_topk_tsvm_k2",
             "requested_model": requested_model,
             "adapter_id": aid,
             "domain": spec.domain,
@@ -428,6 +526,7 @@ def resolve_jepa_x_inference_route(
     if decision.mode == "fallback_swarm":
         return {
             "mode": decision.mode,
+            "routing_strategy": "sparse_topk_tsvm_k2",
             "requested_model": requested_model,
             "adapter_id": decision.primary_adapter_id,
             "domain": "multi",
@@ -440,6 +539,7 @@ def resolve_jepa_x_inference_route(
     spec = JEPA_X_SPECIALIST_REGISTRY[decision.primary_adapter_id]
     return {
         "mode": decision.mode,
+        "routing_strategy": "sparse_topk_tsvm_k2",
         "requested_model": requested_model,
         "adapter_id": decision.primary_adapter_id,
         "domain": spec.domain,
@@ -474,6 +574,18 @@ RECOMMENDED_VERIFIER_BY_DOMAIN: dict[str, dict[str, str]] = {
     "quantum": {
         "oracle": "Qiskit 2.6 + Stim 1.16 QEC + QuTiP 5.3 unitary/Kraus verifier",
         "command": "CUDA_VISIBLE_DEVICES=\"\" python3.11 scripts/quantumlm_oracle_verifier.py",
+    },
+    "control": {
+        "oracle": "Non-clamping DOP853/Verlet CBF & continuous dynamics verifier (12/12 tasks)",
+        "command": "CUDA_VISIBLE_DEVICES=\"\" python3.11 scripts/controllm_dynamics_oracle_verifier.py",
+    },
+    "robotics": {
+        "oracle": "Pollen Robotics Reachy Mini 9-DoF Stewart-Gough CBF shield + LeRobotDataset (MuJoCo --sim / DOP853)",
+        "command": "CUDA_VISIBLE_DEVICES=\"\" uv run pytest tests/test_reachy_mini_jepa_v1.py",
+    },
+    "crash_mechanics": {
+        "oracle": "3D lumped-mesh Clausius-Duhem elastoplastic conservation & dissipation verifier (8/8 tasks)",
+        "command": "CUDA_VISIBLE_DEVICES=\"\" uv run pytest tests/test_challenge_x_eoy_loop_and_crash_oracle.py",
     },
     "multi": {
         "oracle": "Route to domain-specific deterministic compiler/solver verifier",

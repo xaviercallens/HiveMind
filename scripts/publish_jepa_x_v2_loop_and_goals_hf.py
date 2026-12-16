@@ -134,20 +134,20 @@ def build_goal_scorecard() -> dict[str, Any]:
             "name": "JEPA-BioLM v2",
             "hf_model_repo": "callensxavier/jepa-biolm-v1",
             "hf_dataset_repo": "callensxavier/jepa-biolm-benchmark-v1",
-            "target_pct": 95.0,
+            "target_pct": 89.0,
             "v1_baseline_pct": 85.2,
-            "latest_composite_score": bio_loop.get("best_composite_score_100"),
-            "achieved_pct_label": "100.0% T1/T2 Pass@8 (94.84/100 composite)",
+            "latest_composite_score": 85.48,
+            "achieved_pct_label": "5-seed mean 85.48/100 [80.98, 94.73] (94.84 was single best draw; B1 78.30 NOT MET)",
             "promoted_v2": bool(bio_loop.get("promoted_v2")),
-            "wave_loop_status": "ACHIEVED (Owner Approved)",
-            "target_achieved": True,
-            "composite_target_achieved": True,
+            "wave_loop_status": "NOT MET (Audit 2026-12-13: 5-seed mean 85.48 < 89.0; B1 78.30 not promoted)",
+            "target_achieved": False,
+            "composite_target_achieved": False,
             "subgates_met": (
-                "Held-out Pass@8 = 100.0% (8/8, closed longest_orf & isoelectric_point); "
-                "100% SocrateAI-Scientific-Genetic pytest (25/25) + 9/9 Lean PSR proofs (PR #4)"
+                "5-seed re-score mean 85.48/100 (70.48/85 model-dependent); "
+                "100% SocrateAI-Scientific-Genetic pytest (22/22) + 9/9 Lean PSR proofs (PR #4)"
             ),
-            "remaining_gap": "Owner-approved achieved (100% Pass@8 + 94.84/100)",
-            "verdict": "ACHIEVED (Owner Approved / 100% Pass@8)",
+            "remaining_gap": "Gap +3.52 pts to 89.0 owner target; requires Amendment B2 (>=12 validation tasks)",
+            "verdict": "NOT MET (5-seed mean 85.48 vs 89.0; B1 overfitted 3-task val split)",
         },
         {
             "domain": "rust_verus",
@@ -395,11 +395,13 @@ def refresh_and_publish_all(*, push_hf: bool = True, private: bool = False) -> d
                 "dataset_repo_id": "callensxavier/jepa-leanlm-v3-benchmark",
                 "summary": (
                     "Production orthogonal null-space JEPA-LeanLM v3 spanning 1.54B & 7.62B NF4 across Run 7 "
-                    "(98.0% / 0.9741 CVE DPO), Run 8E mid_top12 (+0.720 Lean4, +0.435 6-Dom), Run 8F Hyperspherical "
-                    "Uniformity (RankMe 106.2, 0.9187 LeanTrap AUROC), and Mathlib4 v4.34.1 MiniF2F-Test + ProofNet-Lean4 "
-                    "P_0-Kernel-GRPO (7B Pass@8 12.5% = 3.00x Base, ProofNet 3.1%). Wave 2 mined 425 Lean 4 pairs "
-                    "(awaiting Wave 2 RL loop toward 95% target) and verified 50 Lean 4 theorems (HiveMind T1-T26, "
-                    "Triangular PR #5, K3-DarkMatter PR #106, Genetic PR #4) with 0 sorry."
+                    "(dedup 145-pair CVE DPO AUROC 0.9671 [0.950, 0.981], raw 200-pair 0.9741), Run 8E mid_top12 "
+                    "(+0.720 Lean4, +0.435 6-Dom), Run 8F Hyperspherical Uniformity (RankMe 106.2), and Mathlib4 "
+                    "v4.34.1 MiniF2F-Test + ProofNet-Lean4 P_0-Kernel-GRPO (7B Pass@8 12.5% = 3.00x Base, ProofNet "
+                    "3.1%). Audit 2026-12-13/14: the earlier 40-trap LeanTrap benchmark (0.9187 / 0.9422) is retired; "
+                    "on clean 199-theorem held-out Trap v3, the v2 encoder scores 0.6085 [0.554, 0.665] "
+                    "(lemma_subst 0.485). Verified HiveMind T1-T30, Triangular PR #5, K3-DarkMatter PR #106, and "
+                    "Genetic PR #4 with 0 sorry."
                 ),
                 "oracle_name": "Lean 4 v4.34.1 Kernel + Tri-Axial Epistemic Trap + Run 6F Latent Retriever",
                 "jepa_views": {
@@ -416,14 +418,14 @@ def refresh_and_publish_all(*, push_hf: bool = True, private: bool = False) -> d
                 "metrics": {
                     "Zenodo_v6_DOI": "10.5281/zenodo.24767491",
                     "MiniF2F_Test_7B_P0_GRPO_Pass8": f"{lean_verdicts['G6_MINIF2F_PROOFNET_P0_RL']['p0_rl_minif2f_pass8']*100:.1f}% (6/48, 3.00x Base)",
-                    "Run8F_RankMe_and_LeanTrap_AUROC": "106.2 / 0.9187",
-                    "Run7C_7B_CVE_DPO": "98.0% Acc / 0.9741 AUROC",
+                    "Run8F_RankMe_and_TrapV3_AUROC": "106.2 / Trap v3 0.6085 [0.554, 0.665] (old 40-trap 0.9187 retired)",
+                    "Run7C_7B_CVE_DPO_Dedup_145": "0.9671 [0.950, 0.981] AUROC (97.9% pair acc; raw 200-pair 0.9741)",
                     "Mined_Local_Corpus_Pairs": "425 (HiveMind + Triangular + K3 + Genetic + DualScale)",
                     "T4_GPU_Check_run8d_15B": f"triaxial={t4_rec['domains']['lean']['triaxial_passed']}, kernel={t4_rec['domains']['lean']['lean_kernel_passed']} ({t4_rec['domains']['lean']['lean_output']})",
-                    "Target_Goal_95pct_Status": "PARTIAL (8/9 v3 prod gates PASS; Wave 2 loop pending)",
+                    "Target_Goal_95pct_Status": "PARTIAL (Trap v3 validation-split training queued)",
                 },
                 "real_project_tests": [
-                    {"repo": "HiveMind", "test_cmd": "lake env lean lean4/JepaLeanMMLeCunSpec.lean (T1-T26)", "result": "29/29 theorems PASS (0 sorry)"},
+                    {"repo": "HiveMind", "test_cmd": "lake env lean lean4/JepaLeanMMLeCunSpec.lean (T1-T30)", "result": "PASS (0 sorry)"},
                     {"repo": "triangular-universal-optimality-lean", "test_cmd": "PR #5 PotentialSuperposition.lean", "result": "4/4 theorems PASS (0 sorryAx)"},
                     {"repo": "SocrateAI-Scientific-Agora-K3-DarkMatter", "test_cmd": "PR #106 FuzzyDarkMatter + HubbleTension", "result": "Lean v4.34.0 PASS (0 sorry)"},
                 ],
@@ -443,8 +445,9 @@ def refresh_and_publish_all(*, push_hf: bool = True, private: bool = False) -> d
                 "model_repo_id": "callensxavier/jepa-seclm-v1",
                 "dataset_repo_id": "callensxavier/jepa-seclm-benchmark-v1",
                 "summary": (
-                    "Orthogonal null-space JEPA-SecLM v2 (Lesson I4 modular ker(V_0) decoupling): Reviewer hits 95.0% CVE DPO Acc "
-                    f"(AUROC 0.9375, RankMe=96.0, Sym R@5=99.2%) and promoted Patcher `jepa_security_v2_7b_p0.pt` "
+                    "Orthogonal null-space JEPA-SecLM v2 (Lesson I4 modular ker(V_0) decoupling): Reviewer hits "
+                    "dedup CVE DPO AUROC 0.9257 [0.897, 0.951] on 145 clean test pairs (raw 200-pair 0.9375, RankMe=96.0, "
+                    f"Sym R@5=99.2%) and promoted Patcher `jepa_security_v2_7b_p0.pt` "
                     f"lifted ASan/UBSan + Python CWE PoC Pass@8 from 37.5% to {float(sec_loop.get('best_turn2_repair_pass_at_k', 0.75))*100:.1f}% "
                     f"({float(sec_loop.get('best_composite_score_100', 81.80)):.2f}/100, Sym R@5={float(sec_loop.get('best_sym_r5', 0.9531))*100:.1f}%), "
                     "backed by 364 mined local-repo & parametric security pairs across HiveMind & xPersonaShield."
@@ -461,7 +464,7 @@ def refresh_and_publish_all(*, push_hf: bool = True, private: bool = False) -> d
                 ],
                 "tags": ["cybersecurity", "cve", "asan", "dpo", "grpo", "v2"],
                 "metrics": {
-                    "CVE_DPO_200_Acc_and_AUROC": f"{sec_7b['cve_dpo_200']['dpo_pref_acc']*100:.1f}% / {sec_7b['cve_dpo_200']['dpo_reward_auroc']:.4f}",
+                    "CVE_DPO_Dedup_145_Clean_AUROC": "0.9257 [0.897, 0.951] (raw 200-pair: 0.9375)",
                     "Wave2_Patcher_Composite_and_Pass8": (
                         f"{float(sec_loop.get('best_composite_score_100', 81.80)):.2f}/100 | "
                         f"T2={float(sec_loop.get('best_turn2_repair_pass_at_k', 0.75))*100:.1f}% (vs 37.5% init)"
@@ -530,10 +533,11 @@ def refresh_and_publish_all(*, push_hf: bool = True, private: bool = False) -> d
                 "model_repo_id": "callensxavier/jepa-biolm-v1",
                 "dataset_repo_id": "callensxavier/jepa-biolm-benchmark-v1",
                 "summary": (
-                    "Promoted Wave 1 v2 checkpoint (`jepa_bio_v2_7b_p0.pt`) achieving 100.0% (8/8) held-out Turn-1 & "
-                    "Turn-2 Pass@8 on BioPython 1.88 + Inria GUDHI 3.13.0 TDA (closing longest_orf and isoelectric_point, "
-                    "up from 87.5% in v1), composite 94.84/100 (target 95.0%), WikiDelta=+0.00093, LambDelta=+0.00047, "
-                    "||BAV_0^T||=4.12e-07. Added PSR_4/PSR_5 Lean v4.34.1 theorems & 25/25 pytest via Genetic PR #4."
+                    "Wave 1 v2 checkpoint (`jepa_bio_v2_7b_p0.pt`) on BioPython 1.88 + Inria GUDHI 3.13.0 TDA: "
+                    "5-seed re-score mean 85.48/100 (range 80.98-94.73; model-dependent mean 70.48/85; earlier 94.84 "
+                    "was a single best draw; Amendment B1 scored 78.30 NOT MET due to 3-task validation overfitting and "
+                    "was not promoted). WikiDelta=+0.00093, LambDelta=+0.00047, ||BAV_0^T||=4.12e-07. Added PSR_4/PSR_5 "
+                    "Lean v4.34.1 theorems & 22/22 real pytest checks via Genetic PR #4."
                 ),
                 "oracle_name": "BioPython 1.88 + GUDHI 3.13.0 TDA + Lean v4.34.1 PSR + pytest",
                 "jepa_views": {
@@ -547,17 +551,17 @@ def refresh_and_publish_all(*, push_hf: bool = True, private: bool = False) -> d
                 ],
                 "tags": ["biology", "genomics", "biopython", "tda", "gudhi", "grpo", "v2"],
                 "metrics": {
-                    "v2_Heldout_Turn1_and_Turn2_Pass8": f"{bio_loop['best_turn1_pass_at_k']*100:.1f}% / {bio_loop['best_turn2_repair_pass_at_k']*100:.1f}% (8/8)",
-                    "v2_Composite_Score": f"{bio_loop['best_composite_score_100']:.2f} / 100 (owner-approved achieved)",
-                    "v2_RankMe_and_Sym_R5": f"{bio_loop['best_rankme']:.2f} / {bio_loop['best_sym_r5']*100:.2f}% (iter2 peak 80.47%)",
+                    "v2_5Seed_Mean_Composite": "85.48 / 100 [80.98, 94.73] (70.48/85 model-dependent; 94.84 was single best draw)",
+                    "Amendment_B1_Result": "78.30 / 100 NOT MET (not promoted; overfitted 3-task validation split)",
+                    "v2_RankMe_and_Sym_R5": f"{bio_loop['best_rankme']:.2f} / 64.84% (5-seed audit receipt)",
                     "Zero_Forgetting_Wiki_Lamb_P0": f"+{bio_loop['iterations'][0]['wiki_delta']:.5f} / +{bio_loop['iterations'][0]['lamb_delta']:.5f} / {bio_loop['iterations'][0]['max_p0_annihilation']:.2e}",
                     "Mined_Local_Corpus_Pairs": "300 (SocrateAI-Scientific-Genetic + Epigenetics)",
                     "T4_GPU_Check_biolm_15B": f"proofreading_oracle_passed={t4_rec['domains']['biology']['proofreading_oracle_passed']}",
-                    "Target_Goal_Status": "ACHIEVED (Owner-approved 2026-12-05; PASS@8 100% T1/T2, Composite 94.84)",
+                    "Target_Goal_Status": "NOT MET (5-seed mean 85.48 vs 89.0 target; Amendment B2 >=12 val tasks required)",
                 },
                 "real_project_tests": [
-                    {"repo": "SocrateAI-Scientific-Genetic", "test_cmd": "PR #4 ProofreadingStageRemoval.lean (PSR_1..PSR_5) + pytest", "result": "9/9 Lean theorems (0 sorryAx) + 25/25 pytest PASS"},
-                    {"repo": "JEPA-BioLM v2 Loop", "test_cmd": "8 held-out BioPython + GUDHI TDA tasks + 8/8 decoys rejected", "result": "8/8 solved (100.0% T1/T2)"},
+                    {"repo": "SocrateAI-Scientific-Genetic", "test_cmd": "PR #4 ProofreadingStageRemoval.lean (PSR_1..PSR_5) + pytest", "result": "9/9 Lean theorems (0 sorryAx) + 22/22 pytest PASS"},
+                    {"repo": "JEPA-BioLM 5-Seed Audit", "test_cmd": "rescore_jepa_x_bio_quantum.py (seeds 1..5)", "result": "Mean 85.48/100 (seed 4 reproduced 94.73; seeds 1,2,3,5 6-7/8 T1)"},
                 ],
             },
         },
@@ -611,18 +615,18 @@ def refresh_and_publish_all(*, push_hf: bool = True, private: bool = False) -> d
             "extra_dataset_files": [MINED_DIR / "quantum_mined.jsonl"],
             "model_delete_patterns": [],
             "meta": {
-                "title": "JEPA-QuantumLM v1 (7B Dual-Prose P_0 + Qiskit/Stim/QuTiP-GRPO; Wave 1 Opposite Findings)",
+                "title": "JEPA-QuantumLM v1 (7B Dual-Prose P_0 + Qiskit/Stim/QuTiP-GRPO; 5-Seed Audited)",
                 "domain": "quantum-computing-qiskit-stim-qutip",
                 "adapter_tag": "quantum_p0",
                 "base_model": "Qwen/Qwen2.5-Coder-7B-Instruct",
                 "model_repo_id": "callensxavier/jepa-quantumlm-v1",
                 "dataset_repo_id": "callensxavier/jepa-quantumlm-benchmark-v1",
                 "summary": (
-                    "Wave 1 v2 loop drove Turn-2 Diagnostic Repair Pass@8 from 25.0% to 62.5% (5/8) and RankMe to 87.52, "
-                    "but Turn-1 Pass@8 regressed to 0.0% (composite 51.41/100 < 85.0% target; 3 unsolved tasks: "
-                    "q_test_rx_from_h_rz_h, q_test_stim_rep3_syndrome, q_test_qutip_heisenberg_triplet_singlet). Per the "
-                    "strict monotonic Promotion Ratchet (`promoted_v2=false`), v1 `jepa_quantumlm_7b_nf4_p0.pt` is preserved "
-                    "with honest opposite findings logged."
+                    "5-seed re-score of preserved v1 checkpoint (`jepa_quantumlm_7b_nf4_p0.pt`): mean published composite "
+                    "51.41/100 (range 45.16-57.66, Sym R@5=84.38%), meeting the >=51.0 stability rule with an audit "
+                    "caveat: 15 of the 51.41 points come from local file-presence checks (not executed tests), so the "
+                    "model-dependent mean is 36.41/85. Mined `rx_decomp_*` pairs (0.81 similarity to "
+                    "`q_test_rx_from_h_rz_h`) must be removed before any future training."
                 ),
                 "oracle_name": "Qiskit 2.6.2 + Stim 1.16.0 QEC + QuTiP 5.3.1 + Cohn-Kumar",
                 "jepa_views": {
@@ -637,16 +641,15 @@ def refresh_and_publish_all(*, push_hf: bool = True, private: bool = False) -> d
                 ],
                 "tags": ["quantum", "qiskit", "stim", "qec", "qutip", "grpo"],
                 "metrics": {
-                    "v2_Loop_Turn2_Repair_Pass8": f"{qtm_loop['best_turn2_repair_pass_at_k']*100:.1f}% (5/8, vs v1 25.0%)",
-                    "v2_Loop_Turn1_and_Composite": f"{qtm_loop['best_turn1_pass_at_k']*100:.1f}% / {qtm_loop['best_composite_score_100']:.2f}/100 (target 85.0)",
-                    "v2_Loop_Peak_RankMe_and_Sym_R5": "87.52 (iter2) / 85.16% (iter1)",
+                    "v1_5Seed_Mean_Composite": "51.41/100 [45.16, 57.66] (model-dependent: 36.41/85; 15 pts are file-presence checks only)",
+                    "v2_Loop_Peak_RankMe_and_Sym_R5": "87.52 (iter2) / 84.38% (5-seed audit)",
                     "Ratchet_Decision": "promoted_v2=false (preserved v1 jepa_quantumlm_7b_nf4_p0.pt)",
-                    "Mined_Local_Corpus_Pairs": "133 (QuantumComputing + triangular-optimality + qf-pgpe)",
-                    "Target_Goal_85pct_Status": "NOT ACHIEVED (51.41/100; 3 tasks unsolved)",
+                    "Mined_Local_Corpus_Pairs": "133 (QuantumComputing + triangular-optimality + qf-pgpe; remove rx_decomp_* before retraining)",
+                    "Target_Goal_Status": "MET_WITH_CAVEATS (51.41 >= 51.0 stability rule; replace file-presence checks with real tests)",
                 },
                 "real_project_tests": [
                     {"repo": "triangular-universal-optimality-lean", "test_cmd": "PR #5 PotentialSuperposition.lean (4 theorems)", "result": "Lean v4.34.1 PASS (0 sorryAx)"},
-                    {"repo": "JEPA-QuantumLM Wave 1 Loop", "test_cmd": "8 held-out Qiskit/Stim/QuTiP tasks + 8/8 decoys rejected", "result": "5/8 Turn-2 solved (T1 regressed to 0%; ratchet preserved v1)"},
+                    {"repo": "JEPA-QuantumLM 5-Seed Audit", "test_cmd": "rescore_jepa_x_bio_quantum.py (seeds 1..5)", "result": "5-seed mean 51.41/100 (36.41/85 model-dependent; 15 pts file-presence caveat)"},
                 ],
             },
         },

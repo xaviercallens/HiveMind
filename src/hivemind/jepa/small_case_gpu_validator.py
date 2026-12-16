@@ -159,6 +159,9 @@ def run_small_case_specialist_brick(
     rank: int = 8,
     seed: int = 42,
     v0_shared: torch.Tensor | None = None,
+    amp_dtype: str | None = None,
+    sigreg_weight: float = 0.08,
+    eval_samples: int = 128,
 ) -> dict[str, Any]:
     """Train a compact P_0-projected specialist brick with pre-norm SIGReg and measure gates."""
     torch.manual_seed(seed)
@@ -167,6 +170,21 @@ def run_small_case_specialist_brick(
     is_cuda = dev.type == "cuda"
     if is_cuda:
         torch.cuda.reset_peak_memory_stats(dev)
+
+    if amp_dtype is None:
+        if is_cuda:
+            major_cc, minor_cc = torch.cuda.get_device_capability(dev)
+            effective_amp_dtype = select_turing_safe_amp_dtype(major_cc, minor_cc)["autocast_dtype"]
+        else:
+            effective_amp_dtype = "float32"
+    else:
+        effective_amp_dtype = str(amp_dtype).strip().lower()
+    if effective_amp_dtype not in ("float16", "bfloat16", "float32"):
+        raise ValueError(f"Unsupported amp_dtype {amp_dtype!r}; expected float16, bfloat16, or float32")
+
+    use_autocast = is_cuda and effective_amp_dtype in ("float16", "bfloat16")
+    autocast_torch_dtype = torch.float16 if effective_amp_dtype == "float16" else torch.bfloat16
+    scaler = torch.amp.GradScaler("cuda", enabled=(is_cuda and effective_amp_dtype == "float16"))
 
     # Shared frozen calibration basis V_0 (16 orthonormal axes) and base trunk W0
     if v0_shared is None:
@@ -181,14 +199,16 @@ def run_small_case_specialist_brick(
     g_w0 = torch.Generator().manual_seed(202)
     w0 = (torch.randn(d_model, d_model, generator=g_w0) * (1.0 / math.sqrt(d_model))).to(dev)
 
-    # Domain target perturbation purely inside ker(V_0) so a clean ground-truth solution exists
+    # Domain target perturbation purely inside ker(V_0), spectrally balanced with W0 so
+    # the rank-r task signal is strong without crushing full-manifold RankMe effective dimension.
     dom_seed = 303 if "rtx2070" in domain else 404
     g_dom = torch.Generator().manual_seed(dom_seed)
-    true_u = torch.randn(d_model, rank, generator=g_dom).to(dev) * 0.25
-    true_v = torch.randn(rank, d_model, generator=g_dom).to(dev) * 0.25
+    pert_scale = 0.35 / math.sqrt(float(max(rank, 1)))
+    true_u = torch.randn(d_model, rank, generator=g_dom).to(dev) * pert_scale
+    true_v = torch.randn(rank, d_model, generator=g_dom).to(dev) * pert_scale
     true_delta = (true_u @ true_v) @ p0
 
-    # Trainable low-rank P_0 adapter
+    # Trainable low-rank P_0 adapter (always kept in FP32 master precision)
     lora_a = nn.Parameter((torch.randn(rank, d_model, generator=g_dom) * 0.02).to(dev))
     lora_b = nn.Parameter(torch.zeros(d_model, rank, device=dev))
     opt = torch.optim.AdamW([lora_a, lora_b], lr=3.5e-2, weight_decay=1e-4)
@@ -196,25 +216,37 @@ def run_small_case_specialist_brick(
     # Domain probes projected onto ker(V_0) + clean prose probes in span(V_0)
     x_train = (torch.from_numpy(rng.normal(0.0, 1.0, size=(batch_size * 4, d_model)).astype(np.float32)) @ p0.cpu()).to(dev)
     y_train = x_train @ (w0 + true_delta).T
-    x_eval = (torch.from_numpy(rng.normal(0.0, 1.0, size=(64, d_model)).astype(np.float32)) @ p0.cpu()).to(dev)
+    n_eval = max(int(eval_samples), 64)
+    x_eval = (torch.from_numpy(rng.normal(0.0, 1.0, size=(n_eval, d_model)).astype(np.float32)) @ p0.cpu()).to(dev)
     y_eval = x_eval @ (w0 + true_delta).T
     prose_x = (torch.randn(32, 16, generator=g_w0).to(dev)) @ v0
 
     with torch.no_grad():
         loss_before = float(F.mse_loss(x_eval @ w0.T, y_eval).item())
 
-    for s in range(steps):
+    for _ in range(steps):
         idx = torch.randint(0, x_train.shape[0], (batch_size,), device=dev)
         xb = x_train[idx]
         yb = y_train[idx]
-        dw = (lora_b @ lora_a) @ p0
-        pred = xb @ (w0 + dw).T
-        loss_task = F.mse_loss(pred, yb)
-        loss_sigreg = sigreg_prenorm_epps_pulley_loss(pred, num_slices=32, num_knots=9)
-        loss = loss_task + 0.02 * loss_sigreg
         opt.zero_grad()
-        loss.backward()
-        opt.step()
+        if use_autocast:
+            with torch.amp.autocast("cuda", dtype=autocast_torch_dtype):
+                dw = (lora_b @ lora_a) @ p0
+                pred = xb @ (w0 + dw).T
+                loss_task = F.mse_loss(pred, yb)
+            loss_sigreg = sigreg_prenorm_epps_pulley_loss(pred.float(), num_slices=32, num_knots=9)
+            loss = loss_task.float() + float(sigreg_weight) * loss_sigreg
+            scaler.scale(loss).backward()
+            scaler.step(opt)
+            scaler.update()
+        else:
+            dw = (lora_b @ lora_a) @ p0
+            pred = xb @ (w0 + dw).T
+            loss_task = F.mse_loss(pred, yb)
+            loss_sigreg = sigreg_prenorm_epps_pulley_loss(pred, num_slices=32, num_knots=9)
+            loss = loss_task + float(sigreg_weight) * loss_sigreg
+            loss.backward()
+            opt.step()
 
     with torch.no_grad():
         dw_final = (lora_b @ lora_a) @ p0
@@ -231,11 +263,15 @@ def run_small_case_specialist_brick(
         "role": role,
         "domain": domain,
         "device": str(dev),
+        "amp_dtype": effective_amp_dtype,
         "steps": steps,
+        "d_model": d_model,
+        "eval_samples": n_eval,
         "heldout_loss_before": round(loss_before, 6),
         "heldout_loss_after": round(loss_after, 6),
         "heldout_gain_pct": round(gain_pct, 2),
         "rankme_effective_dim": round(rankme, 3),
+        "rankme_gate_passed": bool(rankme > 20.0),
         "collapsed_dims_pct": round(dead_pct, 3),
         "p0_annihilation_norm": float(f"{p0_leak:.3e}"),
         "prose_drift_mse": float(f"{prose_drift:.3e}"),

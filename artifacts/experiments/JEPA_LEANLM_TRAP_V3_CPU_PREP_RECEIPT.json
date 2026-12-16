@@ -1,0 +1,95 @@
+{
+  "schema": "hivemind.jepa_leanlm.trap_v3_cpu_prep_receipt/1",
+  "generated_utc": "2026-12-14T15:01:30Z",
+  "runtime_mode": "CPU_ONLY (0 MiB GPU VRAM)",
+  "elapsed_seconds": 4.21,
+  "lean_roots": [
+    "lean4"
+  ],
+  "deduplication_stats": {
+    "files_scanned": 4,
+    "raw_complete_theorems": 245,
+    "exact_duplicates_removed": 0,
+    "near_duplicates_removed": 0,
+    "unique_theorems_kept": 245
+  },
+  "split_counts": {
+    "train": 159,
+    "validation": 37,
+    "test": 49
+  },
+  "exported_splits": {
+    "train": "/tmp/hivemind_jepa_x_cpu_prep/lean4_dedup_train.jsonl",
+    "validation": "/tmp/hivemind_jepa_x_cpu_prep/lean4_dedup_validation.jsonl",
+    "test": "/tmp/hivemind_jepa_x_cpu_prep/lean4_dedup_test.jsonl"
+  },
+  "cpu_head_checkpoint": "/tmp/hivemind_jepa_x_cpu_prep/jepa_leanlm_trap_v3_head_cpu.pt",
+  "target_socrateai_datalake_uri": "gs://socrateai-datalake-gen-lang-client-0625573011/hivemind_la_ruche_vault/jepa_x/cpu_prep",
+  "trap_v3_cpu_training": {
+    "selection_protocol": "validation_only_single_final_test",
+    "feature_dim": 384,
+    "pair_coherence_features": 12,
+    "train_trap_negatives_total": 530,
+    "epochs_trained": 60,
+    "selected_epoch": 55,
+    "best_validation_auroc": 0.7253,
+    "baseline_cosine_test": {
+      "n_traps": 49,
+      "n_valid": 49,
+      "auroc": 0.5285,
+      "ci95": [
+        0.4152,
+        0.6472
+      ]
+    },
+    "trained_head_test": {
+      "n_traps": 49,
+      "n_valid": 49,
+      "auroc": 0.6968,
+      "ci95": [
+        0.5773,
+        0.7926
+      ]
+    },
+    "trained_head_test_by_family": {
+      "swap_nearest": {
+        "n_traps": 22,
+        "n_valid": 49,
+        "auroc": 0.6271,
+        "ci95": [
+          0.4917,
+          0.7542
+        ]
+      },
+      "lemma_subst": {
+        "n_traps": 7,
+        "n_valid": 49,
+        "auroc": 0.5627,
+        "ci95": [
+          0.3761,
+          0.7289
+        ]
+      },
+      "tactic_reverse": {
+        "n_traps": 10,
+        "n_valid": 49,
+        "auroc": 0.8796,
+        "ci95": [
+          0.7796,
+          0.9531
+        ]
+      },
+      "stmt_mutation": {
+        "n_traps": 10,
+        "n_valid": 49,
+        "auroc": 0.7612,
+        "ci95": [
+          0.5571,
+          0.9245
+        ]
+      }
+    },
+    "auroc_lift_over_baseline": 0.1683
+  },
+  "receipt_sha256": "aac5e44c023aa8039415c76aec8dca2052d11ab68439998de381562f19366d72"
+}

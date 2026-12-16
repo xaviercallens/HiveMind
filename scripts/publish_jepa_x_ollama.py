@@ -162,9 +162,10 @@ OLLAMA_PUBLICATION_SPECS: tuple[OllamaModelSpec, ...] = (
         title="JEPA-SecLM v2 (7.6B ker(V_0) C-ASan/UBSan & Python CWE Patcher)",
         summary=(
             "Promoted Wave 2 ASan/UBSan & Python CWE patcher inside Lesson-I4 decoupled ker(V_0): "
-            "95.0% CVE DPO Reviewer, 81.80/100 Patcher (75.0% T1/T2 Pass@8, 2x v1)."
+            "dedup CVE DPO AUROC 0.9257 [0.897, 0.951] on 145 clean test pairs (Run 7C 0.9671 [0.950, 0.981]), "
+            "81.80/100 Patcher (75.0% T1/T2 Pass@8, 2x v1)."
         ),
-        score_line="Reviewer 95.0% | Patcher 81.80/100 (75% T2 6/8; remaining: cwe787, cwe611)",
+        score_line="Dedup CVE AUROC 0.9257 (145 clean) | Patcher 81.80/100 (75% T2 6/8; remaining: cwe787, cwe611)",
         verifier_cmd="python3.11 scripts/seclm_cve_oracle_verifier.py",
         system_prompt=(
             "You are JEPA-SecLM v2 (Lesson I4 decoupled ker(V_0) C-ASan/UBSan & Python CWE patcher). "
@@ -184,10 +185,11 @@ OLLAMA_PUBLICATION_SPECS: tuple[OllamaModelSpec, ...] = (
         temperature=0.15,
         title="JEPA-BioLM v2 (7.6B ker(V_0) Genomics, BioPython & GUDHI TDA)",
         summary=(
-            "Owner-approved Wave 2 bioinformatics & topological data analysis specialist hitting 100.0% (8/8) "
-            "Turn-1/Turn-2 Pass@8 on BioPython 1.88 + Inria GUDHI 3.13.0 TDA (94.84/100 composite)."
+            "Wave 2 bioinformatics & topological data analysis specialist on BioPython 1.88 + Inria GUDHI 3.13.0 TDA: "
+            "5-seed mean 85.48/100 [80.98, 94.73] (70.48/85 model-dependent; earlier 94.84 was a single best draw; "
+            "Amendment B1 78.30 NOT MET and not promoted)."
         ),
-        score_line="100.0% T1/T2 Pass@8 (8/8) | Composite 94.84/100 (Owner-Approved)",
+        score_line="5-seed mean 85.48/100 [80.98-94.73] (94.84 was single best draw; B1 NOT MET)",
         verifier_cmd="python3.11 scripts/biolm_genomics_oracle_verifier.py",
         system_prompt=(
             "You are JEPA-BioLM v2 (7.6B ker(V_0) Genomics, BioPython & GUDHI TDA specialist). "
@@ -208,9 +210,10 @@ OLLAMA_PUBLICATION_SPECS: tuple[OllamaModelSpec, ...] = (
         title="JEPA-QuantumLM v2 (7.6B ker(V_0) Qiskit 2.6, Stim 1.16 & QuTiP 5.3)",
         summary=(
             "Quantum circuit decomposition, Stim surface/repetition QEC detectors, and trace-preserving "
-            "QuTiP Kraus channel specialist grounded in ker(V_0)."
+            "QuTiP Kraus channel specialist grounded in ker(V_0). 5-seed mean 51.41/100 [45.16, 57.66] "
+            "(caveat: 15 pts are local file-presence checks, not executed tests; model-dependent mean 36.41/85)."
         ),
-        score_line="v1 RankMe=106.2 / Sym R@5=89.8% | Wave 2 early 51.41/100 (62.5% T2, target 80%)",
+        score_line="5-seed mean 51.41/100 (36.41/85 model-dependent; 15 pts file-presence checks only)",
         verifier_cmd="python3.11 scripts/quantumlm_oracle_verifier.py",
         system_prompt=(
             "You are JEPA-QuantumLM v2 (7.6B ker(V_0) Qiskit 2.6, Stim 1.16 QEC & QuTiP 5.3 specialist). "
@@ -231,9 +234,10 @@ OLLAMA_PUBLICATION_SPECS: tuple[OllamaModelSpec, ...] = (
         title="JEPA-LeanLM v3 (7.6B P_0-Kernel-GRPO Lean 4.34.1 Prover)",
         summary=(
             "Formal Lean 4 v4.34.1 theorem prover trained strictly inside Dual-Prose ker(V_0) with zero sorry "
-            "across HiveMind T1-T26 (MiniF2F-Test 3.00x Base)."
+            "across HiveMind T1-T30 (MiniF2F-Test 3.00x Base). Dedup Run 7C CVE AUROC 0.9671 [0.950, 0.981]; "
+            "clean 199-theorem Trap v3 AUROC 0.6085 [0.554, 0.665] (old 40-trap 0.9187/0.9422 retired)."
         ),
-        score_line="98.0% CVE DPO | 0.919 LeanTrap AUROC | MiniF2F 3.00x Base (Owner-Approved)",
+        score_line="Dedup CVE AUROC 0.9671 | Trap v3 0.6085 (40-trap retired) | MiniF2F 3.00x Base",
         verifier_cmd="lake env lean <TargetFile>.lean",
         system_prompt=(
             "You are JEPA-LeanLM v3 (7.6B P_0-Kernel-GRPO), a formal Lean 4 v4.34.1 theorem prover trained "
@@ -253,10 +257,11 @@ OLLAMA_PUBLICATION_SPECS: tuple[OllamaModelSpec, ...] = (
         temperature=0.2,
         title="JEPA-LeanLM Edge v3 (1.54B Q8_0 Fast Lean 4 Prover & Premise Scorer)",
         summary=(
-            "Lightweight 1.54B Q8_0 null-space Lean 4 prover & epistemic trap scorer (~1.6 GB) for fast edge loops "
-            "before escalating hard obligations to the 7.6B prover."
+            "Lightweight 1.54B Q8_0 null-space Lean 4 prover & premise scorer (~1.6 GB) for fast CPU/edge loops "
+            "before escalating hard obligations to the 7.6B prover. Trap v3 AUROC 0.6085 [0.554, 0.665] on "
+            "199 held-out theorems (old 40-trap 0.9187/0.9422 retired)."
         ),
-        score_line="1.54B Q8_0 Edge (1.6 GB) | LeanTrap AUROC 0.919 (companion Run8F) | ker(V_0)",
+        score_line="1.54B Q8_0 Edge (1.6 GB) | Trap v3 AUROC 0.6085 [0.554, 0.665] (40-trap retired) | ker(V_0)",
         verifier_cmd="lake env lean <TargetFile>.lean",
         system_prompt=(
             "You are JEPA-LeanLM Edge v3 (1.54B Q8_0 ker(V_0)), a fast formal Lean 4 prover and premise selector. "

@@ -1,0 +1,58 @@
+# Copyright (c) 2024-2026 Xavier Callens / Project HiveMind. Licensed under the AGPL-3.0.
+# Pre-Registered JEPA-X Specialist Training & Promotion Configuration Template.
+# Copy this file to your experiment branch and commit BEFORE launching GPU training.
+
+schema: hivemind.jepa_x.training_config/1
+experiment_id: "jepa_x_custom_specialist_v1"
+domain: "lean4" # lean4 | security | rust_verus | biology | physics | quantum | control | robotics | crash_mechanics
+backbone_hf: "Qwen/Qwen2.5-Coder-7B-Instruct" # or Qwen/Qwen2.5-Coder-1.5B-Instruct for 8 GB / CPU edge
+scale: "7b" # 1.5b | 7b
+
+hardware:
+  precision_turing_sm75: "float16_fp32_master" # Tesla T4 / RTX 2070 (never bfloat16 on SM 7.5)
+  precision_ada_ampere: "bfloat16_fp32_master" # NVIDIA L4 / RTX 30xx-40xx
+  min_free_vram_mib: 4300
+  max_gpu_budget_seconds: 7200
+  cpu_only_prep: true
+
+corpus:
+  lean_roots:
+    - "lean4"
+    # - "/mnt/data" # Uncomment on local multi-million-line workstation
+  deduplication:
+    strip_comments: true
+    exact_sha256: true
+    near_dup_5gram_jaccard: 0.85
+  splits:
+    protocol: "validation_only_single_final_test"
+    val_fraction: 0.15
+    test_fraction: 0.20
+    test_seeds: [42, 137, 2026, 20261203, 20261214]
+
+nullspace_p0:
+  enabled: true
+  calibration_sets: ["wikitext2_disjoint", "lambada_disjoint"]
+  lora_rank: 32
+  lora_alpha: 64.0
+  adapt_layers: "mid_top12" # layers 16..27
+  max_annihilation_norm_gate: 1.0e-5
+
+jepa_objective:
+  arm: "C2_P0_SIGReg" # A_P0_SFT_GRPO | B_Unproj_JEPA | C1_P0_InfoNCE | C2_P0_SIGReg
+  sigreg_prenorm_weight: 0.15
+  sigreg_num_slices: 32
+  dpo_beta: 0.12
+  kl_anchor_beta: 0.16
+
+promotion_gates:
+  p0_annihilation_lt: 1.0e-5
+  dual_prose_nll_drift_lte: 0.005
+  rankme_min: 20.0
+  collapsed_dims_pct_max: 0.0
+  deterministic_oracle_required: true
+  pr_security_scanner_risk_score: 0
+
+storage:
+  socrateai_datalake_uri: "gs://socrateai-datalake-gen-lang-client-0625573011/hivemind_la_ruche_vault/jepa_x/runs"
+  require_private_bucket_iam: true
+  export_gguf_quant: "Q4_K_M"

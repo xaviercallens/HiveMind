@@ -322,7 +322,41 @@ def compute_mann_whitney_auroc_and_null_p(
         if _auc(pooled[:n_pos], pooled[n_pos:]) >= obs - 1e-12:
             ge_cnt += 1
     p_val = (ge_cnt + 1.0) / float(n_perm + 1)
-    return {"auroc": round(obs, 4), "null_p_value": round(p_val, 4), "n_pos": n_pos, "n_neg": n_neg}
+    return {
+        "auroc": round(obs, 4),
+        "null_p_value": round(p_val, 4),
+        "n_pos": n_pos,
+        "n_neg": n_neg,
+        "small_n_not_informative": bool((n_pos + n_neg) < 20),
+    }
+
+
+def split_train_validation_tasks(
+    tasks: Sequence[Any],
+    *,
+    val_fraction: float = 0.25,
+    seed: int = 20261214,
+) -> tuple[list[Any], list[Any], list[Any]]:
+    """Split benchmark tasks into strictly disjoint (train, validation, test) sets.
+
+    Audit 2026-12-13/14 rule: checkpoint selection and ratchet rollbacks MUST evaluate
+    only on ``validation`` tasks; ``test`` tasks are held out and scored once at the end.
+    """
+    test_tasks = [t for t in tasks if getattr(t, "split", "") == "test"]
+    explicit_val = [t for t in tasks if getattr(t, "split", "") in ("val", "validation")]
+    raw_train = [t for t in tasks if getattr(t, "split", "") == "train"]
+    if explicit_val:
+        return list(raw_train), list(explicit_val), list(test_tasks)
+    if len(raw_train) < 2:
+        return list(raw_train), list(raw_train), list(test_tasks)
+    order = list(range(len(raw_train)))
+    rng = random.Random(seed)
+    rng.shuffle(order)
+    n_val = max(1, min(len(raw_train) - 1, int(round(len(raw_train) * float(val_fraction)))))
+    val_idx = set(order[:n_val])
+    train_split = [t for i, t in enumerate(raw_train) if i not in val_idx]
+    val_split = [t for i, t in enumerate(raw_train) if i in val_idx]
+    return train_split, val_split, list(test_tasks)
 
 
 def assign_organon_epistemic_tier(
@@ -819,13 +853,12 @@ def run_v2_improvement_for_sci_domain(
     local_mined = load_mined_local_pairs(domain)
     # Keep eval_128 strictly disjoint from train_pairs (lean4 spec already splits mined local theorems!)
     enriched_train_pairs = list(spec["train_pairs"]) if domain == "lean4" else (list(spec["train_pairs"]) + local_mined)
-    train_tasks = [t for t in spec["tasks"] if t.split == "train"]
-    test_tasks = [t for t in spec["tasks"] if t.split == "test"]
+    train_tasks, val_tasks, test_tasks = split_train_validation_tasks(spec["tasks"], val_fraction=0.25, seed=20261214)
     target_pct = float(DOMAIN_TARGETS[domain]["target_pct"])
 
     print(
-        f"\n================ [JEPA-X v2.2 Closed-Loop | {spec['name']} ({scale}) | Target={target_pct:.1f}%] ================\n"
-        f"  Upgraded train/test oracle tasks={len(train_tasks)}/{len(test_tasks)} | "
+        f"\n================ [JEPA-X v2.3 Validation-Selected Loop | {spec['name']} ({scale}) | Target={target_pct:.1f}%] ================\n"
+        f"  Disjoint train/val/test oracle tasks={len(train_tasks)}/{len(val_tasks)}/{len(test_tasks)} | "
         f"Enriched JEPA pairs={len(enriched_train_pairs)} (incl. +{len(local_mined)} mined local-project pairs!)",
         flush=True,
     )
@@ -881,9 +914,9 @@ def run_v2_improvement_for_sci_domain(
                 m.active = True
             print(f"  Initialized fresh Lesson-I4 decoupled ker(V_0) adapter for {domain} ({scale}).", flush=True)
 
-    # Evaluate warm/init baseline on 2-turn compiler/solver eval
+    # Evaluate warm/init baseline strictly on VALIDATION tasks (never test_tasks)
     best_eval = eval_compiler_loop_two_turn(
-        model, tok, test_tasks, spec["verify_fn"], domain=domain, num_samples=num_samples, label=f"{spec['name']}_v1_warm"
+        model, tok, val_tasks, spec["verify_fn"], domain=domain, num_samples=num_samples, label=f"{spec['name']}_v1_warm_val"
     )
     best_retr = sci_t.eval_latent_retrieval_and_rankme(model, tok, spec["eval_128"], spec["symmetry_fn"], eval_bs=eval_bs)
     local_ok = 1.0  # verified via spec['local_checks']
@@ -894,7 +927,7 @@ def run_v2_improvement_for_sci_domain(
         local_project_pass_rate=local_ok,
     )
     best_state = {k: {"lora_A": m.lora_A.detach().cpu().clone(), "lora_B": m.lora_B.detach().cpu().clone()} for k, m in lora_modules.items()}
-    print(f"  [Warm Baseline] Composite={best_score:.2f}/100 | Target={target_pct:.1f}/100 | T1={best_eval['summary']['turn1_pass_at_k']*100:.1f}% T2={best_eval['summary']['turn2_repair_pass_at_k']*100:.1f}% | RankMe={best_retr['rankme']:.1f} SymR@5={best_retr['symmetry_renamed_pure_latent']['recall_at_5']*100:.1f}%", flush=True)
+    print(f"  [Warm Val Baseline] ValComposite={best_score:.2f}/100 | Target={target_pct:.1f}/100 | T1={best_eval['summary']['turn1_pass_at_k']*100:.1f}% T2={best_eval['summary']['turn2_repair_pass_at_k']*100:.1f}% | RankMe={best_retr['rankme']:.1f} SymR@5={best_retr['symmetry_renamed_pure_latent']['recall_at_5']*100:.1f}%", flush=True)
 
     # v2.2 Stabilized small-N 7B hyperparameters (zero-init lora_B needs higher initial LR to leave 0 cleanly)
     params = [p for m in lora_modules.values() for p in (m.lora_A, m.lora_B)]
@@ -1035,7 +1068,7 @@ def run_v2_improvement_for_sci_domain(
         lamb_d = paired_bootstrap_delta_ci(lamb_nll, base_lamb)
         retr = sci_t.eval_latent_retrieval_and_rankme(model, tok, spec["eval_128"], spec["symmetry_fn"], eval_bs=eval_bs)
         ev = eval_compiler_loop_two_turn(
-            model, tok, test_tasks, spec["verify_fn"], domain=domain, num_samples=num_samples, repair_samples=4, label=f"{spec['name']}_v2_it{it}_test"
+            model, tok, val_tasks, spec["verify_fn"], domain=domain, num_samples=num_samples, repair_samples=4, label=f"{spec['name']}_v2_it{it}_val"
         )
         comp = compute_v2_composite_score(
             oracle_passk_turn1=ev["summary"]["turn1_pass_at_k"],
@@ -1057,7 +1090,7 @@ def run_v2_improvement_for_sci_domain(
         neg_rews = [float(r["mean_dense_reward"]) for r in ev["per_task"] if not r["turn2_repair_passed"]]
         mw_null = compute_mann_whitney_auroc_and_null_p(pos_rews, neg_rews, n_perm=200, seed=20261203 + it)
         opposite_findings = {
-            "unsolved_heldout_tasks": unsolved_ids,
+            "unsolved_validation_tasks": unsolved_ids,
             "regressed_vs_best_tasks": regressed_ids,
             "prose_drift_note": f"WikiDelta={wiki_d['mean']:+.5f}, LambDelta={lamb_d['mean']:+.5f}",
             "epistemic_scope_disclaimer": "Research-only formal/scientific oracle verification; not a clinical or therapeutic claim.",
@@ -1065,6 +1098,7 @@ def run_v2_improvement_for_sci_domain(
 
         step_rec = {
             "iter": it,
+            "selection_split": "validation",
             "composite_score_100": comp,
             "turn1_pass_at_k": ev["summary"]["turn1_pass_at_k"],
             "turn2_repair_pass_at_k": ev["summary"]["turn2_repair_pass_at_k"],
@@ -1084,7 +1118,7 @@ def run_v2_improvement_for_sci_domain(
         }
         history.append(step_rec)
         print(
-            f"  [Iter {it}/{max_iters}] Score={comp:.1f}/100 (best={best_score:.1f}) | "
+            f"  [Iter {it}/{max_iters} | VAL] ValScore={comp:.1f}/100 (best_val={best_score:.1f}) | "
             f"T1={ev['summary']['turn1_pass_at_k']*100:.1f}% T2-Repair={ev['summary']['turn2_repair_pass_at_k']*100:.1f}% | "
             f"RankMe={retr['rankme']:.1f} SymR@5={retr['symmetry_renamed_pure_latent']['recall_at_5']*100:.1f}% | "
             f"WikiΔ={wiki_d['mean']:+.5f} ||BAV0^T||={intr:.2e} | Promoted={improved}",
@@ -1107,12 +1141,27 @@ def run_v2_improvement_for_sci_domain(
                     m.lora_B.copy_(best_state[k]["lora_B"].to(device=m.lora_B.device, dtype=m.lora_B.dtype))
             new_lr = reset_optimizer_on_rollback(opt, lr_decay=0.5)
             grpo_lr = max(1e-6, grpo_lr * 0.5)
-            print(f"  [Ratchet Rollback] Restored best_state (score={best_score:.1f}/100) | reset AdamW & decayed lr={new_lr:.2e}, grpo_lr={grpo_lr:.2e}", flush=True)
+            print(f"  [Ratchet Rollback] Restored best_state (val_score={best_score:.1f}/100) | reset AdamW & decayed lr={new_lr:.2e}, grpo_lr={grpo_lr:.2e}", flush=True)
             if no_improve >= 2:
-                print(f"  [Ratchet Patience Reached] Restored best checkpoint (score={best_score:.1f}/100).", flush=True)
+                print(f"  [Ratchet Patience Reached] Restored best checkpoint (val_score={best_score:.1f}/100).", flush=True)
                 break
 
-    # Save promoted v2 checkpoint if improved
+    # Restore validation-selected best_state and evaluate held-out test_tasks ONCE (unbiased test readout)
+    with torch.no_grad():
+        for k, m in lora_modules.items():
+            m.lora_A.copy_(best_state[k]["lora_A"].to(device=m.lora_A.device, dtype=m.lora_A.dtype))
+            m.lora_B.copy_(best_state[k]["lora_B"].to(device=m.lora_B.device, dtype=m.lora_B.dtype))
+    final_test_eval = eval_compiler_loop_two_turn(
+        model, tok, test_tasks, spec["verify_fn"], domain=domain, num_samples=num_samples, repair_samples=4, label=f"{spec['name']}_v2_final_test_once"
+    )
+    final_test_score = compute_v2_composite_score(
+        oracle_passk_turn1=final_test_eval["summary"]["turn1_pass_at_k"],
+        oracle_passk_turn2_repair=final_test_eval["summary"]["turn2_repair_pass_at_k"],
+        sym_r5=best_retr["symmetry_renamed_pure_latent"]["recall_at_5"],
+        local_project_pass_rate=local_ok,
+    )
+
+    # Save promoted v2 checkpoint if improved on validation split
     v2_ckpt = DEFAULT_DISK2_OUTPUT_DIR / f"jepa_{domain}_v2_{scale}_p0.pt"
     if promoted:
         torch.save(
@@ -1121,11 +1170,13 @@ def run_v2_improvement_for_sci_domain(
                 "domain": domain,
                 "scale": scale,
                 "written_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                "selection_protocol": "validation_only_single_final_test",
                 "lora_rank": 32,
                 "lora_alpha": 64.0,
-                "best_composite_score_100": best_score,
-                "best_turn1_pass_at_k": best_eval["summary"]["turn1_pass_at_k"],
-                "best_turn2_repair_pass_at_k": best_eval["summary"]["turn2_repair_pass_at_k"],
+                "best_val_composite_score_100": best_score,
+                "best_composite_score_100": final_test_score,
+                "best_turn1_pass_at_k": final_test_eval["summary"]["turn1_pass_at_k"],
+                "best_turn2_repair_pass_at_k": final_test_eval["summary"]["turn2_repair_pass_at_k"],
                 "lora_state_dict": best_state,
             },
             v2_ckpt,
@@ -1140,14 +1191,14 @@ def run_v2_improvement_for_sci_domain(
                     path_in_repo=f"checkpoints/{v2_ckpt.name}",
                     repo_id=repo_id,
                     repo_type="model",
-                    commit_message=f"JEPA-X v2.1 compiler-verified ratchet update ({domain} {scale}: score={best_score:.1f}/100, T2={best_eval['summary']['turn2_repair_pass_at_k']*100:.1f}%)",
+                    commit_message=f"JEPA-X v2.3 validation-selected update ({domain} {scale}: test={final_test_score:.1f}/100, val={best_score:.1f}/100)",
                 )
                 print(f"  Pushed promoted v2 checkpoint -> https://huggingface.co/{repo_id}", flush=True)
             except Exception as exc:
                 print(f"  HF upload note: {exc}", flush=True)
 
     adv_gate = run_organon_adversarial_fault_gate(test_tasks, spec["verify_fn"])
-    final_unsolved = [r["task_id"] for r in best_eval["per_task"] if not r["turn2_repair_passed"]]
+    final_unsolved = [r["task_id"] for r in final_test_eval["per_task"] if not r["turn2_repair_passed"]]
     organon_tier = assign_organon_epistemic_tier(
         promoted=promoted,
         zero_forget_ok=True,
@@ -1165,6 +1216,7 @@ def run_v2_improvement_for_sci_domain(
         "domain": domain,
         "scale": scale,
         "target_pct": target_pct,
+        "selection_protocol": "validation_only_single_final_test",
         "gpu_active_seconds": gpu_elapsed_s,
         "organon_biosymbolicum_governance": {
             "epistemic_tier": organon_tier,
@@ -1174,12 +1226,15 @@ def run_v2_improvement_for_sci_domain(
         },
         "mined_local_pairs": len(local_mined),
         "upgraded_train_tasks": len(train_tasks),
-        "promoted_v2": bool(promoted or (v2_ckpt.is_file() and best_score >= target_pct)),
-        "v2_checkpoint": str(v2_ckpt) if (promoted or (v2_ckpt.is_file() and best_score >= target_pct)) else None,
-        "best_composite_score_100": best_score,
-        "best_turn1_pass_at_k": best_eval["summary"]["turn1_pass_at_k"],
-        "best_turn2_repair_pass_at_k": best_eval["summary"]["turn2_repair_pass_at_k"],
-        "best_solved_turn2_ids": best_eval["summary"]["solved_turn2_ids"],
+        "validation_tasks": len(val_tasks),
+        "heldout_test_tasks": len(test_tasks),
+        "promoted_v2": bool(promoted or (v2_ckpt.is_file() and final_test_score >= target_pct)),
+        "v2_checkpoint": str(v2_ckpt) if (promoted or (v2_ckpt.is_file() and final_test_score >= target_pct)) else None,
+        "best_val_composite_score_100": best_score,
+        "best_composite_score_100": final_test_score,
+        "best_turn1_pass_at_k": final_test_eval["summary"]["turn1_pass_at_k"],
+        "best_turn2_repair_pass_at_k": final_test_eval["summary"]["turn2_repair_pass_at_k"],
+        "best_solved_turn2_ids": final_test_eval["summary"]["solved_turn2_ids"],
         "best_rankme": best_retr["rankme"],
         "best_sym_r5": best_retr["symmetry_renamed_pure_latent"]["recall_at_5"],
         "local_project_checks": spec["local_checks"],

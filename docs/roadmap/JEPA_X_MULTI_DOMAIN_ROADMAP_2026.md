@@ -42,7 +42,8 @@ Every JEPA-X AUROC was traced to its receipt, its evaluation code and its train/
 **Conclusions**
 - SecLM's CVE preference holds up after deduplication (0.93–0.97).
 - LeanLM's trap detection does not. On varied traps drawn from held-out theorems the v2 encoder sits at 0.61, and at chance for lemma substitution. The next LeanLM work should train against these four families (validation split only) and report trap v3, not the 40-trap figure.
-- Not yet checked: trap v3 with the Run 8F encoder, and whether the Run 6F encoder's training corpus contained the held-out theorems.
+- **Run 6F encoder vs v2 benchmark split overlap (`2026-12-14`, `E_JEPAX_RUN6F_V2_SPLIT_OVERLAP_AUDIT_2026-12-14.json`):** Confirmed. All 8 public sources in the v2 benchmark (`1,261` theorems) were ingested into the Run 6 / Run 6F `110,631`-pair corpus (`92%` train via `assign_deterministic_split(..., seed=20261130)`), while `benchmark_jepa_v2_vs_v1.py` and `benchmark_lean_trap_v3.py` shuffled independently (`seed=20261201`). Verified **18/19 (`94.74%`)** of eligible repo-local `hivemind_spec_lean4` held-out theorems sit in Run 6F's train pool (expected `~14.2%` per-item gradient exposure over 2,400 steps). Thus v2's `0.6085` Trap v3 score is an optimistic upper bound; future Trap v3 runs must filter `assign_deterministic_split != "train"` or score unseen deduplicated theorems.
+- **CPU Trap v3 baseline (`JEPA_LEANLM_TRAP_V3_CPU_PREP_RECEIPT.json`):** Train-only multi-family negatives + coherence features on repo `lean4/` (`245` theorems, `159/37/49` split) lifted single-shot validation-selected held-out test AUROC from `0.5898` to **`0.6968 [0.577, 0.793]`** (`tactic_reverse 0.880`, `stmt_mutation 0.761`, `swap_nearest 0.627`, `lemma_subst 0.563`). Still open: Trap v3 with the Run 8F encoder and GPU training on deduplicated `/mnt/data` Mathlib.
 
 **CHALLENGE-X M4.2, T4 half (14 Dec 2026, 00:13 Paris):**
 - ‖BAV₀ᵀ‖ = 8.3e-7: met.
@@ -192,4 +193,19 @@ User & operator guide: **[`docs/JEPA_X_USER_GUIDE.md`](../JEPA_X_USER_GUIDE.md)*
 | **`HM-S36-03`** | **Self-Hosted On-Prem DevSecOps PR Gate (`JEPA-SecLM`)** | `hivemind-jepa-seclm:v2`, `src/hivemind/security/pr_security_scanner.py`, `scripts/seclm_cve_oracle_verifier.py` | Local confidential CI/PR gate pairing `ASan`/`UBSan` + `PRSecurityScanner`. | `3,000 PTS / $HIVE` |
 | **`HM-S36-04`** | **Critical Systems & Open Robotics Pack (`RustLM + PhysLM + Reachy Mini`)** | `hivemind-jepa-rustlm:v2`, `hivemind-jepa-physlm:v2`, `src/hivemind/jepa/reachy_mini_jepa.py` | Formally verified Verus/SUNDIALS/`DOP853` digital twin + `JEPA-ReachyMini-v1` + `JEPA-ControlLM`. | `3,000 PTS / $HIVE` |
 | **`HM-S36-05`** | **Wave 3 Polite-GPU Target Closure & `Challenge-X1..X4`** | `scripts/jepa_x_v2_autonomous_improvement_loop.py`, `JEPAXatacaleplan.md` | Non-intrusive Wave 3 target closure (`RustLM`, `SecLM Patcher`, `QuantumLM`, `Kepler`) + `l'X`/`LeRobot`/`Mistral Crash Dynamics` research tracks. | `3,500 PTS / $HIVE` |
+
+---
+
+## 8. Post-Audit Loop Hardening, New HiveMind Models & 2026–2027 Campaign Launch (`2026-12-14`)
+
+- **Loop Hardening (`M4.1`/`M4.2` & Validation-Only Selection):**
+  - [`small_case_gpu_validator.py`](../../src/hivemind/jepa/small_case_gpu_validator.py) now executes real Turing-safe AMP autocast (`amp_dtype="float16"` on SM 7.5, `"float32"` on CPU) and balanced `ker(V_0)` conditioning, clearing `RankMe > 20` on CPU dry-run (`49.36 / 48.47`, `||BAV0^T|| = 3.73e-7`, `M4.1 = ACHIEVED`) ready for the T4 + RTX 2070 `M4.2` re-run.
+  - [`jepa_x_v2_autonomous_improvement_loop.py`](../../scripts/jepa_x_v2_autonomous_improvement_loop.py) now enforces strictly disjoint `(train, validation, test)` splitting via `split_train_validation_tasks`, selecting checkpoints on `validation` only and scoring `test` once at the end.
+- **New Models Integrated Across HiveMind (`8 → 11` `ker(V_0)` Specialists):**
+  - Added `hivemind/jepa-controllm-v2`, `hivemind/jepa-reachy-mini-v1`, and `hivemind/jepa-crashlm-v1` (plus honest Dec 13–14 `audit_note` annotations across all 11 specialists) into [`jepa_x_specialist_router.py`](../../src/hivemind/jepa/jepa_x_specialist_router.py), [`catalog.py`](../../src/hivemind/router/catalog.py), [`jepa_leanlm_server.py`](../../src/hivemind/jepa/jepa_leanlm_server.py), [`hivemind_producer_agent.py`](../../src/hivemind/router/hivemind_producer_agent.py), and the public OpenRouter gateway (`/v1/hivemind/jepa-x/models`, `/v1/hivemind/jepa-x/route`, `/v1/hivemind/jepa-x/repair-prompt`).
+- **Coordinated Campaign Hub (`/xmas-jepa`, `/challenge-x`, `/v1/hivemind/campaigns/jepa-x-2026`, `/calendar/jepa-x-xmas-2026.ics`) & Launch Kits:**
+  - **Christmas 2026 Massive Campaign (`Dec 15 – Jan 5`):** [`docs/campaigns/XMAS_2026_MASSIVE_CAMPAIGN_KIT.md`](../campaigns/XMAS_2026_MASSIVE_CAMPAIGN_KIT.md)
+  - **Yann LeCun & Randall Balestriero Open-Science Support Campaign:** [`docs/campaigns/YANN_LECUN_SUPPORT_CAMPAIGN_KIT.md`](../campaigns/YANN_LECUN_SUPPORT_CAMPAIGN_KIT.md)
+  - **École Polytechnique (`l'X`) Students & Reachy Mini / `LeRobot` Robotics Kit:** [`docs/campaigns/POLYTECHNIQUE_X_STUDENTS_AND_ROBOTICS_KIT.md`](../campaigns/POLYTECHNIQUE_X_STUDENTS_AND_ROBOTICS_KIT.md)
+
 

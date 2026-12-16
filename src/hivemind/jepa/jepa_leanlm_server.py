@@ -1203,6 +1203,9 @@ def create_jepa_leanlm_fastapi_app(
                 {"id": "hivemind/jepa-seclm-v2", "object": "model", "owned_by": "hivemind-socrateai"},
                 {"id": "hivemind/jepa-biolm-v2", "object": "model", "owned_by": "hivemind-socrateai"},
                 {"id": "hivemind/jepa-quantumlm-v2", "object": "model", "owned_by": "hivemind-socrateai"},
+                {"id": "hivemind/jepa-controllm-v2", "object": "model", "owned_by": "hivemind-socrateai"},
+                {"id": "hivemind/jepa-reachy-mini-v1", "object": "model", "owned_by": "hivemind-socrateai"},
+                {"id": "hivemind/jepa-crashlm-v1", "object": "model", "owned_by": "hivemind-socrateai"},
             ],
         }
 
@@ -1264,25 +1267,31 @@ def create_jepa_leanlm_fastapi_app(
                         "indexed_theorems": len(svc.theorems),
                     },
                 },
-                {"name": "hivemind-jepa-x-swarm:v2", "model": "hivemind-jepa-x-swarm:v2", "details": {"family": "jepa-x-6way-ker-v0-q4km", "parameter_size": "7.6B", "quantization_level": "Q4_K_M"}},
+                {"name": "hivemind-jepa-x-swarm:v2", "model": "hivemind-jepa-x-swarm:v2", "details": {"family": "jepa-x-ker-v0-q4km", "parameter_size": "7.6B", "quantization_level": "Q4_K_M"}},
                 {"name": "hivemind-jepa-physlm:v2", "model": "hivemind-jepa-physlm:v2", "details": {"family": "jepa-physlm-sundials-v2", "parameter_size": "7.6B", "quantization_level": "Q4_K_M"}},
                 {"name": "hivemind-jepa-rustlm:v2", "model": "hivemind-jepa-rustlm:v2", "details": {"family": "jepa-rustlm-verus-v2", "parameter_size": "7.6B", "quantization_level": "Q4_K_M"}},
                 {"name": "hivemind-jepa-seclm:v2", "model": "hivemind-jepa-seclm:v2", "details": {"family": "jepa-seclm-asan-v2", "parameter_size": "7.6B", "quantization_level": "Q4_K_M"}},
                 {"name": "hivemind-jepa-biolm:v2", "model": "hivemind-jepa-biolm:v2", "details": {"family": "jepa-biolm-genomics-v2", "parameter_size": "7.6B", "quantization_level": "Q4_K_M"}},
                 {"name": "hivemind-jepa-quantumlm:v2", "model": "hivemind-jepa-quantumlm:v2", "details": {"family": "jepa-quantumlm-qiskit-v2", "parameter_size": "7.6B", "quantization_level": "Q4_K_M"}},
+                {"name": "hivemind-jepa-controllm:v2", "model": "hivemind-jepa-controllm:v2", "details": {"family": "jepa-controllm-cbf-v2", "parameter_size": "7.6B", "quantization_level": "Q4_K_M"}},
+                {"name": "hivemind-jepa-reachy-mini:v1", "model": "hivemind-jepa-reachy-mini:v1", "details": {"family": "jepa-reachy-mini-stewart-sigreg-v1", "parameter_size": "1.5B", "quantization_level": "FP32-CPU"}},
+                {"name": "hivemind-jepa-crashlm:v1", "model": "hivemind-jepa-crashlm:v1", "details": {"family": "jepa-crashlm-clausius-duhem-v1", "parameter_size": "1.5B", "quantization_level": "Q4_K_M"}},
             ]
         }
 
     @app.get("/v2/jepa-x/models")
     def list_jepa_x_v2_models() -> dict[str, Any]:
+        scorecard = summarize_registry_scorecard()
         return {
             "schema": "hivemind.jepa_x.inference_models/2",
-            "specialists": summarize_registry_scorecard(),
+            "specialist_count": len(scorecard),
+            "routing_strategy": "sparse_topk_tsvm_k2 (E_CPU_4 / Lean4 T27-T30)",
+            "specialists": scorecard,
             "recommended_verifiers": RECOMMENDED_VERIFIER_BY_DOMAIN,
             "swarm_model": {
                 "public_model_id": "hivemind/jepa-x-swarm-v2",
                 "ollama_tag": "hivemind-jepa-x-swarm:v2",
-                "fusion": "Theorem T23 6-way ker(V_0) orthogonal subspace linear closure",
+                "fusion": "Theorem T23/T27-T30 ker(V_0) Sparse Top-2 + TSV-M orthogonal subspace routing",
             },
         }
 
@@ -1381,6 +1390,9 @@ def create_jepa_leanlm_fastapi_app(
                 "jepa-seclm",
                 "jepa-biolm",
                 "jepa-quantumlm",
+                "jepa-controllm",
+                "jepa-reachy-mini",
+                "jepa-crashlm",
             )
         )
         if is_jepa_x_domain_model and jepa_mode == "prove":

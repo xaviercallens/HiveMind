@@ -84,6 +84,23 @@ Before promoting ANY Rust, Bio, or Quantum checkpoint into **JEPA-X²** (`TSV-M`
 
 ---
 
+## 3.5. Unified `gcp-control-center` MCP & `.agents-shared/` Integration
+
+When running with the unified **`gcp-control-center`** MCP server (11 tools) and shared `.agents-shared/` skills (`agy` ↔ Claude Code) enabled:
+
+1. **Symlink the repo skill into `.agents-shared/skills/`** (optional 1-time sync):
+   ```bash
+   ln -sfn ~/HiveMind/.agents/skills/jepa-x2-t4-campaign-ops ~/.agents-shared/skills/jepa-x2-t4-campaign-ops
+   bash ~/.agents-shared/sync_links.sh
+   ```
+2. **Preferred MCP Tool Sequence:**
+   - **Preflight:** `gcp_finops_status` → `local_disk_status` → `redis_stm_query` → `jepa_x_status` (verify `>= 4,300 MiB` free VRAM & `<= 150 USD/mo`).
+   - **Train (GPU):** `gcp_service_start` (if T4 stopped) → `jepa_x_train` (or `bash scripts/launch_jepa_x2_t4_campaign.sh --stage rust_bio_quantum`).
+   - **Verify (CPU `0 MiB` VRAM):** `jepa_x_infer` + domain CPU oracles (`N >= 48` honest AUROC + 95% CI) → `gcp_test_all`.
+   - **Persist & Release:** `gcp_archive_state` (GCS / Data Agent Kit) → `redis_stm_sync` (log sealed receipt summary to centralized GCP Redis STM) → open Results PR → **`gcp_service_shutdown`** (or `bash scripts/release_gcp_gpu_and_cpu_vms.sh`).
+
+---
+
 ## 4. Reporting Back via GitHub PR & Mandatory VM Release
 
 1. Upload `~40 MB` `.pt` adapters & raw logs ONLY to private GCS:

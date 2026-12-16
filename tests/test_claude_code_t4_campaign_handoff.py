@@ -120,10 +120,31 @@ def test_t4_campaign_launcher_dry_run_and_safety_refusals() -> None:
     assert bad_stage.returncode != 0
 
 
+SKILL_MD = REPO_ROOT / ".agents" / "skills" / "jepa-x2-t4-campaign-ops" / "SKILL.md"
+
+
 def test_handoff_docs_and_launcher_security_hygiene() -> None:
     assert HANDOFF_DOC.is_file()
+    assert SKILL_MD.is_file()
+    skill_txt = SKILL_MD.read_text(encoding="utf-8")
+    assert skill_txt.startswith("---\nname: jepa-x2-t4-campaign-ops\n")
+    for mcp_tool in (
+        "gcp_finops_status",
+        "jepa_x_status",
+        "jepa_x_train",
+        "jepa_x_infer",
+        "redis_stm_sync",
+        "gcp_archive_state",
+        "gcp_service_shutdown",
+    ):
+        assert mcp_tool in skill_txt
+
+    dispatch = json.loads(DISPATCH_JSON.read_text(encoding="utf-8"))
+    assert dispatch["mcp_control_center_flow"]["server_name"] == "gcp-control-center"
+    assert "gcp_service_shutdown" in dispatch["mcp_control_center_flow"]["shutdown_tools"]
+
     scanner = PRSecurityScanner()
-    for p in (HANDOFF_DOC, DISPATCH_JSON, LAUNCHER_SH):
+    for p in (HANDOFF_DOC, DISPATCH_JSON, LAUNCHER_SH, SKILL_MD):
         txt = p.read_text(encoding="utf-8")
         assert PRIVATE_TOKEN_RE.search(txt) is None, f"Private token found in {p}"
         assert scanner.scan_text_for_payment_solicitation(txt, str(p)) == []

@@ -138,6 +138,26 @@ def mix_counts(n: int, k: int) -> list[int]:
     return [base + (1 if i < extra else 0) for i in range(k)]
 
 
+REPLAY_TARGET_SHARE = 19 / 64  # target-weighted replay: 19 of 64 sequences from the round's domain, the rest from the other five
+
+
+def replay_counts(n: int, target_index: int, k: int, target_share: float = REPLAY_TARGET_SHARE) -> list[int]:
+    """Sequence counts for a target-weighted replay round: ``round(n * target_share)`` for the target domain, the rest
+    split evenly over the other ``k - 1`` domains (``mix_counts``). Every domain keeps at least one sequence; sums to ``n``."""
+    for name, v in (("n", n), ("target_index", target_index), ("k", k)):
+        if isinstance(v, bool) or not isinstance(v, int):
+            raise ValueError(f"{name} must be an integer")
+    if isinstance(target_share, bool) or not isinstance(target_share, (int, float)) or not 0.0 < float(target_share) < 1.0:
+        raise ValueError("target_share must be a number strictly between 0 and 1")
+    if k < 2 or not 0 <= target_index < k:
+        raise ValueError(f"need k >= 2 and 0 <= target_index < k: k={k}, target_index={target_index}")
+    if n < k:
+        raise ValueError(f"need at least one sequence per domain: n={n}, k={k}")
+    t = min(max(1, round(n * float(target_share))), n - (k - 1))
+    rest = mix_counts(n - t, k - 1)
+    return rest[:target_index] + [t] + rest[target_index:]
+
+
 def interleave(parts: list[list[list[int]]]) -> list[list[int]]:
     """Round-robin the per-domain chunk lists so no domain forms a contiguous block of the shard."""
     if isinstance(parts, (str, bytes)) or not isinstance(parts, list) or not all(isinstance(p, list) for p in parts):
@@ -190,6 +210,8 @@ def build_train_spec(
     profile: str | None = None,
     custom_dir: str | None = None,
     custom_secret: bytes | None = None,
+    replay: bool = False,
+    chained_lr_cap: float | None = None,
 ) -> dict[str, Any]:
     if not isinstance(wu_id, str) or not wu_id.strip():
         raise ValueError("wu_id must be a non-empty string")
@@ -224,6 +246,12 @@ def build_train_spec(
         domain = str(custom[2]["domain"])
     elif domain not in _SOURCES and domain != MIX:
         raise ValueError(f"unknown domain {domain!r}; choose from {DOMAIN_ORDER} or {MIX!r}")
+    if not isinstance(replay, bool):
+        raise ValueError("replay must be a boolean")
+    if replay and (custom is not None or domain not in MIX_DOMAINS):
+        raise ValueError(f"replay needs one of the six evaluated domains {MIX_DOMAINS} (not {MIX!r} or custom shards); got {domain!r}")
+    if chained_lr_cap is not None and (isinstance(chained_lr_cap, bool) or not isinstance(chained_lr_cap, (int, float)) or not 0 < chained_lr_cap < 1):
+        raise ValueError("chained_lr_cap must be a positive learning rate below 1")
     prof = PROFILES[profile] if profile else None
     if prof:  # a profile fixes the sizes; explicit arguments are ignored so a big workunit cannot be built half-sized
         seq_len, n_seq, micro_batch, rank, alpha = prof["seq_len"], prof["n_seq"], prof["micro_batch"], prof["rank"], prof["alpha"]
@@ -235,6 +263,12 @@ def build_train_spec(
         pool = custom[0]
         start = (shard_index * n_seq) % len(pool)
         train = [pool[(start + i) % len(pool)] for i in range(min(n_seq, len(pool)))]  # a cursor past the end wraps; the held-out chunks are a separate file
+    elif replay:
+        # target-weighted replay (rescued Oct 2026 T4 variant; off by default, not yet measured): the round's domain takes
+        # REPLAY_TARGET_SHARE of the shard and the other five evaluated domains share the rest, interleaved
+        counts = replay_counts(n_seq, MIX_DOMAINS.index(domain), len(MIX_DOMAINS))
+        parts = [_chunks(domain_ids(tok, d, "train", shard_index, c * seq_len), seq_len, c) for d, c in zip(MIX_DOMAINS, counts)]
+        train = interleave(parts)
     elif domain == MIX:
         # a stratified round: every round sees all of MIX_DOMAINS in equal share (one-domain rounds turned the adapter into a math/biomed specialist that lost on the rest)
         counts = mix_counts(n_seq, len(MIX_DOMAINS))
@@ -245,6 +279,11 @@ def build_train_spec(
     # the held-out set of EVERY domain is always evaluated, so a round trained on French also shows what it did to English
     # a stratified round is judged on the domains it trains on: the chain's ratchet compares means, so the set must match the head's (the six the chain has always reported)
     eval_domains = MIX_DOMAINS if domain == MIX else DOMAIN_ORDER
+    if replay:  # a replay round trains on the six evaluated domains, so it is judged on the same six as a MIX round
+        eval_domains = MIX_DOMAINS
+    lr_capped = chained_lr_cap is not None and bool(start_adapter_sha256) and lr > chained_lr_cap
+    if lr_capped:
+        lr = float(chained_lr_cap)
     eval_sets = {d: _chunks(domain_ids(tok, d, "eval", 0, n_eval * seq_len), seq_len, n_eval) for d in eval_domains}
     if custom is not None:
         eval_sets[domain] = custom[1][:n_eval]  # the user's own held-out chunks are reported next to the built-in domains
@@ -254,6 +293,10 @@ def build_train_spec(
         "rng_seed": rng_seed, "init_seed": init_seed, "shard_index": shard_index, "domain": domain,
         "train_tokens": train, "eval_tokens": eval_sets["general"], "eval_sets": eval_sets,
     }
+    if replay:
+        spec["replay"] = {"target": domain, "target_share": REPLAY_TARGET_SHARE, "counts": dict(zip(MIX_DOMAINS, counts))}
+    if lr_capped:
+        spec["chained_lr_cap"] = float(chained_lr_cap)
     if prof:
         spec.update({"app": prof["app"], "profile": profile, "min_gpu_ram_mb": prof["min_gpu_ram_mb"], "seq_len": seq_len})
     if start_adapter_sha256:

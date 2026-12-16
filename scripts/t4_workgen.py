@@ -162,6 +162,8 @@ def main() -> int:
     ap.add_argument("--profile", choices=sorted(PROFILES), default=STANDARD, help="standard: any GPU >= 3.5 GB; big: its own app, plan class and adapter chain for GPUs >= 10 GB")
     ap.add_argument("--night-only", action="store_true", help="create work only 22:00-07:00 Europe/Paris (community work: offered when end-user load is lowest)")
     ap.add_argument("--mix", action="store_true", help="stratified rounds over the six evaluated domains instead of one domain per round (the single-domain pattern failed the train-to-serve gate)")
+    ap.add_argument("--replay", action="store_true", help="target-weighted replay: each round keeps its domain (19/64 of the shard) and replays the other five evaluated domains (not yet measured; off by default)")
+    ap.add_argument("--chained-lr-cap", type=float, default=None, help="cap the learning rate of rounds that start from the chain head (e.g. 2.5e-5); off by default")
     ap.add_argument("--once", action="store_true")
     a = ap.parse_args()
     prof = PROFILES[a.profile]
@@ -185,10 +187,11 @@ def main() -> int:
                     domain = DOMAIN_ORDER[(rnd - 1) % len(DOMAIN_ORDER)]  # one domain per round; each domain advances its own cursor
                     shard = ((rnd - 1) // len(DOMAIN_ORDER)) % a.shards
                 spec = build_train_spec(name, shard_index=shard, domain=domain, inner_steps=a.inner_steps, segment_steps=a.segment_steps,
-                                        start_adapter_sha256=head["sha256"] if head else None, profile=None if not big else a.profile)
+                                        start_adapter_sha256=head["sha256"] if head else None, profile=None if not big else a.profile,
+                                        replay=bool(a.replay) and domain != MIX, chained_lr_cap=a.chained_lr_cap)
                 eval_domains = sorted((spec.get("eval_sets") or {}).keys())
                 spec["eval_basis"] = {
-                    "basis_id": "6_domain_mix_stratified" if domain == MIX else f"{len(eval_domains)}_domain_extended",
+                    "basis_id": "6_domain_mix_stratified" if domain == MIX else ("6_domain_replay_target_weighted" if spec.get("replay") else f"{len(eval_domains)}_domain_extended"),
                     "domains": eval_domains,
                     "domain_count": len(eval_domains),
                     "held_out_set": "8x128_tokens_per_domain",

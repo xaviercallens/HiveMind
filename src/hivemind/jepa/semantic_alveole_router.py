@@ -975,6 +975,162 @@ class CompactPairedViewJepaRouter:
             raise ValueError("prompts must be a non-empty sequence of strings")
         return tuple(self.route_prompt(p) for p in prompts)
 
+    @torch.no_grad()
+    def certify_router_lipschitz(self) -> dict[str, float]:
+        """Compute outward-rounded L2 spectral norm upper bound on ``prompt_proj``."""
+        smax = float(torch.linalg.svdvals(self.prompt_proj).max().item())
+        upper = math.nextafter(math.nextafter(smax * (1.0 + 1e-12), math.inf), math.inf)
+        return {
+            "prompt_proj_spectral_norm_upper": float(upper),
+            "temperature": float(self.config.temperature),
+            "normalized_entropy_cosine_lipschitz_upper": float(
+                math.nextafter(2.0 / self.config.temperature, math.inf)
+            ),
+        }
+
+    @torch.no_grad()
+    def route_features_e8_certified(
+        self,
+        features: torch.Tensor | Sequence[float],
+        *,
+        scale: float = 0.03,
+        prompt_sha256: str | None = None,
+    ) -> dict[str, Any]:
+        """Route an E8-compressed prompt feature vector with mathematically certified zero-misroute guard.
+
+        Quantizes ``features`` (padded to a multiple of 8 if needed; exact 32 x 8 E8 blocks for
+        default ``input_dim=256``) onto ``scale * E8^k``, propagates outward-rounded Cauchy-Schwarz
+        and normalized-entropy Lipschitz bounds (``|Delta H_norm| <= 2 * eps_cos / tau``), and emits
+        a certified decision directly from E8 codewords ONLY when top-1 winner AND all OOD triggers
+        are provably invariant; otherwise escalates cleanly to exact ``route_features``.
+        """
+        if isinstance(scale, bool) or not isinstance(scale, (int, float)) or not math.isfinite(float(scale)) or float(scale) <= 0.0:
+            raise ValueError("scale must be a positive finite float")
+        x = _to_cpu_f64_tensor(features, "features", ndim=1)
+        if int(x.shape[0]) != self.input_dim:
+            raise ValueError(f"features dim {int(x.shape[0])} != router input_dim {self.input_dim}")
+
+        from hivemind.compress.lattice_quantizer import factorised_rate_bits_per_dim, nearest_e8
+
+        s = float(scale)
+        pad = (-self.input_dim) % 8
+        x_pad = torch.cat([x, torch.zeros(pad, dtype=torch.float64)]) if pad else x
+        rows = x_pad.numpy().reshape(-1, 8) / s
+        cw = nearest_e8(rows)
+        x_hat_np = (cw * s).reshape(-1)[: self.input_dim]
+        x_hat = torch.from_numpy(x_hat_np.copy())
+        rate_bpd = float(factorised_rate_bits_per_dim("E8", cw))
+
+        eps_x = math.nextafter(
+            math.nextafter(float(torch.linalg.vector_norm(x - x_hat).item()) * (1.0 + 1e-13), math.inf),
+            math.inf,
+        )
+        lip = self.certify_router_lipschitz()
+        l_proj = lip["prompt_proj_spectral_norm_upper"]
+        eps_raw = math.nextafter(math.nextafter(l_proj * eps_x * (1.0 + 1e-13), math.inf), math.inf)
+
+        # Evaluate router on E8-compressed prompt vector
+        z_raw_hat = (self.prompt_proj @ x_hat) + self.prompt_bias - self.latent_center
+        z_norm_hat = float(torch.linalg.vector_norm(z_raw_hat).item())
+        x_norm_hat = float(torch.linalg.vector_norm(x_hat).item())
+
+        # Can certify directly only when neither x nor z_raw can cross the zero-norm floor
+        certified_direct = False
+        eps_cos = 2.0
+        eps_norm_ent = 1.0
+        if (
+            x_norm_hat > self.config.eps + eps_x
+            and z_norm_hat > self.config.eps + eps_raw
+        ):
+            eps_cos = min(
+                2.0,
+                math.nextafter(math.nextafter((2.0 * eps_raw) / z_norm_hat * (1.0 + 1e-13), math.inf), math.inf),
+            )
+            eps_norm_ent = math.nextafter(
+                math.nextafter((2.0 * eps_cos) / self.config.temperature * (1.0 + 1e-13), math.inf),
+                math.inf,
+            )
+            z_unit_hat = z_raw_hat / z_norm_hat
+            cos_hat = torch.clamp(self.alveole_prototypes @ z_unit_hat, min=-1.0, max=1.0)
+            w_hat = _stable_softmax_1d(cos_hat / self.config.temperature)
+            _, norm_ent_hat = compute_routing_entropy(w_hat, eps=self.config.eps)
+
+            # Exact sound interval for normalized Shannon entropy via per-class softmax bounds [w_lo, w_hi]
+            c_lo = torch.clamp(cos_hat - eps_cos, min=-1.0, max=1.0) / self.config.temperature
+            c_hi = torch.clamp(cos_hat + eps_cos, min=-1.0, max=1.0) / self.config.temperature
+            shift = float(c_hi.max().item())
+            e_lo_vec = torch.exp(c_lo - shift)
+            e_hi_vec = torch.exp(c_hi - shift)
+            sum_hi = float(e_hi_vec.sum().item())
+            sum_lo = float(e_lo_vec.sum().item())
+            h_lo_acc = 0.0
+            h_hi_acc = 0.0
+            inv_e = 1.0 / math.e
+            for k_i in range(self.num_alveoles):
+                el_k = float(e_lo_vec[k_i].item())
+                eh_k = float(e_hi_vec[k_i].item())
+                w_lo_k = max(self.config.eps, min(1.0, el_k / max(el_k + (sum_hi - eh_k), self.config.eps)))
+                w_hi_k = max(w_lo_k, min(1.0, eh_k / max(eh_k + (sum_lo - el_k), self.config.eps)))
+                hl_k = -w_lo_k * math.log(w_lo_k)
+                hh_k = -w_hi_k * math.log(w_hi_k)
+                h_lo_acc += min(hl_k, hh_k)
+                if w_lo_k <= inv_e <= w_hi_k:
+                    h_hi_acc += inv_e
+                else:
+                    h_hi_acc += max(hl_k, hh_k)
+            log_k = math.log(float(self.num_alveoles))
+            norm_ent_lo = max(0.0, math.nextafter(h_lo_acc / log_k, -math.inf), norm_ent_hat - eps_norm_ent)
+            norm_ent_hi = min(1.0, math.nextafter(h_hi_acc / log_k, math.inf), norm_ent_hat + eps_norm_ent)
+
+            cos_list = [float(v) for v in cos_hat.tolist()]
+            ranked = sorted(range(self.num_alveoles), key=lambda idx: (-cos_list[idx], idx))
+            top1_cos_hat = cos_list[ranked[0]]
+            margin_hat = top1_cos_hat - cos_list[ranked[1]]
+
+            top1_stable = margin_hat > 2.0 * eps_cos
+            ent_stable = (norm_ent_hi < self.config.max_normalized_entropy) or (
+                norm_ent_lo > self.config.max_normalized_entropy
+            )
+            cos_thresh_stable = abs(top1_cos_hat - self.config.min_cosine_similarity) > eps_cos
+            margin_thresh_stable = (
+                True
+                if self.config.min_top2_margin <= 0.0
+                else abs(margin_hat - self.config.min_top2_margin) > 2.0 * eps_cos
+            )
+
+            if top1_stable and ent_stable and cos_thresh_stable and margin_thresh_stable:
+                certified_direct = True
+                receipt = self.route_features(x_hat, prompt_sha256=prompt_sha256)
+            else:
+                receipt = self.route_features(x, prompt_sha256=prompt_sha256)
+        else:
+            receipt = self.route_features(x, prompt_sha256=prompt_sha256)
+
+        return {
+            "receipt": receipt,
+            "certified_from_e8": certified_direct,
+            "escalated_to_exact": not certified_direct,
+            "scale": s,
+            "rate_bits_per_dim": rate_bpd,
+            "compression_ratio_vs_fp32": float((32.0 * self.input_dim) / max(rate_bpd * self.input_dim + 32.0, 1.0)),
+            "eps_x_upper": eps_x,
+            "eps_cos_upper": eps_cos,
+            "eps_norm_entropy_upper": eps_norm_ent,
+        }
+
+    def route_prompt_e8_certified(self, prompt: str, *, scale: float = 0.03) -> dict[str, Any]:
+        """Hash prompt text, quantize features on E8, and route with certified zero-misroute guard."""
+        if not isinstance(prompt, str):
+            raise TypeError(f"prompt must be a str, got {type(prompt).__name__}")
+        prompt_hash = hashlib.sha256(prompt.encode("utf-8")).hexdigest()
+        feats = extract_prompt_features(
+            prompt,
+            feature_dim=self.input_dim,
+            char_ngram_range=self.config.char_ngram_range,
+            eps=self.config.eps,
+        )
+        return self.route_features_e8_certified(feats, scale=scale, prompt_sha256=prompt_hash)
+
 
 # ---------------------------------------------------------------------------
 # 5. Closed-Form Paired-View JEPA Fitting & Temperature Calibration

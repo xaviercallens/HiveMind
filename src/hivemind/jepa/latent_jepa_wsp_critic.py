@@ -392,6 +392,21 @@ class FrozenLatentJepaPredictor:
             out = out + x
         return out.detach()
 
+    @torch.no_grad()
+    def certify_lipschitz_upper(self) -> float:
+        """Compute exact outward-rounded global L2 Lipschitz upper bound on ``f_phi``."""
+        s1 = float(torch.linalg.svdvals(self.w1).max().item())
+        lip = math.nextafter(math.nextafter(s1 * (1.0 + 1e-12), math.inf), math.inf)
+        if self.mode == "mlp":
+            assert self.w2 is not None
+            act_lip = {"gelu": 1.13, "silu": 1.10, "tanh": 1.0}[self.activation]
+            s2 = float(torch.linalg.svdvals(self.w2).max().item())
+            s2_ub = math.nextafter(math.nextafter(s2 * (1.0 + 1e-12), math.inf), math.inf)
+            lip = math.nextafter(math.nextafter(lip * act_lip * s2_ub, math.inf), math.inf)
+        if self.residual:
+            lip = math.nextafter(lip + 1.0, math.inf)
+        return float(lip)
+
 
 def build_frozen_jepa_predictor(
     ctx_dim: int,
@@ -597,6 +612,92 @@ class LatentSurpriseReport:
             "stopgrad_enforced": self.stopgrad_enforced,
             "predictor_sha256": self.predictor_sha256,
         }
+
+
+@torch.no_grad()
+def evaluate_jepa_surprise_e8_certified(
+    predictor: FrozenLatentJepaPredictor,
+    z_ctx: torch.Tensor,
+    z_target: torch.Tensor,
+    *,
+    scale: float = 0.04,
+) -> dict[str, Any]:
+    """Evaluate E_JEPA on E8-compressed latent batches with outward-rounded certified enclosure intervals.
+
+    Compresses ``z_ctx`` and ``z_target`` onto ``scale * E8^k`` (padding to multiples of 8 if
+    needed), evaluates ``f_phi(z_ctx_hat) - z_target_hat``, and propagates ``L_phi * eps_ctx + eps_tgt``
+    via the triangle inequality to produce ``[e_jepa_lo, e_jepa_hi]`` mathematically guaranteed
+    to enclose the exact uncompressed ``mean_l2_sq_surprise``.
+    """
+    if not isinstance(predictor, FrozenLatentJepaPredictor):
+        raise TypeError(f"predictor must be FrozenLatentJepaPredictor, got {type(predictor).__name__}")
+    if isinstance(scale, bool) or not isinstance(scale, (int, float)) or not math.isfinite(float(scale)) or float(scale) <= 0.0:
+        raise ValueError("scale must be a positive finite float")
+    xc = _require_fp_tensor(z_ctx, "z_ctx", ndim=2).detach()
+    xt = _require_fp_tensor(z_target, "z_target", ndim=2).detach()
+    if int(xc.shape[0]) != int(xt.shape[0]):
+        raise ValueError("z_ctx and z_target must have identical batch size")
+    if int(xc.shape[1]) != predictor.ctx_dim or int(xt.shape[1]) != predictor.target_dim:
+        raise ValueError("z_ctx / z_target widths must match predictor ctx_dim / target_dim")
+
+    from hivemind.compress.lattice_quantizer import factorised_rate_bits_per_dim, nearest_e8
+
+    s = float(scale)
+
+    def _quant_batch(mat: torch.Tensor) -> tuple[torch.Tensor, list[float], float]:
+        n_rows, d = int(mat.shape[0]), int(mat.shape[1])
+        pad = (-d) % 8
+        padded = torch.cat([mat, torch.zeros((n_rows, pad), dtype=torch.float64)], dim=1) if pad else mat
+        rows = padded.numpy().reshape(-1, 8) / s
+        cw = nearest_e8(rows)
+        q_mat = torch.from_numpy((cw * s).reshape(n_rows, d + pad)[:, :d].copy())
+        res_l2 = torch.linalg.vector_norm(mat - q_mat, dim=1).tolist()
+        eps_list = [math.nextafter(math.nextafter(float(r) * (1.0 + 1e-13), math.inf), math.inf) for r in res_l2]
+        rate = float(factorised_rate_bits_per_dim("E8", cw))
+        return q_mat, eps_list, rate
+
+    xc_hat, eps_ctx, rate_ctx = _quant_batch(xc)
+    xt_hat, eps_tgt, rate_tgt = _quant_batch(xt)
+
+    lip_phi = predictor.certify_lipschitz_upper()
+    pred_hat = predictor.predict(xc_hat).detach()
+    diff_hat = pred_hat - xt_hat
+    r_hat_norms = torch.linalg.vector_norm(diff_hat, dim=1).tolist()
+
+    n_samples = int(xc.shape[0])
+    lo_sum = 0.0
+    hi_sum = 0.0
+    for i in range(n_samples):
+        delta_i = math.nextafter(
+            math.nextafter(lip_phi * eps_ctx[i] + eps_tgt[i], math.inf),
+            math.inf,
+        )
+        r_lo = max(0.0, math.nextafter(float(r_hat_norms[i]) - delta_i, -math.inf))
+        r_hi = math.nextafter(float(r_hat_norms[i]) + delta_i, math.inf)
+        lo_sum = math.nextafter(lo_sum + math.nextafter(r_lo * r_lo, -math.inf), -math.inf)
+        hi_sum = math.nextafter(hi_sum + math.nextafter(r_hi * r_hi, math.inf), math.inf)
+
+    e_lo = max(0.0, math.nextafter(lo_sum / float(n_samples), -math.inf))
+    e_hi = math.nextafter(hi_sum / float(n_samples), math.inf)
+    e_hat = float(torch.mean(torch.sum(diff_hat * diff_hat, dim=1)).item())
+
+    # Exact float64 reference surprise for verification telemetry
+    exact_diff = predictor.predict(xc).detach() - xt
+    e_exact = float(torch.mean(torch.sum(exact_diff * exact_diff, dim=1)).item())
+    mean_rate = 0.5 * (rate_ctx + rate_tgt)
+
+    return {
+        "n_samples": n_samples,
+        "scale": s,
+        "predictor_lipschitz_upper": lip_phi,
+        "mean_rate_bits_per_dim": mean_rate,
+        "compression_ratio_vs_fp32": float(32.0 / max(mean_rate, 1e-6)),
+        "e_jepa_approx": e_hat,
+        "e_jepa_interval_lo": e_lo,
+        "e_jepa_interval_hi": e_hi,
+        "e_jepa_exact": e_exact,
+        "certified_enclosure": bool(e_lo <= e_exact <= e_hi),
+    }
 
 
 @torch.no_grad()

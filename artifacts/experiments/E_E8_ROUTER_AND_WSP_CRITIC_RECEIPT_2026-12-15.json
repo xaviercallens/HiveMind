@@ -1,0 +1,55 @@
+{
+  "generated_at_utc": "2026-12-16T05:18:38.333863+00:00",
+  "latent_jepa_wsp_critic_e8": {
+    "linear": {
+      "bad_enclosed": true,
+      "bad_exact": 7.822726,
+      "bad_interval": [
+        7.007437,
+        8.696086
+      ],
+      "compression_ratio_vs_fp32": 5.91,
+      "good_enclosed": true,
+      "good_exact": 0.247407,
+      "good_interval": [
+        0.126133,
+        0.430242
+      ],
+      "good_vs_bad_strictly_separated_from_e8": true,
+      "predictor_lipschitz_upper": 1.828868
+    },
+    "mlp": {
+      "bad_enclosed": true,
+      "bad_exact": 7.9461,
+      "bad_interval": [
+        5.931942,
+        10.271975
+      ],
+      "compression_ratio_vs_fp32": 5.91,
+      "good_enclosed": true,
+      "good_exact": 0.389384,
+      "good_interval": [
+        0.064219,
+        1.025887
+      ],
+      "good_vs_bad_strictly_separated_from_e8": true,
+      "predictor_lipschitz_upper": 6.219344
+    }
+  },
+  "receipt_sha256": "10adcaecc4221f9cc0790c71253553ae3515cb2ba4d7cd238bc4ff989840acbd",
+  "schema": "hivemind.e8_router_and_wsp_critic_receipt.v1",
+  "semantic_alveole_router_e8": {
+    "certified_direct_fraction": 0.8,
+    "certified_direct_from_e8": 8,
+    "fallback_trigger_mismatches": 0,
+    "lipschitz_certificate": {
+      "normalized_entropy_cosine_lipschitz_upper": 10.0,
+      "prompt_proj_spectral_norm_upper": 3.162278,
+      "temperature": 0.2
+    },
+    "mean_compression_ratio_vs_fp32": 41.979,
+    "n_eval_prompts": 10,
+    "selected_alveole_misroutes": 0,
+    "zero_misroutes_verified": true
+  }
+}

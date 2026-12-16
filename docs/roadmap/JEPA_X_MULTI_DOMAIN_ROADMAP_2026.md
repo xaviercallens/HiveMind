@@ -208,4 +208,25 @@ User & operator guide: **[`docs/JEPA_X_USER_GUIDE.md`](../JEPA_X_USER_GUIDE.md)*
   - **Yann LeCun & Randall Balestriero Open-Science Support Campaign:** [`docs/campaigns/YANN_LECUN_SUPPORT_CAMPAIGN_KIT.md`](../campaigns/YANN_LECUN_SUPPORT_CAMPAIGN_KIT.md)
   - **École Polytechnique (`l'X`) Students & Reachy Mini / `LeRobot` Robotics Kit:** [`docs/campaigns/POLYTECHNIQUE_X_STUDENTS_AND_ROBOTICS_KIT.md`](../campaigns/POLYTECHNIQUE_X_STUDENTS_AND_ROBOTICS_KIT.md)
 
+---
+
+## 9. JEPA-X² (`JEPA-X^2`) Continuous GPU-Train / CPU-Infer Roadmap (`2026-12-16`)
+
+Following the merge of PRs `#1160`, `#1161`, `#1163`–`#1168` (`main @ 22051cb`) and the delivery of **JEPA-X²** (`PR #1169`, `3/3 CI pass` — torch-free `int8` E8 11-specialist certified router, $\ker(V_0)$ `TSV-M` whitening, `/v2/jepa-x2/*` FastAPI, and outward-rounded DiLoCo Multi-Krum/EF21/Nesterov interval certification), the next multi-sprint continuous loop is codified in:
+
+- **Detailed Continuous Roadmap & Step-by-Step Workflow:** [`docs/roadmap/JEPA_X2_CONTINUOUS_LOOP_ROADMAP_2026_2027.md`](./JEPA_X2_CONTINUOUS_LOOP_ROADMAP_2026_2027.md)
+- **Executable 6-Stage Pipeline & FinOps Ratchet:** [`src/hivemind/jepa/jepa_x2_continuous_pipeline.py`](../../src/hivemind/jepa/jepa_x2_continuous_pipeline.py) + [`scripts/run_jepa_x2_continuous_campaign.py`](../../scripts/run_jepa_x2_continuous_campaign.py)
+- **Stage 2 Deterministic CPU Python Oracle (12 Tasks):** [`scripts/python_jepa_x2_oracle_verifier.py`](../../scripts/python_jepa_x2_oracle_verifier.py)
+- **Machine-Readable Workflow Manifest:** [`workflows/jepa_x2_gpu_train_cpu_infer_workflow.json`](../../workflows/jepa_x2_gpu_train_cpu_infer_workflow.json)
+
+**Canonical Execution Order (warm-starting strictly from prior campaign checkpoints):**
+1. **Lean 4** (`jepa_leanlm_run8d_7b_p0_kernel_grpo.pt` / `run8f`) →
+2. **Python** (`jepa_security_v2_7b_p0.pt` / `jepa_seclm_15b_p0.pt`) →
+3. **Rust** (`jepa_rust_verus_v2_7b_p0.pt`) →
+4. **Bio** (`jepa_bio_v2_7b_p0.pt`, B2 `>= 12` val guard) →
+5. **Physics** (`jepa_phys_v2_7b_p0.pt`, 5-seed + Kepler) →
+6. **Quantum** (`jepa_quantum_v2_7b_p0.pt`, real pytest + dedup `N > 250`).
+
+All training runs execute strictly on ephemeral self-destructing Spot GPUs (`~1.96 USD` full 6-stage cycle on T4 Spot / `~3.92 USD` on L4 Spot, well inside the `150 USD/mo` budget) or free local RTX 2070, while all inference and oracle verification run strictly on **CPU (`0 MiB` GPU VRAM)**.
+
 

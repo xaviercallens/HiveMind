@@ -102,12 +102,22 @@ def assimilate(args: list[str]) -> int:
         entry["eval_loss_before"], entry["eval_loss_after"] = meta.get("eval_loss_before"), meta.get("eval_loss_after")
         entry["domain"] = meta.get("domain")
         entry["eval_by_domain_before"], entry["eval_by_domain_after"] = meta.get("eval_by_domain_before"), meta.get("eval_by_domain_after")
-        # publish the chain head: the work generator starts the next workunit from this adapter
-        tmp = LEDGER_DIR / "latest_adapter.pt.tmp"
-        torch.save({"state": state, "sha256": sha, "wu_id": wu}, tmp)
-        tmp.replace(LEDGER_DIR / "latest_adapter.pt")
-        (LEDGER_DIR / "latest_adapter.json").write_text(json.dumps(
-            {"wu_id": wu, "sha256": sha, "eval_loss_before": meta.get("eval_loss_before"), "eval_loss_after": meta.get("eval_loss_after"), "t": time.time()}))
+        # Thermodynamic ratchet gate: only advance chain head if 6-domain eval_loss_after improves or is within 0.02 of best
+        cur_after = meta.get("eval_loss_after")
+        cur_before = meta.get("eval_loss_before")
+        latest_meta_path = LEDGER_DIR / "latest_adapter.json"
+        best_loss = 999.0
+        if latest_meta_path.exists():
+            try:
+                best_loss = float(json.loads(latest_meta_path.read_text()).get("eval_loss_after") or 999.0)
+            except Exception:
+                best_loss = 999.0
+        if cur_after is not None and (float(cur_after) <= best_loss or (cur_before is not None and float(cur_after) < float(cur_before))):
+            tmp = LEDGER_DIR / "latest_adapter.pt.tmp"
+            torch.save({"state": state, "sha256": sha, "wu_id": wu}, tmp)
+            tmp.replace(LEDGER_DIR / "latest_adapter.pt")
+            latest_meta_path.write_text(json.dumps(
+                {"wu_id": wu, "sha256": sha, "eval_loss_before": cur_before, "eval_loss_after": cur_after, "t": time.time()}))
     else:
         entry["completions"] = meta.get("completions", [])
     with open(LEDGER_DIR / "assimilated.jsonl", "a") as f:

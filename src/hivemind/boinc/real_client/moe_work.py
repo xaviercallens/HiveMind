@@ -110,7 +110,24 @@ def build_train_spec(
     if domain not in _SOURCES:
         raise ValueError(f"unknown domain {domain!r}; choose from {DOMAIN_ORDER}")
     tok = AutoTokenizer.from_pretrained(model_id, cache_dir=HF_CACHE)
-    train = _chunks(domain_ids(tok, domain, "train", shard_index, n_seq * seq_len), seq_len, n_seq)
+    # Multi-domain interleaved replay: 19 chunks from target domain + 9 chunks from each of the 5 other domains (64 total)
+    # Prevents catastrophic forgetting across the 6 MoE domains while emphasizing the target domain.
+    dom_chunks = {
+        d: _chunks(domain_ids(tok, d, "train", shard_index, (19 if d == domain else 9) * seq_len), seq_len, (19 if d == domain else 9))
+        for d in DOMAIN_ORDER
+    }
+    train = []
+    other_doms = [d for d in DOMAIN_ORDER if d != domain]
+    for step_idx in range(19):
+        if step_idx < len(dom_chunks[domain]):
+            train.append(dom_chunks[domain][step_idx])
+        if step_idx < 9:
+            for od in other_doms:
+                if step_idx < len(dom_chunks[od]):
+                    train.append(dom_chunks[od][step_idx])
+    train = train[:n_seq]
+    if start_adapter_sha256 and lr > 2.5e-5:
+        lr = 2.5e-5
     # the held-out set of EVERY domain is always evaluated, so a round trained on French also shows what it did to English
     eval_sets = {d: _chunks(domain_ids(tok, d, "eval", 0, n_eval * seq_len), seq_len, n_eval) for d in DOMAIN_ORDER}
     spec = {

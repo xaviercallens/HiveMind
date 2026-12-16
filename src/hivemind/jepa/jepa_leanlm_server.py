@@ -45,6 +45,12 @@ from hivemind.jepa.jepa_x_specialist_router import (
     resolve_jepa_x_inference_route,
     summarize_registry_scorecard,
 )
+from hivemind.jepa.jepa_x2_router import (
+    JEPA_X2_OLLAMA_TAG,
+    JEPA_X2_PUBLIC_MODEL_ID,
+    route_jepa_x2_prompt,
+    summarize_jepa_x2_models,
+)
 from hivemind.jepa.latent_jepa_wsp_critic import (
     compute_payload_sha256,
     fit_frozen_jepa_predictor_closed_form,
@@ -1197,6 +1203,7 @@ def create_jepa_leanlm_fastapi_app(
                     "object": "model",
                     "owned_by": "hivemind-socrateai",
                 },
+                {"id": JEPA_X2_PUBLIC_MODEL_ID, "object": "model", "owned_by": "hivemind-socrateai"},
                 {"id": "hivemind/jepa-x-swarm-v2", "object": "model", "owned_by": "hivemind-socrateai"},
                 {"id": "hivemind/jepa-physlm-v2", "object": "model", "owned_by": "hivemind-socrateai"},
                 {"id": "hivemind/jepa-rustlm-v2", "object": "model", "owned_by": "hivemind-socrateai"},
@@ -1267,6 +1274,7 @@ def create_jepa_leanlm_fastapi_app(
                         "indexed_theorems": len(svc.theorems),
                     },
                 },
+                {"name": JEPA_X2_OLLAMA_TAG, "model": JEPA_X2_OLLAMA_TAG, "details": {"family": "jepa-x2-e8-certified-tsvm-ker-v0", "parameter_size": "7.6B", "quantization_level": "E8-INT8+Q4_K_M"}},
                 {"name": "hivemind-jepa-x-swarm:v2", "model": "hivemind-jepa-x-swarm:v2", "details": {"family": "jepa-x-ker-v0-q4km", "parameter_size": "7.6B", "quantization_level": "Q4_K_M"}},
                 {"name": "hivemind-jepa-physlm:v2", "model": "hivemind-jepa-physlm:v2", "details": {"family": "jepa-physlm-sundials-v2", "parameter_size": "7.6B", "quantization_level": "Q4_K_M"}},
                 {"name": "hivemind-jepa-rustlm:v2", "model": "hivemind-jepa-rustlm:v2", "details": {"family": "jepa-rustlm-verus-v2", "parameter_size": "7.6B", "quantization_level": "Q4_K_M"}},
@@ -1298,6 +1306,14 @@ def create_jepa_leanlm_fastapi_app(
     @app.post("/v2/jepa-x/route")
     def route_jepa_x_v2(req: SemanticRouteRequest) -> dict[str, Any]:
         return resolve_jepa_x_inference_route("hivemind/jepa-x-swarm-v2", req.prompt)
+
+    @app.get("/v2/jepa-x2/models")
+    def list_jepa_x2_models() -> dict[str, Any]:
+        return summarize_jepa_x2_models()
+
+    @app.post("/v2/jepa-x2/route")
+    def route_jepa_x2(req: SemanticRouteRequest) -> dict[str, Any]:
+        return route_jepa_x2_prompt(req.prompt)
 
     @app.post("/v2/jepa-x/repair-prompt")
     def repair_prompt_jepa_x_v2(req: JepaXRepairPromptRequest) -> dict[str, Any]:

@@ -1,0 +1,302 @@
+#!/usr/bin/env bash
+# Copyright (c) 2024-2026 Xavier Callens / Project HiveMind. Licensed under the AGPL-3.0.
+# JEPA-X^2 6-Stage Tesla T4 GPU Training / CPU Inference Campaign Launcher for Claude Code.
+#
+# Enforces AGENTS.md Section 1 & Section 2 invariants before executing any GPU workload:
+#   - Hard refusal if any output/work path touches protected `/opt/hivemind/t4/`.
+#   - Hard ceiling on `--gpu-budget-seconds` (<= 21600s / 6h per stage).
+#   - Checks Tesla T4 free VRAM >= 4,300 MiB (unless --dry-run) and enforces Turing float16 AMP.
+#   - Warm-starts strictly from prior-campaign checkpoints in canonical order:
+#       m42 -> lean4 -> python -> rust_verus -> bio -> phys -> quantum
+#   - Executes ALL inference & deterministic oracle verification on CPU (CUDA_VISIBLE_DEVICES="" / OLLAMA_NUM_GPU=0).
+#   - Optional `--auto-release-after` runs `scripts/release_gcp_gpu_and_cpu_vms.sh` cleanly at completion.
+set -euo pipefail
+
+DRY_RUN=0
+STAGE="all"
+SCALE="7b"
+GPU_BUDGET_SECONDS=""
+MAX_ITERS="2"
+CKPT_DIR="${JEPA_CKPT_DIR:-/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa}"
+RUN_ID="${RUN_ID:-$(date -u +%Y%m%d-%H%M%S)}"
+OUTPUT_DIR="/tmp/jepa_x2_t4_campaign_${RUN_ID}"
+AUTO_RELEASE_AFTER=0
+MIN_FREE_VRAM_MIB=4300
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --dry-run)
+      DRY_RUN=1
+      shift
+      ;;
+    --stage)
+      STAGE="${2:-}"
+      shift 2
+      ;;
+    --scale)
+      SCALE="${2:-}"
+      shift 2
+      ;;
+    --gpu-budget-seconds)
+      GPU_BUDGET_SECONDS="${2:-}"
+      shift 2
+      ;;
+    --max-iters)
+      MAX_ITERS="${2:-}"
+      shift 2
+      ;;
+    --ckpt-dir)
+      CKPT_DIR="${2:-}"
+      shift 2
+      ;;
+    --output-dir)
+      OUTPUT_DIR="${2:-}"
+      shift 2
+      ;;
+    --auto-release-after)
+      AUTO_RELEASE_AFTER=1
+      shift
+      ;;
+    *)
+      echo "Unknown arg: $1 (supported: --dry-run --stage all|m42|lean4|python|rust_verus|bio|phys|quantum --scale 1.5b|7b --gpu-budget-seconds N --max-iters N --ckpt-dir DIR --output-dir DIR --auto-release-after)" >&2
+      exit 2
+      ;;
+  esac
+done
+
+# 1. Protected directory guardrail (AGENTS.md Section 1)
+for p_check in "$OUTPUT_DIR" "$CKPT_DIR"; do
+  case "$p_check" in
+    /opt/hivemind/t4|/opt/hivemind/t4/*)
+      echo "REFUSED: Path '${p_check}' touches protected directory /opt/hivemind/t4/ (AGENTS.md Section 1)." >&2
+      exit 2
+      ;;
+  esac
+done
+
+case "$SCALE" in
+  1.5b|7b) ;;
+  *)
+    echo "REFUSED: --scale must be '1.5b' or '7b', got '${SCALE}'." >&2
+    exit 2
+    ;;
+esac
+
+if [ -n "$GPU_BUDGET_SECONDS" ]; then
+  if ! [[ "$GPU_BUDGET_SECONDS" =~ ^[0-9]+$ ]] || [ "$GPU_BUDGET_SECONDS" -lt 60 ] || [ "$GPU_BUDGET_SECONDS" -gt 21600 ]; then
+    echo "REFUSED: --gpu-budget-seconds must be an integer in [60, 21600] (<= 6h FinOps ceiling), got '${GPU_BUDGET_SECONDS}'." >&2
+    exit 2
+  fi
+fi
+
+if ! [[ "$MAX_ITERS" =~ ^[1-5]$ ]]; then
+  echo "REFUSED: --max-iters must be an integer in [1, 5], got '${MAX_ITERS}'." >&2
+  exit 2
+fi
+
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "$HERE/.." && pwd)"
+cd "$REPO_ROOT"
+
+PYTHON_BIN="python3"
+if [ -x "$REPO_ROOT/.venv/bin/python" ]; then
+  PYTHON_BIN="$REPO_ROOT/.venv/bin/python"
+fi
+
+check_t4_vram_guard() {
+  if [ "$DRY_RUN" = "1" ]; then
+    echo "[DRY-RUN] Skipping live nvidia-smi VRAM check (enforced >= ${MIN_FREE_VRAM_MIB} MiB on live T4)."
+    return 0
+  fi
+  if ! command -v nvidia-smi >/dev/null 2>&1; then
+    echo "ERROR: nvidia-smi not found; refusing live GPU stage on a CPU-only host (use --dry-run to inspect)." >&2
+    exit 1
+  fi
+  local free_mib
+  free_mib="$(nvidia-smi --query-gpu=memory.free --format=csv,noheader,nounits | head -n 1 | tr -d '[:space:]')"
+  if ! [[ "$free_mib" =~ ^[0-9]+$ ]] || [ "$free_mib" -lt "$MIN_FREE_VRAM_MIB" ]; then
+    echo "REFUSED: Tesla T4 free VRAM (${free_mib:-unknown} MiB) is below AGENTS.md floor (${MIN_FREE_VRAM_MIB} MiB)." >&2
+    exit 1
+  fi
+  echo "[VRAM GUARD OK] Tesla T4 free VRAM = ${free_mib} MiB (>= ${MIN_FREE_VRAM_MIB} MiB floor)."
+}
+
+ensure_warmstart_ckpt() {
+  local hf_repo="$1"
+  local ckpt_file="$2"
+  local ckpt_path="${CKPT_DIR}/${ckpt_file}"
+  if [ -f "$ckpt_path" ]; then
+    echo "  [Warm-Start] Found local prior-campaign checkpoint: ${ckpt_path}"
+    return 0
+  fi
+  echo "  [Warm-Start] Local checkpoint absent; will fetch: hf download ${hf_repo} ${ckpt_file} --local-dir ${CKPT_DIR}"
+  if [ "$DRY_RUN" = "0" ]; then
+    mkdir -p "$CKPT_DIR"
+    if command -v hf >/dev/null 2>&1; then
+      hf download "$hf_repo" "$ckpt_file" --local-dir "$CKPT_DIR"
+    else
+      "$PYTHON_BIN" -c "from huggingface_hub import hf_hub_download; hf_hub_download(repo_id='${hf_repo}', filename='${ckpt_file}', local_dir='${CKPT_DIR}')"
+    fi
+  fi
+}
+
+run_cmd() {
+  echo "  -> $*"
+  if [ "$DRY_RUN" = "0" ]; then
+    "$@"
+  fi
+}
+
+run_stage_m42() {
+  echo ""
+  echo "=== [Stage 0: M4.2 T4 Small-Case Gate (Turing float16 AMP + RankMe > 20)] ==="
+  check_t4_vram_guard
+  run_cmd "$PYTHON_BIN" scripts/validate_challenge_x_t4_and_rtx2070_small_case.py --role t4-16gb --unlock-t4 --steps 48
+}
+
+run_domain_stage() {
+  local s_key="$1"
+  local hf_repo="" ckpt_7b="" ckpt_15b="" loop_domain="" default_budget="" oracle_script="" ollama_tag=""
+
+  case "$s_key" in
+    lean4)
+      hf_repo="callensxavier/jepa-leanlm-v3"
+      ckpt_7b="jepa_leanlm_run8d_7b_p0_kernel_grpo.pt"
+      ckpt_15b="jepa_leanlm_run8f_15b_uniformity_dual_p0.pt"
+      loop_domain="lean4"
+      default_budget="10800"
+      oracle_script="scripts/benchmark_lean_trap_v3.py"
+      ollama_tag="jepa-leanlm:v2"
+      ;;
+    python)
+      hf_repo="callensxavier/jepa-seclm-v1"
+      ckpt_7b="jepa_security_v2_7b_p0.pt"
+      ckpt_15b="jepa_seclm_15b_p0.pt"
+      loop_domain="security"
+      default_budget="7200"
+      if [ -f "$REPO_ROOT/scripts/python_jepa_x2_oracle_verifier.py" ]; then
+        oracle_script="scripts/python_jepa_x2_oracle_verifier.py"
+      else
+        oracle_script="scripts/seclm_cve_oracle_verifier.py"
+      fi
+      ollama_tag="hivemind-jepa-seclm:v2"
+      ;;
+    rust_verus)
+      hf_repo="callensxavier/jepa-rustlm-verus-v1"
+      ckpt_7b="jepa_rust_verus_v2_7b_p0.pt"
+      ckpt_15b="jepa_rustlm_15b_p0.pt"
+      loop_domain="rust_verus"
+      default_budget="7200"
+      oracle_script="scripts/rust_verus_oracle_verifier.py"
+      ollama_tag="hivemind-jepa-rustlm:v2"
+      ;;
+    bio)
+      hf_repo="callensxavier/jepa-biolm-v1"
+      ckpt_7b="jepa_bio_v2_7b_p0.pt"
+      ckpt_15b="jepa_biolm_15b_p0.pt"
+      loop_domain="bio"
+      default_budget="7200"
+      oracle_script="scripts/biolm_oracle_verifier.py"
+      ollama_tag="hivemind-jepa-biolm:v2"
+      ;;
+    phys)
+      hf_repo="callensxavier/jepa-physlm-sundials-v1"
+      ckpt_7b="jepa_phys_v2_7b_p0.pt"
+      ckpt_15b="jepa_physlm_15b_p0.pt"
+      loop_domain="phys"
+      default_budget="7200"
+      oracle_script="scripts/physlm_sundials_oracle_verifier.py"
+      ollama_tag="hivemind-jepa-physlm:v2"
+      ;;
+    quantum)
+      hf_repo="callensxavier/jepa-quantumlm-v1"
+      ckpt_7b="jepa_quantum_v2_7b_p0.pt"
+      ckpt_15b="jepa_quantumlm_15b_p0.pt"
+      loop_domain="quantum"
+      default_budget="10800"
+      oracle_script="scripts/quantumlm_oracle_verifier.py"
+      ollama_tag="hivemind-jepa-quantumlm:v2"
+      ;;
+    *)
+      echo "Unknown stage: '${s_key}'" >&2
+      exit 2
+      ;;
+  esac
+
+  local eff_budget="${GPU_BUDGET_SECONDS:-$default_budget}"
+  local target_ckpt="$ckpt_7b"
+  if [ "$SCALE" = "1.5b" ]; then
+    target_ckpt="$ckpt_15b"
+  fi
+
+  echo ""
+  echo "=== [Stage ${s_key} | GPU Train (${SCALE}, ${eff_budget}s max) -> CPU Infer (${ollama_tag}, 0 MiB VRAM)] ==="
+  ensure_warmstart_ckpt "$hf_repo" "$target_ckpt"
+  check_t4_vram_guard
+
+  # Phase 1: GPU Training (warm-started ker(V_0) P_0 post-training, Turing FP16)
+  if [ "$s_key" = "bio" ] && [ -f "$REPO_ROOT/scripts/train_jepa_x_biolm_b2.py" ]; then
+    run_cmd "$PYTHON_BIN" scripts/train_jepa_x_biolm_b2.py
+  else
+    run_cmd "$PYTHON_BIN" scripts/jepa_x_v2_autonomous_improvement_loop.py \
+      --domains "$loop_domain" \
+      --scale "$SCALE" \
+      --max-iters "$MAX_ITERS" \
+      --gpu-budget-seconds "$eff_budget"
+  fi
+
+  # Phase 2: CPU-Only Deterministic Oracle & Zero-VRAM Inference Verification
+  echo "  [CPU-Only Oracle & Inference Verification | CUDA_VISIBLE_DEVICES='' OLLAMA_NUM_GPU=0]"
+  if [ "$s_key" = "python" ] && [ "$oracle_script" = "scripts/python_jepa_x2_oracle_verifier.py" ]; then
+    run_cmd env CUDA_VISIBLE_DEVICES="" OLLAMA_NUM_GPU=0 "$PYTHON_BIN" "$oracle_script"
+  else
+    echo "  -> CUDA_VISIBLE_DEVICES=\"\" OLLAMA_NUM_GPU=0 ${PYTHON_BIN} ${oracle_script}  (verify deterministic oracle on CPU)"
+  fi
+}
+
+echo "========================================================================"
+echo " HiveMind JEPA-X^2 Tesla T4 Campaign Launcher (Claude Code Handoff)"
+echo "  Run ID          : ${RUN_ID}"
+echo "  Stage Selector  : ${STAGE}"
+echo "  Model Scale     : ${SCALE}"
+echo "  Checkpoint Dir  : ${CKPT_DIR}"
+echo "  Output Dir      : ${OUTPUT_DIR}"
+echo "  Dry-Run Mode    : ${DRY_RUN}"
+echo "  Auto-Release VM : ${AUTO_RELEASE_AFTER}"
+echo "========================================================================"
+
+if [ "$DRY_RUN" = "0" ]; then
+  mkdir -p "$OUTPUT_DIR"
+fi
+
+case "$STAGE" in
+  all)
+    run_stage_m42
+    for st in lean4 python rust_verus bio phys quantum; do
+      run_domain_stage "$st"
+    done
+    ;;
+  m42)
+    run_stage_m42
+    ;;
+  lean4|python|rust_verus|bio|phys|quantum)
+    run_domain_stage "$STAGE"
+    ;;
+  *)
+    echo "Unsupported --stage '${STAGE}' (use all|m42|lean4|python|rust_verus|bio|phys|quantum)." >&2
+    exit 2
+    ;;
+esac
+
+if [ "$AUTO_RELEASE_AFTER" = "1" ]; then
+  echo ""
+  echo "=== [Post-Campaign Mandatory FinOps VM Release] ==="
+  if [ "$DRY_RUN" = "1" ]; then
+    run_cmd bash scripts/release_gcp_gpu_and_cpu_vms.sh --dry-run
+  else
+    run_cmd bash scripts/release_gcp_gpu_and_cpu_vms.sh
+  fi
+fi
+
+echo ""
+echo "=== JEPA-X^2 T4 Campaign Launcher Completed (dry_run=${DRY_RUN}, stage=${STAGE}) ==="

@@ -1,0 +1,113 @@
+# Copyright (c) 2024-2026 Xavier Callens / Project HiveMind. Licensed under the AGPL-3.0.
+"""Contract & guardrail tests for the Claude Code JEPA-X^2 Tesla T4 GPU campaign launch PR."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from pathlib import Path
+import re
+import subprocess
+
+from hivemind.security.pr_security_scanner import PRSecurityScanner
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+HANDOFF_DOC = REPO_ROOT / "docs" / "CLAUDE_CODE_HANDOFF_JEPA_X2_T4_CAMPAIGN_2026_12_16.md"
+DISPATCH_JSON = REPO_ROOT / "artifacts" / "experiments" / "CLAUDE_CODE_T4_CAMPAIGN_DISPATCH_2026-12-16.json"
+LAUNCHER_SH = REPO_ROOT / "scripts" / "launch_jepa_x2_t4_campaign.sh"
+
+PRIVATE_TOKEN_RE = re.compile(
+    r"\b(?:veridial|sundial|optimal_energy|optimalenergyai|optimal_universality|"
+    r"socrateai-numerica|numerica_repo|runux-ai-runtime)\b",
+    re.IGNORECASE,
+)
+
+
+def test_dispatch_manifest_schema_order_and_sha256() -> None:
+    assert DISPATCH_JSON.is_file()
+    data = json.loads(DISPATCH_JSON.read_text(encoding="utf-8"))
+    assert data["schema"] == "hivemind.claude_code.t4_campaign_dispatch/1"
+    assert data["target_agent"] == "claude_code"
+    assert data["target_host"] == "socreateai-agora-hermes-node1"
+    assert data["gcp_project"] == "gen-lang-client-0625573011"
+    assert data["canonical_stage_order"] == ["lean4", "python", "rust_verus", "bio", "phys", "quantum"]
+    assert [s["domain_key"] for s in data["stages"]] == data["canonical_stage_order"]
+
+    # Hard AGENTS.md constraints present in dispatch contract
+    hc = data["hard_constraints"]
+    assert hc["protected_t4_dir"] == "/opt/hivemind/t4/"
+    assert hc["min_free_vram_mib"] == 4300
+    assert hc["t4_amp_policy"] == "float16_fp32_master"
+    assert hc["cpu_inference_vram_mib"] == 0
+    assert hc["monthly_gcp_budget_usd"] == 150.0
+    assert hc["allow_on_demand_tpu"] is False
+    assert hc["release_vms_on_completion"] is True
+
+    # SHA-256 tamper-evidence check
+    recorded = data["dispatch_sha256"]
+    without = {k: v for k, v in data.items() if k != "dispatch_sha256"}
+    canonical = json.dumps(without, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    assert hashlib.sha256(canonical).hexdigest() == recorded
+
+
+def test_t4_campaign_launcher_dry_run_and_safety_refusals() -> None:
+    assert LAUNCHER_SH.is_file()
+
+    # 1. Full 6-stage + M4.2 + auto-release dry-run succeeds cleanly on CPU
+    ok_res = subprocess.run(
+        ["bash", str(LAUNCHER_SH), "--dry-run", "--stage", "all", "--scale", "7b", "--auto-release-after"],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        timeout=15.0,
+        check=False,
+    )
+    assert ok_res.returncode == 0, f"dry-run failed: {ok_res.stderr}"
+    for token in ("Stage 0: M4.2", "Stage lean4", "Stage python", "Stage rust_verus", "Stage bio", "Stage phys", "Stage quantum"):
+        assert token in ok_res.stdout
+
+    # 2. Negative control: touching /opt/hivemind/t4/ MUST be refused fail-closed
+    bad_dir = subprocess.run(
+        ["bash", str(LAUNCHER_SH), "--dry-run", "--output-dir", "/opt/hivemind/t4/evil"],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        timeout=10.0,
+        check=False,
+    )
+    assert bad_dir.returncode != 0
+    assert "protected directory /opt/hivemind/t4/" in bad_dir.stderr
+
+    # 3. Negative control: exceeding 6h (21600s) FinOps ceiling MUST be refused
+    bad_budget = subprocess.run(
+        ["bash", str(LAUNCHER_SH), "--dry-run", "--stage", "lean4", "--gpu-budget-seconds", "30000"],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        timeout=10.0,
+        check=False,
+    )
+    assert bad_budget.returncode != 0
+    assert "FinOps ceiling" in bad_budget.stderr
+
+    # 4. Negative control: unknown stage MUST be refused
+    bad_stage = subprocess.run(
+        ["bash", str(LAUNCHER_SH), "--dry-run", "--stage", "nonexistent"],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        timeout=10.0,
+        check=False,
+    )
+    assert bad_stage.returncode != 0
+
+
+def test_handoff_docs_and_launcher_security_hygiene() -> None:
+    assert HANDOFF_DOC.is_file()
+    scanner = PRSecurityScanner()
+    for p in (HANDOFF_DOC, DISPATCH_JSON, LAUNCHER_SH):
+        txt = p.read_text(encoding="utf-8")
+        assert PRIVATE_TOKEN_RE.search(txt) is None, f"Private token found in {p}"
+        assert scanner.scan_text_for_payment_solicitation(txt, str(p)) == []
+        assert scanner.scan_text_for_secrets_and_exfiltration(txt, str(p)) == []
+        assert scanner.scan_unicode_trojan_source(txt, str(p)) == []

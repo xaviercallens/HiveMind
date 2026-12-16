@@ -1,0 +1,68 @@
+{
+  "diloco_certified_e8_codec": {
+    "accepted_worker_count": 5,
+    "diloco_aggregated_delta_norm": 2.34624,
+    "diloco_outer_accepted_count": 4,
+    "ef21_telescoping_exact": true,
+    "ef21_telescoping_mismatch_l2": 1.9177915269058834e-16,
+    "honest_selected_kinds": [
+      "E8",
+      "E8",
+      "E8",
+      "E8",
+      "E8"
+    ],
+    "honest_worker_count": 5,
+    "mean_compression_ratio_vs_fp32": 12.706,
+    "quarantined_workers": {
+      "byz_forged_off_e8": "non_lattice_codeword",
+      "byz_sha_tamper": "sha256_mismatch"
+    }
+  },
+  "generated_at_utc": "2026-12-15T19:33:31.326468+00:00",
+  "kv_cache_adaptive_e11": {
+    "dense_isotropic_2p5_bpd": {
+      "certified": true,
+      "compression_ratio_vs_fp16": 5.2937,
+      "decoded_shape_ok": true,
+      "mse_gain_vs_z_pct": 24.5384,
+      "roundtrip_rel_l2_error": 0.183868,
+      "selected_kind": "E8"
+    },
+    "sparse_88pct_zeros_0p8_bpd": {
+      "certified": true,
+      "compression_ratio_vs_fp16": 12.0737,
+      "roundtrip_rel_l2_error": 0.1077,
+      "selected_kind": "A2"
+    }
+  },
+  "reachy_mini_jepa_mpc_stage0_e8": {
+    "e8_64d_latent_cache_contractive_mpc": {
+      "chosen_action_exact_min_cbf": 0.637806,
+      "chosen_action_safe": true,
+      "e8_latent_cache_hits": 64,
+      "e8_latent_certified_reuses": 64,
+      "latent_dim": 64,
+      "n_e8_blocks": 8,
+      "predictor_delta_lipschitz_upper": 0.000943
+    },
+    "lipschitz_certificate_with_p0": {
+      "cbf_head_lipschitz_upper": 0.534134,
+      "encoder_lipschitz_upper": 2.874268,
+      "gaze_head_lipschitz_upper": 0.596309,
+      "predictor_delta_lipschitz_upper": 1.843933,
+      "predictor_step_lipschitz_upper": 2.843933
+    },
+    "stage0_prefilter_20_queries": {
+      "exact_action_matches": 20,
+      "max_action_diff": 0.0,
+      "n_queries": 20,
+      "neural_compute_saved_pct": 25.35,
+      "stage0_pruned_before_neural": 365,
+      "total_candidates": 1440,
+      "zero_false_rejections_verified": true
+    }
+  },
+  "receipt_sha256": "8238c2271df615ac0725881ba2bfd77fea3a875170e5e7f2a4fa6da9b7bc8e51",
+  "schema": "hivemind.e8_runtime_wiring_receipt.v1"
+}

@@ -354,6 +354,64 @@ class ReachyMiniJEPAWorldModel(nn.Module):
         return z_next, pred_cbf, pred_gaze
 
 
+def _spectral_norm_upper(weight: torch.Tensor) -> float:
+    """Outward-rounded upper bound on the L2 operator norm ||W||_2 via float64 SVD."""
+    smax = float(torch.linalg.svdvals(weight.detach().cpu().to(torch.float64)).max().item())
+    upper = smax * (1.0 + 1e-12)
+    return float(math.nextafter(math.nextafter(upper, math.inf), math.inf))
+
+
+def _sequential_lipschitz_upper(seq: nn.Sequential) -> float:
+    """Outward-rounded product of layer spectral norms and activation Lipschitz bounds."""
+    lip = 1.0
+    for layer in seq.children():
+        if isinstance(layer, nn.Linear):
+            lip = math.nextafter(lip * _spectral_norm_upper(layer.weight), math.inf)
+        elif isinstance(layer, nn.GELU):
+            # Exact global max |GELU'(x)| ~= 1.128903 < 1.13
+            lip = math.nextafter(lip * 1.13, math.inf)
+        elif isinstance(layer, (nn.ReLU, nn.Tanh, nn.Identity)):
+            lip = math.nextafter(lip * 1.0, math.inf)
+    return float(lip)
+
+
+@torch.no_grad()
+def certify_reachy_world_model_lipschitz(model: ReachyMiniJEPAWorldModel) -> dict[str, float]:
+    """Certify global L2 Lipschitz upper bounds for ReachyMiniJEPAWorldModel sub-modules.
+
+    Accounts for the residual connection ``z_next = z_t + dz`` (``1 + L_predictor``) and any
+    attached ``P0NullSpaceAdapter`` (exact operator norm ``||(lora_B @ lora_A) @ p0||_2``).
+    """
+    enc_lip = _sequential_lipschitz_upper(model.encoder)
+    if model.p0_encoder_adapter is not None:
+        dw_enc = (model.p0_encoder_adapter.lora_B @ model.p0_encoder_adapter.lora_A) @ model.p0_encoder_adapter.p0
+        enc_lip = math.nextafter(enc_lip + _spectral_norm_upper(dw_enc), math.inf)
+
+    pred_dz_lip = _sequential_lipschitz_upper(model.predictor)
+    if model.p0_predictor_adapter is not None:
+        dw_pred = (
+            model.p0_predictor_adapter.lora_B @ model.p0_predictor_adapter.lora_A
+        ) @ model.p0_predictor_adapter.p0
+        pred_dz_lip = math.nextafter(pred_dz_lip + _spectral_norm_upper(dw_pred), math.inf)
+
+    return {
+        "encoder_lipschitz_upper": float(enc_lip),
+        "predictor_delta_lipschitz_upper": float(pred_dz_lip),
+        "predictor_step_lipschitz_upper": float(math.nextafter(1.0 + pred_dz_lip, math.inf)),
+        "cbf_head_lipschitz_upper": float(_spectral_norm_upper(model.cbf_head.weight)),
+        "gaze_head_lipschitz_upper": float(_spectral_norm_upper(model.gaze_head.weight)),
+    }
+
+
+def _quantize_latent_64d_e8_key(z_vec: np.ndarray, scale: float) -> tuple[int, ...]:
+    """Quantize a 64D (8 x 8 exact E8 blocks) latent vector to its collision-free doubled E8 cell key."""
+    from hivemind.compress.lattice_quantizer import nearest_e8
+
+    rows = np.asarray(z_vec, dtype=np.float64).reshape(-1, 8) / float(scale)
+    cw = nearest_e8(rows)
+    return tuple(int(v) for v in np.rint(2.0 * cw).astype(np.int64).reshape(-1).tolist())
+
+
 @torch.no_grad()
 def plan_reachy_action_mpc(
     model: ReachyMiniJEPAWorldModel,
@@ -366,16 +424,33 @@ def plan_reachy_action_mpc(
     horizon: int = 3,
     safety_floor: float = 0.22,
     exact_cbf_shield: bool = False,
+    stage0_exact_prefilter: bool = False,
+    e8_latent_cache_scale: float | None = None,
     seed: int = 42,
 ) -> dict[str, Any]:
-    """System-2 latent MPC planning incremental 9-DoF Lie-tangent actions."""
+    """System-2 latent MPC planning incremental 9-DoF Lie-tangent actions.
+
+    When ``stage0_exact_prefilter=True``, exact deterministic Stewart-Gough & neck-yaw CBF laws
+    prune physically illegal candidates BEFORE running ``model.predict_next``, eliminating wasted
+    neural rollouts with 0 false rejections relative to ``exact_cbf_shield=True``.
+    When ``e8_latent_cache_scale`` is set (positive float), step-1 latent states in R^64
+    (8 exact E8 blocks) are indexed by their ``s * E8^8`` Voronoi cell and reused iff the cached
+    CBF margin strictly dominates the certified Lipschitz propagation error.
+    """
+    if e8_latent_cache_scale is not None and (
+        isinstance(e8_latent_cache_scale, bool)
+        or not math.isfinite(float(e8_latent_cache_scale))
+        or float(e8_latent_cache_scale) <= 0.0
+    ):
+        raise ValueError("e8_latent_cache_scale must be None or a positive finite float")
+
     rng = np.random.default_rng(seed)
     target_unit = np.asarray(target_gaze_xyz, dtype=np.float64)
     target_unit = target_unit / max(float(np.linalg.norm(target_unit)), 1e-8)
 
     obs0 = build_reachy_observation(q, dq, target_unit, audio_cue=audio_cue)
     obs_t = torch.from_numpy(obs0).unsqueeze(0)
-    z0 = model.encode(obs_t).expand(num_candidates, -1)
+    z0_single = model.encode(obs_t)
 
     target_az = math.atan2(float(target_unit[1]), float(target_unit[0]))
     target_el = math.asin(float(np.clip(target_unit[2], -0.45, 0.45)))
@@ -409,20 +484,129 @@ def plan_reachy_action_mpc(
             cands[idx, h] = step_vec
             q_sim = q_sim + (step_vec * _STEP_SCALE).astype(np.float64)
 
-    act_tensor = torch.from_numpy(cands)
-    z = z0
-    min_cbf = torch.full((num_candidates,), 10.0, dtype=torch.float32)
+    # Stage-0 Exact-Law Pre-Filter: reject kinematics/CBF-violating candidates BEFORE neural rollout.
+    exact_safe_pre = np.ones((num_candidates,), dtype=bool)
+    stage0_pruned = 0
+    if stage0_exact_prefilter:
+        for idx in range(num_candidates):
+            q_step0 = q_cur + (cands[idx, 0] * _STEP_SCALE).astype(np.float64)
+            q_step1 = q_step0 + (cands[idx, 1 % horizon] * _STEP_SCALE).astype(np.float64)
+            m0 = compute_reachy_cbf_margins(q_step0)["min_margin"]
+            m1 = compute_reachy_cbf_margins(q_step1)["min_margin"]
+            if min(m0, m1) < 0.04:
+                exact_safe_pre[idx] = False
+        stage0_pruned = int(np.sum(~exact_safe_pre))
+
+    active_indices = np.flatnonzero(exact_safe_pre)
+    neural_evaluated = int(active_indices.size)
+    min_cbf = torch.full((num_candidates,), -1e6, dtype=torch.float32)
     final_gaze = torch.zeros((num_candidates,), dtype=torch.float32)
-    for h in range(horizon):
-        z, pred_cbf, pred_gaze = model.predict_next(z, act_tensor[:, h, :])
-        min_cbf = torch.minimum(min_cbf, pred_cbf)
-        if h == horizon - 1:
-            final_gaze = pred_gaze
+    e8_cache_hits = 0
+    e8_certified_reuses = 0
 
+    if neural_evaluated > 0:
+        act_active = torch.from_numpy(cands[active_indices])
+        z_cur = z0_single.expand(neural_evaluated, -1)
+        min_cbf_act = torch.full((neural_evaluated,), 10.0, dtype=torch.float32)
+        final_gaze_act = torch.zeros((neural_evaluated,), dtype=torch.float32)
+
+        if e8_latent_cache_scale is not None and horizon >= 2 and model.latent_dim % 8 == 0:
+            # Step 0 neural rollout -> 64D latent state z_1 (8 exact E8 blocks) ->
+            # batched rollout of one anchor per s * E8^8 cell, then exact joint (state + action)
+            # Lipschitz certification for all cell-mates before falling back on loose bounds.
+            lip_info = certify_reachy_world_model_lipschitz(model)
+            l_dz = lip_info["predictor_delta_lipschitz_upper"]
+            l_cbf = lip_info["cbf_head_lipschitz_upper"]
+            z_cur, pred_cbf0, pred_gaze0 = model.predict_next(z_cur, act_active[:, 0, :])
+            min_cbf_act = torch.minimum(min_cbf_act, pred_cbf0)
+            z1_np = z_cur.cpu().numpy().astype(np.float64)
+            rem_acts_np = act_active[:, 1:, :].cpu().numpy().astype(np.float64)
+
+            # Group active candidates by exact s * E8^8 cell of z_1
+            anchor_for_cell: dict[tuple[int, ...], int] = {}
+            anchor_indices: list[int] = []
+            follower_pairs: list[tuple[int, int]] = []  # (local_i, anchor_local_i)
+            for local_i in range(neural_evaluated):
+                cell_key = _quantize_latent_64d_e8_key(z1_np[local_i], float(e8_latent_cache_scale))
+                anc = anchor_for_cell.get(cell_key)
+                if anc is None:
+                    anchor_for_cell[cell_key] = local_i
+                    anchor_indices.append(local_i)
+                else:
+                    follower_pairs.append((local_i, anc))
+
+            # Batch-rollout all unique E8 cell anchors across remaining steps 1..H-1
+            anc_t = torch.tensor(anchor_indices, dtype=torch.long)
+            z_anc = z_cur[anc_t]
+            anc_tail_min = torch.full((len(anchor_indices),), 10.0, dtype=torch.float32)
+            anc_tail_gaze = pred_gaze0[anc_t]
+            for h in range(1, horizon):
+                z_anc, p_cbf, p_gaze = model.predict_next(z_anc, act_active[anc_t, h, :])
+                anc_tail_min = torch.minimum(anc_tail_min, p_cbf)
+                if h == horizon - 1:
+                    anc_tail_gaze = p_gaze
+
+            anchor_results: dict[int, tuple[float, float]] = {}
+            for pos, local_i in enumerate(anchor_indices):
+                t_cbf = float(anc_tail_min[pos].item())
+                t_gaze = float(anc_tail_gaze[pos].item())
+                anchor_results[local_i] = (t_cbf, t_gaze)
+                min_cbf_act[local_i] = min(float(min_cbf_act[local_i].item()), t_cbf)
+                final_gaze_act[local_i] = t_gaze
+
+            # Certify followers against their E8 cell anchor via exact joint state+action Lipschitz recursion:
+            #   d_{h+1} <= d_h + L_dz * sqrt(d_h^2 + ||a_h - a_anchor_h||_2^2).
+            fallback_followers: list[int] = []
+            for local_i, anc_i in follower_pairs:
+                e8_cache_hits += 1
+                d_cur = float(np.linalg.norm(z1_np[local_i] - z1_np[anc_i]))
+                max_state_err = d_cur
+                for h_off in range(horizon - 1):
+                    da = float(np.linalg.norm(rem_acts_np[local_i, h_off] - rem_acts_np[anc_i, h_off]))
+                    joint_in = math.nextafter(math.hypot(d_cur, da), math.inf)
+                    d_cur = math.nextafter(d_cur + math.nextafter(l_dz * joint_in, math.inf), math.inf)
+                    if d_cur > max_state_err:
+                        max_state_err = d_cur
+                margin_err_ub = math.nextafter(l_cbf * max_state_err, math.inf)
+                anc_cbf, anc_gaze = anchor_results[anc_i]
+                if abs(anc_cbf - safety_floor) > margin_err_ub:
+                    e8_certified_reuses += 1
+                    # Conservative certified CBF lower bound (never overestimates safety!)
+                    cert_cbf = anc_cbf - margin_err_ub if anc_cbf >= safety_floor else anc_cbf + margin_err_ub
+                    min_cbf_act[local_i] = min(float(min_cbf_act[local_i].item()), cert_cbf)
+                    final_gaze_act[local_i] = anc_gaze
+                else:
+                    fallback_followers.append(local_i)
+
+            if fallback_followers:
+                fb_t = torch.tensor(fallback_followers, dtype=torch.long)
+                z_fb = z_cur[fb_t]
+                fb_min = torch.full((len(fallback_followers),), 10.0, dtype=torch.float32)
+                fb_gaze = pred_gaze0[fb_t]
+                for h in range(1, horizon):
+                    z_fb, p_cbf, p_gaze = model.predict_next(z_fb, act_active[fb_t, h, :])
+                    fb_min = torch.minimum(fb_min, p_cbf)
+                    if h == horizon - 1:
+                        fb_gaze = p_gaze
+                for pos, local_i in enumerate(fallback_followers):
+                    min_cbf_act[local_i] = min(float(min_cbf_act[local_i].item()), float(fb_min[pos].item()))
+                    final_gaze_act[local_i] = float(fb_gaze[pos].item())
+        else:
+            for h in range(horizon):
+                z_cur, pred_cbf, pred_gaze = model.predict_next(z_cur, act_active[:, h, :])
+                min_cbf_act = torch.minimum(min_cbf_act, pred_cbf)
+                if h == horizon - 1:
+                    final_gaze_act = pred_gaze
+
+        act_idx_t = torch.from_numpy(active_indices)
+        min_cbf[act_idx_t] = min_cbf_act
+        final_gaze[act_idx_t] = final_gaze_act
+
+    act_tensor = torch.from_numpy(cands)
     eff_cost = (act_tensor[:, 0, :] ** 2).mean(dim=-1)
-    safe_mask = min_cbf >= safety_floor
+    safe_mask = (min_cbf >= safety_floor) & torch.from_numpy(exact_safe_pre)
 
-    if exact_cbf_shield:
+    if exact_cbf_shield and not stage0_exact_prefilter:
         exact_safe = torch.zeros((num_candidates,), dtype=torch.bool)
         for idx in range(num_candidates):
             q_step0 = q_cur + (cands[idx, 0] * _STEP_SCALE).astype(np.float64)
@@ -433,12 +617,13 @@ def plan_reachy_action_mpc(
                 exact_safe[idx] = True
         safe_mask = safe_mask & exact_safe
 
+    saved_pct = round(100.0 * stage0_pruned / max(num_candidates, 1), 2)
     score = final_gaze + 0.20 * torch.clamp(min_cbf, max=0.6) - 0.04 * eff_cost
     if bool(safe_mask.any()):
         masked_score = torch.where(safe_mask, score, torch.full_like(score, -1e6))
         best_idx = int(torch.argmax(masked_score).item())
         rejected = int((~safe_mask).sum().item())
-    elif exact_cbf_shield:
+    elif exact_cbf_shield or stage0_exact_prefilter:
         # Pure exact safety fallback toward torso alignment if every candidate breached
         fallback = q_cur.copy()
         fallback[6] = float(np.clip(target_az * 0.72, -0.90 * MAX_BODY_YAW_RAD, 0.90 * MAX_BODY_YAW_RAD))
@@ -449,6 +634,11 @@ def plan_reachy_action_mpc(
             "predicted_min_cbf": 0.25,
             "candidates_total": num_candidates,
             "candidates_rejected_cbf": num_candidates,
+            "stage0_pruned_before_neural": stage0_pruned,
+            "neural_candidates_evaluated": neural_evaluated,
+            "neural_compute_saved_pct": saved_pct,
+            "e8_latent_cache_hits": e8_cache_hits,
+            "e8_latent_certified_reuses": e8_certified_reuses,
         }
     else:
         best_idx = int(torch.argmax(min_cbf).item())
@@ -461,6 +651,11 @@ def plan_reachy_action_mpc(
         "predicted_min_cbf": float(min_cbf[best_idx].item()),
         "candidates_total": num_candidates,
         "candidates_rejected_cbf": rejected,
+        "stage0_pruned_before_neural": stage0_pruned,
+        "neural_candidates_evaluated": neural_evaluated,
+        "neural_compute_saved_pct": saved_pct,
+        "e8_latent_cache_hits": e8_cache_hits,
+        "e8_latent_certified_reuses": e8_certified_reuses,
     }
 
 

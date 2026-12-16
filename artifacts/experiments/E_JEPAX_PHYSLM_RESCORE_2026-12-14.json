@@ -1,0 +1,165 @@
+{
+ "schema": "hivemind.jepa_x.rescore.v1",
+ "experiment_id": "E-JEPAX-BQ",
+ "preregistration": "docs/E_JEPAX_BIO_QUANTUM_RESCORE_PREREGISTRATION.md",
+ "domain": "phys",
+ "checkpoint": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/jepa_phys_v2_7b_p0.pt",
+ "lora_modules_loaded": 18,
+ "n_test_tasks": 8,
+ "num_samples": 8,
+ "repair_samples": 4,
+ "sym_r5": 0.9609,
+ "rankme": 101.443,
+ "local_checks_actual_pass_rate": 1.0,
+ "local_checks_raw": {
+  "dualscale_present": true,
+  "condensed_matter_present": true,
+  "k3_darkmatter_present": true,
+  "rusty_sundials_robertson": {
+   "present": true,
+   "passed": true,
+   "elapsed_s": 6.29,
+   "stdout_tail": [
+    "  Conservation (y1+y2+y3): 1.000000000000003e0 (should be 1.0)",
+    "  Conservation error: 2.89e-15  (threshold 1e-12)",
+    "  Conservation: PASS \u2713"
+   ]
+  }
+ },
+ "per_seed": [
+  {
+   "seed": 1,
+   "turn1_pass_at_k": 0.75,
+   "turn2_repair_pass_at_k": 0.75,
+   "solved_turn1": [
+    "phys_test_lotka_volterra_invariant",
+    "phys_test_vanderpol_stiff",
+    "phys_test_euler_lagrange_sympy",
+    "phys_test_schrodinger_box_energy",
+    "phys_test_blackbody_wien_stefan",
+    "phys_test_rk4_exponential_decay"
+   ],
+   "solved_turn2": [
+    "phys_test_lotka_volterra_invariant",
+    "phys_test_vanderpol_stiff",
+    "phys_test_euler_lagrange_sympy",
+    "phys_test_schrodinger_box_energy",
+    "phys_test_blackbody_wien_stefan",
+    "phys_test_rk4_exponential_decay"
+   ],
+   "composite_published": 81.91,
+   "composite_corrected": 81.91,
+   "model_dependent_of_85": 66.91
+  },
+  {
+   "seed": 2,
+   "turn1_pass_at_k": 0.75,
+   "turn2_repair_pass_at_k": 0.75,
+   "solved_turn1": [
+    "phys_test_lotka_volterra_invariant",
+    "phys_test_vanderpol_stiff",
+    "phys_test_euler_lagrange_sympy",
+    "phys_test_schrodinger_box_energy",
+    "phys_test_blackbody_wien_stefan",
+    "phys_test_rk4_exponential_decay"
+   ],
+   "solved_turn2": [
+    "phys_test_lotka_volterra_invariant",
+    "phys_test_vanderpol_stiff",
+    "phys_test_euler_lagrange_sympy",
+    "phys_test_schrodinger_box_energy",
+    "phys_test_blackbody_wien_stefan",
+    "phys_test_rk4_exponential_decay"
+   ],
+   "composite_published": 81.91,
+   "composite_corrected": 81.91,
+   "model_dependent_of_85": 66.91
+  },
+  {
+   "seed": 3,
+   "turn1_pass_at_k": 0.875,
+   "turn2_repair_pass_at_k": 0.875,
+   "solved_turn1": [
+    "phys_test_lotka_volterra_invariant",
+    "phys_test_vanderpol_stiff",
+    "phys_test_pendulum_energy",
+    "phys_test_euler_lagrange_sympy",
+    "phys_test_schrodinger_box_energy",
+    "phys_test_blackbody_wien_stefan",
+    "phys_test_rk4_exponential_decay"
+   ],
+   "solved_turn2": [
+    "phys_test_lotka_volterra_invariant",
+    "phys_test_vanderpol_stiff",
+    "phys_test_pendulum_energy",
+    "phys_test_euler_lagrange_sympy",
+    "phys_test_schrodinger_box_energy",
+    "phys_test_blackbody_wien_stefan",
+    "phys_test_rk4_exponential_decay"
+   ],
+   "composite_published": 90.66,
+   "composite_corrected": 90.66,
+   "model_dependent_of_85": 75.66
+  },
+  {
+   "seed": 4,
+   "turn1_pass_at_k": 0.875,
+   "turn2_repair_pass_at_k": 0.875,
+   "solved_turn1": [
+    "phys_test_lotka_volterra_invariant",
+    "phys_test_vanderpol_stiff",
+    "phys_test_pendulum_energy",
+    "phys_test_euler_lagrange_sympy",
+    "phys_test_schrodinger_box_energy",
+    "phys_test_blackbody_wien_stefan",
+    "phys_test_rk4_exponential_decay"
+   ],
+   "solved_turn2": [
+    "phys_test_lotka_volterra_invariant",
+    "phys_test_vanderpol_stiff",
+    "phys_test_pendulum_energy",
+    "phys_test_euler_lagrange_sympy",
+    "phys_test_schrodinger_box_energy",
+    "phys_test_blackbody_wien_stefan",
+    "phys_test_rk4_exponential_decay"
+   ],
+   "composite_published": 90.66,
+   "composite_corrected": 90.66,
+   "model_dependent_of_85": 75.66
+  },
+  {
+   "seed": 5,
+   "turn1_pass_at_k": 0.875,
+   "turn2_repair_pass_at_k": 0.875,
+   "solved_turn1": [
+    "phys_test_lotka_volterra_invariant",
+    "phys_test_vanderpol_stiff",
+    "phys_test_pendulum_energy",
+    "phys_test_euler_lagrange_sympy",
+    "phys_test_schrodinger_box_energy",
+    "phys_test_blackbody_wien_stefan",
+    "phys_test_rk4_exponential_decay"
+   ],
+   "solved_turn2": [
+    "phys_test_lotka_volterra_invariant",
+    "phys_test_vanderpol_stiff",
+    "phys_test_pendulum_energy",
+    "phys_test_euler_lagrange_sympy",
+    "phys_test_schrodinger_box_energy",
+    "phys_test_blackbody_wien_stefan",
+    "phys_test_rk4_exponential_decay"
+   ],
+   "composite_published": 90.66,
+   "composite_corrected": 90.66,
+   "model_dependent_of_85": 75.66
+  }
+ ],
+ "composite_published_mean": 87.16,
+ "composite_published_range": [
+  81.91,
+  90.66
+ ],
+ "target_mean_ge": 85.0,
+ "verdict": "MET_AND_STABLE",
+ "wall_seconds": 2925.1
+}

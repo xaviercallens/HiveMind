@@ -77,6 +77,15 @@ Source: `docs/roadmap/JEPA_X_MULTI_DOMAIN_ROADMAP_2026.md` §0b and `docs/E_JEPA
 - [ ] BioLM B2 GPU run: pre-registered Amendment B2 (`>= 12` validation tasks, `>= 8` extended test tasks) added to `docs/E_JEPAX_BIO_QUANTUM_RESCORE_PREREGISTRATION.md`; GPU execution pending.
 - [ ] CHALLENGE-X M4.2 live GPU re-run: pre-registered spec added and `src/hivemind/jepa/small_case_gpu_validator.py` hardened with real FP16 autocast + `GradScaler` + balanced perturbation (`RankMe 49.36 / 48.47 > 20` on CPU dry-run). Live T4 re-run and RTX 2070 (`XAVGAMSRV`) half pending.
 
+### Christmas targets (owner-approved 2026-12-14, `docs/E_JEPAX_CHRISTMAS_TARGETS_PREREGISTRATION.md`)
+
+- [ ] LeanLM trap v3 AUROC ≥ 0.70, lemma substitution ≥ 0.60. Run 3 (16 Dec): NOT MET, control 0.638 and treatment 0.637 [0.58, 0.69] on 192 unseen traps; trap negatives add nothing and tactic order stays at chance (mean pooling). Next: an order-sensitive encoder.
+- [ ] SecLM CVE AUROC ≥ 0.94 on the deduplicated pairs (today 0.926).
+- [ ] BioLM composite ≥ 88, 5-seed mean, with ≥ 12 validation tasks (today 85.48).
+- [ ] QuantumLM composite ≥ 45 once file-presence checks are replaced by real tests.
+- [ ] PhysLM composite ≥ 85, 5-seed mean (re-score today).
+- [ ] CHALLENGE-X M4.2 RankMe > 20 (the test is a synthetic linear toy; owner to decide whether to redefine it on a real adapter).
+
 ## Incidents (1)
 
 - [ ] issue 487: [Incident] RTX 2070 failover orchestrator re-pointed all 42 producers to a dead tunnel while the T4 was reachable (2026-11-02 06:28Z onward)

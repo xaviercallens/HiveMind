@@ -1,0 +1,60 @@
+{
+  "diloco_interval_certification": {
+    "ef21_5round_telescoping": {
+      "actual_cumulative_drift": 1.060562,
+      "enclosure_verified": true,
+      "final_carry_error_upper": 1.060566,
+      "naive_summed_error_upper": 5.323538,
+      "rounds": 5,
+      "telescoping_tightening_factor": 5.02
+    },
+    "multikrum_survivor_flips_vs_fp32": 0,
+    "negative_control_ambiguous_boundary": {
+      "multikrum_selection_certified": false,
+      "recommended_action": "fallback_higher_rate_or_fp32",
+      "separation_margin": -255.4719
+    },
+    "outer_step_drift_violations": 0,
+    "round_0_certificate": {
+      "actual_theta_drift": 0.890529,
+      "certified_theta_drift_upper": 1.796435,
+      "compression_ratio_vs_fp32": 12.447,
+      "drift_enclosure_ok": true,
+      "min_accepted_peer_cosine_lower": 0.4051,
+      "multikrum_selection_certified": true,
+      "quarantined_workers": {
+        "forger_bad_e8": "sha256_mismatch"
+      },
+      "round": 0,
+      "selected_lattice_honest_0": "E8",
+      "separation_margin": 223.5921
+    },
+    "rounds_evaluated": 5
+  },
+  "generated_at_utc": "2026-12-16T08:25:31.345400+00:00",
+  "jepa_x2_certified_routing_and_tsvm": {
+    "certified_directly_from_e8_count": 15,
+    "certified_directly_from_e8_rate": 0.9375,
+    "e8_centroid_bank_compression_ratio": 7.489,
+    "exact_fp64_mismatches": 0,
+    "jepa_x2_expected_accuracy": 1.0,
+    "legacy_keyword_router_accuracy": 0.875,
+    "prompts_evaluated": 16,
+    "tsvm_ker_v0_merge_benchmark": {
+      "active_adapters": [
+        "lean4_prover_p0",
+        "rust_verus_p0"
+      ],
+      "e8_frobenius_error_upper": 0.455062,
+      "mean_active_cosine_tsvm": 0.6899,
+      "post_e8_prose_annihilation_frobenius": 2.4455303519242562e-15,
+      "prose_annihilation_frobenius": 2.947563915721803e-15,
+      "total_bank_specialists": 11,
+      "tsvm_gain_over_uniform_11way": 0.3722,
+      "uniform_11way_mean_cosine": 0.3177
+    },
+    "zero_misroutes_vs_fp64": true
+  },
+  "receipt_sha256": "19624b70063c059adbf4e63d06c8106eec09bb0a1232da444fe021dfdccd7fdd",
+  "schema": "hivemind.jepa_x2_and_diloco_interval_receipt.v1"
+}

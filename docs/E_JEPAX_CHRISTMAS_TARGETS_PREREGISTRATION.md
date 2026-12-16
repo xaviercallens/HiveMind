@@ -49,3 +49,25 @@ Motivation: the audit in PR #1160 (`E_JEPAX_RUN6F_V2_SPLIT_OVERLAP_AUDIT_2026-12
 - **No selection:** the final milestone (step 400) is the result. Milestones are reported for information.
 - **Gate (treatment):** trap v3 AUROC ≥ 0.70 overall **and** `lemma_subst` ≥ 0.60 **and** treatment − control ≥ 0.05 overall (so that a gain from the shared 8F setup alone does not count). Zero-forgetting as in Run 8 (WikiText and LAMBADA deltas ≤ 0.005).
 - **Budget:** two arms, about 1.2 GPU-hours each; no repeat. "Not met" is a plausible outcome and will be reported as such.
+
+## Run 3 result (16 Dec 2026, 16:27–18:14 Paris, T4): **NOT MET**
+
+Both arms ran as registered: 400 steps each, final milestone, no selection. Test set: 192 trap v3 traps from Run 8's `eval` split, which the encoder never trained on. CIs are 95 % (Hanley-McNeil, 192 vs 192).
+
+| | Untrained base | Control (Run 8 negatives) | Treatment (trap v3 negatives) |
+|---|---|---|---|
+| Overall AUROC | 0.548 | **0.638** [0.582, 0.693] | **0.637** [0.582, 0.692] |
+| `swap_nearest` | 0.611 | 0.703 | 0.708 |
+| `lemma_subst` | 0.512 | 0.613 | 0.598 |
+| `tactic_reverse` | 0.466 | 0.482 | 0.493 |
+| CVE DPO pref. acc / AUROC | — | 92.5 % / 0.850 | 91.0 % / 0.810 |
+| WikiText / LAMBADA NLL drift | — | −0.0004 / −0.0005 | −0.0006 / −0.0005 |
+
+Gate: treatment ≥ 0.70 (0.637, no), `lemma_subst` ≥ 0.60 (0.598, no), and treatment − control ≥ 0.05 (−0.001, no). **Not met.** No repeat run, as registered.
+
+Reading:
+- Run 8F training lifts trap detection on unseen theorems by about +0.09 over the untrained base. Training on trap-family negatives adds nothing beyond that.
+- `tactic_reverse` stays at chance in every arm. The encoder mean-pools token states, so reversing tactic lines barely moves the embedding: an architectural limit, not a data one.
+- A next attempt would need an order-sensitive representation (positional or last-token pooling, or a tactic-sequence encoder) and a new pre-registration.
+
+Receipts: `E_JEPAX_RUN3_TRAP_V3_CONTROL_2026-12-16.json`, `E_JEPAX_RUN3_TRAP_V3_TREATMENT_2026-12-16.json`.

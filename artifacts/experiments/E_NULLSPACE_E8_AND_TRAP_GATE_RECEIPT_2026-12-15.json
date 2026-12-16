@@ -1,0 +1,49 @@
+{
+  "certified_e8_embedding_trap_gate": {
+    "embedding_dim": 256,
+    "n_samples": 1000,
+    "negative_control_eps_div_20": {
+      "control_detected_flips": true,
+      "false_verdict_flips": 1
+    },
+    "per_vector_certified": {
+      "certified_decision_fraction": 0.803,
+      "compression_ratio_vs_fp32": 7.504,
+      "escalated_exact_count": 197,
+      "false_verdict_flips": 0,
+      "rate_bits_per_dim": 4.2019,
+      "zero_flips_verified": true
+    },
+    "universal_e8_bound_certified": {
+      "certified_decision_fraction": 0.741,
+      "compression_ratio_vs_fp32": 7.615,
+      "false_verdict_flips": 0,
+      "zero_flips_verified": true
+    }
+  },
+  "generated_at_utc": "2026-12-15T19:38:22.966227+00:00",
+  "isometric_nullspace_e8_lora": {
+    "ambient_dim": 128,
+    "annihilation_norm_isometric_e8": 2.5068228896012274e-14,
+    "annihilation_norm_naive_ambient_e8": 8.878022,
+    "delta_w_actual_fro_error": 15.121924,
+    "delta_w_bound_holds": true,
+    "delta_w_certified_fro_error_upper": 19.453732,
+    "dimension_savings_pct": 25.0,
+    "e8_compression_ratio_vs_ambient_fp32": 16.93,
+    "e8_vs_z_fro_error_gain_pct": 8.65,
+    "isometry_discrepancy": 0.0,
+    "negative_controls": {
+      "forged_off_e8_rejected": true,
+      "sha256_tamper_rejected": true
+    },
+    "nullspace_dim": 96,
+    "protected_prose_rank": 32,
+    "rankme_exact": 27.7639,
+    "rankme_isometric_e8": 27.5785,
+    "rankme_preservation_ratio": 0.993321,
+    "zero_prose_leakage_verified": true
+  },
+  "receipt_sha256": "9c8c20672a4d63510d930786a5a8b3374e8ccaa344db7a618f78cce2b0267d12",
+  "schema": "hivemind.nullspace_e8_and_trap_gate_receipt.v1"
+}

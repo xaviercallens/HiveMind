@@ -351,16 +351,23 @@ class RoutingDecision:
     rationale: str
 
 
+def _keyword_matches_whole_word(kw: str, text: str) -> bool:
+    """Whole-word/phrase boundary match preventing substring false-routes (e.g. 'escargot' -> 'cargo')."""
+    trimmed = kw.strip().lower()
+    if not trimmed:
+        return False
+    head = r"(?<![a-z0-9_])" if (trimmed[0].isalnum() or trimmed[0] == "_") else ""
+    tail = r"(?![a-z0-9_])" if (trimmed[-1].isalnum() or trimmed[-1] == "_") else ""
+    return re.search(head + re.escape(trimmed) + tail, text) is not None
+
+
 def _score_adapter_matches(prompt: str) -> dict[str, list[str]]:
     text = (prompt or "").lower()
     matches: dict[str, list[str]] = {}
     for adapter_id, spec in JEPA_X_SPECIALIST_REGISTRY.items():
         hits: list[str] = []
         for kw in spec.keywords:
-            if len(kw) <= 4 and kw.isalnum():
-                if re.search(rf"\b{re.escape(kw)}\b", text):
-                    hits.append(kw)
-            elif kw in text:
+            if _keyword_matches_whole_word(kw, text):
                 hits.append(kw)
         if hits:
             matches[adapter_id] = hits

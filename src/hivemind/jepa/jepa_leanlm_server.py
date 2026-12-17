@@ -55,6 +55,10 @@ from hivemind.jepa.gwaya_jepa_x2_bridge import (
     select_gwaya_jepa_x2_plan,
     summarize_gwaya_jepa_x2_models,
 )
+from hivemind.jepa.gwaya_math_pot_gate import (
+    audit_visible_test_depth,
+    evaluate_gwaya_math_pot_gate,
+)
 from hivemind.jepa.jepa_x2_router import (
     JEPA_X2_OLLAMA_TAG,
     JEPA_X2_PUBLIC_MODEL_ID,
@@ -1215,6 +1219,17 @@ class GwayaPlanRequest(BaseModel):
     max_repair_rounds: int = Field(default=3, ge=1, le=5)
 
 
+class GwayaMathPotGateRequest(BaseModel):
+    response: str = Field(min_length=1, max_length=32768)
+    pot_program: str | None = Field(default=None, max_length=32768)
+    timeout_s: float = Field(default=5.0, ge=0.2, le=15.0)
+
+
+class GwayaTestDepthRequest(BaseModel):
+    tests: list[str] = Field(default_factory=list, max_length=200)
+    recommended_min_asserts: int = Field(default=4, ge=1, le=32)
+
+
 class CascadeEventRequest(BaseModel):
     task_id: str = Field(min_length=1, max_length=256)
     domain: str = Field(default="general", min_length=1, max_length=64)
@@ -1518,6 +1533,21 @@ def create_jepa_leanlm_fastapi_app(
             prefer_edge_15b=req.prefer_edge_15b,
             allow_exploratory_qwen35=req.allow_exploratory_qwen35,
             max_repair_rounds=req.max_repair_rounds,
+        ).to_dict()
+
+    @app.post("/v2/jepa-x2/gwaya/math-pot-gate")
+    def gate_jepa_x2_gwaya_math_pot(req: GwayaMathPotGateRequest) -> dict[str, Any]:
+        return evaluate_gwaya_math_pot_gate(
+            req.response,
+            req.pot_program,
+            timeout_s=req.timeout_s,
+        ).to_dict()
+
+    @app.post("/v2/jepa-x2/gwaya/test-depth")
+    def audit_jepa_x2_gwaya_test_depth(req: GwayaTestDepthRequest) -> dict[str, Any]:
+        return audit_visible_test_depth(
+            req.tests,
+            recommended_min_asserts=req.recommended_min_asserts,
         ).to_dict()
 
     @app.get("/v2/jepa-x2/cascade/summary")

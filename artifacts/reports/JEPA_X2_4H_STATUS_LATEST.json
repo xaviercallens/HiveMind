@@ -1,0 +1,135 @@
+{
+  "generated_at_utc": "2026-12-17T11:49:20+00:00",
+  "metrics": {
+    "cascade": {
+      "instrumented_live": false,
+      "log_path": "artifacts/telemetry/openweight_cascade_events.jsonl",
+      "note": "Aucun evenement enregistre dans ce journal. Utiliser `scripts/log_openweight_cascade_event.py` pour mesurer le vrai ratio local/open-weights vs frontier.",
+      "total": 0
+    },
+    "dream": {
+      "dream_planner_mode": "dry_run_only",
+      "live_runs_logged": 0,
+      "note": "La distillation nocturne Dream n'est pas encore branchee en boucle automatique : `scripts/dream_phase_plan.py` est en mode `--dry-run` uniquement et la distillation teacher->student est gelee par decision proprietaire du 2026-12-04.",
+      "status": "NOT_WIRED_AUTOMATICALLY",
+      "teacher_distillation_deferred_by_owner": true
+    },
+    "gwaya_e16": {
+      "1.5b": {
+        "gained": 22,
+        "loop_pct": 73.15,
+        "lost": 0,
+        "precision_pct": 92.61,
+        "raw_pct": 64.59
+      },
+      "3b": {
+        "gained": 19,
+        "loop_pct": 80.16,
+        "lost": 0,
+        "precision_pct": 92.79,
+        "raw_pct": 72.76
+      },
+      "7b": {
+        "gained": 10,
+        "loop_pct": 85.6,
+        "lost": 0,
+        "precision_pct": 94.83,
+        "raw_pct": 81.71
+      }
+    },
+    "honest_auroc_receipts": [],
+    "night_moe_1": {
+      "cyber": {
+        "control_kind": "matched_shuffled_label",
+        "delta_vs_control_pt": 0.2,
+        "reason": "own-pack change vs base +0.0100 (p=0.38331)",
+        "verdict": "NO_GAIN"
+      },
+      "exoplanet": {
+        "control_kind": "matched_shuffled_label",
+        "delta_vs_control_pt": 48.67,
+        "reason": "adapter beats matched control 309 to 17 (delta +0.4867, p_aligned=1.510e-70, p_worst=5.110e-47) and base (+0.5117)",
+        "verdict": "VALID"
+      },
+      "maths": {
+        "control_kind": "cross_domain_generative",
+        "delta_vs_control_pt": 71.5,
+        "reason": "generative task: own-pack vs base -0.0700 (p=0.07039); delta vs cross-domain control +0.7150",
+        "verdict": "NO_GAIN"
+      },
+      "stars": {
+        "control_kind": "matched_shuffled_label",
+        "delta_vs_control_pt": 58.68,
+        "reason": "adapter beats matched control 206 to 20 (delta +0.5868, p_aligned=4.286e-40, p_worst=1.590e-34) and base (+0.4038)",
+        "verdict": "VALID"
+      }
+    },
+    "physlm_5seed_mean_pct": 87.16,
+    "run3_control": {
+      "by_type": {
+        "lemma_subst": 0.613,
+        "swap_nearest": 0.7034,
+        "tactic_reverse": 0.4821
+      },
+      "cve_dpo_auroc": 0.8502,
+      "cve_norm_auroc": 0.8746,
+      "cve_raw_logp_auroc": 0.7343,
+      "rankme": 106.156,
+      "trap_auroc": 0.6375
+    },
+    "run3_treatment": {
+      "by_type": {
+        "lemma_subst": 0.5977,
+        "swap_nearest": 0.708,
+        "tactic_reverse": 0.4931
+      },
+      "cve_dpo_auroc": 0.8099,
+      "cve_norm_auroc": 0.8249,
+      "cve_raw_logp_auroc": 0.6995,
+      "rankme": 105.811,
+      "trap_auroc": 0.6367
+    },
+    "seclm_cve_clean_auroc": 0.9257
+  },
+  "proposals": [
+    {
+      "action": "Appeler `scripts/log_openweight_cascade_event.py` a la fin de chaque appel GWAYA-Lite et routeur JEPA-X^2.",
+      "id": "PROP-P1-CASCADE-TELEMETRY",
+      "priority": "P1",
+      "requires_owner_approval": false,
+      "suggested_branch": "feat/wire-openweight-cascade-telemetry",
+      "title": "Brancher le compteur local / open-weights vs frontier en live",
+      "why_simple_fr": "Aujourd'hui on ne peut pas voir le vrai pourcentage de taches resolues en local par rapport aux modeles frontier payants car le journal est vide."
+    },
+    {
+      "action": "Exporter les traces validees via `log_openweight_cascade_event.py --export-dream-dir` puis lancer `train_jepa_x2_nearmiss_dpo_t4.py` avec controle melange obligatoire.",
+      "approval_note": "Decision proprietaire requise uniquement si vous voulez lever le gel du 2026-12-04 sur la distillation teacher->student.",
+      "id": "PROP-P2-DREAM-SELF-DISTILL-PILOT",
+      "priority": "P2",
+      "requires_owner_approval": true,
+      "suggested_branch": "feat/dream-nocturnal-verified-pilot",
+      "title": "Activer un pilote Dream nocturne (22h-07h) en auto-apprentissage verifie par oracle",
+      "why_simple_fr": "La distillation la nuit ne tourne pas encore toute seule. Avant d'utiliser un modele professeur externe, on peut entrainer le modele local uniquement sur ses propres solutions validees par de vrais tests pendant la journee."
+    },
+    {
+      "action": "Lancer `scripts/run_jepa_leanlm_run4_order_sensitive_t4.py --pool-mode mean_last_hybrid --steps 1000 --trap-neg-ratio 0.5` (PR #1177).",
+      "id": "PROP-P3-RUN4-ORDER-POOLING",
+      "priority": "P1",
+      "requires_owner_approval": false,
+      "suggested_branch": "feat/jepa-x2-run4-order-pooling-and-auroc",
+      "title": "Executer Run 4 (pooling sensible a l'ordre) sur la Tesla T4",
+      "why_simple_fr": "Sur Run 3, le score sur les preuves inversees est de 0.493 (quasi hasard) parce que le modele fait la moyenne de tous les mots sans regarder leur ordre."
+    },
+    {
+      "action": "Fusionner PR #1181 et PR #1182 puis scorer la recompense DPO normalisee avec bootstrap par cluster.",
+      "id": "PROP-P4-EXPANDED-B2-AND-DPO-REWARD",
+      "priority": "P1",
+      "requires_owner_approval": false,
+      "suggested_branch": "feat/jepa-x2-nearmiss-dpo-and-gwaya-rft-v2",
+      "title": "Passer sur les banques B2 (24 Verus + 24 Quantum) et l'objectif DPO intra-cluster",
+      "why_simple_fr": "Avec seulement 8 taches de test, les marges d'erreur sont tres larges et le score brut par mot penalise les vraies solutions. L'objectif DPO normalise a donne +14 points d'AUROC en plus sur Run 3."
+    }
+  ],
+  "receipt_sha256": "39e52dc93807e23dd4f3fe2c895ab4ca45257a5af556153f7a36d2a133994c30",
+  "schema": "hivemind.jepa_x2.progress_report_4h/1"
+}

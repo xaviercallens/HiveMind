@@ -55,6 +55,9 @@ from hivemind.jepa.gwaya_jepa_x2_bridge import (
     select_gwaya_jepa_x2_plan,
     summarize_gwaya_jepa_x2_models,
 )
+from hivemind.jepa.gwaya_lean4_hardened_gate import (
+    evaluate_gwaya_lean4_hardened_gate,
+)
 from hivemind.jepa.gwaya_math_pot_gate import (
     audit_visible_test_depth,
     evaluate_gwaya_math_pot_gate,
@@ -1230,6 +1233,13 @@ class GwayaTestDepthRequest(BaseModel):
     recommended_min_asserts: int = Field(default=4, ge=1, le=32)
 
 
+class GwayaLean4GateRequest(BaseModel):
+    code: str = Field(min_length=1, max_length=65536)
+    formal_statement: str = Field(min_length=1, max_length=16384)
+    header: str = Field(default="", max_length=16384)
+    timeout_s: float = Field(default=30.0, ge=1.0, le=120.0)
+
+
 class CascadeEventRequest(BaseModel):
     task_id: str = Field(min_length=1, max_length=256)
     domain: str = Field(default="general", min_length=1, max_length=64)
@@ -1548,6 +1558,15 @@ def create_jepa_leanlm_fastapi_app(
         return audit_visible_test_depth(
             req.tests,
             recommended_min_asserts=req.recommended_min_asserts,
+        ).to_dict()
+
+    @app.post("/v2/jepa-x2/gwaya/lean4-gate")
+    def gate_jepa_x2_gwaya_lean4(req: GwayaLean4GateRequest) -> dict[str, Any]:
+        return evaluate_gwaya_lean4_hardened_gate(
+            req.code,
+            req.formal_statement,
+            req.header,
+            timeout_s=req.timeout_s,
         ).to_dict()
 
     @app.get("/v2/jepa-x2/cascade/summary")

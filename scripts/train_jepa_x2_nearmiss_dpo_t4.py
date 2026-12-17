@@ -108,6 +108,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--candidates", type=Path, required=True, help="Oracle-labelled candidates JSON or JSONL")
     ap.add_argument("--output-dir", type=Path, required=True)
     ap.add_argument("--scale", default="7b", choices=sorted(DEFAULT_BACKBONES))
+    ap.add_argument("--backbone", default="", help="Optional HuggingFace backbone override (defaults to scale preset)")
     ap.add_argument("--warmstart-ckpt", default="")
     ap.add_argument("--mode", default="simpo", choices=list(DPO_LOSS_MODES))
     ap.add_argument("--beta", type=float, default=2.0)
@@ -174,13 +175,14 @@ def main(argv: list[str] | None = None) -> int:
         mode=args.mode,
     )
 
+    backbone_id = str(args.backbone).strip() or DEFAULT_BACKBONES[args.scale]
     plan = _seal(
         {
             "schema": "hivemind.jepa_x2.nearmiss_dpo_run_plan/1",
             "created_at_utc": datetime.now(timezone.utc).replace(microsecond=0).isoformat(),
             "dry_run": bool(args.dry_run),
             "domain": args.domain,
-            "backbone": DEFAULT_BACKBONES[args.scale],
+            "backbone": backbone_id,
             "warmstart_ckpt": args.warmstart_ckpt,
             "mode": args.mode,
             "hparams": {
@@ -232,11 +234,11 @@ def main(argv: list[str] | None = None) -> int:
         bnb_4bit_compute_dtype=torch.float16,
         bnb_4bit_use_double_quant=True,
     ) if args.scale == "7b" else None
-    tokenizer = AutoTokenizer.from_pretrained(DEFAULT_BACKBONES[args.scale])
+    tokenizer = AutoTokenizer.from_pretrained(backbone_id)
     if tokenizer.pad_token_id is None:
         tokenizer.pad_token = tokenizer.eos_token
     model = AutoModelForCausalLM.from_pretrained(
-        DEFAULT_BACKBONES[args.scale],
+        backbone_id,
         quantization_config=bnb_cfg,
         torch_dtype=torch.float16,
         device_map="auto",

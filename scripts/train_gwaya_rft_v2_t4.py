@@ -114,6 +114,7 @@ def main(argv: list[str] | None = None) -> int:
         "--candidates", str(filtered_path),
         "--output-dir", str(args.output_dir / "dpo_run"),
         "--scale", scale,
+        "--backbone", spec.hf_backbone,
         "--mode", args.mode,
         "--steps", str(args.steps),
         "--max-gpu-seconds", str(args.max_gpu_seconds),

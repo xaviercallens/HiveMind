@@ -53,16 +53,23 @@ def test_cluster_bootstrap_ci_and_paired_delta() -> None:
     assert 0.0 <= lo <= res["base"]["auroc"] <= hi <= 1.0
 
 
-def test_python_semantics_preserving_transforms_keep_parameters() -> None:
+def _load_source(tmp_path: Path, name: str, source: str):
+    """Import ``source`` as a module from a temporary file (no dynamic exec of strings)."""
+    f = tmp_path / f"{name}.py"
+    f.write_text(source, encoding="utf-8")
+    s = importlib.util.spec_from_file_location(name, f)
+    mod = importlib.util.module_from_spec(s)
+    s.loader.exec_module(mod)
+    return mod
+
+
+def test_python_semantics_preserving_transforms_keep_parameters(tmp_path: Path) -> None:
     code = "def gc(seq, k=2):\n    total = 0\n    for ch in seq:  # count\n        total += ch in 'GC'\n    return total / len(seq)\n"
     re_ = sx.py_reformat(code)
     assert "# count" not in re_ and "def gc(seq, k=2):" in re_
     rn = sx.py_rename_locals(code)
     assert "def gc(seq, k=2):" in rn and "total_r" in rn and "ch_r" in rn and "seq_r" not in rn
-    ns_a, ns_b = {}, {}
-    exec(code, ns_a)  # noqa: S102 - trusted literal
-    exec(rn, ns_b)  # noqa: S102 - trusted literal
-    assert ns_a["gc"]("GATC") == ns_b["gc"]("GATC") == 0.5
+    assert _load_source(tmp_path, "orig_gc", code).gc("GATC") == _load_source(tmp_path, "renamed_gc", rn).gc("GATC") == 0.5
 
 
 def test_globals_and_nonlocals_are_not_renamed() -> None:

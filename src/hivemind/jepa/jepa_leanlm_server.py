@@ -28,12 +28,17 @@ import time
 from typing import Any, Mapping, Sequence
 import urllib.request
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 import torch
 import torch.nn.functional as F
 
+from hivemind.jepa.cascade_telemetry import (
+    append_cascade_event,
+    read_cascade_summary,
+    resolve_cascade_log_path,
+)
 from hivemind.jepa.jepa_leanlm_integration import (
     JepaAlveoleIntegrationRouter,
     load_builtin_hivemind_lean4_theorems,
@@ -1210,6 +1215,23 @@ class GwayaPlanRequest(BaseModel):
     max_repair_rounds: int = Field(default=3, ge=1, le=5)
 
 
+class CascadeEventRequest(BaseModel):
+    task_id: str = Field(min_length=1, max_length=256)
+    domain: str = Field(default="general", min_length=1, max_length=64)
+    resolved_by: str = Field(min_length=1, max_length=32)
+    wave: int = Field(default=1, ge=1, le=100)
+    oracle_verified: bool = False
+    source: str | None = Field(default=None, max_length=64)
+    tier: str | None = Field(default=None, max_length=64)
+    turn1_failure_bucket: str | None = Field(default=None, max_length=64)
+    turn2_failure_bucket: str | None = Field(default=None, max_length=64)
+    prompt: str = Field(default="", max_length=16384)
+    failed_code: str = Field(default="", max_length=65536)
+    verified_code: str = Field(default="", max_length=65536)
+    verifier_stderr: str = Field(default="", max_length=4096)
+    include_trace: bool = False
+
+
 class JepaXRepairPromptRequest(BaseModel):
     prompt: str = Field(min_length=1, max_length=8192)
     turn1_candidate: str = Field(min_length=1, max_length=16384)
@@ -1263,9 +1285,11 @@ class OllamaGenerateRequest(BaseModel):
 
 def create_jepa_leanlm_fastapi_app(
     engine: JepaLeanLMEngine | None = None,
+    cascade_log_path: str | Path | None = None,
 ) -> FastAPI:
     """Create the OpenAI-, Ollama-, and JEPA-compatible FastAPI server for `JEPA-LeanLM`."""
     svc = engine if engine is not None else JepaLeanLMEngine()
+    resolved_cascade_log = resolve_cascade_log_path(cascade_log_path)
     app = FastAPI(
         title="HiveMind JEPA-LeanLM Neuro-Symbolic Endpoint (v1 + v2)",
         version="3.5.6",
@@ -1495,6 +1519,33 @@ def create_jepa_leanlm_fastapi_app(
             allow_exploratory_qwen35=req.allow_exploratory_qwen35,
             max_repair_rounds=req.max_repair_rounds,
         ).to_dict()
+
+    @app.get("/v2/jepa-x2/cascade/summary")
+    def get_jepa_x2_cascade_summary() -> dict[str, Any]:
+        return read_cascade_summary(resolved_cascade_log)
+
+    @app.post("/v2/jepa-x2/cascade/record")
+    def record_jepa_x2_cascade_event(req: CascadeEventRequest) -> dict[str, Any]:
+        try:
+            return append_cascade_event(
+                task_id=req.task_id,
+                domain=req.domain,
+                resolved_by=req.resolved_by,
+                log_path=resolved_cascade_log,
+                wave=req.wave,
+                oracle_verified=req.oracle_verified,
+                source=req.source,
+                tier=req.tier,
+                turn1_failure_bucket=req.turn1_failure_bucket,
+                turn2_failure_bucket=req.turn2_failure_bucket,
+                prompt=req.prompt,
+                failed_code=req.failed_code,
+                verified_code=req.verified_code,
+                verifier_stderr=req.verifier_stderr,
+                include_trace=req.include_trace,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     @app.post("/v2/jepa-x/repair-prompt")
     def repair_prompt_jepa_x_v2(req: JepaXRepairPromptRequest) -> dict[str, Any]:

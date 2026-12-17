@@ -230,3 +230,14 @@ Run as registered. Training started at commit `8ada4708` and stopped after 4 ite
   4. Peak VRAM strictly within `T4 >= 4,300 MiB` free headroom / `RTX 2070 <= 6,656 MiB` WDDM ceiling.
   5. Two-brick federated fusion orthogonality `mean|cos_ij| < 0.20` and `||BAV_0^T|| < 1e-5`.
 
+
+## Amendment B2: launch record (17 Dec 2026, written before the run)
+
+Launched on the owner's go-ahead of 17 Dec ("Bio B2 training run on the T4, with the governor and workgen paused ... score it once, with 5 seeds, against Amendment B2's gate").
+
+- **Tasks:** `biolm_b2_task_bank.py` export, sha256 `c3d6ea49770c994c1d6215a44e1ccf27958436c5dce22a94b5c420d0b6fcc3eb`: 12 train, **12 validation**, 12 extended test (pre-flight gate passed on CPU: no contamination with d3e0aeb, max 5-gram Jaccard to historical tests 0.09, length-deconfounded).
+- **Start checkpoint:** `jepa_bio_v2_7b_p0.pt`. **Budget:** 4 iterations, 9,000 GPU-seconds (driver defaults). Selection only on the 12 validation tasks; the 8 historical tests are never evaluated during training.
+- **Implementation detail added before the run, in service of the registered rule** ("extended test pass rate ≥ start checkpoint"): the driver now also evaluates the **start checkpoint** on the extended test over seeds 1–5 (`extended_test_start_report_only`), with the same seeds and sampling as the final model. Without it the comparison cannot be made.
+- **Scoring:** after training, `rescore_jepa_x_bio_quantum.py --domain bio` once, seeds 1–5, on the 8 historical tests.
+- **Gate (unchanged):** 5-seed mean published composite ≥ 89.0 **and** extended-test pass rate (turn-2, mean over seeds) ≥ the start checkpoint's. Otherwise **not met**: no promotion, no re-run with other seeds.
+- **Known weakness stated now:** v2 was itself selected on the 8 historical tests (5-seed mean 85.48), so a B2 gain over it is measured on tasks that favour the start checkpoint.

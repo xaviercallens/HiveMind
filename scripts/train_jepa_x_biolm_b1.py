@@ -124,6 +124,20 @@ def main(argv: list[str] | None = None) -> int:
     def snapshot() -> dict:
         return {k: {"lora_A": m.lora_A.detach().cpu().clone(), "lora_B": m.lora_B.detach().cpu().clone()} for k, m in lora.items()}
 
+    def ext_scores(tag: str) -> list:
+        """Extended-test pass rates over seeds 1..5 (report only; never used for selection)."""
+        out = []
+        for s in (1, 2, 3, 4, 5):
+            torch.manual_seed(s)
+            torch.cuda.manual_seed_all(s)
+            e = loop.eval_compiler_loop_two_turn(model, tok, ext_tasks, verify, domain="bio", num_samples=args.num_samples,
+                                                 repair_samples=4, label=f"b1_ext_{tag}_seed{s}") if ext_tasks else None
+            out.append({"seed": s, "turn1": e["summary"]["turn1_pass_at_k"] if e else None,
+                        "turn2": e["summary"]["turn2_repair_pass_at_k"] if e else None})
+        return out
+
+    ext_start = ext_scores("start")  # the promotion rule compares the trained model with this start checkpoint
+    print(json.dumps({"event": "b1_ext_start", "ext_start": ext_start}), flush=True)
     best = val_score("start")
     best["iteration"] = 0
     best_state = snapshot()
@@ -212,18 +226,11 @@ def main(argv: list[str] | None = None) -> int:
             m.lora_B.copy_(best_state[k]["lora_B"].to(device=m.lora_B.device, dtype=m.lora_B.dtype))
     torch.save({"lora_state_dict": best_state, "source": "E-JEPAX-BQ amendment B1", "selected_iteration": best["iteration"],
                 "start_checkpoint": str(args.start_checkpoint)}, args.out_checkpoint)
-    ext = []
-    for s in (1, 2, 3, 4, 5):
-        torch.manual_seed(s)
-        torch.cuda.manual_seed_all(s)
-        e = loop.eval_compiler_loop_two_turn(model, tok, ext_tasks, verify, domain="bio", num_samples=args.num_samples,
-                                             repair_samples=4, label=f"b1_ext_seed{s}") if ext_tasks else None
-        ext.append({"seed": s, "turn1": e["summary"]["turn1_pass_at_k"] if e else None,
-                    "turn2": e["summary"]["turn2_repair_pass_at_k"] if e else None})
+    ext = ext_scores("final")
     receipt = {"schema": "hivemind.jepa_x.biolm_b1_training.v1", "amendment": "B1", "tasks_sha256": payload.get("tasks_sha256"),
                "n_train_historical": len(hist_train), "n_train_b1": len(b1_train), "n_validation": len(val_tasks),
                "n_test_ext": len(ext_tasks), "local_checks": local, "history": history, "selected_iteration": best["iteration"],
-               "selected_validation": best, "stop_reason": stop_reason, "extended_test_report_only": ext,
+               "selected_validation": best, "stop_reason": stop_reason, "extended_test_report_only": ext, "extended_test_start_report_only": ext_start,
                "out_checkpoint": str(args.out_checkpoint), "gpu_seconds": round(time.perf_counter() - gpu_t0, 1),
                "wall_seconds": round(time.time() - t_wall, 1), "hf_push": False,
                "note": "the 8 historical test tasks were not evaluated during training"}

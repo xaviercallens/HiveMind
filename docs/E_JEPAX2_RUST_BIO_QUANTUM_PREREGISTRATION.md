@@ -27,3 +27,20 @@ The domain oracle verifiers grade single solutions and compute no AUROC (review 
 ## Rust training stage (not yet registered)
 
 Only 8 train tasks exist, fewer than the ≥ 12 validation tasks required by the anti-overfitting rule (lesson of BioLM B1). A training amendment must first add held-out Verus tasks for validation, with selection on validation only. It will be written before any training.
+
+## R0 result (17 Dec 2026, 06:17–06:33 Paris, T4): measured, Gate 1 **not met**
+
+Ran as registered. The candidate set was rebuilt and relabelled to the same sha256 (`c9ba02c4…`): 63 candidates, 30 pass / 33 fail. 18 of 18 adapter modules loaded. Task-cluster bootstrap with 10,000 resamples over 8 tasks.
+
+| Model | AUROC | 95 % CI |
+|---|---|---|
+| Base Qwen2.5-Coder-7B (NF4) | **0.754** | [0.558, 0.986] |
+| `jepa_rustlm_7b_nf4_p0.pt` (JEPA-RustLM v1) | **0.733** | [0.484, 0.950] |
+| Paired Δ, checkpoint − base | **−0.020** | [−0.098, +0.026] |
+
+- The dispatch's Gate 1 (≥ 0.82 with CI_lo ≥ 0.72) is **not met** by either model.
+- The RustLM adapter does **not** improve the model's preference for verified code over oracle-rejected near-misses: Δ is slightly negative and not significant.
+- As expected, 8 task clusters give very wide CIs.
+- Status for Rust: **HOLD**. The baseline is honest and the warm start brings no gain, so training is worthwhile only with more held-out Verus tasks (for validation and for a tighter CI) and an objective that targets near-miss discrimination.
+
+Receipt: `artifacts/experiments/E_JEPAX2_RUST_R0_HONEST_AUROC_2026-12-17.json` (per-candidate scores included).

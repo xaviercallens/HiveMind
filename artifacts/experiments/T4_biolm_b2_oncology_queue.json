@@ -1,0 +1,100 @@
+{
+ "schema": "hivemind.t4_benchmark_queue.v1",
+ "campaign": "JEPA-BioLM Amendment B2 Oncology Loop Integration (2026-12-17, post-d3e0aeb 36-task bank)",
+ "source_repository": "xaviercallens/SocrateAI-Scientific-Oncology-Epigenetics",
+ "contamination_cutoff_commit": "d3e0aeb",
+ "tasks_sha256": "c3d6ea49770c994c1d6215a44e1ccf27958436c5dce22a94b5c420d0b6fcc3eb",
+ "hardware_guardrails": {
+  "gpu": "NVIDIA Tesla T4 (SM 7.5 Turing, 15,360 MiB)",
+  "min_free_vram_mib_7b": 11800,
+  "min_free_headroom_mib": 4300,
+  "max_gpu_budget_seconds": 9000,
+  "precision": "NF4 4-bit + FP16 AMP (BF16 disabled on SM 7.5)",
+  "protected_prefix": "/opt/hivemind/t4/"
+ },
+ "run_command": "python3 scripts/run_t4_benchmark_queue.py --queue artifacts/experiments/T4_biolm_b2_oncology_queue.json --log artifacts/experiments/T4_biolm_b2_oncology_queue_log.json --hours 4.0",
+ "jobs": [
+  {
+   "name": "biolm_b2_step1_verify_and_export_bank",
+   "stage": "cpu_preflight",
+   "argv": [
+    "scripts/biolm_b2_task_bank.py",
+    "--verify",
+    "--export-b2-json",
+    "artifacts/experiments/E_JEPAX_BQ_B2_ONCOLOGY_TASKS_2026-12-17.json",
+    "--export-candidates-jsonl",
+    "artifacts/experiments/E_JEPAX2_BIO_B2_ONCOLOGY_CANDIDATES_2026-12-17.jsonl",
+    "--splits",
+    "validation,test_ext"
+   ],
+   "output": "artifacts/experiments/E_JEPAX_BQ_B2_ONCOLOGY_TASKS_2026-12-17.json"
+  },
+  {
+   "name": "biolm_b2_step2_export_all_splits_dpo_candidates",
+   "stage": "cpu_preflight",
+   "argv": [
+    "scripts/biolm_b2_task_bank.py",
+    "--export-candidates-jsonl",
+    "artifacts/experiments/E_JEPAX2_BIO_B2_ONCOLOGY_ALL36_CANDIDATES_2026-12-17.jsonl",
+    "--splits",
+    "train,validation,test_ext"
+   ],
+   "output": "artifacts/experiments/E_JEPAX2_BIO_B2_ONCOLOGY_ALL36_CANDIDATES_2026-12-17.jsonl"
+  },
+  {
+   "name": "biolm_b2_step3_check_only_gate",
+   "stage": "cpu_preflight",
+   "argv": [
+    "scripts/train_jepa_x_biolm_b2.py",
+    "--tasks-json",
+    "artifacts/experiments/E_JEPAX_BQ_B2_ONCOLOGY_TASKS_2026-12-17.json",
+    "--check-only"
+   ],
+   "output": null
+  },
+  {
+   "name": "biolm_b2_step4_train_ker_v0_t4",
+   "stage": "gpu_t4_train",
+   "argv": [
+    "scripts/train_jepa_x_biolm_b2.py",
+    "--tasks-json",
+    "artifacts/experiments/E_JEPAX_BQ_B2_ONCOLOGY_TASKS_2026-12-17.json",
+    "--start-checkpoint",
+    "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/jepa_bio_v2_7b_p0.pt",
+    "--out-checkpoint",
+    "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/jepa_bio_b2_oncology_7b_p0.pt",
+    "--out",
+    "artifacts/experiments/E_JEPAX_BQ_B2_ONCOLOGY_TRAINING_2026-12-17.json",
+    "--max-iters",
+    "4",
+    "--gpu-budget-seconds",
+    "9000",
+    "--min-free-vram-mib",
+    "11800"
+   ],
+   "output": "artifacts/experiments/E_JEPAX_BQ_B2_ONCOLOGY_TRAINING_2026-12-17.json"
+  },
+  {
+   "name": "biolm_b2_step5_rescore_5seed_historical",
+   "stage": "gpu_t4_eval",
+   "argv": [
+    "scripts/rescore_jepa_x_bio_quantum.py",
+    "--domain",
+    "bio",
+    "--checkpoint",
+    "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/jepa_bio_b2_oncology_7b_p0.pt",
+    "--seeds",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "--min-free-vram-mib",
+    "11800",
+    "--out",
+    "artifacts/experiments/E_JEPAX_BQ_B2_ONCOLOGY_RESCORE_2026-12-17.json"
+   ],
+   "output": "artifacts/experiments/E_JEPAX_BQ_B2_ONCOLOGY_RESCORE_2026-12-17.json"
+  }
+ ]
+}

@@ -1,0 +1,442 @@
+{
+ "schema": "hivemind.jepa_x2.honest_auroc/1",
+ "written_utc": "2026-12-17T11:17:22Z",
+ "domain": "quantum",
+ "candidates": {
+  "n": 50,
+  "oracle_pass": 23,
+  "oracle_fail": 27,
+  "by_kind_and_label": [
+   [
+    "localrename",
+    true
+   ],
+   [
+    "mutant",
+    false
+   ],
+   [
+    "mutant",
+    true
+   ],
+   [
+    "reference",
+    true
+   ],
+   [
+    "reflow",
+    true
+   ],
+   [
+    "wrong",
+    false
+   ]
+  ],
+  "dedup_rule": "char 5-gram Jaccard < 0.85 vs every train reference"
+ },
+ "n_requirement_met": false,
+ "candidate_set_sha256": "400f049b42559e9158f42e48a6f7f10bb8d83cc63fa3f50034330dd1949f5dd7",
+ "rows": [
+  {
+   "task_id": "q_test_bell_psi_minus",
+   "kind": "localrename",
+   "body": "def bell_psi_minus():\n    from qiskit import QuantumCircuit\n    qc_r = QuantumCircuit(2)\n    qc_r.x(0)\n    qc_r.x(1)\n    qc_r.h(0)\n    qc_r.cx(0, 1)\n    return qc_r",
+   "max_train_jaccard": 0.619,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "q_test_bell_psi_minus",
+   "kind": "wrong_body",
+   "body": "def bell_psi_minus():\n    from qiskit import QuantumCircuit\n    qc = QuantumCircuit(2); qc.h(0); qc.cx(0, 1); return qc\n",
+   "max_train_jaccard": 0.6638,
+   "passed": false,
+   "oracle_stage": "quantum_check_failed"
+  },
+  {
+   "task_id": "q_test_bell_psi_minus",
+   "kind": "mutant_0",
+   "body": "def bell_psi_minus():\n    from qiskit import QuantumCircuit\n    qc = QuantumCircuit(2)\n    qc.x(1)\n    qc.x(1)\n    qc.h(0)\n    qc.cx(0, 1)\n    return qc\n",
+   "max_train_jaccard": 0.8333,
+   "passed": false,
+   "oracle_stage": "quantum_check_failed"
+  },
+  {
+   "task_id": "q_test_grover_2q_11",
+   "kind": "reference",
+   "body": "def grover_2q_11():\n    from qiskit import QuantumCircuit\n    qc = QuantumCircuit(2)\n    qc.h([0, 1])\n    qc.cz(0, 1)\n    qc.h([0, 1])\n    qc.z([0, 1])\n    qc.cz(0, 1)\n    qc.h([0, 1])\n    return qc\n",
+   "max_train_jaccard": 0.807,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "q_test_grover_2q_11",
+   "kind": "reflow",
+   "body": "def grover_2q_11():\n    from qiskit import QuantumCircuit\n    qc = QuantumCircuit(2)\n    qc.h([0, 1])\n    qc.cz(0, 1)\n    qc.h([0, 1])\n    qc.z([0, 1])\n    qc.cz(0, 1)\n    qc.h([0, 1])\n    return qc",
+   "max_train_jaccard": 0.7982,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "q_test_grover_2q_11",
+   "kind": "localrename",
+   "body": "def grover_2q_11():\n    from qiskit import QuantumCircuit\n    qc_r = QuantumCircuit(2)\n    qc_r.h([0, 1])\n    qc_r.cz(0, 1)\n    qc_r.h([0, 1])\n    qc_r.z([0, 1])\n    qc_r.cz(0, 1)\n    qc_r.h([0, 1])\n    return qc_r",
+   "max_train_jaccard": 0.6202,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "q_test_grover_2q_11",
+   "kind": "wrong_body",
+   "body": "def grover_2q_11():\n    from qiskit import QuantumCircuit\n    qc = QuantumCircuit(2); qc.h([0, 1]); return qc\n",
+   "max_train_jaccard": 0.5966,
+   "passed": false,
+   "oracle_stage": "quantum_check_failed"
+  },
+  {
+   "task_id": "q_test_grover_2q_11",
+   "kind": "mutant_0",
+   "body": "def grover_2q_11():\n    from qiskit import QuantumCircuit\n    qc = QuantumCircuit(2)\n    qc.h([1, 1])\n    qc.cz(0, 1)\n    qc.h([0, 1])\n    qc.z([0, 1])\n    qc.cz(0, 1)\n    qc.h([0, 1])\n    return qc\n",
+   "max_train_jaccard": 0.7731,
+   "passed": false,
+   "oracle_stage": "quantum_check_failed"
+  },
+  {
+   "task_id": "q_test_grover_2q_11",
+   "kind": "mutant_1",
+   "body": "def grover_2q_01():\n    from qiskit import QuantumCircuit\n    qc = QuantumCircuit(2)\n    qc.h([0, 1])\n    qc.cz(0, 1)\n    qc.h([0, 1])\n    qc.z([0, 1])\n    qc.cz(0, 1)\n    qc.h([0, 1])\n    return qc\n",
+   "max_train_jaccard": 0.823,
+   "passed": false,
+   "oracle_stage": "syntax_error"
+  },
+  {
+   "task_id": "q_test_phase_kickback_bernstein_vazirani",
+   "kind": "reference",
+   "body": "def bv_secret_10():\n    from qiskit import QuantumCircuit\n    qc = QuantumCircuit(3)\n    qc.x(2)\n    qc.h([0, 1, 2])\n    qc.cx(1, 2)\n    qc.h([0, 1])\n    return qc\n",
+   "max_train_jaccard": 0.5,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "q_test_phase_kickback_bernstein_vazirani",
+   "kind": "reflow",
+   "body": "def bv_secret_10():\n    from qiskit import QuantumCircuit\n    qc = QuantumCircuit(3)\n    qc.x(2)\n    qc.h([0, 1, 2])\n    qc.cx(1, 2)\n    qc.h([0, 1])\n    return qc",
+   "max_train_jaccard": 0.493,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "q_test_phase_kickback_bernstein_vazirani",
+   "kind": "localrename",
+   "body": "def bv_secret_10():\n    from qiskit import QuantumCircuit\n    qc_r = QuantumCircuit(3)\n    qc_r.x(2)\n    qc_r.h([0, 1, 2])\n    qc_r.cx(1, 2)\n    qc_r.h([0, 1])\n    return qc_r",
+   "max_train_jaccard": 0.3758,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "q_test_phase_kickback_bernstein_vazirani",
+   "kind": "wrong_body",
+   "body": "def bv_secret_10():\n    from qiskit import QuantumCircuit\n    return QuantumCircuit(3)\n",
+   "max_train_jaccard": 0.3448,
+   "passed": false,
+   "oracle_stage": "quantum_check_failed"
+  },
+  {
+   "task_id": "q_test_phase_kickback_bernstein_vazirani",
+   "kind": "mutant_0",
+   "body": "def bv_secret_11():\n    from qiskit import QuantumCircuit\n    qc = QuantumCircuit(3)\n    qc.x(2)\n    qc.h([0, 1, 2])\n    qc.cx(1, 2)\n    qc.h([0, 1])\n    return qc\n",
+   "max_train_jaccard": 0.4895,
+   "passed": false,
+   "oracle_stage": "syntax_error"
+  },
+  {
+   "task_id": "q_test_phase_kickback_bernstein_vazirani",
+   "kind": "mutant_1",
+   "body": "def bv_secret_00():\n    from qiskit import QuantumCircuit\n    qc = QuantumCircuit(3)\n    qc.x(2)\n    qc.h([0, 1, 2])\n    qc.cx(1, 2)\n    qc.h([0, 1])\n    return qc\n",
+   "max_train_jaccard": 0.5214,
+   "passed": false,
+   "oracle_stage": "syntax_error"
+  },
+  {
+   "task_id": "q_test_rx_from_h_rz_h",
+   "kind": "reference",
+   "body": "def rx_via_rz(theta: float):\n    from qiskit import QuantumCircuit\n    qc = QuantumCircuit(1)\n    qc.h(0)\n    qc.rz(theta, 0)\n    qc.h(0)\n    return qc\n",
+   "max_train_jaccard": 0.4296,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "q_test_rx_from_h_rz_h",
+   "kind": "reflow",
+   "body": "def rx_via_rz(theta: float):\n    from qiskit import QuantumCircuit\n    qc = QuantumCircuit(1)\n    qc.h(0)\n    qc.rz(theta, 0)\n    qc.h(0)\n    return qc",
+   "max_train_jaccard": 0.4222,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "q_test_rx_from_h_rz_h",
+   "kind": "localrename",
+   "body": "def rx_via_rz(theta: float):\n    from qiskit import QuantumCircuit\n    qc_r = QuantumCircuit(1)\n    qc_r.h(0)\n    qc_r.rz(theta, 0)\n    qc_r.h(0)\n    return qc_r",
+   "max_train_jaccard": 0.3333,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "q_test_rx_from_h_rz_h",
+   "kind": "wrong_body",
+   "body": "def rx_via_rz(theta: float):\n    from qiskit import QuantumCircuit\n    qc = QuantumCircuit(1); qc.rz(theta, 0); return qc\n",
+   "max_train_jaccard": 0.3551,
+   "passed": false,
+   "oracle_stage": "quantum_check_failed"
+  },
+  {
+   "task_id": "q_test_rx_from_h_rz_h",
+   "kind": "mutant_0",
+   "body": "def rx_via_rz(theta: float):\n    from qiskit import QuantumCircuit\n    qc = QuantumCircuit(1)\n    qc.h(1)\n    qc.rz(theta, 0)\n    qc.h(0)\n    return qc\n",
+   "max_train_jaccard": 0.4234,
+   "passed": false,
+   "oracle_stage": "quantum_check_failed"
+  },
+  {
+   "task_id": "q_test_rx_from_h_rz_h",
+   "kind": "mutant_1",
+   "body": "def rx_via_rz(theta: float):\n    from qiskit import QuantumCircuit\n    qc = QuantumCircuit(0)\n    qc.h(0)\n    qc.rz(theta, 0)\n    qc.h(0)\n    return qc\n",
+   "max_train_jaccard": 0.4361,
+   "passed": false,
+   "oracle_stage": "quantum_check_failed"
+  },
+  {
+   "task_id": "q_test_stim_rep3_syndrome",
+   "kind": "reference",
+   "body": "def detect_bitflip_syndrome(flip_qubit: int) -> tuple[int, int]:\n    import stim\n    lines = []\n    if flip_qubit in (0, 1, 2):\n        lines.append(f'X {flip_qubit}')\n    lines += ['CX 0 3', 'CX 1 3', 'CX 1 4', 'CX 2 4', 'M 3 4']\n    c = stim.Circuit('\\n'.join(lines))\n    s = c.compile_sampler().sample(shots=1)[0]\n    return (int(s[0]), int(s[1]))\n",
+   "max_train_jaccard": 0.1905,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "q_test_stim_rep3_syndrome",
+   "kind": "reflow",
+   "body": "def detect_bitflip_syndrome(flip_qubit: int) -> tuple[int, int]:\n    import stim\n    lines = []\n    if flip_qubit in (0, 1, 2):\n        lines.append(f'X {flip_qubit}')\n    lines += ['CX 0 3', 'CX 1 3', 'CX 1 4', 'CX 2 4', 'M 3 4']\n    c = stim.Circuit('\\n'.join(lines))\n    s = c.compile_sampler().sample(shots=1)[0]\n    return (int(s[0]), int(s[1]))",
+   "max_train_jaccard": 0.191,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "q_test_stim_rep3_syndrome",
+   "kind": "localrename",
+   "body": "def detect_bitflip_syndrome(flip_qubit: int) -> tuple[int, int]:\n    import stim\n    lines_r = []\n    if flip_qubit in (0, 1, 2):\n        lines_r.append(f'X {flip_qubit}')\n    lines_r += ['CX 0 3', 'CX 1 3', 'CX 1 4', 'CX 2 4', 'M 3 4']\n    c_r = stim.Circuit('\\n'.join(lines_r))\n    s_r = c_r.compile_sampler().sample(shots=1)[0]\n    return (int(s_r[0]), int(s_r[1]))",
+   "max_train_jaccard": 0.1618,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "q_test_stim_rep3_syndrome",
+   "kind": "wrong_body",
+   "body": "def detect_bitflip_syndrome(flip_qubit: int) -> tuple[int, int]:\n    return (0, 0)\n",
+   "max_train_jaccard": 0.0456,
+   "passed": false,
+   "oracle_stage": "quantum_check_failed"
+  },
+  {
+   "task_id": "q_test_stim_rep3_syndrome",
+   "kind": "mutant_0",
+   "body": "def detect_bitflip_syndrome(flip_qubit: int) -> tuple[int, int]:\n    import stim\n    lines = []\n    if flip_qubit in (1, 1, 2):\n        lines.append(f'X {flip_qubit}')\n    lines += ['CX 0 3', 'CX 1 3', 'CX 1 4', 'CX 2 4', 'M 3 4']\n    c = stim.Circuit('\\n'.join(lines))\n    s = c.compile_sampler().sample(shots=1)[0]\n    return (int(s[0]), int(s[1]))\n",
+   "max_train_jaccard": 0.1905,
+   "passed": false,
+   "oracle_stage": "quantum_check_failed"
+  },
+  {
+   "task_id": "q_test_stim_rep3_syndrome",
+   "kind": "mutant_1",
+   "body": "def detect_bitflip_syndrome(flip_qubit: int) -> tuple[int, int]:\n    import stim\n    lines = []\n    if flip_qubit in (0, 0, 2):\n        lines.append(f'X {flip_qubit}')\n    lines += ['CX 0 3', 'CX 1 3', 'CX 1 4', 'CX 2 4', 'M 3 4']\n    c = stim.Circuit('\\n'.join(lines))\n    s = c.compile_sampler().sample(shots=1)[0]\n    return (int(s[0]), int(s[1]))\n",
+   "max_train_jaccard": 0.1905,
+   "passed": false,
+   "oracle_stage": "quantum_check_failed"
+  },
+  {
+   "task_id": "q_test_stim_rep3_syndrome",
+   "kind": "mutant_2",
+   "body": "def detect_bitflip_syndrome(flip_qubit: int) -> tuple[int, int]:\n    import stim\n    lines = []\n    if flip_qubit in (0, 1, 2):\n        lines.append(f'X {flip_qubit}')\n    lines += ['CX 0 3', 'CX 1 3', 'CX 1 4', 'CX 2 4', 'M 3 4']\n    c = stim.Circuit('\\n'.join(lines))\n    s = c.compile_sampler().sample(shots=1)[1]\n    return (int(s[0]), int(s[1]))\n",
+   "max_train_jaccard": 0.1757,
+   "passed": false,
+   "oracle_stage": "quantum_check_failed"
+  },
+  {
+   "task_id": "q_test_qutip_cptp_depolarizing",
+   "kind": "reference",
+   "body": "def depolarize_rho(rho, p: float):\n    import qutip as qt\n    sx, sy, sz = qt.sigmax(), qt.sigmay(), qt.sigmaz()\n    return (1.0 - p) * rho + (p / 3.0) * (sx * rho * sx + sy * rho * sy + sz * rho * sz)\n",
+   "max_train_jaccard": 0.2377,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "q_test_qutip_cptp_depolarizing",
+   "kind": "reflow",
+   "body": "def depolarize_rho(rho, p: float):\n    import qutip as qt\n    sx, sy, sz = (qt.sigmax(), qt.sigmay(), qt.sigmaz())\n    return (1.0 - p) * rho + p / 3.0 * (sx * rho * sx + sy * rho * sy + sz * rho * sz)",
+   "max_train_jaccard": 0.2193,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "q_test_qutip_cptp_depolarizing",
+   "kind": "localrename",
+   "body": "def depolarize_rho(rho, p: float):\n    import qutip as qt\n    sx_r, sy_r, sz_r = (qt.sigmax(), qt.sigmay(), qt.sigmaz())\n    return (1.0 - p) * rho + p / 3.0 * (sx_r * rho * sx_r + sy_r * rho * sy_r + sz_r * rho * sz_r)",
+   "max_train_jaccard": 0.2125,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "q_test_qutip_cptp_depolarizing",
+   "kind": "wrong_body",
+   "body": "def depolarize_rho(rho, p: float):\n    return rho\n",
+   "max_train_jaccard": 0.06,
+   "passed": false,
+   "oracle_stage": "quantum_check_failed"
+  },
+  {
+   "task_id": "q_test_qutip_cptp_depolarizing",
+   "kind": "mutant_0",
+   "body": "def depolarize_rho(rho, p: float):\n    import qutip as qt\n    sx, sy, sz = qt.sigmax(), qt.sigmay(), qt.sigmaz()\n    return (1.0 - p) * rho - (p / 3.0) * (sx * rho * sx + sy * rho * sy + sz * rho * sz)\n",
+   "max_train_jaccard": 0.2285,
+   "passed": false,
+   "oracle_stage": "quantum_check_failed"
+  },
+  {
+   "task_id": "q_test_qutip_cptp_depolarizing",
+   "kind": "mutant_1",
+   "body": "def depolarize_rho(rho, p: float):\n    import qutip as qt\n    sx, sy, sz = qt.sigmax(), qt.sigmay(), qt.sigmaz()\n    return (1.0 + p) * rho + (p / 3.0) * (sx * rho * sx + sy * rho * sy + sz * rho * sz)\n",
+   "max_train_jaccard": 0.2285,
+   "passed": false,
+   "oracle_stage": "quantum_check_failed"
+  },
+  {
+   "task_id": "q_test_qutip_cptp_depolarizing",
+   "kind": "mutant_2",
+   "body": "def depolarize_rho(rho, p: float):\n    import qutip as qt\n    sx, sy, sz = qt.sigmax(), qt.sigmay(), qt.sigmaz()\n    return (1.1 - p) * rho + (p / 3.0) * (sx * rho * sx + sy * rho * sy + sz * rho * sz)\n",
+   "max_train_jaccard": 0.2193,
+   "passed": false,
+   "oracle_stage": "quantum_check_failed"
+  },
+  {
+   "task_id": "q_test_qutip_cptp_depolarizing",
+   "kind": "mutant_3",
+   "body": "def depolarize_rho(rho, p: float):\n    import qutip as qt\n    sx, sy, sz = qt.sigmax(), qt.sigmay(), qt.sigmaz()\n    return (0.0 - p) * rho + (p / 3.0) * (sx * rho * sx + sy * rho * sy + sz * rho * sz)\n",
+   "max_train_jaccard": 0.2148,
+   "passed": false,
+   "oracle_stage": "quantum_check_failed"
+  },
+  {
+   "task_id": "q_test_qutip_heisenberg_triplet_singlet",
+   "kind": "reference",
+   "body": "def heisenberg_singlet_triplet_gap(j: float) -> float:\n    import qutip as qt\n    sx, sy, sz = qt.sigmax(), qt.sigmay(), qt.sigmaz()\n    H = j * (qt.tensor(sx, sx) + qt.tensor(sy, sy) + qt.tensor(sz, sz))\n    eigs = H.eigenenergies()\n    return float(eigs[-1] - eigs[0])\n",
+   "max_train_jaccard": 0.3432,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "q_test_qutip_heisenberg_triplet_singlet",
+   "kind": "reflow",
+   "body": "def heisenberg_singlet_triplet_gap(j: float) -> float:\n    import qutip as qt\n    sx, sy, sz = (qt.sigmax(), qt.sigmay(), qt.sigmaz())\n    H = j * (qt.tensor(sx, sx) + qt.tensor(sy, sy) + qt.tensor(sz, sz))\n    eigs = H.eigenenergies()\n    return float(eigs[-1] - eigs[0])",
+   "max_train_jaccard": 0.329,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "q_test_qutip_heisenberg_triplet_singlet",
+   "kind": "localrename",
+   "body": "def heisenberg_singlet_triplet_gap(j: float) -> float:\n    import qutip as qt\n    sx_r, sy_r, sz_r = (qt.sigmax(), qt.sigmay(), qt.sigmaz())\n    H_r = j * (qt.tensor(sx_r, sx_r) + qt.tensor(sy_r, sy_r) + qt.tensor(sz_r, sz_r))\n    eigs_r = H_r.eigenenergies()\n    return float(eigs_r[-1] - eigs_r[0])",
+   "max_train_jaccard": 0.273,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "q_test_qutip_heisenberg_triplet_singlet",
+   "kind": "wrong_body",
+   "body": "def heisenberg_singlet_triplet_gap(j: float) -> float:\n    return 0.0\n",
+   "max_train_jaccard": 0.0792,
+   "passed": false,
+   "oracle_stage": "quantum_check_failed"
+  },
+  {
+   "task_id": "q_test_qutip_heisenberg_triplet_singlet",
+   "kind": "mutant_0",
+   "body": "def heisenberg_singlet_triplet_gap(j: float) -> float:\n    import qutip as qt\n    sx, sy, sz = qt.sigmax(), qt.sigmay(), qt.sigmaz()\n    H = j * (qt.tensor(sx, sx) - qt.tensor(sy, sy) + qt.tensor(sz, sz))\n    eigs = H.eigenenergies()\n    return float(eigs[-1] - eigs[0])\n",
+   "max_train_jaccard": 0.3399,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "q_test_qutip_heisenberg_triplet_singlet",
+   "kind": "mutant_1",
+   "body": "def heisenberg_singlet_triplet_gap(j: float) -> float:\n    import qutip as qt\n    sx, sy, sz = qt.sigmax(), qt.sigmay(), qt.sigmaz()\n    H = j * (qt.tensor(sx, sx) + qt.tensor(sy, sy) + qt.tensor(sz, sz))\n    eigs = H.eigenenergies()\n    return float(eigs[-1] + eigs[0])\n",
+   "max_train_jaccard": 0.3432,
+   "passed": false,
+   "oracle_stage": "quantum_check_failed"
+  },
+  {
+   "task_id": "q_test_qutip_heisenberg_triplet_singlet",
+   "kind": "mutant_2",
+   "body": "def heisenberg_singlet_triplet_gap(j: float) -> float:\n    import qutip as qt\n    sx, sy, sz = qt.sigmax(), qt.sigmay(), qt.sigmaz()\n    H = j * (qt.tensor(sx, sx) + qt.tensor(sy, sy) + qt.tensor(sz, sz))\n    eigs = H.eigenenergies()\n    return float(eigs[-1] - eigs[1])\n",
+   "max_train_jaccard": 0.3388,
+   "passed": false,
+   "oracle_stage": "quantum_check_failed"
+  },
+  {
+   "task_id": "q_test_qutip_heisenberg_triplet_singlet",
+   "kind": "mutant_3",
+   "body": "def heisenberg_singlet_triplet_gap(j: float) -> float:\n    import qutip as qt\n    sx, sy, sz = qt.sigmax(), qt.sigmay(), qt.sigmaz()\n    H = j * (qt.tensor(sx, sx) + qt.tensor(sy, sy) + qt.tensor(sz, sz))\n    eigs = H.eigenenergies()\n    return float(eigs[-0] - eigs[0])\n",
+   "max_train_jaccard": 0.3432,
+   "passed": false,
+   "oracle_stage": "quantum_check_failed"
+  },
+  {
+   "task_id": "q_test_qutip_heisenberg_triplet_singlet",
+   "kind": "mutant_4",
+   "body": "def heisenberg_singlet_triplet_gap(j: float) -> float:\n    import qutip as qt\n    sx, sy, sz = qt.sigmax(), qt.sigmay(), qt.sigmaz()\n    H = j * (qt.tensor(sx, sx) + qt.tensor(sy, sy) + qt.tensor(sz, sz))\n    eigs = H.eigenenergies()\n    return float(eigs[0] - eigs[0])\n",
+   "max_train_jaccard": 0.3467,
+   "passed": false,
+   "oracle_stage": "quantum_check_failed"
+  },
+  {
+   "task_id": "q_test_triangular_lattice_density",
+   "kind": "reference",
+   "body": "def triangular_vs_square_density_ratio() -> float:\n    import math\n    tri = math.pi / (2.0 * math.sqrt(3.0))\n    sq = math.pi / 4.0\n    return float(tri / sq)\n",
+   "max_train_jaccard": 0.0862,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "q_test_triangular_lattice_density",
+   "kind": "reflow",
+   "body": "def triangular_vs_square_density_ratio() -> float:\n    import math\n    tri = math.pi / (2.0 * math.sqrt(3.0))\n    sq = math.pi / 4.0\n    return float(tri / sq)",
+   "max_train_jaccard": 0.0866,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "q_test_triangular_lattice_density",
+   "kind": "localrename",
+   "body": "def triangular_vs_square_density_ratio() -> float:\n    import math\n    tri_r = math.pi / (2.0 * math.sqrt(3.0))\n    sq_r = math.pi / 4.0\n    return float(tri_r / sq_r)",
+   "max_train_jaccard": 0.0855,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "q_test_triangular_lattice_density",
+   "kind": "wrong_body",
+   "body": "def triangular_vs_square_density_ratio() -> float:\n    return 1.0\n",
+   "max_train_jaccard": 0.0578,
+   "passed": false,
+   "oracle_stage": "quantum_check_failed"
+  },
+  {
+   "task_id": "q_test_triangular_lattice_density",
+   "kind": "mutant_0",
+   "body": "def triangular_vs_square_density_ratio() -> float:\n    import math\n    tri = math.pi / (2.1 * math.sqrt(3.0))\n    sq = math.pi / 4.0\n    return float(tri / sq)\n",
+   "max_train_jaccard": 0.0862,
+   "passed": false,
+   "oracle_stage": "quantum_check_failed"
+  }
+ ],
+ "elapsed_seconds": 40.7
+}

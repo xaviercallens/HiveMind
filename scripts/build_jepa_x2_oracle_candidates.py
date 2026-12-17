@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Copyright (c) 2024-2026 Xavier Callens / Project HiveMind. Licensed under the AGPL-3.0.
-"""Honest AUROC for a JEPA-X specialist: oracle-labelled candidates on held-out tasks, task-cluster bootstrap CI.
+"""Oracle-labelled held-out candidates for honest JEPA-X specialist AUROC, model-scored, task-cluster bootstrap CI.
 
 Why: the JEPA-X² dispatch (PR #1173) asks for "honest AUROC on N >= 48 deduplicated pairs with a 95 % CI and a paired
 warm-start vs treatment delta", but the domain oracle verifiers only grade single solutions. This script measures it.
@@ -13,11 +13,19 @@ Rust/Verus (``--domain rust_verus``), held-out test split only (8 tasks):
 Score = mean per-token log-probability of the candidate body given the task prompt (higher = the model prefers it).
 AUROC(pass vs fail), 95 % CI from a task-cluster bootstrap (candidates of one task are not independent), and the paired
 delta checkpoint - base computed on the same bootstrap resamples. ``--candidates-only`` builds and labels on CPU only.
+
+Bio (``--domain bio``): the 8 held-out BioLM test tasks; positives = reference, ``ast.unparse`` reformat and a renaming
+of function-local variables (never parameters); negatives = the known-wrong code and single-edit mutants; every candidate
+is labelled by executing the task's BioPython/GUDHI harness (``verify_biolm_code_task``).
+
+``--pairs-jsonl`` also writes the scored candidates in the PR #1177 ``honest_auroc`` schema (``id``, ``label``, ``score``,
+``prompt``, ``code``, ``family``, ``cluster``) so the launcher's statistics contract can consume them.
 """
 
 from __future__ import annotations
 
 import argparse
+import ast
 import hashlib
 import json
 import math
@@ -42,7 +50,9 @@ DEDUP_JACCARD = 0.85
 MUTATIONS: tuple[tuple[str, str], ...] = (
     (">=", ">"), ("<=", "<"), (" > ", " < "), (" < ", " > "), (" + ", " - "), (" - ", " + "),
     ("==", "!="), ("&&", "||"), ("||", "&&"), ("0", "1"), ("1", "0"), ("true", "false"), ("false", "true"),
+    (" and ", " or "), (" or ", " and "), ("True", "False"), ("False", "True"), ("[0]", "[1]"), ("[-1]", "[0]"),
 )
+DEFAULT_CHECKPOINTS = {"rust_verus": "jepa_rustlm_7b_nf4_p0.pt", "bio": "jepa_bio_v2_7b_p0.pt"}
 
 
 def shingles(text: str, k: int = 5) -> set[str]:
@@ -78,6 +88,26 @@ def rename_locals(body: str, suffix: str = "_r") -> str:
     for name in sorted(set(re.findall(r"\blet\s+(?:mut\s+)?([a-z_][a-z0-9_]*)", body)), key=len, reverse=True):
         out = re.sub(rf"\b{re.escape(name)}\b", name + suffix, out)
     return out
+
+
+def py_reformat(code: str) -> str:
+    """Canonical re-serialisation of Python source (drops comments and formatting only)."""
+    return ast.unparse(ast.parse(code))
+
+
+def py_rename_locals(code: str, suffix: str = "_r") -> str:
+    """Rename variables assigned inside each function (never its parameters, globals or nonlocals)."""
+    tree = ast.parse(code)
+    for fn in [n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))]:
+        a = fn.args
+        params = {x.arg for x in a.posonlyargs + a.args + a.kwonlyargs}
+        params |= {x.arg for x in (a.vararg, a.kwarg) if x is not None}
+        declared = {name for n in ast.walk(fn) if isinstance(n, (ast.Global, ast.Nonlocal)) for name in n.names}
+        stores = {n.id for n in ast.walk(fn) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)} - params - declared
+        for n in ast.walk(fn):
+            if isinstance(n, ast.Name) and n.id in stores:
+                n.id += suffix
+    return ast.unparse(tree)
 
 
 def auroc(pos: Sequence[float], neg: Sequence[float]) -> float:
@@ -122,6 +152,47 @@ def cluster_bootstrap(rows: Sequence[dict[str, Any]], keys: Sequence[str], *, n_
     if len(keys) == 2:
         out["delta"] = {"point": round(point[keys[1]] - point[keys[0]], 4), "ci95": ci(deltas)}
     return out
+
+
+def _finalize(task_id: str, prompt: str, cands: list[tuple[str, str]], train_refs: list[set[str]], verify) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for kind, body in cands:
+        if not body or body in seen:
+            continue
+        seen.add(body)
+        sh = shingles(body)
+        max_j = max((jaccard(sh, tr) for tr in train_refs), default=0.0)
+        if max_j >= DEDUP_JACCARD:
+            continue
+        row = {"task_id": task_id, "kind": kind, "body": body, "max_train_jaccard": round(max_j, 4), "prompt": prompt}
+        if verify is not None:
+            v = verify(body)
+            row["passed"] = bool(v.get("passed"))
+            row["oracle_stage"] = v.get("stage")
+        rows.append(row)
+    return rows
+
+
+def build_bio_candidates(*, mutant_limit: int = 6, label: bool = True) -> list[dict[str, Any]]:
+    """Oracle-labelled candidates for the held-out BioLM test tasks (deduplicated against train references)."""
+    import biolm_oracle_verifier as bv
+
+    train_refs = [shingles(t.reference_code) for t in bv.BIO_BENCHMARK_TASKS if t.split == "train"]
+    rows: list[dict[str, Any]] = []
+    for task in (t for t in bv.BIO_BENCHMARK_TASKS if t.split == "test"):
+        ref = task.reference_code
+        cands = [("reference", ref)]
+        for kind, fn in (("reflow", py_reformat), ("localrename", py_rename_locals)):
+            try:
+                cands.append((kind, fn(ref)))
+            except SyntaxError:
+                pass
+        cands += [("wrong_body", task.wrong_code)]
+        cands += [(f"mutant_{i}", m) for i, m in enumerate(mutants(ref, limit=mutant_limit))]
+        verify = (lambda body, _t=task: bv.verify_biolm_code_task(_t, body)) if label else None
+        rows += _finalize(task.task_id, task.prompt, cands, train_refs, verify)
+    return rows
 
 
 def build_rust_candidates(*, renames: int = 3, mutant_limit: int = 6, label: bool = True) -> list[dict[str, Any]]:
@@ -208,15 +279,18 @@ def score_rows(rows: list[dict[str, Any]], checkpoint: Path) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--domain", choices=["rust_verus"], default="rust_verus")
-    ap.add_argument("--checkpoint", type=Path, default=CKPT_DIR / "jepa_rustlm_7b_nf4_p0.pt")
+    ap.add_argument("--domain", choices=sorted(DEFAULT_CHECKPOINTS), default="rust_verus")
+    ap.add_argument("--checkpoint", type=Path, default=None, help="default: DEFAULT_CHECKPOINTS[domain] in CKPT_DIR")
+    ap.add_argument("--pairs-jsonl", type=Path, default=None, help="also write scored candidates in the #1177 schema")
     ap.add_argument("--candidates-only", action="store_true", help="CPU: build and oracle-label candidates, no model")
     ap.add_argument("--n-boot", type=int, default=10_000)
     ap.add_argument("--out", type=Path, required=True)
     args = ap.parse_args(argv)
 
     t0 = time.perf_counter()
-    rows = build_rust_candidates()
+    if args.checkpoint is None:
+        args.checkpoint = CKPT_DIR / DEFAULT_CHECKPOINTS[args.domain]
+    rows = build_rust_candidates() if args.domain == "rust_verus" else build_bio_candidates()
     n_pos, n_neg = sum(r["passed"] for r in rows), sum(not r["passed"] for r in rows)
     receipt: dict[str, Any] = {
         "schema": "hivemind.jepa_x2.honest_auroc/1",
@@ -235,6 +309,14 @@ def main(argv: list[str] | None = None) -> int:
         receipt["modules_matched"] = rows[0].pop("_modules_matched")
         receipt["auroc"] = cluster_bootstrap(rows, ["base_score", "ckpt_score"], n_boot=args.n_boot)
         print(json.dumps(receipt["auroc"]), flush=True)
+    if args.pairs_jsonl is not None and not args.candidates_only:
+        args.pairs_jsonl.parent.mkdir(parents=True, exist_ok=True)
+        with args.pairs_jsonl.open("w", encoding="utf-8") as fh:
+            for i, r in enumerate(rows):
+                for phase, key in (("baseline", "base_score"), ("treatment", "ckpt_score")):
+                    fh.write(json.dumps({"id": f"{r['task_id']}#{i}", "phase": phase, "label": int(r["passed"]), "score": r[key],
+                                         "prompt": r["prompt"], "code": r["body"], "family": r["kind"].split("_")[0],
+                                         "cluster": r["task_id"]}) + "\n")
     receipt["rows"] = [{k: v for k, v in r.items() if k != "prompt"} for r in rows]
     receipt["elapsed_seconds"] = round(time.perf_counter() - t0, 1)
     args.out.parent.mkdir(parents=True, exist_ok=True)

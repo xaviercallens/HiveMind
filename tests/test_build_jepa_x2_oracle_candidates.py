@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-spec = importlib.util.spec_from_file_location("score_x2", ROOT / "scripts" / "score_jepa_x2_honest_auroc.py")
+spec = importlib.util.spec_from_file_location("build_x2", ROOT / "scripts" / "build_jepa_x2_oracle_candidates.py")
 sx = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(sx)
 
@@ -51,3 +51,21 @@ def test_cluster_bootstrap_ci_and_paired_delta() -> None:
     assert res["delta"]["point"] == pytest.approx(1.0 - res["base"]["auroc"], abs=1e-4)
     lo, hi = res["base"]["ci95"]
     assert 0.0 <= lo <= res["base"]["auroc"] <= hi <= 1.0
+
+
+def test_python_semantics_preserving_transforms_keep_parameters() -> None:
+    code = "def gc(seq, k=2):\n    total = 0\n    for ch in seq:  # count\n        total += ch in 'GC'\n    return total / len(seq)\n"
+    re_ = sx.py_reformat(code)
+    assert "# count" not in re_ and "def gc(seq, k=2):" in re_
+    rn = sx.py_rename_locals(code)
+    assert "def gc(seq, k=2):" in rn and "total_r" in rn and "ch_r" in rn and "seq_r" not in rn
+    ns_a, ns_b = {}, {}
+    exec(code, ns_a)  # noqa: S102 - trusted literal
+    exec(rn, ns_b)  # noqa: S102 - trusted literal
+    assert ns_a["gc"]("GATC") == ns_b["gc"]("GATC") == 0.5
+
+
+def test_globals_and_nonlocals_are_not_renamed() -> None:
+    code = "def f(x):\n    global G\n    G = x\n    y = G + 1\n    return y\n"
+    rn = sx.py_rename_locals(code)
+    assert "G = x" in rn and "y_r = G + 1" in rn

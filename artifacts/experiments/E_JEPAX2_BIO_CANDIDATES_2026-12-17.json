@@ -1,0 +1,426 @@
+{
+ "schema": "hivemind.jepa_x2.honest_auroc/1",
+ "written_utc": "2026-12-17T08:46:24Z",
+ "domain": "bio",
+ "candidates": {
+  "n": 48,
+  "oracle_pass": 24,
+  "oracle_fail": 24,
+  "by_kind_and_label": [
+   [
+    "localrename",
+    true
+   ],
+   [
+    "mutant",
+    false
+   ],
+   [
+    "mutant",
+    true
+   ],
+   [
+    "reference",
+    true
+   ],
+   [
+    "reflow",
+    true
+   ],
+   [
+    "wrong",
+    false
+   ]
+  ],
+  "dedup_rule": "char 5-gram Jaccard < 0.85 vs every train reference"
+ },
+ "n_requirement_met": true,
+ "candidate_set_sha256": "eb4c308cf2e85bc976e99c7e86b5759efb2a4aefa8bd0e01ce265f958b983961",
+ "rows": [
+  {
+   "task_id": "bio_test_synonymous_check",
+   "kind": "reference",
+   "body": "def is_synonymous(dna1: str, dna2: str) -> bool:\n    from Bio.Seq import Seq\n    s1, s2 = dna1.upper(), dna2.upper()\n    if len(s1) != len(s2) or len(s1) % 3 != 0:\n        return False\n    return str(Seq(s1).translate()) == str(Seq(s2).translate())\n",
+   "max_train_jaccard": 0.2197,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "bio_test_synonymous_check",
+   "kind": "reflow",
+   "body": "def is_synonymous(dna1: str, dna2: str) -> bool:\n    from Bio.Seq import Seq\n    s1, s2 = (dna1.upper(), dna2.upper())\n    if len(s1) != len(s2) or len(s1) % 3 != 0:\n        return False\n    return str(Seq(s1).translate()) == str(Seq(s2).translate())",
+   "max_train_jaccard": 0.2052,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "bio_test_synonymous_check",
+   "kind": "localrename",
+   "body": "def is_synonymous(dna1: str, dna2: str) -> bool:\n    from Bio.Seq import Seq\n    s1_r, s2_r = (dna1.upper(), dna2.upper())\n    if len(s1_r) != len(s2_r) or len(s1_r) % 3 != 0:\n        return False\n    return str(Seq(s1_r).translate()) == str(Seq(s2_r).translate())",
+   "max_train_jaccard": 0.2007,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "bio_test_synonymous_check",
+   "kind": "wrong_body",
+   "body": "def is_synonymous(dna1: str, dna2: str) -> bool:\n    return dna1 == dna2\n",
+   "max_train_jaccard": 0.0696,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "bio_test_synonymous_check",
+   "kind": "mutant_0",
+   "body": "def is_synonymous(dna1: str, dna2: str) -> bool:\n    from Bio.Seq import Seq\n    s1, s2 = dna1.upper(), dna2.upper()\n    if len(s1) != len(s2) or len(s1) % 3 != 0:\n        return False\n    return str(Seq(s1).translate()) != str(Seq(s2).translate())\n",
+   "max_train_jaccard": 0.2205,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "bio_test_synonymous_check",
+   "kind": "mutant_1",
+   "body": "def is_synonymous(dna1: str, dna2: str) -> bool:\n    from Bio.Seq import Seq\n    s1, s2 = dna1.upper(), dna2.upper()\n    if len(s1) != len(s2) or len(s1) % 3 != 1:\n        return False\n    return str(Seq(s1).translate()) == str(Seq(s2).translate())\n",
+   "max_train_jaccard": 0.2197,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "bio_test_synonymous_check",
+   "kind": "mutant_2",
+   "body": "def is_synonymous(dna0: str, dna2: str) -> bool:\n    from Bio.Seq import Seq\n    s1, s2 = dna1.upper(), dna2.upper()\n    if len(s1) != len(s2) or len(s1) % 3 != 0:\n        return False\n    return str(Seq(s1).translate()) == str(Seq(s2).translate())\n",
+   "max_train_jaccard": 0.2197,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "bio_test_synonymous_check",
+   "kind": "mutant_3",
+   "body": "def is_synonymous(dna1: str, dna2: str) -> bool:\n    from Bio.Seq import Seq\n    s1, s2 = dna1.upper(), dna2.upper()\n    if len(s1) != len(s2) and len(s1) % 3 != 0:\n        return False\n    return str(Seq(s1).translate()) == str(Seq(s2).translate())\n",
+   "max_train_jaccard": 0.2189,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "bio_test_synonymous_check",
+   "kind": "mutant_4",
+   "body": "def is_synonymous(dna1: str, dna2: str) -> bool:\n    from Bio.Seq import Seq\n    s1, s2 = dna1.upper(), dna2.upper()\n    if len(s1) != len(s2) or len(s1) % 3 != 0:\n        return True\n    return str(Seq(s1).translate()) == str(Seq(s2).translate())\n",
+   "max_train_jaccard": 0.2205,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "bio_test_find_tata_positions",
+   "kind": "reference",
+   "body": "def find_tata_boxes(seq: str) -> list[int]:\n    import re\n    s = seq.upper()\n    return [m.start() for m in re.finditer(r'(?=(TATA[AT]A[AT]))', s)]\n",
+   "max_train_jaccard": 0.128,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "bio_test_find_tata_positions",
+   "kind": "reflow",
+   "body": "def find_tata_boxes(seq: str) -> list[int]:\n    import re\n    s = seq.upper()\n    return [m.start() for m in re.finditer('(?=(TATA[AT]A[AT]))', s)]",
+   "max_train_jaccard": 0.1292,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "bio_test_find_tata_positions",
+   "kind": "localrename",
+   "body": "def find_tata_boxes(seq: str) -> list[int]:\n    import re\n    s_r = seq.upper()\n    return [m_r.start() for m_r in re.finditer('(?=(TATA[AT]A[AT]))', s_r)]",
+   "max_train_jaccard": 0.1174,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "bio_test_find_tata_positions",
+   "kind": "wrong_body",
+   "body": "def find_tata_boxes(seq: str) -> list[int]:\n    return []\n",
+   "max_train_jaccard": 0.1064,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "bio_test_melting_temp_wallace",
+   "kind": "reference",
+   "body": "def tm_wallace(seq: str) -> float:\n    s = seq.upper()\n    return float(2 * (s.count('A') + s.count('T')) + 4 * (s.count('G') + s.count('C')))\n",
+   "max_train_jaccard": 0.3791,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "bio_test_melting_temp_wallace",
+   "kind": "reflow",
+   "body": "def tm_wallace(seq: str) -> float:\n    s = seq.upper()\n    return float(2 * (s.count('A') + s.count('T')) + 4 * (s.count('G') + s.count('C')))",
+   "max_train_jaccard": 0.3816,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "bio_test_melting_temp_wallace",
+   "kind": "localrename",
+   "body": "def tm_wallace(seq: str) -> float:\n    s_r = seq.upper()\n    return float(2 * (s_r.count('A') + s_r.count('T')) + 4 * (s_r.count('G') + s_r.count('C')))",
+   "max_train_jaccard": 0.2892,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "bio_test_melting_temp_wallace",
+   "kind": "wrong_body",
+   "body": "def tm_wallace(seq: str) -> float:\n    return 50.0\n",
+   "max_train_jaccard": 0.1732,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "bio_test_melting_temp_wallace",
+   "kind": "mutant_0",
+   "body": "def tm_wallace(seq: str) -> float:\n    s = seq.upper()\n    return float(2 * (s.count('A') - s.count('T')) + 4 * (s.count('G') + s.count('C')))\n",
+   "max_train_jaccard": 0.3694,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "bio_test_isoelectric_point",
+   "kind": "reference",
+   "body": "def protein_pi(aa_seq: str) -> float:\n    from Bio.SeqUtils.ProtParam import ProteinAnalysis\n    return float(ProteinAnalysis(aa_seq.upper()).isoelectric_point())\n",
+   "max_train_jaccard": 0.6772,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "bio_test_isoelectric_point",
+   "kind": "reflow",
+   "body": "def protein_pi(aa_seq: str) -> float:\n    from Bio.SeqUtils.ProtParam import ProteinAnalysis\n    return float(ProteinAnalysis(aa_seq.upper()).isoelectric_point())",
+   "max_train_jaccard": 0.6709,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "bio_test_isoelectric_point",
+   "kind": "wrong_body",
+   "body": "def protein_pi(aa_seq: str) -> float:\n    return 7.0\n",
+   "max_train_jaccard": 0.2207,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "bio_test_gravy_hydropathy",
+   "kind": "reference",
+   "body": "def protein_gravy(aa_seq: str) -> float:\n    from Bio.SeqUtils.ProtParam import ProteinAnalysis\n    return float(ProteinAnalysis(aa_seq.upper()).gravy())\n",
+   "max_train_jaccard": 0.7162,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "bio_test_gravy_hydropathy",
+   "kind": "reflow",
+   "body": "def protein_gravy(aa_seq: str) -> float:\n    from Bio.SeqUtils.ProtParam import ProteinAnalysis\n    return float(ProteinAnalysis(aa_seq.upper()).gravy())",
+   "max_train_jaccard": 0.7211,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "bio_test_gravy_hydropathy",
+   "kind": "wrong_body",
+   "body": "def protein_gravy(aa_seq: str) -> float:\n    return 0.0\n",
+   "max_train_jaccard": 0.2162,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "bio_test_longest_orf",
+   "kind": "reference",
+   "body": "def longest_orf_aa(dna: str) -> str:\n    from Bio.Seq import Seq\n    s = dna.upper()\n    best = ''\n    for i in range(len(s) - 2):\n        if s[i : i + 3] == 'ATG':\n            for j in range(i + 3, len(s) - 2, 3):\n                if s[j : j + 3] in ('TAA', 'TAG', 'TGA'):\n                    aa = str(Seq(s[i:j]).translate())\n                    if len(aa) > len(best):\n                        best = aa\n                    break\n    return best\n",
+   "max_train_jaccard": 0.2312,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "bio_test_longest_orf",
+   "kind": "reflow",
+   "body": "def longest_orf_aa(dna: str) -> str:\n    from Bio.Seq import Seq\n    s = dna.upper()\n    best = ''\n    for i in range(len(s) - 2):\n        if s[i:i + 3] == 'ATG':\n            for j in range(i + 3, len(s) - 2, 3):\n                if s[j:j + 3] in ('TAA', 'TAG', 'TGA'):\n                    aa = str(Seq(s[i:j]).translate())\n                    if len(aa) > len(best):\n                        best = aa\n                    break\n    return best",
+   "max_train_jaccard": 0.234,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "bio_test_longest_orf",
+   "kind": "localrename",
+   "body": "def longest_orf_aa(dna: str) -> str:\n    from Bio.Seq import Seq\n    s_r = dna.upper()\n    best_r = ''\n    for i_r in range(len(s_r) - 2):\n        if s_r[i_r:i_r + 3] == 'ATG':\n            for j_r in range(i_r + 3, len(s_r) - 2, 3):\n                if s_r[j_r:j_r + 3] in ('TAA', 'TAG', 'TGA'):\n                    aa_r = str(Seq(s_r[i_r:j_r]).translate())\n                    if len(aa_r) > len(best_r):\n                        best_r = aa_r\n                    break\n    return best_r",
+   "max_train_jaccard": 0.2011,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "bio_test_longest_orf",
+   "kind": "wrong_body",
+   "body": "def longest_orf_aa(dna: str) -> str:\n    return ''\n",
+   "max_train_jaccard": 0.1187,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "bio_test_longest_orf",
+   "kind": "mutant_0",
+   "body": "def longest_orf_aa(dna: str) -> str:\n    from Bio.Seq import Seq\n    s = dna.upper()\n    best = ''\n    for i in range(len(s) - 2):\n        if s[i : i + 3] == 'ATG':\n            for j in range(i + 3, len(s) - 2, 3):\n                if s[j : j + 3] in ('TAA', 'TAG', 'TGA'):\n                    aa = str(Seq(s[i:j]).translate())\n                    if len(aa) < len(best):\n                        best = aa\n                    break\n    return best\n",
+   "max_train_jaccard": 0.2312,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "bio_test_longest_orf",
+   "kind": "mutant_1",
+   "body": "def longest_orf_aa(dna: str) -> str:\n    from Bio.Seq import Seq\n    s = dna.upper()\n    best = ''\n    for i in range(len(s) - 2):\n        if s[i : i - 3] == 'ATG':\n            for j in range(i + 3, len(s) - 2, 3):\n                if s[j : j + 3] in ('TAA', 'TAG', 'TGA'):\n                    aa = str(Seq(s[i:j]).translate())\n                    if len(aa) > len(best):\n                        best = aa\n                    break\n    return best\n",
+   "max_train_jaccard": 0.2292,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "bio_test_longest_orf",
+   "kind": "mutant_2",
+   "body": "def longest_orf_aa(dna: str) -> str:\n    from Bio.Seq import Seq\n    s = dna.upper()\n    best = ''\n    for i in range(len(s) + 2):\n        if s[i : i + 3] == 'ATG':\n            for j in range(i + 3, len(s) - 2, 3):\n                if s[j : j + 3] in ('TAA', 'TAG', 'TGA'):\n                    aa = str(Seq(s[i:j]).translate())\n                    if len(aa) > len(best):\n                        best = aa\n                    break\n    return best\n",
+   "max_train_jaccard": 0.2292,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "bio_test_longest_orf",
+   "kind": "mutant_3",
+   "body": "def longest_orf_aa(dna: str) -> str:\n    from Bio.Seq import Seq\n    s = dna.upper()\n    best = ''\n    for i in range(len(s) - 2):\n        if s[i : i + 3] != 'ATG':\n            for j in range(i + 3, len(s) - 2, 3):\n                if s[j : j + 3] in ('TAA', 'TAG', 'TGA'):\n                    aa = str(Seq(s[i:j]).translate())\n                    if len(aa) > len(best):\n                        best = aa\n                    break\n    return best\n",
+   "max_train_jaccard": 0.2312,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "bio_test_kinetic_proofreading_error",
+   "kind": "reference",
+   "body": "def proofreading_error(f0: float, n_stages: int) -> float:\n    if n_stages < 0 or f0 <= 0.0 or f0 > 1.0:\n        raise ValueError('invalid parameters')\n    return float(f0 ** (n_stages + 1))\n",
+   "max_train_jaccard": 0.0919,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "bio_test_kinetic_proofreading_error",
+   "kind": "reflow",
+   "body": "def proofreading_error(f0: float, n_stages: int) -> float:\n    if n_stages < 0 or f0 <= 0.0 or f0 > 1.0:\n        raise ValueError('invalid parameters')\n    return float(f0 ** (n_stages + 1))",
+   "max_train_jaccard": 0.0923,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "bio_test_kinetic_proofreading_error",
+   "kind": "wrong_body",
+   "body": "def proofreading_error(f0: float, n_stages: int) -> float:\n    return f0\n",
+   "max_train_jaccard": 0.0894,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "bio_test_kinetic_proofreading_error",
+   "kind": "mutant_0",
+   "body": "def proofreading_error(f0: float, n_stages: int) -> float:\n    if n_stages < 0 or f0 < 0.0 or f0 > 1.0:\n        raise ValueError('invalid parameters')\n    return float(f0 ** (n_stages + 1))\n",
+   "max_train_jaccard": 0.0923,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "bio_test_kinetic_proofreading_error",
+   "kind": "mutant_1",
+   "body": "def proofreading_error(f0: float, n_stages: int) -> float:\n    if n_stages < 0 or f0 <= 0.0 or f0 < 1.0:\n        raise ValueError('invalid parameters')\n    return float(f0 ** (n_stages + 1))\n",
+   "max_train_jaccard": 0.0923,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "bio_test_kinetic_proofreading_error",
+   "kind": "mutant_2",
+   "body": "def proofreading_error(f0: float, n_stages: int) -> float:\n    if n_stages > 0 or f0 <= 0.0 or f0 > 1.0:\n        raise ValueError('invalid parameters')\n    return float(f0 ** (n_stages + 1))\n",
+   "max_train_jaccard": 0.0919,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "bio_test_kinetic_proofreading_error",
+   "kind": "mutant_3",
+   "body": "def proofreading_error(f0: float, n_stages: int) -> float:\n    if n_stages < 0 or f0 <= 0.0 or f0 > 1.0:\n        raise ValueError('invalid parameters')\n    return float(f0 ** (n_stages - 1))\n",
+   "max_train_jaccard": 0.0919,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "bio_test_kinetic_proofreading_error",
+   "kind": "mutant_4",
+   "body": "def proofreading_error(f1: float, n_stages: int) -> float:\n    if n_stages < 0 or f0 <= 0.0 or f0 > 1.0:\n        raise ValueError('invalid parameters')\n    return float(f0 ** (n_stages + 1))\n",
+   "max_train_jaccard": 0.0919,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "bio_test_kinetic_proofreading_error",
+   "kind": "mutant_5",
+   "body": "def proofreading_error(f0: float, n_stages: int) -> float:\n    if n_stages < 0 or f0 <= 0.0 or f0 > 0.0:\n        raise ValueError('invalid parameters')\n    return float(f0 ** (n_stages + 1))\n",
+   "max_train_jaccard": 0.0919,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "bio_test_gudhi_betti1_loop",
+   "kind": "reference",
+   "body": "def rips_betti1(points: list[list[float]], max_edge: float) -> int:\n    import gudhi\n    rc = gudhi.RipsComplex(points=points, max_edge_length=max_edge)\n    st = rc.create_simplex_tree(max_dimension=2)\n    st.persistence(persistence_dim_max=True)\n    betti = st.betti_numbers()\n    return int(betti[1]) if len(betti) > 1 else 0\n",
+   "max_train_jaccard": 0.8201,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "bio_test_gudhi_betti1_loop",
+   "kind": "reflow",
+   "body": "def rips_betti1(points: list[list[float]], max_edge: float) -> int:\n    import gudhi\n    rc = gudhi.RipsComplex(points=points, max_edge_length=max_edge)\n    st = rc.create_simplex_tree(max_dimension=2)\n    st.persistence(persistence_dim_max=True)\n    betti = st.betti_numbers()\n    return int(betti[1]) if len(betti) > 1 else 0",
+   "max_train_jaccard": 0.8166,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "bio_test_gudhi_betti1_loop",
+   "kind": "localrename",
+   "body": "def rips_betti1(points: list[list[float]], max_edge: float) -> int:\n    import gudhi\n    rc_r = gudhi.RipsComplex(points=points, max_edge_length=max_edge)\n    st_r = rc_r.create_simplex_tree(max_dimension=2)\n    st_r.persistence(persistence_dim_max=True)\n    betti_r = st_r.betti_numbers()\n    return int(betti_r[1]) if len(betti_r) > 1 else 0",
+   "max_train_jaccard": 0.6635,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "bio_test_gudhi_betti1_loop",
+   "kind": "wrong_body",
+   "body": "def rips_betti1(points: list[list[float]], max_edge: float) -> int:\n    return 0\n",
+   "max_train_jaccard": 0.2276,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "bio_test_gudhi_betti1_loop",
+   "kind": "mutant_0",
+   "body": "def rips_betti1(points: list[list[float]], max_edge: float) -> int:\n    import gudhi\n    rc = gudhi.RipsComplex(points=points, max_edge_length=max_edge)\n    st = rc.create_simplex_tree(max_dimension=2)\n    st.persistence(persistence_dim_max=True)\n    betti = st.betti_numbers()\n    return int(betti[1]) if len(betti) < 1 else 0\n",
+   "max_train_jaccard": 0.8201,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "bio_test_gudhi_betti1_loop",
+   "kind": "mutant_1",
+   "body": "def rips_betti1(points: list[list[float]], max_edge: float) -> int:\n    import gudhi\n    rc = gudhi.RipsComplex(points=points, max_edge_length=max_edge)\n    st = rc.create_simplex_tree(max_dimension=2)\n    st.persistence(persistence_dim_max=True)\n    betti = st.betti_numbers()\n    return int(betti[1]) if len(betti) > 1 else 1\n",
+   "max_train_jaccard": 0.8076,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "bio_test_gudhi_betti1_loop",
+   "kind": "mutant_3",
+   "body": "def rips_betti1(points: list[list[float]], max_edge: float) -> int:\n    import gudhi\n    rc = gudhi.RipsComplex(points=points, max_edge_length=max_edge)\n    st = rc.create_simplex_tree(max_dimension=2)\n    st.persistence(persistence_dim_max=False)\n    betti = st.betti_numbers()\n    return int(betti[1]) if len(betti) > 1 else 0\n",
+   "max_train_jaccard": 0.7744,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  }
+ ],
+ "elapsed_seconds": 7.0
+}

@@ -44,3 +44,15 @@ Ran as registered. The candidate set was rebuilt and relabelled to the same sha2
 - Status for Rust: **HOLD**. The baseline is honest and the warm start brings no gain, so training is worthwhile only with more held-out Verus tasks (for validation and for a tighter CI) and an objective that targets near-miss discrimination.
 
 Receipt: `artifacts/experiments/E_JEPAX2_RUST_R0_HONEST_AUROC_2026-12-17.json` (per-candidate scores included).
+
+## Measurement R0-Bio: BioLM baseline (written 17 Dec 2026, before the run)
+
+The instrument is renamed `scripts/build_jepa_x2_oracle_candidates.py`, freeing the path `score_jepa_x2_honest_auroc.py` for PR #1177's statistics contract (see the review on #1177). With `--pairs-jsonl` it also emits the scored candidates in that contract's schema, with a `cluster` column.
+
+- **Candidates:** the 8 held-out BioLM test tasks, 48 candidates, **24 pass / 24 fail**, labelled by executing each task's BioPython/GUDHI harness. Positives: reference, `ast.unparse` reformat, renamed function-local variables, and mutants that the harness accepts. Negatives: the known-wrong code and harness-rejected single-edit mutants. Deduplicated (< 0.85) against train references. sha256 `eb4c308cf2e85bc9…` (`artifacts/experiments/E_JEPAX2_BIO_CANDIDATES_2026-12-17.json`).
+- **Models:** base Qwen2.5-Coder-7B (NF4) vs `jepa_bio_v2_7b_p0.pt` (published BioLM v2), loaded exactly as in the BioLM re-score (`STAGE7C_LAYERS`, V0 on WikiText + LAMBADA).
+- **Caveats stated before the run:**
+  - The v2 loop selected `jepa_bio_v2_7b_p0.pt` **on these same 8 test tasks**, so its AUROC here is optimistic.
+  - 24 / 24 just meets the minimum.
+  - 8 task clusters give wide CIs.
+- **Dispatch target (#1178):** Wave 2 ≥ 0.78. Reported as is, with no selection and no repeat.

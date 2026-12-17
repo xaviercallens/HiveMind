@@ -63,3 +63,18 @@ The instrument is renamed `scripts/build_jepa_x2_oracle_candidates.py`, freeing 
 - **Below the 24-per-class minimum, by one.** One test task's reference (and its reformat) was **removed by deduplication**: it is ≥ 0.85 similar to a train reference, the `bell_psi_minus` ↔ `bell_phi_minus` pair flagged in the 13 Dec leakage audit. Adding trivial variants to reach 24 would game the rule, so the measurement runs on this set and is **reported as below the N rule (23 / 27)**.
 - **Models:** base Qwen2.5-Coder-7B (NF4) vs `jepa_quantumlm_7b_nf4_p0.pt` (v1; `jepa_quantum_v2_7b_p0.pt` does not exist), loaded as for Rust/Bio.
 - **Dispatch target (#1178):** Wave 2 ≥ 0.65. Reported as is, with no selection and no repeat.
+
+## R0-Bio and R0-Quantum results (17 Dec 2026, T4, as registered)
+
+Both candidate sets were rebuilt to the registered sha256 (Bio `eb4c308c…` 24/24, Quantum `400f049b…` 23/27). 18/18 adapter modules were loaded in each run. Task-cluster bootstrap with 10,000 resamples over 8 tasks.
+
+| Domain | Base AUROC [95 % CI] | Checkpoint AUROC [95 % CI] | Paired Δ [95 % CI] | Dispatch Wave 2 |
+|---|---|---|---|---|
+| Bio (BioLM v2) | 0.606 [0.475, 0.817] | **0.662** [0.527, 0.827] | **+0.056** [−0.020, +0.125] | ≥ 0.78: **not met** |
+| Quantum (QuantumLM v1) | 0.734 [0.640, 0.852] | **0.731** [0.655, 0.835] | **−0.003** [−0.035, +0.034] | ≥ 0.65: the threshold is passed, but equally by the base model; below the N rule (23 positives) |
+| Rust (RustLM v1, above) | 0.754 [0.558, 0.986] | 0.733 [0.484, 0.950] | −0.020 [−0.098, +0.026] | ≥ 0.78: **not met** |
+
+**Reading:**
+- None of the three warm-start adapters significantly improves the model's preference for oracle-verified code over near-misses.
+- Bio shows the only positive trend (+0.056). Its CI includes 0, and it is optimistic because v2 was selected on these test tasks.
+- Next useful step: a training stage per domain with ≥ 12 validation tasks (PR #1181 adds 24 Rust and 24 Quantum tasks). Each must be pre-registered as an amendment, with the result scored on the held-out tasks by this instrument.

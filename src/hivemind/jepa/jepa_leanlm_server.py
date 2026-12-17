@@ -45,6 +45,11 @@ from hivemind.jepa.jepa_x_specialist_router import (
     resolve_jepa_x_inference_route,
     summarize_registry_scorecard,
 )
+from hivemind.jepa.gwaya_jepa_x2_bridge import (
+    evaluate_gwaya_stage0_gate,
+    select_gwaya_jepa_x2_plan,
+    summarize_gwaya_jepa_x2_models,
+)
 from hivemind.jepa.jepa_x2_router import (
     JEPA_X2_OLLAMA_TAG,
     JEPA_X2_PUBLIC_MODEL_ID,
@@ -1188,6 +1193,23 @@ class SemanticRouteRequest(BaseModel):
     prompt: str = Field(min_length=1, max_length=4096)
 
 
+class GwayaGateRequest(BaseModel):
+    code: str = Field(max_length=65536)
+    language: str = Field(min_length=1, max_length=32)
+    expected_signature: str | None = Field(default=None, max_length=4096)
+    oracle_passed: bool | None = None
+    energy_score: float | None = None
+    confidence: float | None = None
+
+
+class GwayaPlanRequest(BaseModel):
+    prompt: str = Field(min_length=1, max_length=4096)
+    vram_free_mib: int = Field(default=10_500, ge=0, le=1_048_576)
+    prefer_edge_15b: bool = False
+    allow_exploratory_qwen35: bool = False
+    max_repair_rounds: int = Field(default=3, ge=1, le=5)
+
+
 class JepaXRepairPromptRequest(BaseModel):
     prompt: str = Field(min_length=1, max_length=8192)
     turn1_candidate: str = Field(min_length=1, max_length=16384)
@@ -1448,6 +1470,31 @@ def create_jepa_leanlm_fastapi_app(
     @app.post("/v2/jepa-x2/route")
     def route_jepa_x2(req: SemanticRouteRequest) -> dict[str, Any]:
         return route_jepa_x2_prompt(req.prompt)
+
+    @app.get("/v2/jepa-x2/gwaya/models")
+    def list_jepa_x2_gwaya_models() -> dict[str, Any]:
+        return summarize_gwaya_jepa_x2_models()
+
+    @app.post("/v2/jepa-x2/gwaya/gate")
+    def gate_jepa_x2_gwaya(req: GwayaGateRequest) -> dict[str, Any]:
+        return evaluate_gwaya_stage0_gate(
+            req.code,
+            req.language,
+            expected_signature=req.expected_signature,
+            oracle_passed=req.oracle_passed,
+            energy_score=req.energy_score,
+            confidence=req.confidence,
+        ).to_dict()
+
+    @app.post("/v2/jepa-x2/gwaya/plan")
+    def plan_jepa_x2_gwaya(req: GwayaPlanRequest) -> dict[str, Any]:
+        return select_gwaya_jepa_x2_plan(
+            req.prompt,
+            vram_free_mib=req.vram_free_mib,
+            prefer_edge_15b=req.prefer_edge_15b,
+            allow_exploratory_qwen35=req.allow_exploratory_qwen35,
+            max_repair_rounds=req.max_repair_rounds,
+        ).to_dict()
 
     @app.post("/v2/jepa-x/repair-prompt")
     def repair_prompt_jepa_x_v2(req: JepaXRepairPromptRequest) -> dict[str, Any]:

@@ -8,40 +8,46 @@
 1. **Part Local / Open-Weights vs Frontier :**
    - Les entrainements et benchmarks tournent **100 % en local / open-weights** (Tesla T4 Spot).
    - Le pilotage des PRs et le code d'ingenierie passent par des modeles **frontier** (Claude Code / Antigravity).
-   - Le compteur `OpenWeightSplitTracker` (PR `#1179`) existe mais n'avait pas encore d'appelant en production ; `scripts/log_openweight_cascade_event.py` permet desormais d'enregistrer chaque tache et d'afficher le vrai ratio toutes les 4 heures.
-   - Repere deja mesure (**E16**, 257 tests MBPP) : **GWAYA-Lite** resout localement **`73.15%` (1.5B)**, **`80.16%` (3B)** et **`85.60%` (7B)** sans aucune regression (`0` perdu).
-2. **Distillation nocturne Dream :**
-   - **Pas encore active automatiquement :** `scripts/dream_phase_plan.py` est en mode `--dry-run` uniquement, et la distillation *teacher → student* est **gelee par decision proprietaire du `2026-12-04`** (`JEPA_X_V2_TARGET_GOALS.json`).
-   - Les vrais runs nocturnes passes (`NIGHT-MOE-1`) etaient du **QLoRA supervise** : **`+48.7 pt`** sur `exoplanet` et **`+58.7 pt`** sur `stars` (`VALID`), mais **`NO_GAIN`** sur `cyber` et `maths`.
+   - La telemetrie live (`OpenWeightSplitTracker` + `scripts/log_openweight_cascade_event.py` + option `--cascade-log` sur `scripts/gwaya_lite.py` + endpoints `/v2/jepa-x2/cascade/*`) est **fusionnee (`#1184`, `#1185`)** ; il reste a l'activer sur les runs de production pour sortir du `0` evenement.
+   - Reperes deja mesures (**E15/E16**, 257 tests MBPP) : **GWAYA-Lite** resout localement **`73.15%` (1.5B)**, **`80.16%` (3B)** et **`85.60%` (7B)** sans aucune regression (`0` perdu), et E15 montre que le **post-traitement deterministe** (`+7.00 pt`, `p=4.01e-5`) domine le re-entrainement RFT seul (`+0.78 pt`, `p=0.851`).
+2. **Distillation nocturne Dream (politique 2 phases scellee, `#1186`) :**
+   - **Phase A (`self_learn`, autorisee le `2026-12-17`) :** auto-apprentissage student sur traces locales verifiees par oracle uniquement (`>= 24` paires, controle melange 50/50 obligatoire, zero teacher/frontier), pilote pret dans `scripts/run_dream_nocturnal_pilot_t4.py` (`--dry-run` par defaut).
+   - **Phase B (`teacher_student`, encadree) :** gel ad-hoc du `2026-12-04` maintenu ; petit pilote autorise ulterieurement uniquement apres recu baseline Phase A, pre-enregistrement SHA-256, plafond strict `<= 250` paires / `<= 50%` teacher, et drapeau explicite `--owner-approved`.
+   - Aucun run live n'est encore enregistre dans `dream_distillation_runs.jsonl`. Les vrais runs nocturnes passes (`NIGHT-MOE-1`) etaient du **QLoRA supervise** : **`+48.7 pt`** sur `exoplanet` et **`+58.7 pt`** sur `stars` (`VALID`), mais **`NO_GAIN`** sur `cyber` et `maths`.
+3. **Verrouillage formel & publication honnete (`#1188`, `#1189`) :**
+   - Audit GWAYA `v3.4–v3.13.1` + assembleur fail-closed Zenodo / Hugging Face (`scripts/publish_jepa_x2_gwaya_progress.py`) fusionnes (`#1188`, staging local en attendant `ZENODO_TOKEN` / `HF_TOKEN`).
+   - Demonstration pragmatique Qubits de Chat / FPGA / Lean 4 (`17` theoremes Lean 4 `4.33.0-rc2` `0 sorry`, `10 000` formes d'onde FPGA bit-exactes a `91.58 ns`, distillation `< 1e-12`, LDPC `[40, 4, 20]`) fusionnee (`#1189`).
 
 ## 2. Boucle d'amelioration auto-recursive (toutes les 4 heures)
 
 ```text
 [T4 Spot / CPU] -> recus SHA-256 + journal openweight_cascade_events.jsonl
         |
-        v  (toutes les 4 h, 0 $ GCP)
+        v  (toutes les 4 h, 0 USD GCP)
 scripts/generate_4h_jepa_x2_progress_report.py
         |
         +-> docs/reports/JEPA_X2_PROGRESS_REPORT_LATEST.md (mots simples FR)
-        +-> artifacts/reports/JEPA_X2_4H_STATUS_LATEST.json (propositions P1..P4)
+        +-> artifacts/reports/JEPA_X2_4H_STATUS_LATEST.json (propositions P1..P5)
         |
         v
 PRs auto-recursives cibles (toujours revues, jamais d'auto-merge aveugle)
 ```
 
-Activation `cron` (toutes les 4 h sur votre poste ou la VM T4, **0 $** de cout GPU) :
+Activation `cron` (toutes les 4 h sur votre poste ou la VM T4, **0 USD** de cout GPU) :
 ```bash
 0 */4 * * * cd ~/HiveMind && CUDA_VISIBLE_DEVICES="" uv run --no-sync python scripts/generate_4h_jepa_x2_progress_report.py >> /tmp/jepa_x2_4h_report.log 2>&1
 ```
 
-## 3. Propositions d'amelioration priorisees (P1 → P4)
+## 3. Etat des livrables et prochaines priorites (P1 → P4)
 
-| Priorite | Proposition | PR / Statut | Gain attendu (realiste) | Approbation requise |
+| Priorite | Chantier | PR / Statut | Gain attendu (realiste) | Approbation requise |
 | :---: | :--- | :--- | :--- | :---: |
-| **P1** | **Run 4 pooling sensible a l'ordre** (`mean_last_hybrid`, 1000 pas, ratio negatifs 0.5) | PR `#1177` (a fusionner + lancer T4) | Corriger `tactic_reverse` (`0.493 -> >= 0.62–0.75`) et limiter la baisse CVE (`-0.04 -> <= 0.02`) | Non |
-| **P1** | **Banques etendues B2** (`24` Verus + `24` Quantum NumPy, `12 val + 12 test`) | PR `#1181` (a fusionner + confirmer Verus Z3) | Sortir Rust de 8 taches (`8 -> 32` clusters) et Quantum de `23` positifs (`< 24` regle) | Non |
-| **P1** | **Objectif DPO/SimPO intra-cluster** + scoring par recompense normalisee (`log pi - log ref`) | PR `#1182` (a fusionner + lancer T4) | Reproduire l'ecart `+0.14` observe entre `raw_logp` (`0.734`) et `norm_dpo_reward` (`0.875`) | Non |
-| **P1** | **Journalisation live local/open-weights vs frontier** | Cette PR (`log_openweight_cascade_event.py`) | Mesurer le vrai `% local` vs `% frontier` sur chaque vague | Non |
-| **P2** | **Pilote Dream nocturne verifie par oracle** (22h–07h, auto-apprentissage sans teacher externe) | Prochaine PR apres 100+ traces dans le journal | Recycler les erreurs corrigees de la journee en DPO/SimPO la nuit (avec controle melange) | **Oui** si distillation *teacher→student* (levee du gel `2026-12-04`) |
-| **P3** | **GWAYA-RFT v2 3B/7B** sur paires non-stub | PR `#1182` (`train_gwaya_rft_v2_t4.py`) | Pousser `GWAYA-Lite 7B` MBPP de `85.6%` vers **`>= 90.0%`** (`0` regression) | Non |
-| **P4** | **Integration `OpenWeightSplitTracker` dans `hivemind-openrouter`** | Prochaine PR | Mesure continue sur Cloud Run + baisse mesurable des appels frontier | Non |
+| **Fait** | **Run 4 pooling sensible a l'ordre** + correctifs pre-vol T4 | PR `#1177` + `#1187` (**FUSIONNEES**) | Pret a executer sur T4 (`tactic_reverse 0.493 -> >= 0.62–0.75`, isolation checkpoints) | Non |
+| **Fait** | **Banques etendues B2** (`24` Verus, `24` Quantum, `36` BioLM Oncology) + **DPO intra-cluster** | PR `#1181`, `#1182`, `#1183`, `#1187` (**FUSIONNEES**) | Sortir des 8 taches + reproduire l'ecart `+0.14` de la recompense DPO normalisee | Non |
+| **Fait** | **Telemetrie live cascade** + **Politique Dream 2 phases** + **Publication honnete** + **Demo Cat/FPGA Lean 4** | PR `#1184`, `#1185`, `#1186`, `#1188`, `#1189` (**FUSIONNEES**) | Mesure live prete, Dream Phase A autorisee, bundle Zenodo/HF pret, `17` thms Lean 4 `0 sorry` | Non |
+| **P1** | **Porte Math PoT GWAYA v3.5/v3.9 + A17 test-depth + durcissement routeur mots entiers** | Branche `feat/gwaya-math-pot-gate-and-router-hardening` | Reduire les faux-positifs math/tests et supprimer les faux routages par sous-chaine (`escargot -> cargo`) | Non |
+| **P1** | **Execution Tesla T4 Spot** : Run 4 LeanLM + B2 Rust/Bio/Quantum near-miss DPO + deblocage `#1180` (`SEC-01`) | A lancer sur `socreateai-agora-hermes-node1` | Recolter les vrais recus SHA-256 `E_JEPAX2_*_HONEST_AUROC_*.json` | Non |
+| **P1** | **Activation live `--cascade-log`** sur GWAYA-Lite et serveur JEPA-X² | Ops (code deja dans `main` via `#1185`) | Remplacer le `0` evenement par le vrai `% local` vs `% frontier` | Non |
+| **P2** | **Premier run Dream Phase A (`self_learn`)** une fois `>= 24` traces validees collectees | Ops (`scripts/run_dream_nocturnal_pilot_t4.py`, `#1186`) | Recycler les reparations validees de la journee (controle melange 50/50 obligatoire) | Non (Phase A) / **Oui** (Phase B) |
+| **P2** | **Publication Zenodo & Hugging Face** du lot de progres honnete | Ops (`scripts/publish_jepa_x2_gwaya_progress.py`, `#1188`) | Publier scores reels + resultats nuls des reception des tokens `ZENODO_TOKEN`/`HF_TOKEN` | Non |
+| **P3** | **Porte Lean 4 durcie GWAYA v3.9** (`collectAxioms` + verification de type strict) | Prochaine PR code | Garantir qu'aucune preuve Lean acceptee ne detourne l'enonce ou n'ajoute d'axiome | Non |

@@ -38,7 +38,12 @@ def test_4h_reporter_generates_plain_french_report_and_valid_sha256(tmp_path: Pa
     assert doc["schema"] == "hivemind.jepa_x2.progress_report_4h/1"
     assert doc["metrics"]["cascade"]["instrumented_live"] is False
     assert doc["metrics"]["dream"]["status"] == "NOT_WIRED_AUTOMATICALLY"
-    assert len(doc["proposals"]) >= 3
+    assert doc["metrics"]["dream"]["two_phase_policy_authorized"] is True
+    assert doc["metrics"]["dream"]["phase_a_status"] == "AUTHORIZED_NOW"
+    assert doc["metrics"]["gwaya_e15"]["loop_c1_minus_c0_pt"] == 7.0
+    assert doc["metrics"]["alice_bob_cat_fpga_demo"]["lean4_theorem_count"] == 17
+    assert doc["metrics"]["alice_bob_cat_fpga_demo"]["lean4_all_kernel_checked_zero_sorry"] is True
+    assert len(doc["proposals"]) >= 4
 
     without = {k: v for k, v in doc.items() if k != "receipt_sha256"}
     assert hashlib.sha256(json.dumps(without, sort_keys=True, separators=(",", ":")).encode()).hexdigest() == doc["receipt_sha256"]

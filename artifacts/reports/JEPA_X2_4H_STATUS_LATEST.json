@@ -1,6 +1,17 @@
 {
-  "generated_at_utc": "2026-12-17T11:49:20+00:00",
+  "generated_at_utc": "2026-12-17T16:06:23+00:00",
   "metrics": {
+    "alice_bob_cat_fpga_demo": {
+      "all_passed": true,
+      "fpga_latency_ns": 91.58,
+      "fpga_mismatches": 0,
+      "fpga_waveforms_tested": 10000,
+      "ldpc_physical_cat_savings_pct": 50.0,
+      "lean4_all_kernel_checked_zero_sorry": true,
+      "lean4_theorem_count": 17,
+      "magic_raw_state_savings_pct": 53.33,
+      "receipt_sha256": "bd339b11f1cb6392"
+    },
     "cascade": {
       "instrumented_live": false,
       "log_path": "artifacts/telemetry/openweight_cascade_events.jsonl",
@@ -8,11 +19,27 @@
       "total": 0
     },
     "dream": {
-      "dream_planner_mode": "dry_run_only",
+      "dream_planner_mode": "two_phase_pilot_ready_dry_run_default",
       "live_runs_logged": 0,
-      "note": "La distillation nocturne Dream n'est pas encore branchee en boucle automatique : `scripts/dream_phase_plan.py` est en mode `--dry-run` uniquement et la distillation teacher->student est gelee par decision proprietaire du 2026-12-04.",
+      "note": "Politique Dream 2 phases autorisee (PR #1186) : Phase A (auto-apprentissage student verifie par oracle, >= 24 paires locales) prete via `scripts/run_dream_nocturnal_pilot_t4.py`, Phase B (pilote teacher->student <= 250 paires / <= 50%) soumise a pre-enregistrement SHA-256 ; aucun run live enregistre a ce stade.",
+      "phase_a_min_pairs_live": 24,
+      "phase_a_status": "AUTHORIZED_NOW",
+      "phase_b_max_pairs_hard_cap": 250,
+      "phase_b_max_teacher_ratio_hard_cap": 0.5,
+      "phase_b_status": "DEFERRED_PREREG_REQUIRED",
+      "policy_sha256": "4e72b16a821cc8f9",
       "status": "NOT_WIRED_AUTOMATICALLY",
-      "teacher_distillation_deferred_by_owner": true
+      "teacher_distillation_deferred_by_owner": true,
+      "two_phase_policy_authorized": true
+    },
+    "gwaya_e15": {
+      "loop_c1_minus_c0_p": 4.00543212890625e-05,
+      "loop_c1_minus_c0_pt": 7.0,
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "rft_c2_minus_c0_p": 0.8505540192127228,
+      "rft_c2_minus_c0_pt": 0.78,
+      "rft_on_loop_c3_minus_c1_p": 0.6636238098144531,
+      "rft_on_loop_c3_minus_c1_pt": 1.17
     },
     "gwaya_e16": {
       "1.5b": {
@@ -93,43 +120,52 @@
   },
   "proposals": [
     {
-      "action": "Appeler `scripts/log_openweight_cascade_event.py` a la fin de chaque appel GWAYA-Lite et routeur JEPA-X^2.",
+      "action": "Lancer GWAYA-Lite avec `--cascade-log` et consulter `GET /v2/jepa-x2/cascade/summary` pour mesurer le vrai ratio local vs frontier.",
       "id": "PROP-P1-CASCADE-TELEMETRY",
       "priority": "P1",
       "requires_owner_approval": false,
-      "suggested_branch": "feat/wire-openweight-cascade-telemetry",
-      "title": "Brancher le compteur local / open-weights vs frontier en live",
-      "why_simple_fr": "Aujourd'hui on ne peut pas voir le vrai pourcentage de taches resolues en local par rapport aux modeles frontier payants car le journal est vide."
+      "suggested_branch": "ops/enable-live-cascade-log",
+      "title": "Activer la journalisation live local / open-weights vs frontier en production",
+      "why_simple_fr": "Le code de mesure live est deja fusionne (PR #1185 : `--cascade-log` sur GWAYA-Lite et `POST /v2/jepa-x2/cascade/record` sur le serveur), mais 0 evenement reel n'a encore ete enregistre dans le journal."
     },
     {
-      "action": "Exporter les traces validees via `log_openweight_cascade_event.py --export-dream-dir` puis lancer `train_jepa_x2_nearmiss_dpo_t4.py` avec controle melange obligatoire.",
-      "approval_note": "Decision proprietaire requise uniquement si vous voulez lever le gel du 2026-12-04 sur la distillation teacher->student.",
+      "action": "Exporter les traces via `log_openweight_cascade_event.py --export-dream-dir` puis lancer `scripts/run_dream_nocturnal_pilot_t4.py --phase self_learn` (dry-run puis live).",
+      "approval_note": "Phase A autorisee (2026-12-17). Phase B teacher->student exige pre-enregistrement SHA-256 + `--owner-approved`.",
       "id": "PROP-P2-DREAM-SELF-DISTILL-PILOT",
       "priority": "P2",
-      "requires_owner_approval": true,
-      "suggested_branch": "feat/dream-nocturnal-verified-pilot",
-      "title": "Activer un pilote Dream nocturne (22h-07h) en auto-apprentissage verifie par oracle",
-      "why_simple_fr": "La distillation la nuit ne tourne pas encore toute seule. Avant d'utiliser un modele professeur externe, on peut entrainer le modele local uniquement sur ses propres solutions validees par de vrais tests pendant la journee."
+      "requires_owner_approval": false,
+      "suggested_branch": "ops/run-dream-phase-a-t4",
+      "title": "Lancer le premier run Dream Phase A (auto-apprentissage student verifie par oracle)",
+      "why_simple_fr": "La politique 2 phases est scellee et fusionnee (PR #1186). Des que >= 24 traces locales verifiees par oracle sont collectees, Phase A entraine l'etudiant sur ses propres reussites avec controle melange obligatoire (Phase B teacher->student reste encadree <= 250 paires)."
     },
     {
-      "action": "Lancer `scripts/run_jepa_leanlm_run4_order_sensitive_t4.py --pool-mode mean_last_hybrid --steps 1000 --trap-neg-ratio 0.5` (PR #1177).",
+      "action": "Lancer sur T4 Spot `scripts/run_jepa_leanlm_run4_order_sensitive_t4.py --pool-mode mean_last_hybrid --steps 1000 --trap-neg-ratio 0.5`.",
       "id": "PROP-P3-RUN4-ORDER-POOLING",
       "priority": "P1",
       "requires_owner_approval": false,
-      "suggested_branch": "feat/jepa-x2-run4-order-pooling-and-auroc",
+      "suggested_branch": "ops/t4-run4-order-pooling",
       "title": "Executer Run 4 (pooling sensible a l'ordre) sur la Tesla T4",
-      "why_simple_fr": "Sur Run 3, le score sur les preuves inversees est de 0.493 (quasi hasard) parce que le modele fait la moyenne de tous les mots sans regarder leur ordre."
+      "why_simple_fr": "Sur Run 3, le score sur les preuves inversees est de 0.493 (quasi hasard) parce que le modele fait la moyenne des mots sans regarder l'ordre. PR #1177 et le correctif pre-vol PR #1187 (isolation des checkpoints et patch r8..r5) sont deja dans `main`."
     },
     {
-      "action": "Fusionner PR #1181 et PR #1182 puis scorer la recompense DPO normalisee avec bootstrap par cluster.",
+      "action": "Lancer `train_jepa_x2_nearmiss_dpo_t4.py` puis `score_jepa_x2_honest_auroc.py` sur Rust/Bio/Quantum.",
       "id": "PROP-P4-EXPANDED-B2-AND-DPO-REWARD",
       "priority": "P1",
       "requires_owner_approval": false,
-      "suggested_branch": "feat/jepa-x2-nearmiss-dpo-and-gwaya-rft-v2",
-      "title": "Passer sur les banques B2 (24 Verus + 24 Quantum) et l'objectif DPO intra-cluster",
-      "why_simple_fr": "Avec seulement 8 taches de test, les marges d'erreur sont tres larges et le score brut par mot penalise les vraies solutions. L'objectif DPO normalise a donne +14 points d'AUROC en plus sur Run 3."
+      "suggested_branch": "ops/t4-b2-nearmiss-dpo",
+      "title": "Executer les campagnes B2 (Verus, Quantum, BioLM) + DPO intra-cluster sur T4",
+      "why_simple_fr": "Les banques B2 (24 Verus + 24 Quantum via PR #1181, 36 BioLM Oncology via PR #1183) et l'objectif DPO intra-cluster (PR #1182 + #1187) sont fusionnes dans `main`. Il reste a collecter les recus T4 et corriger 2 lignes `SEC-01` dans PR #1180."
+    },
+    {
+      "action": "Executer `scripts/publish_jepa_x2_gwaya_progress.py --version <v> --publish-zenodo --publish-hf`.",
+      "id": "PROP-P5-HONEST-ZENODO-HF-PUBLISH",
+      "priority": "P2",
+      "requires_owner_approval": false,
+      "suggested_branch": "ops/publish-jepa-x2-gwaya-progress",
+      "title": "Publier le lot de progres honnete JEPA-X^2 & GWAYA sur Zenodo et Hugging Face",
+      "why_simple_fr": "L'assembleur fail-closed `scripts/publish_jepa_x2_gwaya_progress.py` (PR #1188) est pret en mode staging local. Des que les recus T4 arrivent et que `ZENODO_TOKEN`/`HF_TOKEN` sont fournis, on publie les scores reels et les resultats nuls sans sur-vendre."
     }
   ],
-  "receipt_sha256": "39e52dc93807e23dd4f3fe2c895ab4ca45257a5af556153f7a36d2a133994c30",
+  "receipt_sha256": "6166d1f1f04dd6d3f01eed04ec27fab9cfcfc9690e83cc7add110bc5c6fabbfd",
   "schema": "hivemind.jepa_x2.progress_report_4h/1"
 }

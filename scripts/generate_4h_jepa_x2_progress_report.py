@@ -89,22 +89,50 @@ def _summarize_cascade(log_path: Path) -> dict[str, Any]:
     return summary
 
 
-def _summarize_dream(log_path: Path) -> dict[str, Any]:
+def _summarize_dream(log_path: Path, exp_dir: Path | None = None) -> dict[str, Any]:
     rows = _read_jsonl(log_path)
-    goals = _read_json(ROOT / "artifacts" / "experiments" / "JEPA_X_V2_TARGET_GOALS.json") or {}
+    base_exp = exp_dir or (ROOT / "artifacts" / "experiments")
+    goals = _read_json(base_exp / "JEPA_X_V2_TARGET_GOALS.json") or {}
+    policy = _read_json(base_exp / "DREAM_PILOT_PHASE_AB_POLICY_2026-12-17.json") or {}
     excluded_text = json.dumps(goals)
     teacher_deferred = "deferred by owner decision on 2026-12-04" in excluded_text
+    phase_a = policy.get("phase_a_self_learning") or {}
+    phase_b = policy.get("phase_b_teacher_student_pilot") or {}
+    has_two_phase_policy = bool(phase_a.get("status") == "AUTHORIZED_NOW")
+    policy_summary = (
+        {
+            "two_phase_policy_authorized": True,
+            "policy_sha256": str(policy.get("receipt_sha256") or "")[:16],
+            "phase_a_status": phase_a.get("status"),
+            "phase_a_min_pairs_live": phase_a.get("min_pairs_live"),
+            "phase_b_status": phase_b.get("status"),
+            "phase_b_max_pairs_hard_cap": phase_b.get("max_pairs_hard_cap"),
+            "phase_b_max_teacher_ratio_hard_cap": phase_b.get("max_teacher_ratio_hard_cap"),
+        }
+        if has_two_phase_policy
+        else {"two_phase_policy_authorized": False}
+    )
     if not rows:
-        return {
-            "live_runs_logged": 0,
-            "teacher_distillation_deferred_by_owner": teacher_deferred,
-            "dream_planner_mode": "dry_run_only",
-            "status": "NOT_WIRED_AUTOMATICALLY",
-            "note": (
+        note = (
+            "Politique Dream 2 phases autorisee (PR #1186) : Phase A (auto-apprentissage "
+            "student verifie par oracle, >= 24 paires locales) prete via "
+            "`scripts/run_dream_nocturnal_pilot_t4.py`, Phase B (pilote teacher->student "
+            "<= 250 paires / <= 50%) soumise a pre-enregistrement SHA-256 ; "
+            "aucun run live enregistre a ce stade."
+            if has_two_phase_policy
+            else (
                 "La distillation nocturne Dream n'est pas encore branchee en boucle automatique : "
                 "`scripts/dream_phase_plan.py` est en mode `--dry-run` uniquement et "
                 "la distillation teacher->student est gelee par decision proprietaire du 2026-12-04."
-            ),
+            )
+        )
+        return {
+            "live_runs_logged": 0,
+            "teacher_distillation_deferred_by_owner": teacher_deferred,
+            "dream_planner_mode": "two_phase_pilot_ready_dry_run_default" if has_two_phase_policy else "dry_run_only",
+            "status": "NOT_WIRED_AUTOMATICALLY",
+            "note": note,
+            **policy_summary,
         }
     last = rows[-1]
     passed = sum(1 for r in rows if bool(r.get("ratchet_passed")))
@@ -114,6 +142,7 @@ def _summarize_dream(log_path: Path) -> dict[str, Any]:
         "teacher_distillation_deferred_by_owner": teacher_deferred,
         "latest_run": last,
         "status": "ACTIVE_LOGGED",
+        **policy_summary,
     }
 
 
@@ -121,9 +150,11 @@ def _collect_metrics(exp_dir: Path, cascade_log: Path, dream_log: Path) -> dict[
     run3_ctrl = _read_json(exp_dir / "E_JEPAX_RUN3_TRAP_V3_CONTROL_2026-12-16.json")
     run3_trt = _read_json(exp_dir / "E_JEPAX_RUN3_TRAP_V3_TREATMENT_2026-12-16.json")
     cve = _read_json(exp_dir / "E_JEPAX_CVE_DEDUP_RESCORE_2026-12-13.json")
+    e15 = _read_json(exp_dir / "E15_gwaya_rft_report.json")
     e16 = _read_json(exp_dir / "E16_gwaya_lite_t4_report.json")
     night_moe = _read_json(exp_dir / "S14_S15_queenbee_night_moe_report.json")
     phys = _read_json(exp_dir / "E_JEPAX_PHYSLM_RESCORE_2026-12-14.json")
+    alice_bob = _read_json(exp_dir / "ALICE_BOB_CAT_FPGA_MAGIC_LDPC_DEMO_RECEIPT_2026-12-17.json")
 
     def _r3_info(doc: dict[str, Any] | None) -> dict[str, Any] | None:
         if not doc:
@@ -140,6 +171,20 @@ def _collect_metrics(exp_dir: Path, cascade_log: Path, dream_log: Path) -> dict[
             "cve_raw_logp_auroc": fin.get("cybernative_cve_token_dpo_200", {}).get("raw_logp_auroc"),
             "rankme": fin.get("rankme"),
         }
+
+    e15_summary: dict[str, Any] | None = None
+    if e15:
+        paired = e15.get("paired_comparisons") or {}
+        if "C1-C0" in paired and "C2-C0" in paired:
+            e15_summary = {
+                "model": e15.get("model"),
+                "loop_c1_minus_c0_pt": round(100.0 * float(paired["C1-C0"]["diff"]), 2),
+                "loop_c1_minus_c0_p": float(paired["C1-C0"]["mcnemar_p"]),
+                "rft_c2_minus_c0_pt": round(100.0 * float(paired["C2-C0"]["diff"]), 2),
+                "rft_c2_minus_c0_p": float(paired["C2-C0"]["mcnemar_p"]),
+                "rft_on_loop_c3_minus_c1_pt": round(100.0 * float((paired.get("C3-C1") or {}).get("diff", 0.0)), 2),
+                "rft_on_loop_c3_minus_c1_p": float((paired.get("C3-C1") or {}).get("mcnemar_p", 1.0)),
+            }
 
     e16_tiers: dict[str, Any] = {}
     if e16:
@@ -164,6 +209,29 @@ def _collect_metrics(exp_dir: Path, cascade_log: Path, dream_log: Path) -> dict[
                 "reason": v.get("reason"),
             }
 
+    alice_bob_summary: dict[str, Any] | None = None
+    if alice_bob:
+        lean_audit = alice_bob.get("lean4_audit") or {}
+        total_thms = sum(int(v.get("theorem_count", 0)) for v in lean_audit.values())
+        all_checked = bool(lean_audit) and all(
+            bool(v.get("kernel_checked")) and bool(v.get("zero_sorry_or_native_decide"))
+            for v in lean_audit.values()
+        )
+        c1 = alice_bob.get("case1_fpga_pipeline") or {}
+        c2 = alice_bob.get("case2_biased_magic_distillation") or {}
+        c3 = alice_bob.get("case3_ldpc_cat_product") or {}
+        alice_bob_summary = {
+            "all_passed": bool(alice_bob.get("all_cases_and_controls_passed")),
+            "lean4_theorem_count": total_thms,
+            "lean4_all_kernel_checked_zero_sorry": all_checked,
+            "fpga_waveforms_tested": c1.get("waveforms_tested"),
+            "fpga_mismatches": c1.get("mismatches_vs_e8_spec"),
+            "fpga_latency_ns": c1.get("guaranteed_latency_ns"),
+            "magic_raw_state_savings_pct": (c2.get("two_stage_7x15_from_raw_1e3") or {}).get("raw_state_savings_pct"),
+            "ldpc_physical_cat_savings_pct": c3.get("physical_cat_savings_pct"),
+            "receipt_sha256": str(alice_bob.get("receipt_sha256") or "")[:16],
+        }
+
     # Auto-discover any new honest-AUROC receipts generated by the T4 campaign
     honest_auroc_receipts: list[dict[str, Any]] = []
     for p in sorted(exp_dir.glob("E_JEPAX2_*_HONEST_AUROC_*.json")):
@@ -178,7 +246,7 @@ def _collect_metrics(exp_dir: Path, cascade_log: Path, dream_log: Path) -> dict[
             )
 
     cascade = _summarize_cascade(cascade_log)
-    dream = _summarize_dream(dream_log)
+    dream = _summarize_dream(dream_log, exp_dir=exp_dir)
     phys_mean = None
     if phys and phys.get("per_seed"):
         vals = [float(s["composite_published"]) for s in phys["per_seed"]]
@@ -193,7 +261,9 @@ def _collect_metrics(exp_dir: Path, cascade_log: Path, dream_log: Path) -> dict[
         "run3_treatment": _r3_info(run3_trt),
         "seclm_cve_clean_auroc": seclm_clean,
         "physlm_5seed_mean_pct": phys_mean,
+        "gwaya_e15": e15_summary,
         "gwaya_e16": e16_tiers,
+        "alice_bob_cat_fpga_demo": alice_bob_summary,
         "night_moe_1": night_summary,
         "honest_auroc_receipts": honest_auroc_receipts,
         "cascade": cascade,
@@ -208,34 +278,36 @@ def _build_proposals(metrics: dict[str, Any]) -> list[dict[str, Any]]:
             {
                 "id": "PROP-P1-CASCADE-TELEMETRY",
                 "priority": "P1",
-                "title": "Brancher le compteur local / open-weights vs frontier en live",
-                "suggested_branch": "feat/wire-openweight-cascade-telemetry",
+                "title": "Activer la journalisation live local / open-weights vs frontier en production",
+                "suggested_branch": "ops/enable-live-cascade-log",
                 "why_simple_fr": (
-                    "Aujourd'hui on ne peut pas voir le vrai pourcentage de taches resolues en local "
-                    "par rapport aux modeles frontier payants car le journal est vide."
+                    "Le code de mesure live est deja fusionne (PR #1185 : `--cascade-log` sur GWAYA-Lite "
+                    "et `POST /v2/jepa-x2/cascade/record` sur le serveur), mais 0 evenement reel n'a encore "
+                    "ete enregistre dans le journal."
                 ),
-                "action": "Appeler `scripts/log_openweight_cascade_event.py` a la fin de chaque appel GWAYA-Lite et routeur JEPA-X^2.",
+                "action": "Lancer GWAYA-Lite avec `--cascade-log` et consulter `GET /v2/jepa-x2/cascade/summary` pour mesurer le vrai ratio local vs frontier.",
                 "requires_owner_approval": False,
             }
         )
     if metrics["dream"]["status"] == "NOT_WIRED_AUTOMATICALLY":
+        policy_ok = bool(metrics["dream"].get("two_phase_policy_authorized"))
         proposals.append(
             {
                 "id": "PROP-P2-DREAM-SELF-DISTILL-PILOT",
                 "priority": "P2",
-                "title": "Activer un pilote Dream nocturne (22h-07h) en auto-apprentissage verifie par oracle",
-                "suggested_branch": "feat/dream-nocturnal-verified-pilot",
+                "title": "Lancer le premier run Dream Phase A (auto-apprentissage student verifie par oracle)",
+                "suggested_branch": "ops/run-dream-phase-a-t4",
                 "why_simple_fr": (
-                    "La distillation la nuit ne tourne pas encore toute seule. Avant d'utiliser un modele "
-                    "professeur externe, on peut entrainer le modele local uniquement sur ses propres "
-                    "solutions validees par de vrais tests pendant la journee."
+                    "La politique 2 phases est scellee et fusionnee (PR #1186). Des que >= 24 traces locales "
+                    "verifiees par oracle sont collectees, Phase A entraine l'etudiant sur ses propres reussites "
+                    "avec controle melange obligatoire (Phase B teacher->student reste encadree <= 250 paires)."
                 ),
                 "action": (
-                    "Exporter les traces validees via `log_openweight_cascade_event.py --export-dream-dir` "
-                    "puis lancer `train_jepa_x2_nearmiss_dpo_t4.py` avec controle melange obligatoire."
+                    "Exporter les traces via `log_openweight_cascade_event.py --export-dream-dir` "
+                    "puis lancer `scripts/run_dream_nocturnal_pilot_t4.py --phase self_learn` (dry-run puis live)."
                 ),
-                "requires_owner_approval": True,
-                "approval_note": "Decision proprietaire requise uniquement si vous voulez lever le gel du 2026-12-04 sur la distillation teacher->student.",
+                "requires_owner_approval": not policy_ok,
+                "approval_note": "Phase A autorisee (2026-12-17). Phase B teacher->student exige pre-enregistrement SHA-256 + `--owner-approved`.",
             }
         )
     r3_trt = metrics.get("run3_treatment") or {}
@@ -246,12 +318,13 @@ def _build_proposals(metrics: dict[str, Any]) -> list[dict[str, Any]]:
                 "id": "PROP-P3-RUN4-ORDER-POOLING",
                 "priority": "P1",
                 "title": "Executer Run 4 (pooling sensible a l'ordre) sur la Tesla T4",
-                "suggested_branch": "feat/jepa-x2-run4-order-pooling-and-auroc",
+                "suggested_branch": "ops/t4-run4-order-pooling",
                 "why_simple_fr": (
                     f"Sur Run 3, le score sur les preuves inversees est de {trev:.3f} (quasi hasard) "
-                    "parce que le modele fait la moyenne de tous les mots sans regarder leur ordre."
+                    "parce que le modele fait la moyenne des mots sans regarder l'ordre. "
+                    "PR #1177 et le correctif pre-vol PR #1187 (isolation des checkpoints et patch r8..r5) sont deja dans `main`."
                 ),
-                "action": "Lancer `scripts/run_jepa_leanlm_run4_order_sensitive_t4.py --pool-mode mean_last_hybrid --steps 1000 --trap-neg-ratio 0.5` (PR #1177).",
+                "action": "Lancer sur T4 Spot `scripts/run_jepa_leanlm_run4_order_sensitive_t4.py --pool-mode mean_last_hybrid --steps 1000 --trap-neg-ratio 0.5`.",
                 "requires_owner_approval": False,
             }
         )
@@ -259,14 +332,29 @@ def _build_proposals(metrics: dict[str, Any]) -> list[dict[str, Any]]:
         {
             "id": "PROP-P4-EXPANDED-B2-AND-DPO-REWARD",
             "priority": "P1",
-            "title": "Passer sur les banques B2 (24 Verus + 24 Quantum) et l'objectif DPO intra-cluster",
-            "suggested_branch": "feat/jepa-x2-nearmiss-dpo-and-gwaya-rft-v2",
+            "title": "Executer les campagnes B2 (Verus, Quantum, BioLM) + DPO intra-cluster sur T4",
+            "suggested_branch": "ops/t4-b2-nearmiss-dpo",
             "why_simple_fr": (
-                "Avec seulement 8 taches de test, les marges d'erreur sont tres larges et le score brut "
-                "par mot penalise les vraies solutions. L'objectif DPO normalise a donne +14 points "
-                "d'AUROC en plus sur Run 3."
+                "Les banques B2 (24 Verus + 24 Quantum via PR #1181, 36 BioLM Oncology via PR #1183) "
+                "et l'objectif DPO intra-cluster (PR #1182 + #1187) sont fusionnes dans `main`. "
+                "Il reste a collecter les recus T4 et corriger 2 lignes `SEC-01` dans PR #1180."
             ),
-            "action": "Fusionner PR #1181 et PR #1182 puis scorer la recompense DPO normalisee avec bootstrap par cluster.",
+            "action": "Lancer `train_jepa_x2_nearmiss_dpo_t4.py` puis `score_jepa_x2_honest_auroc.py` sur Rust/Bio/Quantum.",
+            "requires_owner_approval": False,
+        }
+    )
+    proposals.append(
+        {
+            "id": "PROP-P5-HONEST-ZENODO-HF-PUBLISH",
+            "priority": "P2",
+            "title": "Publier le lot de progres honnete JEPA-X^2 & GWAYA sur Zenodo et Hugging Face",
+            "suggested_branch": "ops/publish-jepa-x2-gwaya-progress",
+            "why_simple_fr": (
+                "L'assembleur fail-closed `scripts/publish_jepa_x2_gwaya_progress.py` (PR #1188) est pret "
+                "en mode staging local. Des que les recus T4 arrivent et que `ZENODO_TOKEN`/`HF_TOKEN` sont fournis, "
+                "on publie les scores reels et les resultats nuls sans sur-vendre."
+            ),
+            "action": "Executer `scripts/publish_jepa_x2_gwaya_progress.py --version <v> --publish-zenodo --publish-hf`.",
             "requires_owner_approval": False,
         }
     )
@@ -291,6 +379,19 @@ def render_markdown(stamp_utc: str, metrics: dict[str, Any], proposals: list[dic
                     f"- **GWAYA-Lite {t.upper()} (code Python, 257 tests MBPP) :** passe de `{v['raw_pct']:.2f}%` a **`{v['loop_pct']:.2f}%`** "
                     f"(`+{v['gained']}` problemes gagnes, **`{v['lost']}`** perdus, precision de la porte `{v['precision_pct']:.2f}%`)."
                 )
+    e15 = metrics.get("gwaya_e15")
+    if e15:
+        lines.append(
+            f"- **Enseignement GWAYA E15 (post-traitement vs RFT sur 1.5B, n=257) :** la boucle deterministe apporte **`+{e15['loop_c1_minus_c0_pt']:.2f} pt`** "
+            f"(`p={e15['loop_c1_minus_c0_p']:.2e}`), contre seulement `{e15['rft_c2_minus_c0_pt']:+.2f} pt` (`p={e15['rft_c2_minus_c0_p']:.3f}`, non significatif) pour le re-entrainement RFT seul — le post-traitement domine."
+        )
+    ab = metrics.get("alice_bob_cat_fpga_demo")
+    if ab and ab.get("all_passed"):
+        lines.append(
+            f"- **Demonstration pragmatique Qubits de Chat / FPGA / Lean 4 (PR #1189) :** **`{ab['lean4_theorem_count']}` theoremes Lean 4** verifies par le noyau (`0 sorry`), "
+            f"`{ab['fpga_waveforms_tested']}` formes d'onde FPGA bit-exactes (`{ab['fpga_mismatches']}` ecart, latence garantie `{ab['fpga_latency_ns']} ns`), "
+            f"`-{ab['magic_raw_state_savings_pct']}%` d'etats magiques bruts (`< 1e-12`), et `-{ab['ldpc_physical_cat_savings_pct']}%` de qubits de chat sur code produit LDPC `[40, 4, 20]`."
+        )
     if metrics.get("seclm_cve_clean_auroc") is not None:
         lines.append(f"- **SecLM 7B (securite CVE, 145 paires propres) :** AUROC **`{metrics['seclm_cve_clean_auroc']:.4f}`** (> 92 %, objectif mature > 90 % atteint).")
     if metrics.get("physlm_5seed_mean_pct") is not None:
@@ -308,7 +409,7 @@ def render_markdown(stamp_utc: str, metrics: dict[str, Any], proposals: list[dic
             f"- **Run 3 LeanLM (192 pieges non vus) :** `{r3c['trap_auroc']}` (controle) vs `{r3t['trap_auroc']}` (traitement) — **pas de gain global**. "
             "Pourquoi ? Le modele fait la moyenne des mots sans regarder l'ordre, donc quand on inverse deux lignes de preuve "
             f"(`tactic_reverse`), il est a **`{(r3t.get('by_type') or {}).get('tactic_reverse')}`** (pile ou face). "
-            "De plus, 400 pas etaient trop courts (la courbe montait encore)."
+            "Le correctif Run 4 + isolation des checkpoints est pret dans `main` (PR #1177 + #1187), en attente d'execution T4."
         )
     for subj in ("cyber", "maths"):
         if subj in nm and nm[subj]["verdict"] == "NO_GAIN":
@@ -318,7 +419,7 @@ def render_markdown(stamp_utc: str, metrics: dict[str, Any], proposals: list[dic
         for rec in metrics["honest_auroc_receipts"]:
             lines.append(f"- **Recu AUROC honnete detecte :** `{rec['file']}` (`domain={rec['domain']}`).")
     else:
-        lines.append("- **Rust / Bio / Quantum (AUROC honnete) :** encore en cours d'integration dans `main` (PR #1180 ouverte pour Rust R0 et Quantum/Bio).")
+        lines.append("- **Rust / Bio / Quantum (AUROC honnete) :** banques B2 et pilotes T4 fusionnes (`#1181`, `#1182`, `#1183`, `#1187`), mais aucun recu final T4 encore commite ; PR `#1180` reste bloquee par 2 lignes `SEC-01` dans un test.")
 
     lines.extend(["", "## 3. Part Local / Open-Weights vs Frontier"])
     casc = metrics["cascade"]
@@ -329,14 +430,14 @@ def render_markdown(stamp_utc: str, metrics: dict[str, Any], proposals: list[dic
             f"et **`{100.0 * casc['frontier_ratio']:.1f}%`** escaladees vers un modele **frontier**."
         )
     else:
-        lines.append(f"- **Statut live :** **non encore mesure en production** (`0` evenement dans le journal `{casc['log_path']}`).")
+        lines.append(f"- **Statut live :** **code branche (`#1185`), mais `0` evenement enregistre** dans `{casc['log_path']}` (activer `--cascade-log` en production).")
         lines.append("- **Repere factuel (tests E16 sur T4, MBPP n=257) :** GWAYA-Lite resout localement **`73.15%` (1.5B)**, **`80.16%` (3B)** et **`85.60%` (7B)** ; les **`~14 a 27%`** restants devraient escalader vers le frontier.")
         lines.append("- **Entrainements / benchmarks :** **100 %** en local / open-weights (Tesla T4 Spot). **Orchestration / code des PRs :** modeles **frontier** (Claude Code / Antigravity).")
 
     lines.extend(["", "## 4. La distillation pendant la periode Dream la nuit"])
     dr = metrics["dream"]
     if dr["live_runs_logged"] == 0:
-        lines.append(f"- **Statut actuel :** **NON active en boucle automatique** (`{dr['status']}`).")
+        lines.append(f"- **Statut actuel :** **Aucun run live encore enregistre** (`{dr['status']}`).")
         lines.append(f"- {dr['note']}")
         lines.append("- Les vrais runs nocturnes passes (`NIGHT-MOE-1`) etaient du **QLoRA supervise** (pas de distillation d'un gros modele professeur vers un petit modele).")
     else:
@@ -344,7 +445,7 @@ def render_markdown(stamp_utc: str, metrics: dict[str, Any], proposals: list[dic
             f"- **Runs Dream enregistres :** `{dr['live_runs_logged']}` (`{dr['ratchet_passed_count']}` ont passe la porte de qualite)."
         )
 
-    lines.extend(["", "## 5. Propositions d'amelioration auto-recursives (prochaines PRs)"])
+    lines.extend(["", "## 5. Propositions d'amelioration auto-recursives (prochaines etapes)"])
     for prop in proposals:
         tag = " *(approbation proprietaire requise)*" if prop.get("requires_owner_approval") else ""
         lines.append(f"- **[{prop['priority']}] `{prop['id']}` — {prop['title']}**{tag}")

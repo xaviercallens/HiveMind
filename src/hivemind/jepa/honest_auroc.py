@@ -119,24 +119,125 @@ def hanley_mcneil_ci95(auroc: float, n_pos: int, n_neg: int) -> tuple[float, flo
     return round(max(0.0, a - 1.959964 * se), 6), round(min(1.0, a + 1.959964 * se), 6)
 
 
+def _build_cluster_win_matrix(
+    pos: np.ndarray,
+    neg: np.ndarray,
+    pos_clusters: Sequence[str],
+    neg_clusters: Sequence[str],
+) -> tuple[np.ndarray, np.ndarray, int, int, int]:
+    """Build exact `(C, C)` win and pair-count matrices indexed by sorted unique cluster IDs.
+
+    For any multinomial cluster multiplicity vector `m in Z_{>=0}^C`, the exact tie-aware
+    Mann-Whitney U AUROC on the concatenated resampled clusters equals `(m^T W m) / (m^T P m)`.
+    """
+    if len(pos_clusters) != pos.size or len(neg_clusters) != neg.size:
+        raise ValueError("Cluster sequence lengths must match pos_scores and neg_scores.")
+    p_labels = [str(c) for c in pos_clusters]
+    n_labels = [str(c) for c in neg_clusters]
+    unique_clusters = sorted(set(p_labels) | set(n_labels))
+    c_to_idx = {c: i for i, c in enumerate(unique_clusters)}
+    n_c = len(unique_clusters)
+    pos_by_c: list[list[float]] = [[] for _ in range(n_c)]
+    neg_by_c: list[list[float]] = [[] for _ in range(n_c)]
+    for val, c in zip(pos.tolist(), p_labels):
+        pos_by_c[c_to_idx[c]].append(val)
+    for val, c in zip(neg.tolist(), n_labels):
+        neg_by_c[c_to_idx[c]].append(val)
+
+    wins = np.zeros((n_c, n_c), dtype=np.float64)
+    pairs = np.zeros((n_c, n_c), dtype=np.float64)
+    for i in range(n_c):
+        if not pos_by_c[i]:
+            continue
+        pi = np.asarray(pos_by_c[i], dtype=np.float64)[:, None]
+        for j in range(n_c):
+            if not neg_by_c[j]:
+                continue
+            nj = np.asarray(neg_by_c[j], dtype=np.float64)[None, :]
+            wins[i, j] = float((pi > nj).sum() + 0.5 * (pi == nj).sum())
+            pairs[i, j] = float(pi.size * nj.size)
+    n_pos_c = sum(1 for arr in pos_by_c if arr)
+    n_neg_c = sum(1 for arr in neg_by_c if arr)
+    return wins, pairs, n_c, n_pos_c, n_neg_c
+
+
+def _power_summary(count: int, unit: str, min_required: int) -> dict[str, Any]:
+    adequate = bool(count >= min_required)
+    if adequate:
+        note = f"Power rule met: {count} independent {unit}s >= {min_required}."
+    else:
+        note = (
+            f"Underpowered ({unit}-level): {count} < {min_required}. "
+            "CIs may be wide because candidates sharing a task are correlated; add more independent tasks."
+        )
+    return {
+        "power_unit": unit,
+        "power_min_required": int(min_required),
+        "power_adequate": adequate,
+        "power_note": note,
+    }
+
+
 def bootstrap_auroc_ci(
     pos_scores: Sequence[float],
     neg_scores: Sequence[float],
     *,
+    pos_clusters: Sequence[str] | None = None,
+    neg_clusters: Sequence[str] | None = None,
     n_boot: int = DEFAULT_BOOTSTRAP_RESAMPLES,
     ci_level: float = 0.95,
     seed: int = 20261217,
+    min_clusters_power: int = DEFAULT_MIN_PAIRS,
 ) -> dict[str, Any]:
-    """Stratified percentile bootstrap CI for tie-aware AUROC."""
+    """Percentile bootstrap CI for tie-aware AUROC (cluster-level when clusters are supplied)."""
     if n_boot < 100:
         raise ValueError("n_boot must be >= 100")
+    if (pos_clusters is None) != (neg_clusters is None):
+        raise ValueError("Provide both pos_clusters and neg_clusters, or neither.")
     pos = np.asarray(pos_scores, dtype=np.float64)
     neg = np.asarray(neg_scores, dtype=np.float64)
     point = exact_auroc(pos, neg)
-
     rng = np.random.default_rng(seed)
+    alpha = 0.5 * (1.0 - ci_level)
+    hm_lo, hm_hi = hanley_mcneil_ci95(point, int(pos.size), int(neg.size))
+
+    if pos_clusters is not None and neg_clusters is not None:
+        wins, pairs, n_c, n_pos_c, n_neg_c = _build_cluster_win_matrix(pos, neg, pos_clusters, neg_clusters)
+        if n_c == 1:
+            valid_vals = np.asarray([point], dtype=np.float64)
+            skipped = 0
+        else:
+            probs = np.full(n_c, 1.0 / float(n_c), dtype=np.float64)
+            mult = rng.multinomial(n_c, probs, size=n_boot).astype(np.float64)
+            num = np.einsum("bi,ij,bj->b", mult, wins, mult)
+            den = np.einsum("bi,ij,bj->b", mult, pairs, mult)
+            keep = den > 0.0
+            valid_vals = num[keep] / den[keep]
+            skipped = int(n_boot - valid_vals.size)
+        if valid_vals.size == 0:
+            lo, hi = point, point
+        else:
+            lo, hi = (float(x) for x in np.quantile(valid_vals, [alpha, 1.0 - alpha]))
+        return {
+            "auroc": round(point, 6),
+            "ci_level": float(ci_level),
+            "ci_low": round(lo, 6),
+            "ci_high": round(hi, 6),
+            "hanley_mcneil_ci95": [hm_lo, hm_hi],
+            "bootstrap_unit": "cluster",
+            "n_pos": int(pos.size),
+            "n_neg": int(neg.size),
+            "n_clusters": int(n_c),
+            "n_pos_clusters": int(n_pos_c),
+            "n_neg_clusters": int(n_neg_c),
+            "n_boot": int(n_boot),
+            "valid_boot_draws": int(valid_vals.size),
+            "skipped_degenerate_draws": int(skipped),
+            "seed": int(seed),
+            **_power_summary(n_c, "cluster", min_clusters_power),
+        }
+
     boot_vals = np.empty(n_boot, dtype=np.float64)
-    # Chunked broadcast when small enough for fast 10,000-resample execution on CPU
     if pos.size * neg.size <= 4096:
         chunk = 500
         for start in range(0, n_boot, chunk):
@@ -144,27 +245,31 @@ def bootstrap_auroc_ci(
             k = end - start
             ps = pos[rng.integers(0, pos.size, size=(k, pos.size))][:, :, None]
             ns = neg[rng.integers(0, neg.size, size=(k, neg.size))][:, None, :]
-            wins = (ps > ns).sum(axis=(1, 2)) + 0.5 * (ps == ns).sum(axis=(1, 2))
-            boot_vals[start:end] = wins / float(pos.size * neg.size)
+            wins_arr = (ps > ns).sum(axis=(1, 2)) + 0.5 * (ps == ns).sum(axis=(1, 2))
+            boot_vals[start:end] = wins_arr / float(pos.size * neg.size)
     else:
         for b in range(n_boot):
             ps = pos[rng.integers(0, pos.size, size=pos.size)]
             ns = neg[rng.integers(0, neg.size, size=neg.size)]
             boot_vals[b] = exact_auroc(ps, ns)
 
-    alpha = 0.5 * (1.0 - ci_level)
-    lo, hi = np.quantile(boot_vals, [alpha, 1.0 - alpha])
-    hm_lo, hm_hi = hanley_mcneil_ci95(point, int(pos.size), int(neg.size))
+    lo, hi = (float(x) for x in np.quantile(boot_vals, [alpha, 1.0 - alpha]))
+    n_items = int(pos.size + neg.size)
     return {
         "auroc": round(point, 6),
         "ci_level": float(ci_level),
-        "ci_low": round(float(lo), 6),
-        "ci_high": round(float(hi), 6),
+        "ci_low": round(lo, 6),
+        "ci_high": round(hi, 6),
         "hanley_mcneil_ci95": [hm_lo, hm_hi],
+        "bootstrap_unit": "item",
         "n_pos": int(pos.size),
         "n_neg": int(neg.size),
+        "n_clusters": n_items,
         "n_boot": int(n_boot),
+        "valid_boot_draws": int(n_boot),
+        "skipped_degenerate_draws": 0,
         "seed": int(seed),
+        **_power_summary(n_items, "item", min_clusters_power),
     }
 
 
@@ -174,11 +279,16 @@ def paired_delta_auroc_ci(
     treat_pos: Sequence[float],
     treat_neg: Sequence[float],
     *,
+    pos_clusters: Sequence[str] | None = None,
+    neg_clusters: Sequence[str] | None = None,
     n_boot: int = DEFAULT_BOOTSTRAP_RESAMPLES,
     ci_level: float = 0.95,
     seed: int = 20261217,
+    min_clusters_power: int = DEFAULT_MIN_PAIRS,
 ) -> dict[str, Any]:
-    """Paired bootstrap CI for `AUROC(treatment) - AUROC(baseline)` sharing resampled indices."""
+    """Paired bootstrap CI for `AUROC(treatment) - AUROC(baseline)` (cluster-level when supplied)."""
+    if (pos_clusters is None) != (neg_clusters is None):
+        raise ValueError("Provide both pos_clusters and neg_clusters, or neither.")
     bp = np.asarray(base_pos, dtype=np.float64)
     bn = np.asarray(base_neg, dtype=np.float64)
     tp = np.asarray(treat_pos, dtype=np.float64)
@@ -188,8 +298,46 @@ def paired_delta_auroc_ci(
     base_auc = exact_auroc(bp, bn)
     treat_auc = exact_auroc(tp, tn)
     delta = treat_auc - base_auc
-
     rng = np.random.default_rng(seed)
+    alpha = 0.5 * (1.0 - ci_level)
+
+    if pos_clusters is not None and neg_clusters is not None:
+        w_base, pairs, n_c, _, _ = _build_cluster_win_matrix(bp, bn, pos_clusters, neg_clusters)
+        w_treat, _, _, _, _ = _build_cluster_win_matrix(tp, tn, pos_clusters, neg_clusters)
+        if n_c == 1:
+            valid_deltas = np.asarray([delta], dtype=np.float64)
+            skipped = 0
+        else:
+            probs = np.full(n_c, 1.0 / float(n_c), dtype=np.float64)
+            mult = rng.multinomial(n_c, probs, size=n_boot).astype(np.float64)
+            w_diff = w_treat - w_base
+            num = np.einsum("bi,ij,bj->b", mult, w_diff, mult)
+            den = np.einsum("bi,ij,bj->b", mult, pairs, mult)
+            keep = den > 0.0
+            valid_deltas = num[keep] / den[keep]
+            skipped = int(n_boot - valid_deltas.size)
+        lo, hi = (
+            (delta, delta)
+            if valid_deltas.size == 0
+            else tuple(float(x) for x in np.quantile(valid_deltas, [alpha, 1.0 - alpha]))
+        )
+        return {
+            "baseline_auroc": round(base_auc, 6),
+            "treatment_auroc": round(treat_auc, 6),
+            "delta_auroc": round(delta, 6),
+            "ci_low": round(lo, 6),
+            "ci_high": round(hi, 6),
+            "significant_positive": bool(lo > 0.0 and valid_deltas.size >= 100),
+            "bootstrap_unit": "cluster",
+            "n_pos": int(bp.size),
+            "n_neg": int(bn.size),
+            "n_clusters": int(n_c),
+            "n_boot": int(n_boot),
+            "valid_boot_draws": int(valid_deltas.size),
+            "skipped_degenerate_draws": int(skipped),
+            **_power_summary(n_c, "cluster", min_clusters_power),
+        }
+
     deltas = np.empty(n_boot, dtype=np.float64)
     if bp.size * bn.size <= 4096:
         chunk = 500
@@ -209,18 +357,23 @@ def paired_delta_auroc_ci(
             ni = rng.integers(0, bn.size, size=bn.size)
             deltas[b] = exact_auroc(tp[pi], tn[ni]) - exact_auroc(bp[pi], bn[ni])
 
-    alpha = 0.5 * (1.0 - ci_level)
-    lo, hi = np.quantile(deltas, [alpha, 1.0 - alpha])
+    lo, hi = (float(x) for x in np.quantile(deltas, [alpha, 1.0 - alpha]))
+    n_items = int(bp.size + bn.size)
     return {
         "baseline_auroc": round(base_auc, 6),
         "treatment_auroc": round(treat_auc, 6),
         "delta_auroc": round(delta, 6),
-        "ci_low": round(float(lo), 6),
-        "ci_high": round(float(hi), 6),
+        "ci_low": round(lo, 6),
+        "ci_high": round(hi, 6),
         "significant_positive": bool(lo > 0.0),
+        "bootstrap_unit": "item",
         "n_pos": int(bp.size),
         "n_neg": int(bn.size),
+        "n_clusters": n_items,
         "n_boot": int(n_boot),
+        "valid_boot_draws": int(n_boot),
+        "skipped_degenerate_draws": 0,
+        **_power_summary(n_items, "item", min_clusters_power),
     }
 
 

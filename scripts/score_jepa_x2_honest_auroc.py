@@ -109,6 +109,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--n-boot", type=int, default=DEFAULT_BOOTSTRAP_RESAMPLES)
     ap.add_argument("--min-pairs", type=int, default=DEFAULT_MIN_PAIRS)
     ap.add_argument("--min-per-class", type=int, default=DEFAULT_MIN_PER_CLASS)
+    ap.add_argument("--min-clusters", type=int, default=0, help="Fail closed if distinct cluster count < N (0 = report power only)")
     ap.add_argument("--max-jaccard", type=float, default=DEFAULT_MAX_JACCARD)
     ap.add_argument("--negate-scores", action="store_true")
     ap.add_argument("--audit-language", default="", choices=["", "python", "lean4", "rust"])
@@ -153,9 +154,10 @@ def main(argv: list[str] | None = None) -> int:
             clean_rows.append(r)
         rows = clean_rows
 
-    pos_items: list[tuple[str, float]] = []
-    neg_items: list[tuple[str, float]] = []
-    by_family: dict[str, tuple[list[float], list[float]]] = {}
+    has_clusters = any(str(r.get("cluster") or "").strip() for r in rows)
+    pos_items: list[tuple[str, float, str]] = []
+    neg_items: list[tuple[str, float, str]] = []
+    by_family: dict[str, tuple[list[float], list[float], list[str], list[str]]] = {}
     for idx, r in enumerate(rows):
         item_id = str(r.get("id") or f"row_{idx}")
         label = int(r["label"])
@@ -163,14 +165,17 @@ def main(argv: list[str] | None = None) -> int:
             print(f"REFUSED: row '{item_id}' has invalid label {label} (expected 0 or 1).", file=sys.stderr)
             return 2
         score = _extract_score(r, negate_scores=bool(args.negate_scores))
+        cluster_id = str(r.get("cluster") or "").strip() or item_id
         fam = str(r.get("family") or "default")
-        fp, fn = by_family.setdefault(fam, ([], []))
+        fp, fn, fcp, fcn = by_family.setdefault(fam, ([], [], [], []))
         if label == 1:
-            pos_items.append((item_id, score))
+            pos_items.append((item_id, score, cluster_id))
             fp.append(score)
+            fcp.append(cluster_id)
         else:
-            neg_items.append((item_id, score))
+            neg_items.append((item_id, score, cluster_id))
             fn.append(score)
+            fcn.append(cluster_id)
 
     pos_items.sort(key=lambda x: x[0])
     neg_items.sort(key=lambda x: x[0])
@@ -184,14 +189,40 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 2
 
-    pos_scores = [s for _, s in pos_items]
-    neg_scores = [s for _, s in neg_items]
-    stats = bootstrap_auroc_ci(pos_scores, neg_scores, n_boot=int(args.n_boot), seed=int(args.seed))
+    pos_scores = [s for _, s, _ in pos_items]
+    neg_scores = [s for _, s, _ in neg_items]
+    pos_clusters = [c for _, _, c in pos_items] if has_clusters else None
+    neg_clusters = [c for _, _, c in neg_items] if has_clusters else None
+    n_clusters = len(set(pos_clusters) | set(neg_clusters)) if (pos_clusters is not None and neg_clusters is not None) else n_total
+    if args.min_clusters > 0 and n_clusters < args.min_clusters:
+        print(
+            f"REFUSED (underpowered_clusters): got n_clusters={n_clusters} < --min-clusters {args.min_clusters}.",
+            file=sys.stderr,
+        )
+        return 2
+
+    stats = bootstrap_auroc_ci(
+        pos_scores,
+        neg_scores,
+        pos_clusters=pos_clusters,
+        neg_clusters=neg_clusters,
+        n_boot=int(args.n_boot),
+        seed=int(args.seed),
+        min_clusters_power=int(args.min_pairs),
+    )
 
     family_stats: dict[str, Any] = {}
-    for fam, (fp, fn) in sorted(by_family.items()):
+    for fam, (fp, fn, fcp, fcn) in sorted(by_family.items()):
         if fp and fn:
-            family_stats[fam] = bootstrap_auroc_ci(fp, fn, n_boot=min(int(args.n_boot), 2000), seed=int(args.seed))
+            family_stats[fam] = bootstrap_auroc_ci(
+                fp,
+                fn,
+                pos_clusters=fcp if has_clusters else None,
+                neg_clusters=fcn if has_clusters else None,
+                n_boot=min(int(args.n_boot), 2000),
+                seed=int(args.seed),
+                min_clusters_power=int(args.min_pairs),
+            )
 
     paired: dict[str, Any] | None = None
     if args.phase == "treatment" and args.baseline_json is not None:
@@ -201,50 +232,67 @@ def main(argv: list[str] | None = None) -> int:
         base_doc = json.loads(args.baseline_json.read_text(encoding="utf-8"))
         base_pos_map = {str(k): float(v) for k, v in base_doc.get("pos_scores_by_id", {}).items()}
         base_neg_map = {str(k): float(v) for k, v in base_doc.get("neg_scores_by_id", {}).items()}
-        common_pos = sorted(k for k, _ in pos_items if k in base_pos_map)
-        common_neg = sorted(k for k, _ in neg_items if k in base_neg_map)
+        common_pos = sorted(k for k, _, _ in pos_items if k in base_pos_map)
+        common_neg = sorted(k for k, _, _ in neg_items if k in base_neg_map)
         if len(common_pos) != n_pos or len(common_neg) != n_neg:
             print(
                 f"REFUSED: baseline/treatment ID mismatch (common pos={len(common_pos)}/{n_pos}, neg={len(common_neg)}/{n_neg}).",
                 file=sys.stderr,
             )
             return 2
-        treat_pos_map = dict(pos_items)
-        treat_neg_map = dict(neg_items)
+        treat_pos_map = {k: s for k, s, _ in pos_items}
+        treat_neg_map = {k: s for k, s, _ in neg_items}
+        treat_pos_c_map = {k: c for k, _, c in pos_items}
+        treat_neg_c_map = {k: c for k, _, c in neg_items}
+        base_pos_c_map = {str(k): str(v) for k, v in base_doc.get("pos_clusters_by_id", {}).items()}
+        base_neg_c_map = {str(k): str(v) for k, v in base_doc.get("neg_clusters_by_id", {}).items()}
+        use_paired_clusters = has_clusters or bool(base_pos_c_map and base_neg_c_map)
+        paired_pc = [treat_pos_c_map[k] if has_clusters else base_pos_c_map.get(k, k) for k in common_pos] if use_paired_clusters else None
+        paired_nc = [treat_neg_c_map[k] if has_clusters else base_neg_c_map.get(k, k) for k in common_neg] if use_paired_clusters else None
         paired = paired_delta_auroc_ci(
             [base_pos_map[k] for k in common_pos],
             [base_neg_map[k] for k in common_neg],
             [treat_pos_map[k] for k in common_pos],
             [treat_neg_map[k] for k in common_neg],
+            pos_clusters=paired_pc,
+            neg_clusters=paired_nc,
             n_boot=int(args.n_boot),
             seed=int(args.seed),
+            min_clusters_power=int(args.min_pairs),
         )
 
-    receipt = seal_receipt(
-        {
-            "schema": HONEST_AUROC_RECEIPT_SCHEMA,
-            "generated_at_utc": datetime.now(timezone.utc).replace(microsecond=0).isoformat(),
-            "domain": args.domain,
-            "phase": args.phase,
-            "checkpoint": args.checkpoint,
-            "pairs_jsonl": str(pairs_path),
-            "cpu_only_vram_mib": 0,
-            "dropped_near_duplicates": dropped_dups,
-            "dropped_placeholders": dropped_placeholders,
-            "max_jaccard": float(args.max_jaccard),
-            "metrics": stats,
-            "by_family": family_stats,
-            "paired_vs_baseline": paired,
-            "pos_scores_by_id": {k: round(s, 8) for k, s in pos_items},
-            "neg_scores_by_id": {k: round(s, 8) for k, s in neg_items},
-        }
-    )
+    receipt_body: dict[str, Any] = {
+        "schema": HONEST_AUROC_RECEIPT_SCHEMA,
+        "generated_at_utc": datetime.now(timezone.utc).replace(microsecond=0).isoformat(),
+        "domain": args.domain,
+        "phase": args.phase,
+        "checkpoint": args.checkpoint,
+        "pairs_jsonl": str(pairs_path),
+        "cpu_only_vram_mib": 0,
+        "bootstrap_unit": stats["bootstrap_unit"],
+        "n_clusters": int(n_clusters),
+        "dropped_near_duplicates": dropped_dups,
+        "dropped_placeholders": dropped_placeholders,
+        "max_jaccard": float(args.max_jaccard),
+        "metrics": stats,
+        "by_family": family_stats,
+        "paired_vs_baseline": paired,
+        "pos_scores_by_id": {k: round(s, 8) for k, s, _ in pos_items},
+        "neg_scores_by_id": {k: round(s, 8) for k, s, _ in neg_items},
+    }
+    if has_clusters:
+        receipt_body["pos_clusters_by_id"] = {k: c for k, _, c in pos_items}
+        receipt_body["neg_clusters_by_id"] = {k: c for k, _, c in neg_items}
+
+    receipt = seal_receipt(receipt_body)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(receipt, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(
         f"[{args.domain}:{args.phase}] AUROC={stats['auroc']:.4f} "
         f"95%CI=[{stats['ci_low']:.4f}, {stats['ci_high']:.4f}] "
-        f"(n_pos={n_pos}, n_neg={n_neg}, sha256={receipt['receipt_sha256'][:16]}...)"
+        f"(unit={stats['bootstrap_unit']}, n_pos={n_pos}, n_neg={n_neg}, "
+        f"n_clusters={n_clusters}, power_ok={stats['power_adequate']}, "
+        f"sha256={receipt['receipt_sha256'][:16]}...)"
     )
     return 0
 

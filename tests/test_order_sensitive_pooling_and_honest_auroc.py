@@ -254,3 +254,92 @@ def test_auroc_diagnostics_run4_dry_run_and_scorer_cli(tmp_path: Path) -> None:
         cwd=REPO_ROOT, capture_output=True, text=True, check=False,
     )
     assert r_miss.returncode != 0
+
+
+def test_cluster_bootstrap_exactness_wider_ci_and_cli(tmp_path: Path) -> None:
+    # 1. Correlated within-cluster scores: 8 clusters, 6 identical copies per cluster (48 pos, 48 neg).
+    #    Cluster-level bootstrap MUST produce a strictly wider CI than item-level bootstrap.
+    rng = np.random.default_rng(99)
+    base_c_pos = np.array([1.2, 0.9, 0.2, 1.5, -0.4, 0.8, 0.1, 1.1])
+    base_c_neg = np.array([0.3, 0.1, 0.7, 0.2, 0.5, -0.1, 0.6, 0.0])
+    pos, neg, pc, nc = [], [], [], []
+    for cid in range(8):
+        for _ in range(6):
+            pos.append(float(base_c_pos[cid]))
+            neg.append(float(base_c_neg[cid]))
+            pc.append(f"task_{cid}")
+            nc.append(f"task_{cid}")
+
+    res_item = bootstrap_auroc_ci(pos, neg, n_boot=2000, seed=7)
+    res_clust = bootstrap_auroc_ci(pos, neg, pos_clusters=pc, neg_clusters=nc, n_boot=2000, seed=7)
+    assert res_item["auroc"] == res_clust["auroc"]
+    assert res_item["bootstrap_unit"] == "item" and res_item["power_adequate"] is True
+    assert res_clust["bootstrap_unit"] == "cluster" and res_clust["n_clusters"] == 8
+    assert res_clust["n_pos_clusters"] == 8 and res_clust["n_neg_clusters"] == 8
+    assert res_clust["power_unit"] == "cluster" and res_clust["power_adequate"] is False
+    assert (res_clust["ci_high"] - res_clust["ci_low"]) > (res_item["ci_high"] - res_item["ci_low"])
+
+    # 2. Degenerate-draw handling when some clusters contain only positives or only negatives
+    #    (plus single-cluster edge case for both bootstrap and paired delta).
+    deg = bootstrap_auroc_ci([1.0, 2.0], [0.0, 0.5], pos_clusters=["p1", "p2"], neg_clusters=["n1", "n2"], n_boot=400, seed=3)
+    assert deg["skipped_degenerate_draws"] > 0 and deg["valid_boot_draws"] + deg["skipped_degenerate_draws"] == 400
+    one = bootstrap_auroc_ci([1.0, 2.0], [0.0, 0.5], pos_clusters=["only", "only"], neg_clusters=["only", "only"], n_boot=200)
+    assert one["ci_low"] == one["ci_high"] == one["auroc"]
+
+    # 3. Paired cluster bootstrap
+    tp = (np.asarray(pos) + 1.5).tolist()
+    tn = (np.asarray(neg) - 1.5).tolist()
+    paired_c = paired_delta_auroc_ci(pos, neg, tp, tn, pos_clusters=pc, neg_clusters=nc, n_boot=1000, seed=11)
+    assert paired_c["bootstrap_unit"] == "cluster" and paired_c["n_clusters"] == 8
+    assert paired_c["delta_auroc"] > 0.2 and paired_c["significant_positive"] is True
+    assert paired_c["power_adequate"] is False
+    paired_one = paired_delta_auroc_ci([1.0], [0.0], [2.0], [0.0], pos_clusters=["c0"], neg_clusters=["c0"], n_boot=200)
+    assert paired_one["ci_low"] == paired_one["ci_high"] == 0.0
+
+    # Validation errors
+    with pytest.raises(ValueError, match="both"):
+        bootstrap_auroc_ci(pos, neg, pos_clusters=pc, n_boot=100)
+    with pytest.raises(ValueError, match="both"):
+        paired_delta_auroc_ci(pos, neg, tp, tn, neg_clusters=nc, n_boot=100)
+    with pytest.raises(ValueError, match="lengths"):
+        bootstrap_auroc_ci(pos, neg, pos_clusters=pc[:-1], neg_clusters=nc, n_boot=100)
+
+    # 4. CLI end-to-end with `cluster` column (8 clusters x 8 items = 64 items) + --min-clusters gate
+    scorer = str(REPO_ROOT / "scripts" / "score_jepa_x2_honest_auroc.py")
+    p_base = tmp_path / "c_base.jsonl"
+    p_treat = tmp_path / "c_treat.jsonl"
+    b_rows, t_rows = [], []
+    for cid in range(8):
+        for k in range(4):
+            b_rows.append(json.dumps({"id": f"p_{cid}_{k}", "label": 1, "score": float(rng.normal(0.0, 0.5)), "cluster": f"t{cid}"}))
+            t_rows.append(json.dumps({"id": f"p_{cid}_{k}", "label": 1, "score": 2.0 + 0.01 * k, "cluster": f"t{cid}"}))
+            b_rows.append(json.dumps({"id": f"n_{cid}_{k}", "label": 0, "score": float(rng.normal(0.0, 0.5)), "cluster": f"t{cid}"}))
+            t_rows.append(json.dumps({"id": f"n_{cid}_{k}", "label": 0, "score": -2.0 - 0.01 * k, "cluster": f"t{cid}"}))
+    p_base.write_text("\n".join(b_rows) + "\n", encoding="utf-8")
+    p_treat.write_text("\n".join(t_rows) + "\n", encoding="utf-8")
+
+    out_b = tmp_path / "cb.json"
+    out_t = tmp_path / "ct.json"
+    rb = subprocess.run(
+        [sys.executable, scorer, "--domain", "rust_verus", "--phase", "baseline", "--pairs-jsonl", str(p_base), "--n-boot", "400", "--output", str(out_b)],
+        cwd=REPO_ROOT, capture_output=True, text=True, check=False,
+    )
+    assert rb.returncode == 0, rb.stderr
+    db = json.loads(out_b.read_text(encoding="utf-8"))
+    assert db["bootstrap_unit"] == "cluster" and db["n_clusters"] == 8 and db["metrics"]["power_adequate"] is False
+    assert len(db["pos_clusters_by_id"]) == 32
+
+    rt = subprocess.run(
+        [sys.executable, scorer, "--domain", "rust_verus", "--phase", "treatment", "--pairs-jsonl", str(p_treat), "--baseline-json", str(out_b), "--n-boot", "400", "--output", str(out_t)],
+        cwd=REPO_ROOT, capture_output=True, text=True, check=False,
+    )
+    assert rt.returncode == 0, rt.stderr
+    dt = json.loads(out_t.read_text(encoding="utf-8"))
+    assert dt["paired_vs_baseline"]["bootstrap_unit"] == "cluster" and dt["paired_vs_baseline"]["n_clusters"] == 8
+
+    # Strict --min-clusters 12 refuses 8-cluster file fail-closed
+    r_refuse = subprocess.run(
+        [sys.executable, scorer, "--domain", "rust_verus", "--phase", "baseline", "--pairs-jsonl", str(p_base), "--min-clusters", "12", "--output", str(tmp_path / "x.json")],
+        cwd=REPO_ROOT, capture_output=True, text=True, check=False,
+    )
+    assert r_refuse.returncode != 0 and "underpowered_clusters" in r_refuse.stderr

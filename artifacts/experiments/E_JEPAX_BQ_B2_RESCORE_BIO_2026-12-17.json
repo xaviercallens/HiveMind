@@ -1,0 +1,161 @@
+{
+ "schema": "hivemind.jepa_x.rescore.v1",
+ "experiment_id": "E-JEPAX-BQ",
+ "preregistration": "docs/E_JEPAX_BIO_QUANTUM_RESCORE_PREREGISTRATION.md",
+ "domain": "bio",
+ "checkpoint": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/jepa_bio_b2_7b_p0.pt",
+ "lora_modules_loaded": 18,
+ "n_test_tasks": 8,
+ "num_samples": 8,
+ "repair_samples": 4,
+ "sym_r5": 0.6484,
+ "rankme": 54.619,
+ "local_checks_actual_pass_rate": 1.0,
+ "local_checks_raw": {
+  "present": true,
+  "repo": "SocrateAI-Scientific-Genetic",
+  "pytest_passed": true,
+  "tests_passed_count": 22,
+  "elapsed_s": 1.07
+ },
+ "per_seed": [
+  {
+   "seed": 1,
+   "turn1_pass_at_k": 0.75,
+   "turn2_repair_pass_at_k": 0.875,
+   "solved_turn1": [
+    "bio_test_synonymous_check",
+    "bio_test_find_tata_positions",
+    "bio_test_melting_temp_wallace",
+    "bio_test_gravy_hydropathy",
+    "bio_test_kinetic_proofreading_error",
+    "bio_test_gudhi_betti1_loop"
+   ],
+   "solved_turn2": [
+    "bio_test_synonymous_check",
+    "bio_test_find_tata_positions",
+    "bio_test_melting_temp_wallace",
+    "bio_test_isoelectric_point",
+    "bio_test_gravy_hydropathy",
+    "bio_test_kinetic_proofreading_error",
+    "bio_test_gudhi_betti1_loop"
+   ],
+   "composite_published": 80.98,
+   "composite_corrected": 80.98,
+   "model_dependent_of_85": 65.98
+  },
+  {
+   "seed": 2,
+   "turn1_pass_at_k": 0.875,
+   "turn2_repair_pass_at_k": 0.875,
+   "solved_turn1": [
+    "bio_test_synonymous_check",
+    "bio_test_find_tata_positions",
+    "bio_test_melting_temp_wallace",
+    "bio_test_isoelectric_point",
+    "bio_test_gravy_hydropathy",
+    "bio_test_kinetic_proofreading_error",
+    "bio_test_gudhi_betti1_loop"
+   ],
+   "solved_turn2": [
+    "bio_test_synonymous_check",
+    "bio_test_find_tata_positions",
+    "bio_test_melting_temp_wallace",
+    "bio_test_isoelectric_point",
+    "bio_test_gravy_hydropathy",
+    "bio_test_kinetic_proofreading_error",
+    "bio_test_gudhi_betti1_loop"
+   ],
+   "composite_published": 85.98,
+   "composite_corrected": 85.98,
+   "model_dependent_of_85": 70.98
+  },
+  {
+   "seed": 3,
+   "turn1_pass_at_k": 0.875,
+   "turn2_repair_pass_at_k": 0.875,
+   "solved_turn1": [
+    "bio_test_synonymous_check",
+    "bio_test_find_tata_positions",
+    "bio_test_melting_temp_wallace",
+    "bio_test_isoelectric_point",
+    "bio_test_gravy_hydropathy",
+    "bio_test_kinetic_proofreading_error",
+    "bio_test_gudhi_betti1_loop"
+   ],
+   "solved_turn2": [
+    "bio_test_synonymous_check",
+    "bio_test_find_tata_positions",
+    "bio_test_melting_temp_wallace",
+    "bio_test_isoelectric_point",
+    "bio_test_gravy_hydropathy",
+    "bio_test_kinetic_proofreading_error",
+    "bio_test_gudhi_betti1_loop"
+   ],
+   "composite_published": 85.98,
+   "composite_corrected": 85.98,
+   "model_dependent_of_85": 70.98
+  },
+  {
+   "seed": 4,
+   "turn1_pass_at_k": 0.875,
+   "turn2_repair_pass_at_k": 0.875,
+   "solved_turn1": [
+    "bio_test_synonymous_check",
+    "bio_test_find_tata_positions",
+    "bio_test_melting_temp_wallace",
+    "bio_test_isoelectric_point",
+    "bio_test_gravy_hydropathy",
+    "bio_test_kinetic_proofreading_error",
+    "bio_test_gudhi_betti1_loop"
+   ],
+   "solved_turn2": [
+    "bio_test_synonymous_check",
+    "bio_test_find_tata_positions",
+    "bio_test_melting_temp_wallace",
+    "bio_test_isoelectric_point",
+    "bio_test_gravy_hydropathy",
+    "bio_test_kinetic_proofreading_error",
+    "bio_test_gudhi_betti1_loop"
+   ],
+   "composite_published": 85.98,
+   "composite_corrected": 85.98,
+   "model_dependent_of_85": 70.98
+  },
+  {
+   "seed": 5,
+   "turn1_pass_at_k": 0.875,
+   "turn2_repair_pass_at_k": 1.0,
+   "solved_turn1": [
+    "bio_test_synonymous_check",
+    "bio_test_find_tata_positions",
+    "bio_test_melting_temp_wallace",
+    "bio_test_gravy_hydropathy",
+    "bio_test_longest_orf",
+    "bio_test_kinetic_proofreading_error",
+    "bio_test_gudhi_betti1_loop"
+   ],
+   "solved_turn2": [
+    "bio_test_synonymous_check",
+    "bio_test_find_tata_positions",
+    "bio_test_melting_temp_wallace",
+    "bio_test_isoelectric_point",
+    "bio_test_gravy_hydropathy",
+    "bio_test_longest_orf",
+    "bio_test_kinetic_proofreading_error",
+    "bio_test_gudhi_betti1_loop"
+   ],
+   "composite_published": 89.73,
+   "composite_corrected": 89.73,
+   "model_dependent_of_85": 74.73
+  }
+ ],
+ "composite_published_mean": 85.73,
+ "composite_published_range": [
+  80.98,
+  89.73
+ ],
+ "target_mean_ge": 94.0,
+ "verdict": "NOT_MET",
+ "wall_seconds": 2293.0
+}

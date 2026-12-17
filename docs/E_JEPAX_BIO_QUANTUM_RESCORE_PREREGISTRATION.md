@@ -241,3 +241,22 @@ Launched on the owner's go-ahead of 17 Dec ("Bio B2 training run on the T4, with
 - **Scoring:** after training, `rescore_jepa_x_bio_quantum.py --domain bio` once, seeds 1–5, on the 8 historical tests.
 - **Gate (unchanged):** 5-seed mean published composite ≥ 89.0 **and** extended-test pass rate (turn-2, mean over seeds) ≥ the start checkpoint's. Otherwise **not met**: no promotion, no re-run with other seeds.
 - **Known weakness stated now:** v2 was itself selected on the 8 historical tests (5-seed mean 85.48), so a B2 gain over it is measured on tasks that favour the start checkpoint.
+
+## Amendment B2 result (17 Dec 2026, 18:12–22:55 Paris, T4): **NOT MET, not promoted**
+
+Run as registered (commit `c8f075e9`): 12 train / **12 validation** / 12 extended-test tasks, start checkpoint `jepa_bio_v2_7b_p0.pt`, selection only on the 12 validation tasks, the 8 historical tests scored once with seeds 1–5.
+
+| | Value |
+|---|---|
+| Validation composite, start (iteration 0) | **65.56** (turn-1 7/12, turn-2 7/12, Sym R@5 0.648) |
+| Validation composite, iteration 1 | 62.11 (turn-1 6/12, turn-2 7/12, Sym R@5 0.641); no forgetting (WikiText Δ 0.0008, LAMBADA Δ 0.0003) |
+| Iteration 2 | not run: iteration 1 alone took 9,952 GPU-s and the 9,000 s budget was reached |
+| **Selected** | **iteration 0**, i.e. the start checkpoint: `jepa_bio_b2_7b_p0.pt` equals `jepa_bio_v2_7b_p0.pt` (max weight difference 1.5e-8, rounding only) |
+| 5-seed scoring of the 8 historical tests | composite **85.73** (80.98, 85.98, 85.98, 85.98, 89.73); turn-2 pass 7, 7, 7, 7, 8 of 8 |
+| Gate (mean ≥ 89.0 and extended test ≥ start) | **not met** |
+
+Reading:
+- **The validation selection worked as intended.** With 12 validation tasks, a checkpoint that does not improve validation is not promoted. B1 (3 validation tasks) promoted one that regressed on the tests.
+- **No training iteration beat BioLM v2.** The 85.73 here is a second 5-seed measurement of the same weights; the first gave 85.48. Both agree: BioLM v2's real level is about **85.5**, and the 94.84 published earlier was the best of five draws.
+- **Measurement noise.** The same weights scored 7.8/12 (before) and 8.8/12 (after) on the extended test with the same seeds, so a single 12-task extended-test comparison cannot decide a promotion between close models. The rule "extended test ≥ start" should be replaced by a paired test over more seeds or tasks.
+- **Cost.** 14,682 GPU-s for one iteration: evaluating 12 tasks takes about 16 minutes per seed. A future amendment should cut seeds or samples during selection.

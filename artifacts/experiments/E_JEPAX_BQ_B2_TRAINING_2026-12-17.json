@@ -1,0 +1,114 @@
+{
+ "schema": "hivemind.jepa_x.biolm_b1_training.v1",
+ "amendment": "B1",
+ "tasks_sha256": "c3d6ea49770c994c1d6215a44e1ccf27958436c5dce22a94b5c420d0b6fcc3eb",
+ "n_train_historical": 10,
+ "n_train_b1": 12,
+ "n_validation": 12,
+ "n_test_ext": 12,
+ "local_checks": {
+  "present": true,
+  "repo": "SocrateAI-Scientific-Genetic",
+  "pytest_passed": true,
+  "tests_passed_count": 22,
+  "elapsed_s": 0.38
+ },
+ "history": [
+  {
+   "tag": "start",
+   "val_turn1": 0.5833,
+   "val_turn2": 0.5833,
+   "sym_r5": 0.6484,
+   "val_composite": 65.56,
+   "iteration": 0
+  },
+  {
+   "tag": "it1",
+   "val_turn1": 0.5,
+   "val_turn2": 0.5833,
+   "sym_r5": 0.6406,
+   "val_composite": 62.11,
+   "iteration": 1,
+   "zero_forget_ok": true,
+   "wiki_delta": 0.000845,
+   "lambada_delta": 0.000298,
+   "train_mine_t2": 0.7273,
+   "dpo": {
+    "updates": 20,
+    "mean_dpo_loss": 0.6927,
+    "mean_rft_loss": 0.3878
+   },
+   "gpu_seconds": 9952.3,
+   "selected": false
+  }
+ ],
+ "selected_iteration": 0,
+ "selected_validation": {
+  "tag": "start",
+  "val_turn1": 0.5833,
+  "val_turn2": 0.5833,
+  "sym_r5": 0.6484,
+  "val_composite": 65.56,
+  "iteration": 0
+ },
+ "stop_reason": "gpu budget reached before iteration 2",
+ "extended_test_report_only": [
+  {
+   "seed": 1,
+   "turn1": 0.5833,
+   "turn2": 0.6667
+  },
+  {
+   "seed": 2,
+   "turn1": 0.5833,
+   "turn2": 0.75
+  },
+  {
+   "seed": 3,
+   "turn1": 0.6667,
+   "turn2": 0.8333
+  },
+  {
+   "seed": 4,
+   "turn1": 0.5833,
+   "turn2": 0.6667
+  },
+  {
+   "seed": 5,
+   "turn1": 0.75,
+   "turn2": 0.75
+  }
+ ],
+ "extended_test_start_report_only": [
+  {
+   "seed": 1,
+   "turn1": 0.5833,
+   "turn2": 0.6667
+  },
+  {
+   "seed": 2,
+   "turn1": 0.5833,
+   "turn2": 0.6667
+  },
+  {
+   "seed": 3,
+   "turn1": 0.5833,
+   "turn2": 0.6667
+  },
+  {
+   "seed": 4,
+   "turn1": 0.5833,
+   "turn2": 0.5833
+  },
+  {
+   "seed": 5,
+   "turn1": 0.6667,
+   "turn2": 0.6667
+  }
+ ],
+ "out_checkpoint": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/jepa_bio_b2_7b_p0.pt",
+ "gpu_seconds": 14682.0,
+ "wall_seconds": 14682.0,
+ "hf_push": false,
+ "note": "the 8 historical test tasks were not evaluated during training"
+}

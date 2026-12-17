@@ -1,0 +1,263 @@
+{
+  "companion_prs": [
+    1176,
+    1177
+  ],
+  "created_at_utc": "2026-12-17T06:12:00+00:00",
+  "dispatch_sha256": "6f430de9c83776042ca2b748e831bf199b623143af293024108aeb8f42f7576e",
+  "finops": {
+    "allow_on_demand_tpu": false,
+    "daily_spot_window_hours": 4.5,
+    "min_free_vram_mib": 4300,
+    "monthly_gcp_budget_usd": 150.0,
+    "pause_governor_during_7b": true,
+    "protected_t4_dir": "/opt/hivemind/t4/",
+    "self_host_keep_t4_default": true,
+    "t4_amp_policy": "float16_fp32_master",
+    "total_estimated_gpu_hours": 18.0,
+    "total_estimated_spot_usd": 2.52
+  },
+  "gcp_project": "gen-lang-client-0625573011",
+  "gcp_zone": "us-east4-b",
+  "launcher_script": "scripts/launch_agora_hermes_tiered_campaign.sh",
+  "mcp_control_center_flow": {
+    "archive_and_stm_tools": [
+      "gcp_archive_state",
+      "redis_stm_sync"
+    ],
+    "preflight_tools": [
+      "gcp_finops_status",
+      "local_disk_status",
+      "redis_stm_query",
+      "jepa_x_status"
+    ],
+    "server_name": "gcp-control-center",
+    "shutdown_tools": [
+      "gcp_service_shutdown"
+    ],
+    "train_tools": [
+      "gcp_service_start",
+      "jepa_x_train"
+    ],
+    "verify_tools": [
+      "jepa_x_infer",
+      "gcp_test_all"
+    ]
+  },
+  "plan_doc": "docs/AGORA_HERMES_TIERED_T4_CAMPAIGN_2026_12_17.md",
+  "schema": "hivemind.agora_hermes.tiered_t4_dispatch/1",
+  "shared_skill_path": ".agents/skills/agora-hermes-tiered-campaign/SKILL.md",
+  "target_host": "socreateai-agora-hermes-node1",
+  "tiers": {
+    "complex": {
+      "target_band": "60-75% (realistic; hard unseen & order-sensitive tasks)",
+      "targets": [
+        {
+          "id": "quantum_5seed_composite",
+          "metric": "5-seed real composite (0 file-presence pts)",
+          "today": 36.41,
+          "unit": "pct",
+          "wave2_gate": 48.0,
+          "wave3_gate": 60.0,
+          "wave4_target": 65.0
+        },
+        {
+          "id": "quantum_honest_auroc",
+          "metric": "N>=48 dedup AUROC",
+          "today": null,
+          "unit": "auroc",
+          "wave2_gate": 0.65,
+          "wave3_gate": 0.72,
+          "wave4_target": 0.76
+        },
+        {
+          "id": "lean_trap_v3_tactic_reverse",
+          "metric": "64 unseen traps AUROC",
+          "today": 0.4931,
+          "unit": "auroc",
+          "wave2_gate": 0.62,
+          "wave3_gate": 0.72,
+          "wave4_target": 0.75
+        },
+        {
+          "id": "lean_trap_v3_lemma_subst",
+          "metric": "64 unseen traps AUROC",
+          "today": 0.613,
+          "unit": "auroc",
+          "wave2_gate": 0.66,
+          "wave3_gate": 0.72,
+          "wave4_target": 0.75
+        },
+        {
+          "id": "gwenlaya_v4_9b_fresh_f",
+          "metric": "Fresh F Python+Math selective+gate",
+          "today": 47.2,
+          "unit": "pct",
+          "wave2_gate": 54.0,
+          "wave3_gate": 60.0,
+          "wave4_target": 62.0
+        },
+        {
+          "id": "lean_prover_minif2f",
+          "metric": "MiniF2F-Test pass@1 (0 sorry, honest ceiling note)",
+          "today": 12.5,
+          "unit": "pct",
+          "wave2_gate": 16.0,
+          "wave3_gate": 22.0,
+          "wave4_target": 28.0
+        }
+      ]
+    },
+    "mature": {
+      "target_band": ">90% (well-improved & production-gated)",
+      "targets": [
+        {
+          "id": "seclm_cve_dedup_auroc",
+          "metric": "145 clean dedup CVE AUROC",
+          "today": 0.9257,
+          "unit": "auroc",
+          "wave2_gate": 0.945,
+          "wave3_gate": 0.96,
+          "wave4_target": 0.97
+        },
+        {
+          "id": "rust_verus_5seed_task",
+          "metric": "5-seed task + cargo test (>=12 val)",
+          "today": 97.6,
+          "unit": "pct",
+          "wave2_gate": 96.5,
+          "wave3_gate": 98.0,
+          "wave4_target": 98.5
+        },
+        {
+          "id": "gwaya_lite_7b_rft_mbpp",
+          "metric": "MBPP-sanitized pass@1 (n=257) w/ A3+RFT v2",
+          "today": 85.6,
+          "unit": "pct",
+          "wave2_gate": 88.0,
+          "wave3_gate": 90.0,
+          "wave4_target": 91.0
+        },
+        {
+          "id": "gwaya_gate_precision_7b",
+          "metric": "VERIFIED precision vs hidden tests (7B)",
+          "today": 94.83,
+          "unit": "pct",
+          "wave2_gate": 96.0,
+          "wave3_gate": 97.0,
+          "wave4_target": 97.5
+        },
+        {
+          "id": "python_jepa_x2_gwaya_7b",
+          "metric": "Expanded >=48-task oracle pass@1",
+          "today": 100.0,
+          "unit": "pct",
+          "wave2_gate": 88.0,
+          "wave3_gate": 92.0,
+          "wave4_target": 94.0
+        }
+      ]
+    },
+    "standard": {
+      "target_band": "80-86% (multi-domain & verified code)",
+      "targets": [
+        {
+          "id": "lean_trap_v3_overall",
+          "metric": "192 unseen traps AUROC",
+          "today": 0.6375,
+          "unit": "auroc",
+          "wave2_gate": 0.72,
+          "wave3_gate": 0.78,
+          "wave4_target": 0.8
+        },
+        {
+          "id": "bio_b2_5seed_composite",
+          "metric": "5-seed composite (>=12 disjoint val)",
+          "today": 85.48,
+          "unit": "pct",
+          "wave2_gate": 87.0,
+          "wave3_gate": 88.5,
+          "wave4_target": 89.0
+        },
+        {
+          "id": "bio_honest_auroc",
+          "metric": "N>=48 dedup AUROC",
+          "today": null,
+          "unit": "auroc",
+          "wave2_gate": 0.78,
+          "wave3_gate": 0.82,
+          "wave4_target": 0.85
+        },
+        {
+          "id": "phys_expanded_5seed",
+          "metric": "5-seed on expanded >=12 disjoint tasks",
+          "today": 87.16,
+          "unit": "pct",
+          "wave2_gate": 80.0,
+          "wave3_gate": 84.0,
+          "wave4_target": 86.0
+        },
+        {
+          "id": "rust_honest_auroc",
+          "metric": "N>=48 dedup AUROC",
+          "today": null,
+          "unit": "auroc",
+          "wave2_gate": 0.78,
+          "wave3_gate": 0.83,
+          "wave4_target": 0.86
+        },
+        {
+          "id": "gwaya_lite_3b_mbpp",
+          "metric": "MBPP-sanitized pass@1 (n=257)",
+          "today": 80.16,
+          "unit": "pct",
+          "wave2_gate": 82.0,
+          "wave3_gate": 84.0,
+          "wave4_target": 85.0
+        }
+      ]
+    }
+  },
+  "verified_warmstart_checkpoints_7b": {
+    "bio": "jepa_bio_v2_7b_p0.pt",
+    "bio_fallback": "jepa_biolm_7b_nf4_p0.pt",
+    "gwaya_lite": [
+      "qwen2.5-coder:1.5b",
+      "qwen2.5-coder:3b",
+      "qwen2.5-coder:7b-instruct"
+    ],
+    "gwenlaya_v4_exploratory": [
+      "qwen3.5:4b",
+      "qwen3.5:9b"
+    ],
+    "quantum": "jepa_quantumlm_7b_nf4_p0.pt",
+    "rust_verus": "jepa_rustlm_7b_nf4_p0.pt",
+    "seclm": "jepa_seclm_7b_nf4_p0.pt"
+  },
+  "waves": [
+    {
+      "est_usd": 0.0,
+      "gpu_hours": 0.0,
+      "name": "cpu_preflight_and_baselines",
+      "wave": 1
+    },
+    {
+      "est_usd": 0.63,
+      "gpu_hours": 4.5,
+      "name": "t4_fast_wins_run4_and_gwaya_lite",
+      "wave": 2
+    },
+    {
+      "est_usd": 1.33,
+      "gpu_hours": 9.5,
+      "name": "t4_7b_scaleup_rust_bio_quantum_seclm",
+      "wave": 3
+    },
+    {
+      "est_usd": 0.56,
+      "gpu_hours": 4.0,
+      "name": "gwaya_rft_v2_consolidation_and_release",
+      "wave": 4
+    }
+  ]
+}

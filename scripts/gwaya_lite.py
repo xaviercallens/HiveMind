@@ -271,9 +271,67 @@ class Assistant:
     """Runs the ladder.  Not thread-safe by design: callers serialise (the server holds a lock)."""
 
     def __init__(self, client: oll.Client, ladder: Sequence[str] = ("1.5b", "3b", "7b"), ctx: int = DEFAULT_CTX, max_rounds: int = 3, budget_mib: int = DEFAULT_BUDGET_MIB,
-                 num_predict: int = DEFAULT_TOKENS, residency: Optional[Residency] = None, log: Callable[[str], None] = lambda m: None) -> None:
+                 num_predict: int = DEFAULT_TOKENS, residency: Optional[Residency] = None, log: Callable[[str], None] = lambda m: None,
+                 cascade_log: Optional[Path] = None, log_traces: bool = False) -> None:
         self.client, self.ladder, self.ctx, self.max_rounds, self.num_predict, self.log = client, list(ladder), int(ctx), int(max_rounds), int(num_predict), log
         self.residency = residency or Residency(client, budget_mib, log=log)
+        self.cascade_log = Path(cascade_log).expanduser() if cascade_log else None
+        self.log_traces = bool(log_traces)
+
+    @staticmethod
+    def _classify_bucket(err: str) -> str:
+        text = (err or "").lower()
+        if any(k in text for k in ("timeout", "timed out", "time limit", "truncated")):
+            return "timeout_or_truncation"
+        if any(k in text for k in ("placeholder", "notimplemented", "zero-stub", "ellipsis", "todo", "sorry", "pass")):
+            return "stub_or_sorry_violation"
+        if any(k in text for k in ("syntaxerror", "indentationerror", "parse")):
+            return "syntax_or_parse_error"
+        if any(k in text for k in ("importerror", "modulenotfounderror", "attributeerror", "nameerror")):
+            return "import_or_api_hallucination"
+        return "math_or_assertion_fail"
+
+    def _emit_cascade_event(self, prompt: str, res: Result, first_failed_code: str, first_failed_err: str) -> None:
+        if self.cascade_log is None or res.verdict == UNVERIFIED:
+            return
+        oracle_verified = res.verdict == VERIFIED and res.n_tests > 0
+        t1_bucket = self._classify_bucket(first_failed_err) if first_failed_err else None
+        if res.verdict in (VERIFIED, AUDITED):
+            had_repair = res.repair_rounds > 0 or bool(first_failed_code) or res.candidates > 1
+            resolved_by = "open_weight_t2" if had_repair else "open_weight_t1"
+            t2_bucket = None
+            source = "local_student_verified" if oracle_verified else "local_student"
+        else:
+            resolved_by = "frontier"
+            t2_bucket = self._classify_bucket(res.error or first_failed_err)
+            source = "frontier_escalation"
+        event: Dict[str, Any] = {
+            "schema": "hivemind.jepa_x2.cascade_event/1",
+            "timestamp_utc": time.strftime("%Y-%m-%dT%H:%M:%S+00:00", time.gmtime()),
+            "task_id": "gwaya-" + hashlib.sha256(prompt.encode("utf-8")).hexdigest()[:12],
+            "domain": "python",
+            "resolved_by": resolved_by,
+            "wave": 1,
+            "oracle_verified": oracle_verified,
+            "source": source,
+            "tier": res.tier,
+            "turn1_failure_bucket": t1_bucket,
+            "turn2_failure_bucket": t2_bucket,
+        }
+        if self.log_traces and oracle_verified and first_failed_code.strip() and res.code.strip() and first_failed_code.strip() != res.code.strip():
+            event.update({
+                "prompt": prompt,
+                "failed_code": first_failed_code,
+                "verified_code": res.code,
+                "failure_bucket": t1_bucket or "math_or_assertion_fail",
+                "verifier_stderr": first_failed_err[:2000],
+            })
+        resolved_path = str(self.cascade_log.resolve())
+        if resolved_path == "/opt/hivemind/t4" or resolved_path.startswith("/opt/hivemind/t4/"):
+            return
+        self.cascade_log.parent.mkdir(parents=True, exist_ok=True)
+        with self.cascade_log.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(event, ensure_ascii=False, sort_keys=True) + "\n")
 
     def _gate(self, code: str, tests: Sequence[str]) -> gate_mod.GateResult:
         return gate_mod.gate(code, list(tests), "", GATE_TIMEOUT_S, GATE_MEM_MB, True)
@@ -307,12 +365,15 @@ class Assistant:
         acc = {"tokens": 0, "prompt_tokens": 0, "model_s": 0.0}
         res = Result(verdict=FAILED, n_tests=len(tests))
         best_code = ""
+        first_failed_code = ""
+        first_failed_err = ""
 
         def finish(verdict: str, detail: str, tl: Optional[TierLog], code: str, gate_v: str, error: str) -> Result:
             res.verdict, res.detail, res.code, res.gate_verdict, res.error = verdict, detail, code, gate_v, error
             res.tier = tl.tier if tl else (ladder[-1] if ladder else "")
             res.candidates, res.repair_rounds = sum(t.candidates for t in res.tiers), sum(t.repair_rounds for t in res.tiers)
             res.tokens, res.prompt_tokens, res.model_seconds, res.seconds = int(acc["tokens"]), int(acc["prompt_tokens"]), acc["model_s"], time.monotonic() - t0
+            self._emit_cascade_event(prompt, res, first_failed_code, first_failed_err)
             return res
 
         for tier in ladder:
@@ -322,11 +383,15 @@ class Assistant:
             last_text, last_gate = "", None
 
             def attempt(msgs: Sequence[Dict[str, str]], idx: int, sample: bool) -> Tuple[str, str, gate_mod.GateResult]:
+                nonlocal first_failed_code, first_failed_err
                 text = self._gen(tier, msgs, _seed(prompt, idx), sample, acc, tl)
                 code = data.extract_code(text) or ""
                 g = self._gate(code, tests)
                 tl.candidates += 1
                 tl.last_error = g.feedback() if g.verdict != gate_mod.ACCEPTED else ""
+                if g.verdict != gate_mod.ACCEPTED and g.verdict != gate_mod.UNVERIFIED and not first_failed_err:
+                    first_failed_code = code
+                    first_failed_err = tl.last_error or g.verdict
                 return text, code, g
 
             def done_if_decided(code: str, g: gate_mod.GateResult) -> Optional[Result]:
@@ -637,6 +702,7 @@ def _common(p: argparse.ArgumentParser) -> None:
     p.add_argument("--max-rounds", type=int, default=3, help="repair rounds per tier (default %(default)s)")
     p.add_argument("--max-resident-mib", type=int, default=DEFAULT_BUDGET_MIB, help="GPU budget for resident Ollama models (default %(default)s)")
     p.add_argument("--ollama-url", default=oll.DEFAULT_URL, help="local Ollama URL (default %(default)s; non-local URLs are refused)")
+    p.add_argument("--cascade-log", default="", help="optional JSONL path to append open-weight vs frontier telemetry events")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -649,6 +715,7 @@ def build_parser() -> argparse.ArgumentParser:
     a.add_argument("--json", action="store_true")
     a.add_argument("--keep-warm", action="store_true", help="leave the last model resident (default: unload on exit)")
     a.add_argument("--max-tokens", type=int, default=DEFAULT_TOKENS)
+    a.add_argument("--log-cascade-traces", action="store_true", help="when --cascade-log is set, also store verified prompt/failed/verified repair pairs")
     _common(a)
     s = sub.add_parser("serve", help="localhost OpenAI-compatible gateway")
     s.add_argument("--host", default="127.0.0.1")
@@ -672,8 +739,10 @@ def cmd_ask(args: argparse.Namespace, client: Optional[oll.Client] = None) -> in
     tests = validate_tests(tests)
     ladder = parse_ladder(args.ladder)
     client = client or oll.Client(args.ollama_url)
+    cascade_path = Path(args.cascade_log) if getattr(args, "cascade_log", "") else None
     asst = Assistant(client, ladder, args.ctx, args.max_rounds, args.max_resident_mib, min(args.max_tokens, MAX_TOKENS_CAP),
-                     log=lambda m: print("[gwaya-lite] " + m, file=sys.stderr))
+                     log=lambda m: print("[gwaya-lite] " + m, file=sys.stderr),
+                     cascade_log=cascade_path, log_traces=bool(getattr(args, "log_cascade_traces", False)))
     try:
         with signal_guard():
             r = asst.solve(args.prompt, tests)
@@ -693,7 +762,9 @@ def cmd_serve(args: argparse.Namespace, client: Optional[oll.Client] = None, rea
     ladder = parse_ladder(args.ladder)
     client = client or oll.Client(args.ollama_url)
     log = lambda m: print(time.strftime("%H:%M:%S ") + m, file=sys.stderr, flush=True)  # noqa: E731
-    asst = Assistant(client, ladder, args.ctx, args.max_rounds, args.max_resident_mib, log=log)
+    cascade_path = Path(args.cascade_log) if getattr(args, "cascade_log", "") else None
+    asst = Assistant(client, ladder, args.ctx, args.max_rounds, args.max_resident_mib, log=log,
+                     cascade_log=cascade_path, log_traces=bool(args.log_prompts))
     gw = Gateway(asst, key, args.log_prompts, _is_loopback_host(args.host), log)
     httpd = build_server(gw, args.host, args.port)
     try:

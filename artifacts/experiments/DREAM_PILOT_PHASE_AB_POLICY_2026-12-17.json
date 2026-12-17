@@ -1,0 +1,50 @@
+{
+  "decided_at_utc": "2026-12-17T12:00:34+00:00",
+  "hardware_governance": {
+    "gpu": "NVIDIA Tesla T4 Spot (15,360 MiB)",
+    "max_gpu_seconds_cap": 7200,
+    "min_free_vram_mib": 4300,
+    "nocturnal_window_local": "22:00-07:00",
+    "protected_dir": "/opt/hivemind/t4/"
+  },
+  "owner": "xaviercallens",
+  "phase_a_self_learning": {
+    "allowed_resolvers": [
+      "open_weight_t1",
+      "open_weight_t2"
+    ],
+    "allowed_sources": [
+      "local_student_verified",
+      "local_student"
+    ],
+    "control_design": "deterministic 50/50 balanced per-cluster label flip",
+    "dry_run_default": true,
+    "mandatory_shuffled_control_arm": true,
+    "min_pairs_live": 24,
+    "phase_id": "self_learn",
+    "rejects_teacher_and_frontier": true,
+    "requires_oracle_verified": true,
+    "status": "AUTHORIZED_NOW"
+  },
+  "phase_b_teacher_student_pilot": {
+    "ad_hoc_distillation_frozen_since": "2026-12-04",
+    "mandatory_shuffled_control_arm": true,
+    "max_pairs_hard_cap": 250,
+    "max_teacher_ratio_hard_cap": 0.5,
+    "phase_id": "teacher_student",
+    "requires_oracle_verified_teacher_traces": true,
+    "requires_owner_approved_flag": true,
+    "requires_phase_a_baseline_receipt": true,
+    "requires_sha256_preregistration": true,
+    "requires_student_anchor": true,
+    "status": "DEFERRED_PREREG_REQUIRED"
+  },
+  "promotion_ratchet": {
+    "max_heldout_regressions": 0,
+    "min_lift_over_shuffled_control": 0.02,
+    "require_treatment_ci_low_gt_base_auroc": true
+  },
+  "receipt_sha256": "4e72b16a821cc8f9d235e66c9cf2e48b475ef69bd8497ea21bd4e35d3c7674a1",
+  "schema": "hivemind.dream.two_phase_policy/1",
+  "supersedes_note": "Preserves the 2026-12-04 freeze on ad-hoc teacher->student distillation; replaces blanket ban with a gated two-phase rollout."
+}

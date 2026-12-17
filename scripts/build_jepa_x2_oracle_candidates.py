@@ -52,7 +52,7 @@ MUTATIONS: tuple[tuple[str, str], ...] = (
     ("==", "!="), ("&&", "||"), ("||", "&&"), ("0", "1"), ("1", "0"), ("true", "false"), ("false", "true"),
     (" and ", " or "), (" or ", " and "), ("True", "False"), ("False", "True"), ("[0]", "[1]"), ("[-1]", "[0]"),
 )
-DEFAULT_CHECKPOINTS = {"rust_verus": "jepa_rustlm_7b_nf4_p0.pt", "bio": "jepa_bio_v2_7b_p0.pt"}
+DEFAULT_CHECKPOINTS = {"rust_verus": "jepa_rustlm_7b_nf4_p0.pt", "bio": "jepa_bio_v2_7b_p0.pt", "quantum": "jepa_quantumlm_7b_nf4_p0.pt"}
 
 
 def shingles(text: str, k: int = 5) -> set[str]:
@@ -178,9 +178,21 @@ def build_bio_candidates(*, mutant_limit: int = 6, label: bool = True) -> list[d
     """Oracle-labelled candidates for the held-out BioLM test tasks (deduplicated against train references)."""
     import biolm_oracle_verifier as bv
 
-    train_refs = [shingles(t.reference_code) for t in bv.BIO_BENCHMARK_TASKS if t.split == "train"]
+    return build_python_candidates(bv.BIO_BENCHMARK_TASKS, bv.verify_biolm_code_task, mutant_limit=mutant_limit, label=label)
+
+
+def build_quantum_candidates(*, mutant_limit: int = 6, label: bool = True) -> list[dict[str, Any]]:
+    """Oracle-labelled candidates for the held-out QuantumLM test tasks (Qiskit / Stim / QuTiP harnesses)."""
+    import quantumlm_oracle_verifier as qv
+
+    return build_python_candidates(qv.QUANTUM_BENCHMARK_TASKS, qv.verify_quantum_task, mutant_limit=mutant_limit, label=label)
+
+
+def build_python_candidates(all_tasks: Sequence[Any], verify_fn: Any, *, mutant_limit: int = 6, label: bool = True) -> list[dict[str, Any]]:
+    """Shared Python builder: tasks expose split, task_id, prompt, reference_code, wrong_code; verify_fn(task, code)."""
+    train_refs = [shingles(t.reference_code) for t in all_tasks if t.split == "train"]
     rows: list[dict[str, Any]] = []
-    for task in (t for t in bv.BIO_BENCHMARK_TASKS if t.split == "test"):
+    for task in (t for t in all_tasks if t.split == "test"):
         ref = task.reference_code
         cands = [("reference", ref)]
         for kind, fn in (("reflow", py_reformat), ("localrename", py_rename_locals)):
@@ -190,7 +202,7 @@ def build_bio_candidates(*, mutant_limit: int = 6, label: bool = True) -> list[d
                 pass
         cands += [("wrong_body", task.wrong_code)]
         cands += [(f"mutant_{i}", m) for i, m in enumerate(mutants(ref, limit=mutant_limit))]
-        verify = (lambda body, _t=task: bv.verify_biolm_code_task(_t, body)) if label else None
+        verify = (lambda body, _t=task: verify_fn(_t, body)) if label else None
         rows += _finalize(task.task_id, task.prompt, cands, train_refs, verify)
     return rows
 
@@ -290,7 +302,8 @@ def main(argv: list[str] | None = None) -> int:
     t0 = time.perf_counter()
     if args.checkpoint is None:
         args.checkpoint = CKPT_DIR / DEFAULT_CHECKPOINTS[args.domain]
-    rows = build_rust_candidates() if args.domain == "rust_verus" else build_bio_candidates()
+    builders = {"rust_verus": build_rust_candidates, "bio": build_bio_candidates, "quantum": build_quantum_candidates}
+    rows = builders[args.domain]()
     n_pos, n_neg = sum(r["passed"] for r in rows), sum(not r["passed"] for r in rows)
     receipt: dict[str, Any] = {
         "schema": "hivemind.jepa_x2.honest_auroc/1",

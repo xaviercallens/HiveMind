@@ -56,3 +56,10 @@ The instrument is renamed `scripts/build_jepa_x2_oracle_candidates.py`, freeing 
   - 24 / 24 just meets the minimum.
   - 8 task clusters give wide CIs.
 - **Dispatch target (#1178):** Wave 2 ≥ 0.78. Reported as is, with no selection and no repeat.
+
+## Measurement R0-Quantum: QuantumLM baseline (written 17 Dec 2026, before the run)
+
+- **Candidates:** the 8 held-out QuantumLM test tasks, 50 candidates, **23 pass / 27 fail**, labelled by executing each task's Qiskit 2.6.2 / Stim 1.16 / QuTiP 5.3 harness. sha256 `400f049b42559e91…` (`artifacts/experiments/E_JEPAX2_QUANTUM_CANDIDATES_2026-12-17.json`).
+- **Below the 24-per-class minimum, by one.** One test task's reference (and its reformat) was **removed by deduplication**: it is ≥ 0.85 similar to a train reference, the `bell_psi_minus` ↔ `bell_phi_minus` pair flagged in the 13 Dec leakage audit. Adding trivial variants to reach 24 would game the rule, so the measurement runs on this set and is **reported as below the N rule (23 / 27)**.
+- **Models:** base Qwen2.5-Coder-7B (NF4) vs `jepa_quantumlm_7b_nf4_p0.pt` (v1; `jepa_quantum_v2_7b_p0.pt` does not exist), loaded as for Rust/Bio.
+- **Dispatch target (#1178):** Wave 2 ≥ 0.65. Reported as is, with no selection and no repeat.

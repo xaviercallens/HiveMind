@@ -1,0 +1,410 @@
+{
+  "canonical_stage_order": [
+    "lean4",
+    "python",
+    "rust_verus",
+    "bio",
+    "phys",
+    "quantum"
+  ],
+  "compute_split_policy": {
+    "inference": "cpu_only_zero_vram_gguf_plus_deterministic_oracles",
+    "local_t4_min_free_vram_mib": 4300,
+    "monthly_gcp_budget_usd": 150.0,
+    "protected_t4_dir": "/opt/hivemind/t4/",
+    "training": "ephemeral_spot_gpu_or_free_local_rtx2070_auto_release"
+  },
+  "finops_audit_selected": {
+    "budget_utilization_pct": 1.31,
+    "compliant": true,
+    "cpu_inference_gpu_vram_mib": 0,
+    "est_hourly_usd": 0.14,
+    "est_total_campaign_usd": 1.96,
+    "gpu_profile": "t4",
+    "monthly_budget_usd": 150.0,
+    "provisioning_model": "SPOT",
+    "stages_included": [
+      "lean4",
+      "python",
+      "rust_verus",
+      "bio",
+      "phys",
+      "quantum"
+    ],
+    "total_max_gpu_hours": 14,
+    "uses_on_demand_tpu": false,
+    "violations": []
+  },
+  "finops_comparison": {
+    "local_rtx2070_full_cycle_usd": 0.0,
+    "spot_l4_full_cycle_usd": 3.92,
+    "spot_t4_full_cycle_usd": 1.96
+  },
+  "generated_at_utc": "2026-12-16T09:21:18.594637+00:00",
+  "receipt_sha256": "1648c72b8eb9857c3736fd6c1c8068c18ae7475ac54550830625878a40ded246",
+  "schema": "hivemind.jepa_x2.continuous_campaign_plan/1",
+  "stage2_python_cpu_oracle_self_check": {
+    "all_verified": true,
+    "decoy_rejected": 12,
+    "gpu_vram_mib": 0,
+    "reference_passed": 12,
+    "total_tasks": 12
+  },
+  "stages": [
+    {
+      "commands": {
+        "cpu_infer_ollama_command": "CUDA_VISIBLE_DEVICES=\"\" OLLAMA_NUM_GPU=0 ollama run jepa-leanlm:v2 --keepalive 0 \"Verify lean4 task cleanly\"",
+        "cpu_oracle_verify_command": "CUDA_VISIBLE_DEVICES=\"\" uv run --no-sync python scripts/benchmark_lean_trap_v3.py",
+        "domain_key": "lean4",
+        "gpu_release_policy": "auto_delete_on_exit_and_max_run_duration",
+        "gpu_train_command": "bash scripts/run_ephemeral_gcp_spot_posttrain.sh --gpu t4 --domain lean4 --scale 7b --max-hours 3 --run-id jepa-x2-s1-lean4-x2-cycle1",
+        "stage_index": 1,
+        "warmstart_hf_download": "hf download callensxavier/jepa-leanlm-v3 jepa_leanlm_run8d_7b_p0_kernel_grpo.pt --local-dir ${JEPA_CKPT_DIR:-/tmp/jepa_x2_ckpts}"
+      },
+      "readiness": {
+        "cpu_oracle_present": true,
+        "cpu_oracle_ready": true,
+        "cpu_tools_available": {
+          "python3": true
+        },
+        "display_name": "Stage 1 \u2014 Lean 4 Prover & Dedup Trap v3 (JEPA-LeanLM v3 -> v4)",
+        "domain_key": "lean4",
+        "local_ckpt_15b_present": false,
+        "local_ckpt_7b_present": false,
+        "stage_index": 1,
+        "training_driver_present": true,
+        "warmstart_source": "hf_pull:callensxavier/jepa-leanlm-v3/jepa_leanlm_run8d_7b_p0_kernel_grpo.pt"
+      },
+      "spec": {
+        "adapter_id": "lean4_prover_p0",
+        "baseline_audit_note": "30/30 HiveMindSpec T1-T30 (0 sorry); MiniF2F-Test 3.00x Base; Trap v3 AUROC 0.6085 (v2 encoder) -> 0.6968 (CPU prep on 245 dedup repo theorems).",
+        "baseline_score_pct": 69.68,
+        "cpu_gguf_quant": "Q8_0",
+        "cpu_ollama_tag": "jepa-leanlm:v2",
+        "cpu_oracle_script": "scripts/benchmark_lean_trap_v3.py",
+        "display_name": "Stage 1 \u2014 Lean 4 Prover & Dedup Trap v3 (JEPA-LeanLM v3 -> v4)",
+        "documented_gaps": [
+          "Close Run 6F/v2 split overlap by filtering assign_deterministic_split != 'train'",
+          "Lift Trap v3 lemma_subst AUROC from 0.563 toward >= 0.80 with Run 8F warm-start"
+        ],
+        "domain_key": "lean4",
+        "fallback_ckpt_7b": "jepa_leanlm_run8c_7b_nf4_unified_dual_p0.pt",
+        "gate1_milestone_pct": 80.0,
+        "gpu_train_max_hours": 3,
+        "hf_repo_id": "callensxavier/jepa-leanlm-v3",
+        "local_public_repos": [
+          "HiveMind/lean4",
+          "triangular-universal-optimality-lean",
+          "SocrateAI-Scientific-DualScaleSimulator"
+        ],
+        "min_eval_seeds": 5,
+        "min_validation_tasks": 37,
+        "production_target_pct": 90.0,
+        "recommended_gpu_scale": "7b",
+        "required_cpu_tools": [
+          "python3"
+        ],
+        "stage_index": 1,
+        "training_driver_script": "scripts/jepa_x_v2_autonomous_improvement_loop.py",
+        "warmstart_ckpt_15b": "jepa_leanlm_run8f_15b_uniformity_dual_p0.pt",
+        "warmstart_ckpt_7b": "jepa_leanlm_run8d_7b_p0_kernel_grpo.pt"
+      }
+    },
+    {
+      "commands": {
+        "cpu_infer_ollama_command": "CUDA_VISIBLE_DEVICES=\"\" OLLAMA_NUM_GPU=0 ollama run hivemind-jepa-seclm:v2 --keepalive 0 \"Verify python task cleanly\"",
+        "cpu_oracle_verify_command": "CUDA_VISIBLE_DEVICES=\"\" uv run --no-sync python scripts/python_jepa_x2_oracle_verifier.py",
+        "domain_key": "python",
+        "gpu_release_policy": "auto_delete_on_exit_and_max_run_duration",
+        "gpu_train_command": "bash scripts/run_ephemeral_gcp_spot_posttrain.sh --gpu t4 --domain security --scale 7b --max-hours 2 --run-id jepa-x2-s2-python-x2-cycle1",
+        "stage_index": 2,
+        "warmstart_hf_download": "hf download callensxavier/jepa-seclm-v1 jepa_security_v2_7b_p0.pt --local-dir ${JEPA_CKPT_DIR:-/tmp/jepa_x2_ckpts}"
+      },
+      "readiness": {
+        "cpu_oracle_present": true,
+        "cpu_oracle_ready": true,
+        "cpu_tools_available": {
+          "python3": true
+        },
+        "display_name": "Stage 2 \u2014 Python Engineering & Secure Patching (JEPA-SecLM / PyLM v2 -> X^2)",
+        "domain_key": "python",
+        "local_ckpt_15b_present": false,
+        "local_ckpt_7b_present": false,
+        "stage_index": 2,
+        "training_driver_present": true,
+        "warmstart_source": "hf_pull:callensxavier/jepa-seclm-v1/jepa_security_v2_7b_p0.pt"
+      },
+      "spec": {
+        "adapter_id": "seclm_asan_patcher_p0",
+        "baseline_audit_note": "Dedup CVE Reviewer AUROC 0.9257 (Run 7C: 0.9671); Lesson-I4 Patcher Pass@8 75.0% (6/8, 3.00x Base); gap on Python XML XXE (cwe611) & bounded C concat (cwe787).",
+        "baseline_score_pct": 81.8,
+        "cpu_gguf_quant": "Q4_K_M",
+        "cpu_ollama_tag": "hivemind-jepa-seclm:v2",
+        "cpu_oracle_script": "scripts/python_jepa_x2_oracle_verifier.py",
+        "display_name": "Stage 2 \u2014 Python Engineering & Secure Patching (JEPA-SecLM / PyLM v2 -> X^2)",
+        "documented_gaps": [
+          "Close cwe611_py_xml_xxe_test and harden Python subprocess/deserialization/SSRF PoCs",
+          "Run 5-seed validation-selected evaluation across >= 12 isolated Python tasks"
+        ],
+        "domain_key": "python",
+        "fallback_ckpt_7b": "jepa_seclm_7b_nf4_p0.pt",
+        "gate1_milestone_pct": 88.0,
+        "gpu_train_max_hours": 2,
+        "hf_repo_id": "callensxavier/jepa-seclm-v1",
+        "local_public_repos": [
+          "HiveMind/src/hivemind/security",
+          "xPersonaShield"
+        ],
+        "min_eval_seeds": 5,
+        "min_validation_tasks": 12,
+        "production_target_pct": 95.0,
+        "recommended_gpu_scale": "7b",
+        "required_cpu_tools": [
+          "python3"
+        ],
+        "stage_index": 2,
+        "training_driver_script": "scripts/jepa_x_v2_autonomous_improvement_loop.py",
+        "warmstart_ckpt_15b": "jepa_seclm_15b_p0.pt",
+        "warmstart_ckpt_7b": "jepa_security_v2_7b_p0.pt"
+      }
+    },
+    {
+      "commands": {
+        "cpu_infer_ollama_command": "CUDA_VISIBLE_DEVICES=\"\" OLLAMA_NUM_GPU=0 ollama run hivemind-jepa-rustlm:v2 --keepalive 0 \"Verify rust_verus task cleanly\"",
+        "cpu_oracle_verify_command": "CUDA_VISIBLE_DEVICES=\"\" uv run --no-sync python scripts/rust_verus_oracle_verifier.py",
+        "domain_key": "rust_verus",
+        "gpu_release_policy": "auto_delete_on_exit_and_max_run_duration",
+        "gpu_train_command": "bash scripts/run_ephemeral_gcp_spot_posttrain.sh --gpu t4 --domain rust_verus --scale 7b --max-hours 2 --run-id jepa-x2-s3-rust_verus-x2-cycle1",
+        "stage_index": 3,
+        "warmstart_hf_download": "hf download callensxavier/jepa-rustlm-verus-v1 jepa_rust_verus_v2_7b_p0.pt --local-dir ${JEPA_CKPT_DIR:-/tmp/jepa_x2_ckpts}"
+      },
+      "readiness": {
+        "cpu_oracle_present": true,
+        "cpu_oracle_ready": true,
+        "cpu_tools_available": {
+          "cargo": true,
+          "python3": true,
+          "rustc": true
+        },
+        "display_name": "Stage 3 \u2014 Rust & Verus/Z3 Formal Systems (JEPA-RustLM v2 -> X^2)",
+        "domain_key": "rust_verus",
+        "local_ckpt_15b_present": false,
+        "local_ckpt_7b_present": false,
+        "stage_index": 3,
+        "training_driver_present": true,
+        "warmstart_source": "hf_pull:callensxavier/jepa-rustlm-verus-v1/jepa_rust_verus_v2_7b_p0.pt"
+      },
+      "spec": {
+        "adapter_id": "rust_verus_p0",
+        "baseline_audit_note": "Verus+Z3 Pass@8 100.0% (8/8), HumanEval-rs 95.8% (23/24); only -0.40 pt to 98.0% target.",
+        "baseline_score_pct": 97.6,
+        "cpu_gguf_quant": "Q4_K_M",
+        "cpu_ollama_tag": "hivemind-jepa-rustlm:v2",
+        "cpu_oracle_script": "scripts/rust_verus_oracle_verifier.py",
+        "display_name": "Stage 3 \u2014 Rust & Verus/Z3 Formal Systems (JEPA-RustLM v2 -> X^2)",
+        "documented_gaps": [
+          "Close final +0.40 pt on 5-seed HumanEval-rs / Verus Z3 validation-selected mean",
+          "Verify zero regressions on rusty-SUNDIALS and fenris-cmrr cargo release tests"
+        ],
+        "domain_key": "rust_verus",
+        "fallback_ckpt_7b": "jepa_rustlm_7b_nf4_p0.pt",
+        "gate1_milestone_pct": 98.0,
+        "gpu_train_max_hours": 2,
+        "hf_repo_id": "callensxavier/jepa-rustlm-verus-v1",
+        "local_public_repos": [
+          "rusty-SUNDIALS",
+          "fenris-cmrr"
+        ],
+        "min_eval_seeds": 5,
+        "min_validation_tasks": 12,
+        "production_target_pct": 99.0,
+        "recommended_gpu_scale": "7b",
+        "required_cpu_tools": [
+          "python3",
+          "rustc",
+          "cargo"
+        ],
+        "stage_index": 3,
+        "training_driver_script": "scripts/jepa_x_v2_autonomous_improvement_loop.py",
+        "warmstart_ckpt_15b": "jepa_rustlm_15b_p0.pt",
+        "warmstart_ckpt_7b": "jepa_rust_verus_v2_7b_p0.pt"
+      }
+    },
+    {
+      "commands": {
+        "cpu_infer_ollama_command": "CUDA_VISIBLE_DEVICES=\"\" OLLAMA_NUM_GPU=0 ollama run hivemind-jepa-biolm:v2 --keepalive 0 \"Verify bio task cleanly\"",
+        "cpu_oracle_verify_command": "CUDA_VISIBLE_DEVICES=\"\" uv run --no-sync python scripts/biolm_oracle_verifier.py",
+        "domain_key": "bio",
+        "gpu_release_policy": "auto_delete_on_exit_and_max_run_duration",
+        "gpu_train_command": "bash scripts/run_ephemeral_gcp_spot_posttrain.sh --gpu t4 --domain bio --scale 7b --max-hours 2 --run-id jepa-x2-s4-bio-x2-cycle1",
+        "stage_index": 4,
+        "warmstart_hf_download": "hf download callensxavier/jepa-biolm-v1 jepa_bio_v2_7b_p0.pt --local-dir ${JEPA_CKPT_DIR:-/tmp/jepa_x2_ckpts}"
+      },
+      "readiness": {
+        "cpu_oracle_present": true,
+        "cpu_oracle_ready": true,
+        "cpu_tools_available": {
+          "python3": true
+        },
+        "display_name": "Stage 4 \u2014 Genomics & TDA Biology (JEPA-BioLM v2 -> B2 X^2)",
+        "domain_key": "bio",
+        "local_ckpt_15b_present": false,
+        "local_ckpt_7b_present": false,
+        "stage_index": 4,
+        "training_driver_present": true,
+        "warmstart_source": "hf_pull:callensxavier/jepa-biolm-v1/jepa_bio_v2_7b_p0.pt"
+      },
+      "spec": {
+        "adapter_id": "biolm_genomics_p0",
+        "baseline_audit_note": "Dec 13 audit: 5-seed mean 85.48/100 (best draw 94.84; B1 amendment 78.30 NOT MET due to 3-task validation overfit); B2 >= 12 validation-task guard implemented.",
+        "baseline_score_pct": 85.48,
+        "cpu_gguf_quant": "Q4_K_M",
+        "cpu_ollama_tag": "hivemind-jepa-biolm:v2",
+        "cpu_oracle_script": "scripts/biolm_oracle_verifier.py",
+        "display_name": "Stage 4 \u2014 Genomics & TDA Biology (JEPA-BioLM v2 -> B2 X^2)",
+        "documented_gaps": [
+          "Run B2 validation-selected 5-seed training with >= 12 held-out bio/TDA tasks",
+          "Verify BioPython 1.88 + Inria GUDHI 3.13 + SocrateAI-Scientific-Genetic CPU oracle"
+        ],
+        "domain_key": "bio",
+        "fallback_ckpt_7b": "jepa_biolm_7b_nf4_p0.pt",
+        "gate1_milestone_pct": 89.0,
+        "gpu_train_max_hours": 2,
+        "hf_repo_id": "callensxavier/jepa-biolm-v1",
+        "local_public_repos": [
+          "SocrateAI-Scientific-Genetic-pr",
+          "SocrateAI-Scientific-Oncology-Epigenetics"
+        ],
+        "min_eval_seeds": 5,
+        "min_validation_tasks": 12,
+        "production_target_pct": 93.0,
+        "recommended_gpu_scale": "7b",
+        "required_cpu_tools": [
+          "python3"
+        ],
+        "stage_index": 4,
+        "training_driver_script": "scripts/train_jepa_x_biolm_b2.py",
+        "warmstart_ckpt_15b": "jepa_biolm_15b_p0.pt",
+        "warmstart_ckpt_7b": "jepa_bio_v2_7b_p0.pt"
+      }
+    },
+    {
+      "commands": {
+        "cpu_infer_ollama_command": "CUDA_VISIBLE_DEVICES=\"\" OLLAMA_NUM_GPU=0 ollama run hivemind-jepa-physlm:v2 --keepalive 0 \"Verify phys task cleanly\"",
+        "cpu_oracle_verify_command": "CUDA_VISIBLE_DEVICES=\"\" uv run --no-sync python scripts/physlm_sundials_oracle_verifier.py",
+        "domain_key": "phys",
+        "gpu_release_policy": "auto_delete_on_exit_and_max_run_duration",
+        "gpu_train_command": "bash scripts/run_ephemeral_gcp_spot_posttrain.sh --gpu t4 --domain phys --scale 7b --max-hours 2 --run-id jepa-x2-s5-phys-x2-cycle1",
+        "stage_index": 5,
+        "warmstart_hf_download": "hf download callensxavier/jepa-physlm-sundials-v1 jepa_phys_v2_7b_p0.pt --local-dir ${JEPA_CKPT_DIR:-/tmp/jepa_x2_ckpts}"
+      },
+      "readiness": {
+        "cpu_oracle_present": true,
+        "cpu_oracle_ready": true,
+        "cpu_tools_available": {
+          "python3": true
+        },
+        "display_name": "Stage 5 \u2014 Symplectic & Stiff ODE Physics (JEPA-PhysLM v2 -> X^2)",
+        "domain_key": "phys",
+        "local_ckpt_15b_present": false,
+        "local_ckpt_7b_present": false,
+        "stage_index": 5,
+        "training_driver_present": true,
+        "warmstart_source": "hf_pull:callensxavier/jepa-physlm-sundials-v1/jepa_phys_v2_7b_p0.pt"
+      },
+      "spec": {
+        "adapter_id": "physlm_sundials_p0",
+        "baseline_audit_note": "Single-draw composite 90.55/100 (Sym R@5 95.3%, Robertson err 2.89e-15); requires 5-seed verification and Kepler symplectic conservation closure.",
+        "baseline_score_pct": 90.55,
+        "cpu_gguf_quant": "Q4_K_M",
+        "cpu_ollama_tag": "hivemind-jepa-physlm:v2",
+        "cpu_oracle_script": "scripts/physlm_sundials_oracle_verifier.py",
+        "display_name": "Stage 5 \u2014 Symplectic & Stiff ODE Physics (JEPA-PhysLM v2 -> X^2)",
+        "documented_gaps": [
+          "Replace single-draw 90.55 with verified 5-seed mean >= 89.0%",
+          "Close phys_test_kepler_conservation using Stage-0 conservation pre-filter + DOP853/Verlet"
+        ],
+        "domain_key": "phys",
+        "fallback_ckpt_7b": "jepa_physlm_7b_nf4_p0.pt",
+        "gate1_milestone_pct": 89.0,
+        "gpu_train_max_hours": 2,
+        "hf_repo_id": "callensxavier/jepa-physlm-sundials-v1",
+        "local_public_repos": [
+          "rusty-SUNDIALS",
+          "SocrateAI-Scientific-DualScaleSimulator",
+          "SocrateAI-Scientific-Agora-K3-DarkMatter"
+        ],
+        "min_eval_seeds": 5,
+        "min_validation_tasks": 12,
+        "production_target_pct": 93.0,
+        "recommended_gpu_scale": "7b",
+        "required_cpu_tools": [
+          "python3"
+        ],
+        "stage_index": 5,
+        "training_driver_script": "scripts/jepa_x_v2_autonomous_improvement_loop.py",
+        "warmstart_ckpt_15b": "jepa_physlm_15b_p0.pt",
+        "warmstart_ckpt_7b": "jepa_phys_v2_7b_p0.pt"
+      }
+    },
+    {
+      "commands": {
+        "cpu_infer_ollama_command": "CUDA_VISIBLE_DEVICES=\"\" OLLAMA_NUM_GPU=0 ollama run hivemind-jepa-quantumlm:v2 --keepalive 0 \"Verify quantum task cleanly\"",
+        "cpu_oracle_verify_command": "CUDA_VISIBLE_DEVICES=\"\" uv run --no-sync python scripts/quantumlm_oracle_verifier.py",
+        "domain_key": "quantum",
+        "gpu_release_policy": "auto_delete_on_exit_and_max_run_duration",
+        "gpu_train_command": "bash scripts/run_ephemeral_gcp_spot_posttrain.sh --gpu t4 --domain quantum --scale 7b --max-hours 3 --run-id jepa-x2-s6-quantum-x2-cycle1",
+        "stage_index": 6,
+        "warmstart_hf_download": "hf download callensxavier/jepa-quantumlm-v1 jepa_quantum_v2_7b_p0.pt --local-dir ${JEPA_CKPT_DIR:-/tmp/jepa_x2_ckpts}"
+      },
+      "readiness": {
+        "cpu_oracle_present": true,
+        "cpu_oracle_ready": true,
+        "cpu_tools_available": {
+          "python3": true
+        },
+        "display_name": "Stage 6 \u2014 Quantum Circuits, QEC & QuTiP (JEPA-QuantumLM v2 -> X^2)",
+        "domain_key": "quantum",
+        "local_ckpt_15b_present": false,
+        "local_ckpt_7b_present": false,
+        "stage_index": 6,
+        "training_driver_present": true,
+        "warmstart_source": "hf_pull:callensxavier/jepa-quantumlm-v1/jepa_quantum_v2_7b_p0.pt"
+      },
+      "spec": {
+        "adapter_id": "quantum_p0",
+        "baseline_audit_note": "Dec 13 audit: 5-seed mean 51.41 included 15 file-presence pts (model-dependent 36.41); PR #1161 replaced file-presence with real local pytest + rx_decomp deduplication.",
+        "baseline_score_pct": 36.41,
+        "cpu_gguf_quant": "Q4_K_M",
+        "cpu_ollama_tag": "hivemind-jepa-quantumlm:v2",
+        "cpu_oracle_script": "scripts/quantumlm_oracle_verifier.py",
+        "display_name": "Stage 6 \u2014 Quantum Circuits, QEC & QuTiP (JEPA-QuantumLM v2 -> X^2)",
+        "documented_gaps": [
+          "Expand deduplicated Qiskit/Stim/QuTiP pairs (N > 250) with zero train/test overlap",
+          "Lift real model-dependent 5-seed score from 36.41 -> >= 65.0 (Gate 1) -> >= 80.0"
+        ],
+        "domain_key": "quantum",
+        "fallback_ckpt_7b": "jepa_quantumlm_7b_nf4_p0.pt",
+        "gate1_milestone_pct": 65.0,
+        "gpu_train_max_hours": 3,
+        "hf_repo_id": "callensxavier/jepa-quantumlm-v1",
+        "local_public_repos": [
+          "SocrateAI-Scientific-QuantumComputing",
+          "triangular-universal-optimality-lean",
+          "rusty-SUNDIALS"
+        ],
+        "min_eval_seeds": 5,
+        "min_validation_tasks": 12,
+        "production_target_pct": 80.0,
+        "recommended_gpu_scale": "7b",
+        "required_cpu_tools": [
+          "python3"
+        ],
+        "stage_index": 6,
+        "training_driver_script": "scripts/jepa_x_v2_autonomous_improvement_loop.py",
+        "warmstart_ckpt_15b": "jepa_quantumlm_15b_p0.pt",
+        "warmstart_ckpt_7b": "jepa_quantum_v2_7b_p0.pt"
+      }
+    }
+  ]
+}

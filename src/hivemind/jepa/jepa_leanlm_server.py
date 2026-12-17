@@ -45,6 +45,17 @@ from hivemind.jepa.jepa_x_specialist_router import (
     resolve_jepa_x_inference_route,
     summarize_registry_scorecard,
 )
+from hivemind.jepa.gwaya_jepa_x2_bridge import (
+    evaluate_gwaya_stage0_gate,
+    select_gwaya_jepa_x2_plan,
+    summarize_gwaya_jepa_x2_models,
+)
+from hivemind.jepa.jepa_x2_router import (
+    JEPA_X2_OLLAMA_TAG,
+    JEPA_X2_PUBLIC_MODEL_ID,
+    route_jepa_x2_prompt,
+    summarize_jepa_x2_models,
+)
 from hivemind.jepa.latent_jepa_wsp_critic import (
     compute_payload_sha256,
     fit_frozen_jepa_predictor_closed_form,
@@ -77,7 +88,101 @@ DEFAULT_OLLAMA_MODEL: str = "jepa-leanlm:latest"
 DEFAULT_V2_OLLAMA_MODEL: str = "jepa-leanlm:v2"
 DEFAULT_V2_INFONCE_OLLAMA_MODEL: str = "jepa-leanlm-v2-infonce:latest"
 DEFAULT_V2_BANK_PATH: Path = DEFAULT_DISK2_OUTPUT_DIR / "v2_release" / "jepa_leanlm_v2_index_bank.pt"
+DEFAULT_DISK2_MATHLIB_ROOT: Path = Path("/mnt/disks/disk-socrateai-local-1/dualscale-lake-v434/packages/mathlib/Mathlib")
+DEFAULT_MATHLIB_SUBDIRS: tuple[str, ...] = (
+    "Combinatorics",
+    "NumberTheory/DiophantineApproximation",
+    "NumberTheory/LSeries",
+    "Data/Fintype",
+    "Data/Finset",
+)
 ZENODO_MONOGRAPH_V5_DOI: str = "10.5281/zenodo.24710551"
+
+_EMBEDDED_THEOREM_DECL_RE = re.compile(
+    r"(?:^|\n)\s*((?:@\[[^\]]+\]\s*)*(?:(?:public|private|protected|noncomputable|scoped)\s+)*(?:theorem|lemma)\s+[A-Za-z0-9_.'₀-₉]+[\s\S]*)",
+)
+
+
+def extract_requested_lean_signature(raw_prompt: str) -> str | None:
+    """Extract an explicit Lean 4 `theorem`/`lemma` signature from prose, Markdown fences, or module headers.
+
+    Prevents silent substitution of `hits[0]["theorem_signature"]` when the caller wraps a theorem inside
+    natural-language instructions, `import Mathlib`, or ```lean4 code fences.
+    """
+    if not raw_prompt or not raw_prompt.strip():
+        return None
+    fenced = re.findall(r"```(?:lean4?|)\s*\n([\s\S]*?)```", raw_prompt, flags=re.IGNORECASE)
+    candidates = [*fenced, raw_prompt]
+    for block in candidates:
+        cleaned_lines: list[str] = []
+        for ln in block.splitlines():
+            stripped = ln.strip()
+            if stripped.startswith(("--", "import ", "public import ", "open ", "namespace ", "section ", "variable ")):
+                continue
+            cleaned_lines.append(ln)
+        joined = "\n".join(cleaned_lines)
+        m = _EMBEDDED_THEOREM_DECL_RE.search(joined)
+        if m:
+            decl = m.group(1).strip()
+            if ":=" in decl:
+                decl = decl.split(":=", 1)[0].strip()
+            decl_norm = " ".join(decl.split())
+            if ":" in decl_norm:
+                return decl_norm
+    return None
+
+
+def harvest_mathlib_lean4_declarations(
+    mathlib_root: Path = DEFAULT_DISK2_MATHLIB_ROOT,
+    *,
+    subdirs: Sequence[str] = DEFAULT_MATHLIB_SUBDIRS,
+    max_theorems: int = 400,
+) -> list[dict[str, str]]:
+    """Harvest verified `theorem`/`lemma` declarations with exact `Mathlib.*` import paths from local Mathlib v4.34."""
+    if not mathlib_root.is_dir() or max_theorems <= 0:
+        return []
+    decl_re = re.compile(
+        r"(?:^|\n)\s*(?:@\[[^\]]+\]\s*)*(?:(?:public|private|protected|noncomputable|scoped)\s+)*"
+        r"((?:theorem|lemma)\s+[A-Za-z0-9_.'₀-₉]+[^;\n]*?:=\s*(?:by\b[^\n]*(?:\n[ \t]+[^\n]+)*|[^\n]+))"
+    )
+    rows: list[dict[str, str]] = []
+    seen: set[str] = set()
+    search_dirs = [mathlib_root / sd for sd in subdirs if (mathlib_root / sd).exists()]
+    if not search_dirs:
+        search_dirs = [mathlib_root]
+
+    for sdir in search_dirs:
+        files = [sdir] if sdir.is_file() else sorted(sdir.rglob("*.lean"))
+        for lf in files:
+            try:
+                text = lf.read_text(encoding="utf-8", errors="ignore")
+            except OSError:
+                continue
+            rel = lf.relative_to(mathlib_root)
+            mod_import = "Mathlib." + ".".join(rel.with_suffix("").parts)
+            for m in decl_re.finditer(text):
+                chunk = m.group(1).strip()
+                if ":=" not in chunk or "sorry" in chunk:
+                    continue
+                sig_part, prf_part = chunk.split(":=", 1)
+                sig_clean = " ".join(sig_part.strip().split())
+                prf_clean = ":= " + prf_part.strip()
+                h = hashlib.sha256(sig_clean.encode("utf-8")).hexdigest()[:16]
+                if h in seen or ":" not in sig_clean:
+                    continue
+                seen.add(h)
+                rows.append(
+                    {
+                        "item_id": f"mathlib4_{h}",
+                        "source": "mathlib4",
+                        "file_path": f"{mod_import} ({rel.as_posix()})",
+                        "theorem_signature": sig_clean,
+                        "proof_term": prf_clean[:600],
+                    }
+                )
+                if len(rows) >= max_theorems:
+                    return rows
+    return rows
 
 def _load_user_local_research_roots() -> dict[str, Path]:
     roots: dict[str, Path] = {
@@ -135,6 +240,8 @@ def harvest_user_and_frontier_lean4_index(
     max_per_frontier_repo: int = 120,
     include_builtin_hivemind_spec: bool = True,
     max_builtin_hivemind_spec: int = 160,
+    mathlib_root: Path | None = None,
+    max_mathlib_theorems: int = 400,
 ) -> list[IndexedLean4Theorem]:
     """Harvest zero-`sorry` theorems from built-in `HiveMindSpec.lean`, local user projects, and frontier Disk-2 corpora."""
     cache_cfg = configure_disk2_cache_offload(output_dir / "cache_offload", apply_to_os_environ=True)
@@ -197,6 +304,18 @@ def harvest_user_and_frontier_lean4_index(
             source_tag="anthropics_alpoge_rh",
             max_pairs=max_per_frontier_repo,
         ):
+            sig_hash = hashlib.sha256(row["theorem_signature"].encode("utf-8")).hexdigest()
+            if sig_hash not in seen_sigs:
+                seen_sigs.add(sig_hash)
+                raw_rows.append(row)
+
+    eff_mathlib = (
+        mathlib_root
+        if mathlib_root is not None
+        else (DEFAULT_DISK2_MATHLIB_ROOT if lean_sources_root == DEFAULT_DISK2_LEAN_SOURCES_ROOT else None)
+    )
+    if eff_mathlib is not None and eff_mathlib.is_dir() and max_mathlib_theorems > 0:
+        for row in harvest_mathlib_lean4_declarations(eff_mathlib, max_theorems=max_mathlib_theorems):
             sig_hash = hashlib.sha256(row["theorem_signature"].encode("utf-8")).hexdigest()
             if sig_hash not in seen_sigs:
                 seen_sigs.add(sig_hash)
@@ -755,23 +874,24 @@ class JepaLeanLMEngine:
         ret = self.retrieve_v2(theorem_or_prompt, top_k=top_k, domain_filter=domain_filter)
         hits = ret["hits"]
 
-        sig_clean = theorem_or_prompt.strip()
-        if ":=" in sig_clean:
-            sig_clean = sig_clean.split(":=", 1)[0].strip()
-
-        if not (sig_clean.startswith("theorem ") or sig_clean.startswith("lemma ")) and hits:
+        requested_sig = extract_requested_lean_signature(theorem_or_prompt)
+        statement_substituted = False
+        exact_bank_match = False
+        if requested_sig is not None:
+            target_signature = requested_sig
+            if hits and " ".join(hits[0]["theorem_signature"].split()) == requested_sig:
+                candidate_proof = hits[0]["proof_term"]
+                exact_bank_match = True
+            else:
+                candidate_proof = ":= by sorry"
+        elif hits:
+            statement_substituted = True
             target_signature = hits[0]["theorem_signature"]
             candidate_proof = hits[0]["proof_term"]
-        elif hits and hits[0]["identifier_overlap"] >= 0.55:
-            target_signature = sig_clean
-            candidate_proof = hits[0]["proof_term"]
         else:
-            target_signature = (
-                sig_clean
-                if (sig_clean.startswith("theorem ") or sig_clean.startswith("lemma "))
-                else "theorem jepa_synthesized_goal : True"
-            )
-            candidate_proof = hits[0]["proof_term"] if hits else ":= by trivial"
+            statement_substituted = True
+            target_signature = "theorem jepa_synthesized_goal : True"
+            candidate_proof = ":= by sorry"
 
         tier_norm = (prover_tier or "v2").strip().lower()
         if tier_norm in ("7b", "v1", "deepseek", "jepa-leanlm:latest"):
@@ -828,6 +948,14 @@ class JepaLeanLMEngine:
         full_code = f"import Mathlib\n\n{target_signature} {prf_body}\n"
         split_info = split_lean4_header_and_body(full_code)
         trap_report = self.score_trap_v2(target_signature, prf_body)
+        audit_v2 = dict(trap_report["triaxial_epistemic_audit"])
+        audit_v2["statement_substituted"] = statement_substituted
+        audit_v2["lean_kernel_verified"] = bool(exact_bank_match)
+        if statement_substituted:
+            audit_v2["passed"] = False
+            audit_v2["semantic_drift_flags"] = sorted(
+                set(audit_v2.get("semantic_drift_flags", [])) | {"statement_substituted_no_explicit_goal"}
+            )
         elapsed_ms = (time.perf_counter() - t0) * 1000.0
         result: dict[str, Any] = {
             "schema": JEPA_LEANLM_V2_ENDPOINT_SCHEMA,
@@ -835,6 +963,8 @@ class JepaLeanLMEngine:
             "retrieval_backend": ret["retrieval_backend"],
             "query": theorem_or_prompt,
             "target_signature": target_signature,
+            "statement_substituted": statement_substituted,
+            "lean_kernel_verified": bool(exact_bank_match),
             "synthesized_proof_term": candidate_proof,
             "full_lean4_module": full_code,
             "ollama_used": ollama_used,
@@ -843,7 +973,7 @@ class JepaLeanLMEngine:
             "ollama_raw_response": ollama_raw_response,
             "retrieved_context": hits,
             "repl_header_env_sha256": split_info.header_env_sha256,
-            "triaxial_epistemic_audit": trap_report["triaxial_epistemic_audit"],
+            "triaxial_epistemic_audit": audit_v2,
             "jepa_latent_surprise": trap_report["latent_energy"],
             "v2_trap_score": {
                 "latent_energy": trap_report["latent_energy"],
@@ -870,20 +1000,24 @@ class JepaLeanLMEngine:
         ret = self.retrieve(theorem_or_prompt, top_k=top_k, domain_filter=domain_filter)
         hits = ret["hits"]
 
-        sig_clean = theorem_or_prompt.strip()
-        if ":=" in sig_clean:
-            sig_clean = sig_clean.split(":=", 1)[0].strip()
-
-        # If the query is a natural-language question rather than a `theorem ...` signature, adopt the #1 retrieved signature
-        if not (sig_clean.startswith("theorem ") or sig_clean.startswith("lemma ")) and hits:
+        requested_sig = extract_requested_lean_signature(theorem_or_prompt)
+        statement_substituted = False
+        exact_bank_match = False
+        if requested_sig is not None:
+            target_signature = requested_sig
+            if hits and " ".join(hits[0]["theorem_signature"].split()) == requested_sig:
+                candidate_proof = hits[0]["proof_term"]
+                exact_bank_match = True
+            else:
+                candidate_proof = ":= by sorry"
+        elif hits:
+            statement_substituted = True
             target_signature = hits[0]["theorem_signature"]
             candidate_proof = hits[0]["proof_term"]
-        elif hits and hits[0]["identifier_overlap"] >= 0.55:
-            target_signature = sig_clean
-            candidate_proof = hits[0]["proof_term"]
         else:
-            target_signature = sig_clean if (sig_clean.startswith("theorem ") or sig_clean.startswith("lemma ")) else f"theorem jepa_synthesized_goal : True"
-            candidate_proof = hits[0]["proof_term"] if hits else ":= by trivial"
+            statement_substituted = True
+            target_signature = "theorem jepa_synthesized_goal : True"
+            candidate_proof = ":= by sorry"
 
         ollama_used = False
         ollama_raw_response: str | None = None
@@ -921,16 +1055,27 @@ class JepaLeanLMEngine:
             prf_body = f":= {prf_body}"
         full_code = f"import Mathlib\n\n{target_signature} {prf_body}\n"
         split_info = split_lean4_header_and_body(full_code)
-        audit = audit_comparator_and_nanoda_safety(
-            challenge_signature=target_signature,
-            solution_code=full_code,
+        audit = dict(
+            audit_comparator_and_nanoda_safety(
+                challenge_signature=target_signature,
+                solution_code=full_code,
+            )
         )
+        audit["statement_substituted"] = statement_substituted
+        audit["lean_kernel_verified"] = bool(exact_bank_match)
+        if statement_substituted:
+            audit["passed"] = False
+            audit["semantic_drift_flags"] = sorted(
+                set(audit.get("semantic_drift_flags", [])) | {"statement_substituted_no_explicit_goal"}
+            )
         elapsed_ms = (time.perf_counter() - t0) * 1000.0
         jepa_surprise = self.score_proof_latent_surprise(target_signature, prf_body)
         result: dict[str, Any] = {
             "schema": JEPA_LEANLM_ENDPOINT_SCHEMA,
             "query": theorem_or_prompt,
             "target_signature": target_signature,
+            "statement_substituted": statement_substituted,
+            "lean_kernel_verified": bool(exact_bank_match),
             "synthesized_proof_term": candidate_proof,
             "full_lean4_module": full_code,
             "ollama_used": ollama_used,
@@ -1046,6 +1191,23 @@ class TrapScoreRequest(BaseModel):
 
 class SemanticRouteRequest(BaseModel):
     prompt: str = Field(min_length=1, max_length=4096)
+
+
+class GwayaGateRequest(BaseModel):
+    code: str = Field(max_length=65536)
+    language: str = Field(min_length=1, max_length=32)
+    expected_signature: str | None = Field(default=None, max_length=4096)
+    oracle_passed: bool | None = None
+    energy_score: float | None = None
+    confidence: float | None = None
+
+
+class GwayaPlanRequest(BaseModel):
+    prompt: str = Field(min_length=1, max_length=4096)
+    vram_free_mib: int = Field(default=10_500, ge=0, le=1_048_576)
+    prefer_edge_15b: bool = False
+    allow_exploratory_qwen35: bool = False
+    max_repair_rounds: int = Field(default=3, ge=1, le=5)
 
 
 class JepaXRepairPromptRequest(BaseModel):
@@ -1197,6 +1359,7 @@ def create_jepa_leanlm_fastapi_app(
                     "object": "model",
                     "owned_by": "hivemind-socrateai",
                 },
+                {"id": JEPA_X2_PUBLIC_MODEL_ID, "object": "model", "owned_by": "hivemind-socrateai"},
                 {"id": "hivemind/jepa-x-swarm-v2", "object": "model", "owned_by": "hivemind-socrateai"},
                 {"id": "hivemind/jepa-physlm-v2", "object": "model", "owned_by": "hivemind-socrateai"},
                 {"id": "hivemind/jepa-rustlm-v2", "object": "model", "owned_by": "hivemind-socrateai"},
@@ -1267,6 +1430,7 @@ def create_jepa_leanlm_fastapi_app(
                         "indexed_theorems": len(svc.theorems),
                     },
                 },
+                {"name": JEPA_X2_OLLAMA_TAG, "model": JEPA_X2_OLLAMA_TAG, "details": {"family": "jepa-x2-e8-certified-tsvm-ker-v0", "parameter_size": "7.6B", "quantization_level": "E8-INT8+Q4_K_M"}},
                 {"name": "hivemind-jepa-x-swarm:v2", "model": "hivemind-jepa-x-swarm:v2", "details": {"family": "jepa-x-ker-v0-q4km", "parameter_size": "7.6B", "quantization_level": "Q4_K_M"}},
                 {"name": "hivemind-jepa-physlm:v2", "model": "hivemind-jepa-physlm:v2", "details": {"family": "jepa-physlm-sundials-v2", "parameter_size": "7.6B", "quantization_level": "Q4_K_M"}},
                 {"name": "hivemind-jepa-rustlm:v2", "model": "hivemind-jepa-rustlm:v2", "details": {"family": "jepa-rustlm-verus-v2", "parameter_size": "7.6B", "quantization_level": "Q4_K_M"}},
@@ -1298,6 +1462,39 @@ def create_jepa_leanlm_fastapi_app(
     @app.post("/v2/jepa-x/route")
     def route_jepa_x_v2(req: SemanticRouteRequest) -> dict[str, Any]:
         return resolve_jepa_x_inference_route("hivemind/jepa-x-swarm-v2", req.prompt)
+
+    @app.get("/v2/jepa-x2/models")
+    def list_jepa_x2_models() -> dict[str, Any]:
+        return summarize_jepa_x2_models()
+
+    @app.post("/v2/jepa-x2/route")
+    def route_jepa_x2(req: SemanticRouteRequest) -> dict[str, Any]:
+        return route_jepa_x2_prompt(req.prompt)
+
+    @app.get("/v2/jepa-x2/gwaya/models")
+    def list_jepa_x2_gwaya_models() -> dict[str, Any]:
+        return summarize_gwaya_jepa_x2_models()
+
+    @app.post("/v2/jepa-x2/gwaya/gate")
+    def gate_jepa_x2_gwaya(req: GwayaGateRequest) -> dict[str, Any]:
+        return evaluate_gwaya_stage0_gate(
+            req.code,
+            req.language,
+            expected_signature=req.expected_signature,
+            oracle_passed=req.oracle_passed,
+            energy_score=req.energy_score,
+            confidence=req.confidence,
+        ).to_dict()
+
+    @app.post("/v2/jepa-x2/gwaya/plan")
+    def plan_jepa_x2_gwaya(req: GwayaPlanRequest) -> dict[str, Any]:
+        return select_gwaya_jepa_x2_plan(
+            req.prompt,
+            vram_free_mib=req.vram_free_mib,
+            prefer_edge_15b=req.prefer_edge_15b,
+            allow_exploratory_qwen35=req.allow_exploratory_qwen35,
+            max_repair_rounds=req.max_repair_rounds,
+        ).to_dict()
 
     @app.post("/v2/jepa-x/repair-prompt")
     def repair_prompt_jepa_x_v2(req: JepaXRepairPromptRequest) -> dict[str, Any]:
@@ -1478,12 +1675,21 @@ def create_jepa_leanlm_fastapi_app(
             )
             top_hit = res["retrieved_context"][0] if res["retrieved_context"] else {}
             hdr_ver = "JEPA-LeanLM v2" if is_v2_req else "JEPA-LeanLM"
+            aud_ok = bool(res["triaxial_epistemic_audit"]["passed"])
+            sub_flag = bool(res.get("statement_substituted", False))
+            hdr_kind = (
+                "Retrieved Reference (No explicit theorem in prompt — NOT a proof of caller goal)"
+                if sub_flag
+                else ("Verified Proof" if aud_ok else "Candidate Draft (Requires Local Lean Kernel Verification)")
+            )
             formatted = (
-                f"### {hdr_ver} Verified Proof (`{top_hit.get('source', 'HiveLean-2026')}` — `{top_hit.get('file_path', 'synthesized')}`)\n\n"
+                f"### {hdr_ver} {hdr_kind} (`{top_hit.get('source', 'HiveLean-2026')}` — `{top_hit.get('file_path', 'synthesized')}`)\n\n"
                 f"```lean\n{res['full_lean4_module'].strip()}\n```\n\n"
                 f"- **JEPA Hybrid Score**: `{top_hit.get('hybrid_score', 1.0)}` (`latent_cosine = {top_hit.get('jepa_latent_cosine', 1.0)}`)\n"
                 f"- **Ollama Prover (`{res['ollama_model']}`)**: `used = {res['ollama_used']}`\n"
-                f"- **Tri-Axial Epistemic Audit**: `passed = {res['triaxial_epistemic_audit']['passed']}` (`0` `sorry`/`admit`)\n"
+                f"- **Statement Substituted**: `{sub_flag}`\n"
+                f"- **Local Lean Kernel Verified**: `{res.get('lean_kernel_verified', False)}`\n"
+                f"- **Tri-Axial Static Audit**: `passed = {aud_ok}`\n"
                 f"- **REPL Header Cache (`env: 0`)**: `{res['repl_header_env_sha256'][:16]}...`\n"
                 f"- **Receipt SHA-256**: `{res['receipt_sha256']}`"
             )

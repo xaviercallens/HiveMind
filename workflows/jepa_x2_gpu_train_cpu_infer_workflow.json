@@ -1,0 +1,141 @@
+{
+  "schema": "hivemind.jepa_x2.gpu_train_cpu_infer_workflow/1",
+  "name": "JEPA-X^2 6-Stage Continuous Improvement Loop (GPU Training / CPU Inference)",
+  "version": "2026-12-16",
+  "canonical_stage_order": [
+    "lean4",
+    "python",
+    "rust_verus",
+    "bio",
+    "phys",
+    "quantum"
+  ],
+  "governance": {
+    "monthly_gcp_budget_usd": 150.0,
+    "training_compute": "ephemeral_spot_gpu_or_free_local_rtx2070",
+    "inference_compute": "cpu_only_zero_vram",
+    "allow_on_demand_tpu": false,
+    "max_spot_run_hours": 6,
+    "local_t4_min_free_vram_mib": 4300,
+    "protected_t4_dir": "/opt/hivemind/t4/",
+    "auto_release_script": "scripts/release_gcp_gpu_and_cpu_vms.sh"
+  },
+  "loop_phases_per_stage": [
+    {
+      "phase": "A_cpu_prep",
+      "compute": "CPU (0 MiB GPU)",
+      "actions": [
+        "Pull prior-campaign warm-start ker(V_0) .pt checkpoint from callensxavier/* or local disk",
+        "Verify deterministic CPU oracle self-check (100% reference pass, 100% decoy reject)",
+        "Build deduplicated train/validation/test split (>= 12 validation tasks, zero train/test overlap)"
+      ]
+    },
+    {
+      "phase": "B_ephemeral_spot_gpu_train",
+      "compute": "Spot T4/L4 GPU or free local RTX 2070",
+      "actions": [
+        "Launch scripts/run_ephemeral_gcp_spot_posttrain.sh (--provisioning-model=SPOT --instance-termination-action=DELETE)",
+        "Warm-start P_0 adapter training (RFT + execution-pairwise DPO + P_0-Oracle-GRPO) inside ker(V_0)",
+        "Sync ~40 MB .pt adapter and logs to private SocrateAI GCS datalake every 5 minutes"
+      ]
+    },
+    {
+      "phase": "C_release_gpu_and_cpu_export",
+      "compute": "CPU (0 MiB GPU)",
+      "actions": [
+        "Verify Spot VM auto-deletion / release GPU resources",
+        "Export candidate adapter to CPU GGUF (Q8_0 / Q4_K_M) and verify Ollama num_gpu=0 inference"
+      ]
+    },
+    {
+      "phase": "D_5gate_promotion_ratchet",
+      "compute": "CPU (0 MiB GPU)",
+      "actions": [
+        "Evaluate 5-seed mean against deterministic CPU oracle with 2-turn diagnostic self-repair",
+        "Enforce all 5 promotion gates via evaluate_stage_promotion_gate (||BAV_0^T|| < 1e-5, prose <= +0.005, RankMe >= 85, zero leakage, 0 MiB VRAM)"
+      ]
+    },
+    {
+      "phase": "E_jepa_x2_tsvm_refusion",
+      "compute": "CPU (0 MiB GPU)",
+      "actions": [
+        "Update JEPA-X^2 E8 int8 centroid bank and verify ker(V_0) TSV-M orthogonal merge",
+        "Seal SHA-256 receipt and advance to the next canonical stage"
+      ]
+    }
+  ],
+  "stages": [
+    {
+      "stage_index": 1,
+      "domain_key": "lean4",
+      "warmstart_hf_repo": "callensxavier/jepa-leanlm-v3",
+      "warmstart_ckpt_7b": "jepa_leanlm_run8d_7b_p0_kernel_grpo.pt",
+      "warmstart_ckpt_15b": "jepa_leanlm_run8f_15b_uniformity_dual_p0.pt",
+      "cpu_ollama_tag": "jepa-leanlm:v2",
+      "cpu_oracle": "scripts/benchmark_lean_trap_v3.py",
+      "gate1_pct": 80.0,
+      "target_pct": 90.0,
+      "max_spot_hours": 3
+    },
+    {
+      "stage_index": 2,
+      "domain_key": "python",
+      "warmstart_hf_repo": "callensxavier/jepa-seclm-v1",
+      "warmstart_ckpt_7b": "jepa_security_v2_7b_p0.pt",
+      "warmstart_ckpt_15b": "jepa_seclm_15b_p0.pt",
+      "cpu_ollama_tag": "hivemind-jepa-seclm:v2",
+      "cpu_oracle": "scripts/python_jepa_x2_oracle_verifier.py",
+      "gate1_pct": 88.0,
+      "target_pct": 95.0,
+      "max_spot_hours": 2
+    },
+    {
+      "stage_index": 3,
+      "domain_key": "rust_verus",
+      "warmstart_hf_repo": "callensxavier/jepa-rustlm-verus-v1",
+      "warmstart_ckpt_7b": "jepa_rust_verus_v2_7b_p0.pt",
+      "warmstart_ckpt_15b": "jepa_rustlm_15b_p0.pt",
+      "cpu_ollama_tag": "hivemind-jepa-rustlm:v2",
+      "cpu_oracle": "scripts/rust_verus_oracle_verifier.py",
+      "gate1_pct": 98.0,
+      "target_pct": 99.0,
+      "max_spot_hours": 2
+    },
+    {
+      "stage_index": 4,
+      "domain_key": "bio",
+      "warmstart_hf_repo": "callensxavier/jepa-biolm-v1",
+      "warmstart_ckpt_7b": "jepa_bio_v2_7b_p0.pt",
+      "warmstart_ckpt_15b": "jepa_biolm_15b_p0.pt",
+      "cpu_ollama_tag": "hivemind-jepa-biolm:v2",
+      "cpu_oracle": "scripts/biolm_oracle_verifier.py",
+      "gate1_pct": 89.0,
+      "target_pct": 93.0,
+      "max_spot_hours": 2
+    },
+    {
+      "stage_index": 5,
+      "domain_key": "phys",
+      "warmstart_hf_repo": "callensxavier/jepa-physlm-sundials-v1",
+      "warmstart_ckpt_7b": "jepa_phys_v2_7b_p0.pt",
+      "warmstart_ckpt_15b": "jepa_physlm_15b_p0.pt",
+      "cpu_ollama_tag": "hivemind-jepa-physlm:v2",
+      "cpu_oracle": "scripts/physlm_sundials_oracle_verifier.py",
+      "gate1_pct": 89.0,
+      "target_pct": 93.0,
+      "max_spot_hours": 2
+    },
+    {
+      "stage_index": 6,
+      "domain_key": "quantum",
+      "warmstart_hf_repo": "callensxavier/jepa-quantumlm-v1",
+      "warmstart_ckpt_7b": "jepa_quantum_v2_7b_p0.pt",
+      "warmstart_ckpt_15b": "jepa_quantumlm_15b_p0.pt",
+      "cpu_ollama_tag": "hivemind-jepa-quantumlm:v2",
+      "cpu_oracle": "scripts/quantumlm_oracle_verifier.py",
+      "gate1_pct": 65.0,
+      "target_pct": 80.0,
+      "max_spot_hours": 3
+    }
+  ]
+}

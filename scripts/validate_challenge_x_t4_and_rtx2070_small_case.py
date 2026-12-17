@@ -42,6 +42,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--unlock-t4", action="store_true", help="Required after embargo date when T4 is free.")
     parser.add_argument("--steps", type=int, default=48)
     parser.add_argument("--d-model", type=int, default=128)
+    parser.add_argument("--output", type=Path, default=None, help="Optional explicit receipt output path.")
     args = parser.parse_args(argv)
 
     if args.role == "cpu-dry-run":
@@ -83,7 +84,7 @@ def main(argv: list[str] | None = None) -> int:
             "two_node_fusion": fusion,
         }
     )
-    out_path = DRYRUN_RECEIPT_OUT if args.role == "cpu-dry-run" else LIVE_RECEIPT_OUT
+    out_path = args.output or (DRYRUN_RECEIPT_OUT if args.role == "cpu-dry-run" else LIVE_RECEIPT_OUT)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(receipt, indent=2))

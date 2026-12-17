@@ -341,3 +341,69 @@ def test_catalog_and_client_v2_aliases() -> None:
     assert args_ret.v2 is True
     args_aud = parser.parse_args(["audit", "--signature", "theorem t : True", "--code", "theorem t : True := trivial", "--v2"])
     assert args_aud.v2 is True
+
+
+def test_statement_lock_blocks_embedded_substitution_and_indexes_mathlib(tmp_path: Path) -> None:
+    from hivemind.jepa.jepa_leanlm_server import (
+        extract_requested_lean_signature,
+        harvest_mathlib_lean4_declarations,
+        harvest_user_and_frontier_lean4_index,
+    )
+
+    # 1. Embedded theorem inside prose + Markdown fence + import Mathlib is extracted verbatim (never overwritten!)
+    wrapped_prompt = (
+        "Prove this subgoal for Leech M4 in Lean 4:\n"
+        "```lean4\n"
+        "import Mathlib\n\n"
+        "theorem leech_dirichlet_shift_pos (T : Nat) : T <= T + 1 := by\n"
+        "  sorry\n"
+        "```\n"
+    )
+    extracted = extract_requested_lean_signature(wrapped_prompt)
+    assert extracted == "theorem leech_dirichlet_shift_pos (T : Nat) : T <= T + 1"
+    assert extract_requested_lean_signature("pure natural language search query without theorem keyword") is None
+
+    engine = JepaLeanLMEngine(
+        indexed_theorems=_synthetic_theorems(),
+        checkpoint_path=tmp_path / "missing.pt",
+        d_model=32,
+        n_heads=4,
+        n_layers=1,
+        lora_rank=4,
+        v2_bank_path=None,
+    )
+    # Without Ollama on a novel theorem, MUST NOT splice `thm_tadpole` and falsely claim `passed = True`!
+    res_novel = engine.prove_and_verify_v2(wrapped_prompt, use_ollama=False)
+    assert res_novel["target_signature"] == "theorem leech_dirichlet_shift_pos (T : Nat) : T <= T + 1"
+    assert res_novel["statement_substituted"] is False
+    assert res_novel["triaxial_epistemic_audit"]["passed"] is False
+
+    # Pure natural-language prompt without theorem signature sets `statement_substituted = True` and `passed = False`
+    res_nl = engine.prove_and_verify_v2("find tadpole bound on K3", use_ollama=False)
+    assert res_nl["statement_substituted"] is True
+    assert res_nl["triaxial_epistemic_audit"]["passed"] is False
+
+    # 2. Mathlib declaration harvester extracts module paths (`Mathlib.Combinatorics.Pigeonhole`)
+    fake_mathlib = tmp_path / "Mathlib"
+    (fake_mathlib / "Combinatorics").mkdir(parents=True)
+    (fake_mathlib / "Combinatorics" / "Pigeonhole.lean").write_text(
+        "theorem exists_le_card_fiber_of_mul_le_card (n m : Nat) (h : n <= m) : n <= m := by\n  exact h\n",
+        encoding="utf-8",
+    )
+    ml_rows = harvest_mathlib_lean4_declarations(fake_mathlib, subdirs=("Combinatorics",), max_theorems=10)
+    assert len(ml_rows) == 1
+    assert ml_rows[0]["source"] == "mathlib4"
+    assert "Mathlib.Combinatorics.Pigeonhole" in ml_rows[0]["file_path"]
+
+    merged_idx = harvest_user_and_frontier_lean4_index(
+        research_roots={},
+        lean_sources_root=tmp_path / "no_disk2",
+        output_dir=tmp_path / "idx_out",
+        max_per_user_repo=0,
+        max_per_frontier_repo=0,
+        include_builtin_hivemind_spec=False,
+        mathlib_root=fake_mathlib,
+        max_mathlib_theorems=10,
+    )
+    assert len(merged_idx) == 1
+    assert merged_idx[0].source == "mathlib4"

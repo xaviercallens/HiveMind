@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-17T16:06:23+00:00",
+  "generated_at_utc": "2026-12-17T22:35:43+00:00",
   "metrics": {
     "alice_bob_cat_fpga_demo": {
       "all_passed": true,
@@ -64,7 +64,134 @@
         "raw_pct": 81.71
       }
     },
-    "honest_auroc_receipts": [],
+    "honest_auroc_receipts": [
+      {
+        "base_auroc": 0.6059,
+        "ckpt_auroc": 0.6615,
+        "delta_ci95": [
+          -0.0202,
+          0.1246
+        ],
+        "delta_point": 0.0556,
+        "domain": "bio",
+        "file": "E_JEPAX2_BIO_R0_HONEST_AUROC_2026-12-17.json",
+        "n_candidates": 48,
+        "n_requirement_met": true,
+        "n_tasks": 8,
+        "oracle_fail": 24,
+        "oracle_pass": 24,
+        "significant_positive": false,
+        "summary": {
+          "base_score": {
+            "auroc": 0.6059,
+            "ci95": [
+              0.475,
+              0.8171
+            ]
+          },
+          "ckpt_score": {
+            "auroc": 0.6615,
+            "ci95": [
+              0.5267,
+              0.8273
+            ]
+          },
+          "delta": {
+            "ci95": [
+              -0.0202,
+              0.1246
+            ],
+            "point": 0.0556
+          },
+          "n_boot_used": 10000,
+          "n_tasks": 8
+        }
+      },
+      {
+        "base_auroc": 0.7343,
+        "ckpt_auroc": 0.7311,
+        "delta_ci95": [
+          -0.0345,
+          0.0341
+        ],
+        "delta_point": -0.0032,
+        "domain": "quantum",
+        "file": "E_JEPAX2_QUANTUM_R0_HONEST_AUROC_2026-12-17.json",
+        "n_candidates": 50,
+        "n_requirement_met": false,
+        "n_tasks": 8,
+        "oracle_fail": 27,
+        "oracle_pass": 23,
+        "significant_positive": false,
+        "summary": {
+          "base_score": {
+            "auroc": 0.7343,
+            "ci95": [
+              0.64,
+              0.8517
+            ]
+          },
+          "ckpt_score": {
+            "auroc": 0.7311,
+            "ci95": [
+              0.6554,
+              0.8347
+            ]
+          },
+          "delta": {
+            "ci95": [
+              -0.0345,
+              0.0341
+            ],
+            "point": -0.0032
+          },
+          "n_boot_used": 10000,
+          "n_tasks": 8
+        }
+      },
+      {
+        "base_auroc": 0.7535,
+        "ckpt_auroc": 0.7333,
+        "delta_ci95": [
+          -0.0978,
+          0.0263
+        ],
+        "delta_point": -0.0202,
+        "domain": "rust_verus",
+        "file": "E_JEPAX2_RUST_R0_HONEST_AUROC_2026-12-17.json",
+        "n_candidates": 63,
+        "n_requirement_met": true,
+        "n_tasks": 8,
+        "oracle_fail": 33,
+        "oracle_pass": 30,
+        "significant_positive": false,
+        "summary": {
+          "base_score": {
+            "auroc": 0.7535,
+            "ci95": [
+              0.5579,
+              0.9864
+            ]
+          },
+          "ckpt_score": {
+            "auroc": 0.7333,
+            "ci95": [
+              0.4842,
+              0.9501
+            ]
+          },
+          "delta": {
+            "ci95": [
+              -0.0978,
+              0.0263
+            ],
+            "point": -0.0202
+          },
+          "n_boot_used": 10000,
+          "n_tasks": 8
+        }
+      }
+    ],
     "night_moe_1": {
       "cyber": {
         "control_kind": "matched_shuffled_label",
@@ -126,7 +253,7 @@
       "requires_owner_approval": false,
       "suggested_branch": "ops/enable-live-cascade-log",
       "title": "Activer la journalisation live local / open-weights vs frontier en production",
-      "why_simple_fr": "Le code de mesure live est deja fusionne (PR #1185 : `--cascade-log` sur GWAYA-Lite et `POST /v2/jepa-x2/cascade/record` sur le serveur), mais 0 evenement reel n'a encore ete enregistre dans le journal."
+      "why_simple_fr": "Le code de mesure live est deja fusionne (PR #1185 : `--cascade-log` sur GWAYA-Lite, `POST /v2/jepa-x2/cascade/record` et `POST /v2/jepa-x2/gwaya/verify` sur le serveur), mais 0 evenement reel n'a encore ete enregistre dans le journal."
     },
     {
       "action": "Exporter les traces via `log_openweight_cascade_event.py --export-dream-dir` puis lancer `scripts/run_dream_nocturnal_pilot_t4.py --phase self_learn` (dry-run puis live).",
@@ -139,22 +266,22 @@
       "why_simple_fr": "La politique 2 phases est scellee et fusionnee (PR #1186). Des que >= 24 traces locales verifiees par oracle sont collectees, Phase A entraine l'etudiant sur ses propres reussites avec controle melange obligatoire (Phase B teacher->student reste encadree <= 250 paires)."
     },
     {
-      "action": "Lancer sur T4 Spot `scripts/run_jepa_leanlm_run4_order_sensitive_t4.py --pool-mode mean_last_hybrid --steps 1000 --trap-neg-ratio 0.5`.",
+      "action": "Lancer sur T4 Spot `scripts/run_jepa_leanlm_run4_order_sensitive_t4.py --pool-mode mean_last_hybrid --steps 1000 --trap-neg-ratio 0.5` et sur CPU `scripts/run_jepa_leanlm_oncology_bench.py`.",
       "id": "PROP-P3-RUN4-ORDER-POOLING",
       "priority": "P1",
       "requires_owner_approval": false,
       "suggested_branch": "ops/t4-run4-order-pooling",
-      "title": "Executer Run 4 (pooling sensible a l'ordre) sur la Tesla T4",
-      "why_simple_fr": "Sur Run 3, le score sur les preuves inversees est de 0.493 (quasi hasard) parce que le modele fait la moyenne des mots sans regarder l'ordre. PR #1177 et le correctif pre-vol PR #1187 (isolation des checkpoints et patch r8..r5) sont deja dans `main`."
+      "title": "Executer Run 4 (pooling sensible a l'ordre) + bench CPU Oncologie 168 taches",
+      "why_simple_fr": "Sur Run 3, le score sur les preuves inversees est de 0.493 (quasi hasard) parce que le modele fait la moyenne des mots sans regarder l'ordre. PR #1177, #1187 (Run 4 T4), #1192 (harnais CPU Oncologie 0 MiB VRAM) et #1193 (porte Lean 4.33 durcie) sont dans `main`."
     },
     {
-      "action": "Lancer `train_jepa_x2_nearmiss_dpo_t4.py` puis `score_jepa_x2_honest_auroc.py` sur Rust/Bio/Quantum.",
+      "action": "Lancer `train_jepa_x2_nearmiss_dpo_t4.py` puis `score_jepa_x2_honest_auroc.py` sur les banques B2 Rust/Bio/Quantum.",
       "id": "PROP-P4-EXPANDED-B2-AND-DPO-REWARD",
       "priority": "P1",
       "requires_owner_approval": false,
       "suggested_branch": "ops/t4-b2-nearmiss-dpo",
-      "title": "Executer les campagnes B2 (Verus, Quantum, BioLM) + DPO intra-cluster sur T4",
-      "why_simple_fr": "Les banques B2 (24 Verus + 24 Quantum via PR #1181, 36 BioLM Oncology via PR #1183) et l'objectif DPO intra-cluster (PR #1182 + #1187) sont fusionnes dans `main`. Il reste a collecter les recus T4 et corriger 2 lignes `SEC-01` dans PR #1180."
+      "title": "Passer de R0 (nuls sur 8 taches) aux campagnes B2 (Verus, Quantum, BioLM) + DPO intra-cluster sur T4",
+      "why_simple_fr": "Les recus honnetes R0 (PR #1180) montrent des gains nuls ou non significatifs sur 8 taches (Rust -0.020, Bio +0.056 IC coupe 0, Quantum -0.003 avec 23 < 24 positifs). Les banques B2 (PR #1181, #1183) et le DPO intra-cluster (PR #1182, #1187) sont prets dans `main`."
     },
     {
       "action": "Executer `scripts/publish_jepa_x2_gwaya_progress.py --version <v> --publish-zenodo --publish-hf`.",
@@ -163,9 +290,9 @@
       "requires_owner_approval": false,
       "suggested_branch": "ops/publish-jepa-x2-gwaya-progress",
       "title": "Publier le lot de progres honnete JEPA-X^2 & GWAYA sur Zenodo et Hugging Face",
-      "why_simple_fr": "L'assembleur fail-closed `scripts/publish_jepa_x2_gwaya_progress.py` (PR #1188) est pret en mode staging local. Des que les recus T4 arrivent et que `ZENODO_TOKEN`/`HF_TOKEN` sont fournis, on publie les scores reels et les resultats nuls sans sur-vendre."
+      "why_simple_fr": "L'assembleur fail-closed `scripts/publish_jepa_x2_gwaya_progress.py` (PR #1188) integre desormais les recus R0 Rust/Bio/Quantum et les 3 portes GWAYA (#1190, #1193). Des que `ZENODO_TOKEN`/`HF_TOKEN` sont fournis, on publie les scores reels et les resultats nuls sans sur-vendre."
     }
   ],
-  "receipt_sha256": "6166d1f1f04dd6d3f01eed04ec27fab9cfcfc9690e83cc7add110bc5c6fabbfd",
+  "receipt_sha256": "1bf9e8b1fc6e194a2123ddafdfc0638f7cd2fdbed328980f05fe18c6512a8532",
   "schema": "hivemind.jepa_x2.progress_report_4h/1"
 }

@@ -43,6 +43,9 @@ def test_4h_reporter_generates_plain_french_report_and_valid_sha256(tmp_path: Pa
     assert doc["metrics"]["gwaya_e15"]["loop_c1_minus_c0_pt"] == 7.0
     assert doc["metrics"]["alice_bob_cat_fpga_demo"]["lean4_theorem_count"] == 17
     assert doc["metrics"]["alice_bob_cat_fpga_demo"]["lean4_all_kernel_checked_zero_sorry"] is True
+    r0_domains = {r["domain"] for r in doc["metrics"]["honest_auroc_receipts"]}
+    assert {"rust_verus", "bio", "quantum"} <= r0_domains
+    assert "AUROC honnete R0 `rust_verus`" in md
     assert len(doc["proposals"]) >= 4
 
     without = {k: v for k, v in doc.items() if k != "receipt_sha256"}

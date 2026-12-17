@@ -544,3 +544,119 @@ def summarize_gwaya_jepa_x2_models() -> dict[str, Any]:
         "t4_min_free_vram_mib": T4_MIN_FREE_VRAM_MIB,
         "tiers": [asdict(spec) for spec in GWAYA_MODEL_TIERS.values()],
     }
+
+
+GWAYA_DOMAIN_VERIFY_SCHEMA: str = "hivemind.jepa_x2.gwaya_domain_verify/1"
+
+
+def evaluate_gwaya_domain_gate(
+    domain: str,
+    candidate: str,
+    *,
+    formal_statement: str = "",
+    header: str = "",
+    pot_program: str | None = None,
+    visible_tests: list[str] | None = None,
+    recommended_min_asserts: int = 4,
+    expected_signature: str | None = None,
+    oracle_passed: bool | None = None,
+    timeout_s: float = 30.0,
+    cascade_log_path: Path | None = None,
+    task_id: str | None = None,
+    turn: int = 1,
+    tier: str | None = None,
+) -> dict[str, Any]:
+    """Unified fail-closed GWAYA post-processing dispatcher across math, lean4, and code domains.
+
+    Routes:
+      - `math` / `math_pot`: GWAYA v3.5/v3.9 Math PoT gate (`evaluate_gwaya_math_pot_gate`).
+      - `lean4` / `lean`: GWAYA v3.9/v3.10 hardened Lean 4.33 kernel replay & axiom gate.
+      - `python` / `rust` / `cpp` / `go`: GWAYA Stage-0 AST/anti-placeholder gate + optional
+        A17 visible test-depth audit (`audit_visible_test_depth`) when `visible_tests` is given.
+
+    When `cascade_log_path` and `task_id` are supplied, appends an auditable event to the
+    live OpenWeightSplitTracker JSONL log (`open_weight_t1`/`open_weight_t2` on VERIFIED,
+    `frontier` escalation recommendation on FAILED/UNVERIFIED).
+    """
+    from hivemind.jepa.cascade_telemetry import append_cascade_event, classify_failure_bucket
+    from hivemind.jepa.gwaya_lean4_hardened_gate import evaluate_gwaya_lean4_hardened_gate
+    from hivemind.jepa.gwaya_math_pot_gate import audit_visible_test_depth, evaluate_gwaya_math_pot_gate
+
+    norm_domain = (domain or "").strip().lower()
+    test_depth_report: dict[str, Any] | None = None
+    failure_diag = ""
+
+    if norm_domain in {"math", "math_pot"}:
+        res = evaluate_gwaya_math_pot_gate(candidate, pot_program, timeout_s=min(float(timeout_s), 15.0))
+        detail = res.to_dict()
+        accepted = bool(res.verdict == "VERIFIED")
+        gate_kind = "gwaya_v35_math_pot"
+        verdict_label = str(res.verdict)
+        failure_diag = "" if accepted else f"math {res.reason or 'rejected'}"
+    elif norm_domain in {"lean4", "lean"}:
+        res_l4 = evaluate_gwaya_lean4_hardened_gate(
+            candidate,
+            formal_statement,
+            header,
+            timeout_s=float(timeout_s),
+        )
+        detail = res_l4.to_dict()
+        accepted = bool(res_l4.passed)
+        gate_kind = "gwaya_v39_lean4_kernel_replay"
+        verdict_label = str(res_l4.status)
+        if not accepted:
+            flaws = " ".join(res_l4.forbidden_constructs)
+            failure_diag = f"lean {res_l4.reason} {flaws} {res_l4.log}"
+    elif norm_domain in SUPPORTED_GWAYA_LANGUAGES or norm_domain in {"py", "rs", "rust_verus"}:
+        lang = "python" if norm_domain == "py" else ("rust" if norm_domain in {"rs", "rust_verus"} else norm_domain)
+        res_s0 = evaluate_gwaya_stage0_gate(
+            candidate,
+            lang,
+            expected_signature=expected_signature,
+            oracle_passed=oracle_passed,
+        )
+        detail = res_s0.to_dict()
+        accepted = bool(res_s0.accepted)
+        gate_kind = "gwaya_stage0_ast_and_oracle"
+        verdict_label = str(res_s0.verdict)
+        if visible_tests is not None and lang == "python":
+            td = audit_visible_test_depth(visible_tests, recommended_min_asserts=recommended_min_asserts)
+            sufficient = td.nontrivial_asserts >= td.recommended_min_asserts and td.trivial_tautology_count == 0
+            test_depth_report = {**td.to_dict(), "sufficient_depth": sufficient}
+            if not sufficient:
+                accepted = False
+                verdict_label = "REJECTED_SHALLOW_TESTS"
+        if not accepted:
+            failure_diag = f"{lang} {verdict_label} {' '.join(res_s0.violations)}"
+    else:
+        raise ValueError(
+            f"Unsupported GWAYA verify domain '{domain}'. Expected one of: math, lean4, python, rust, cpp, go."
+        )
+
+    failure_bucket = None if accepted else classify_failure_bucket(failure_diag)
+    cascade_event: dict[str, Any] | None = None
+    if cascade_log_path is not None and task_id:
+        resolved_by = ("open_weight_t1" if int(turn) <= 1 else "open_weight_t2") if accepted else "frontier"
+        cascade_event = append_cascade_event(
+            task_id=task_id,
+            domain=norm_domain,
+            resolved_by=resolved_by,
+            log_path=Path(cascade_log_path),
+            oracle_verified=accepted,
+            source="local_student_verified" if accepted else "frontier_escalation",
+            tier=tier,
+            turn1_failure_bucket=failure_bucket if int(turn) <= 1 else None,
+            turn2_failure_bucket=failure_bucket if int(turn) > 1 else None,
+        )
+
+    return {
+        "schema": GWAYA_DOMAIN_VERIFY_SCHEMA,
+        "domain": norm_domain,
+        "gate_kind": gate_kind,
+        "accepted": accepted,
+        "verdict": verdict_label,
+        "escalate_to_frontier": not accepted,
+        "detail": detail,
+        "test_depth": test_depth_report,
+        "cascade_logged": cascade_event is not None,
+    }

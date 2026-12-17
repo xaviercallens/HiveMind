@@ -64,6 +64,10 @@ def test_stage_and_verify_real_bundle_plus_live_cascade(tmp_path: Path) -> None:
     assert snap["gwaya_audit"]["matches_upstream_v3131"] is True
     assert snap["metrics"]["gwaya_e15_rft"]["c1_minus_c0_pt"] == 7.0
     assert snap["metrics"]["gwaya_e15_rft"]["c2_minus_c0_p"] > 0.5
+    r0_domains = {r["domain"] for r in snap["metrics"]["honest_auroc_receipts"]}
+    assert {"rust_verus", "bio", "quantum"} <= r0_domains
+    assert "rust_verus" in readme and "NO_SIGNIFICANT_GAIN" in readme
+    assert snap["metrics"]["alice_bob_cat_fpga_demo"]["lean4_theorem_count"] == 17
 
     zmeta = json.loads((out_dir / "ZENODO_METADATA.json").read_text(encoding="utf-8"))
     assert zmeta["metadata"]["license"] == "cc-by-4.0"
@@ -88,13 +92,17 @@ def test_honesty_and_privacy_gates_fail_closed(tmp_path: Path) -> None:
     snap = {
         "metrics": {
             "run3_leanlm_trap_v3": {"treatment_trap_auroc": 0.6367},
+            "honest_auroc_receipts": [
+                {"domain": "rust_verus", "delta_point": -0.0202, "significant_positive": False}
+            ],
             "night_moe_1": {"cyber": {"verdict": "NO_GAIN"}},
             "gwaya_e15_rft": {"c2_minus_c0_pt": 0.78},
             "dream_distillation": {"status": "NOT_WIRED_AUTOMATICALLY"},
         }
     }
     errs = audit_publication_honesty("# Only good news!", snap)
-    assert len(errs) >= 9
+    assert len(errs) >= 10
+    assert any("rust_verus" in e for e in errs)
 
     fake_hf_tok = "hf_" + "A" * 24
     fake_priv = "veri" + "dial"

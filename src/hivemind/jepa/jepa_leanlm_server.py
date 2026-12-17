@@ -51,6 +51,7 @@ from hivemind.jepa.jepa_x_specialist_router import (
     summarize_registry_scorecard,
 )
 from hivemind.jepa.gwaya_jepa_x2_bridge import (
+    evaluate_gwaya_domain_gate,
     evaluate_gwaya_stage0_gate,
     select_gwaya_jepa_x2_plan,
     summarize_gwaya_jepa_x2_models,
@@ -1240,6 +1241,23 @@ class GwayaLean4GateRequest(BaseModel):
     timeout_s: float = Field(default=30.0, ge=1.0, le=120.0)
 
 
+class GwayaDomainVerifyRequest(BaseModel):
+    domain: str = Field(min_length=1, max_length=32)
+    candidate: str = Field(min_length=1, max_length=65536)
+    formal_statement: str = Field(default="", max_length=16384)
+    header: str = Field(default="", max_length=16384)
+    pot_program: str | None = Field(default=None, max_length=32768)
+    visible_tests: list[str] | None = Field(default=None, max_length=200)
+    recommended_min_asserts: int = Field(default=4, ge=1, le=32)
+    expected_signature: str | None = Field(default=None, max_length=512)
+    oracle_passed: bool | None = None
+    timeout_s: float = Field(default=30.0, ge=0.2, le=120.0)
+    record_cascade: bool = False
+    task_id: str | None = Field(default=None, max_length=256)
+    turn: int = Field(default=1, ge=1, le=10)
+    tier: str | None = Field(default=None, max_length=64)
+
+
 class CascadeEventRequest(BaseModel):
     task_id: str = Field(min_length=1, max_length=256)
     domain: str = Field(default="general", min_length=1, max_length=64)
@@ -1568,6 +1586,28 @@ def create_jepa_leanlm_fastapi_app(
             req.header,
             timeout_s=req.timeout_s,
         ).to_dict()
+
+    @app.post("/v2/jepa-x2/gwaya/verify")
+    def verify_jepa_x2_gwaya_domain(req: GwayaDomainVerifyRequest) -> dict[str, Any]:
+        try:
+            return evaluate_gwaya_domain_gate(
+                req.domain,
+                req.candidate,
+                formal_statement=req.formal_statement,
+                header=req.header,
+                pot_program=req.pot_program,
+                visible_tests=req.visible_tests,
+                recommended_min_asserts=req.recommended_min_asserts,
+                expected_signature=req.expected_signature,
+                oracle_passed=req.oracle_passed,
+                timeout_s=req.timeout_s,
+                cascade_log_path=resolved_cascade_log if req.record_cascade else None,
+                task_id=req.task_id,
+                turn=req.turn,
+                tier=req.tier,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     @app.get("/v2/jepa-x2/cascade/summary")
     def get_jepa_x2_cascade_summary() -> dict[str, Any]:

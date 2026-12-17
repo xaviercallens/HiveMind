@@ -71,3 +71,19 @@ Reading:
 - A next attempt would need an order-sensitive representation (positional or last-token pooling, or a tactic-sequence encoder) and a new pre-registration.
 
 Receipts: `E_JEPAX_RUN3_TRAP_V3_CONTROL_2026-12-16.json`, `E_JEPAX_RUN3_TRAP_V3_TREATMENT_2026-12-16.json`.
+
+## Run 4: LeanLM order-sensitive pooling (Agora Hermes wave 2), written 17 Dec 2026 23:40, before the run
+
+Script `scripts/run_jepa_leanlm_run4_order_sensitive_t4.py` (PR #1177), driven by the Agora Hermes dispatch (#1178). It attacks the one failure Run 3 could not move: `tactic_reverse` stayed at chance (control 0.482, treatment 0.493) because the encoder mean-pools tokens, which cannot see step order.
+
+- **Arms:** `control` and `treatment`, both Run 8F (1.54B, seed 20261202), both with `mean_last_hybrid` pooling and **1,000 steps** (Run 3: 400). They differ only in the negatives: control keeps Run 8's negatives, treatment uses 50 % Run 8 and 50 % trap v3 families.
+- **Confound, stated before the run:** both arms change pooling **and** steps relative to Run 3, so the gain over Run 3 mixes the two. Only control vs treatment isolates the negatives. Run 3's control (0.638 overall, mean pooling, 400 steps) is an external reference, not a matched control.
+- **Test set:** the same 192 unseen trap v3 traps as Run 3 (Run 8 `eval` split, three families), so the numbers are directly comparable. No selection: the final milestone (step 1,000) is the result; one seed, no repeat.
+- **Gate (from the PR, fixed here), on the treatment arm:**
+  1. overall AUROC ≥ 0.72;
+  2. `tactic_reverse` AUROC ≥ 0.65;
+  3. CVE DPO reward AUROC not more than 0.02 below Run 3's control (0.850);
+  4. WikiText and LAMBADA NLL drift ≤ +0.005, and ‖BAV₀ᵀ‖ < 1e-5.
+- **And a control check I add:** treatment − control ≥ +0.05 overall, otherwise the negatives did not help beyond pooling and steps.
+- **Budget:** two arms at about 2.3 GPU-hours each (Run 3: 54 min for 400 steps), about 4.6 h in total. The dispatch's estimate of 2.5 h for both arms is too low. HiveMind's GPU users stay paused for the window and are restored automatically.
+- "Not met" is a plausible outcome and will be reported as such, with no second run.

@@ -1,0 +1,87 @@
+{
+  "all_cases_and_controls_passed": true,
+  "case1_fpga_pipeline": {
+    "bit_exact_pass_rate": 1.0,
+    "dsp_multipliers": 0,
+    "ecp5_clock_period_ns": 45.79,
+    "fpu_units": 0,
+    "guaranteed_latency_ns": 91.58,
+    "initiation_interval_cycles": 1,
+    "int16_overflow_headroom": 32639,
+    "max_observed_dist_sq_s4": 16,
+    "mismatches_vs_e8_spec": 0,
+    "module": "AstrolabeFpgaPipelineEquiv",
+    "pipeline_latency_cycles": 2,
+    "planted_1cycle_strobe_bug_caught": true,
+    "waveforms_tested": 10000
+  },
+  "case2_biased_magic_distillation": {
+    "module": "BiasedCatMagicDistillation",
+    "monte_carlo_barrier": {
+      "cpu_years_at_1ms_per_shot": 94.93,
+      "min_shots_95pct_at_1e12": 2995732273554,
+      "shortfall_factor_vs_1e9_shots": 2995.7
+    },
+    "planted_bias_leakage_bug": {
+      "caught_above_1e10_gate": true,
+      "degradation_factor_x": 196079,
+      "leaked_p_out_float": 7.000035e-06
+    },
+    "single_stage_sub_1e10": {
+      "certified_lt_1e10": true,
+      "p_out_exact_float": 3.57e-11,
+      "p_out_femto_ceil": 35700
+    },
+    "single_stage_sub_1e12_secp256k1": {
+      "certified_lt_1e12": true,
+      "gouzien_ccx_count": 324359510,
+      "p_out_exact_float": 9.23615e-13,
+      "p_out_femto_ceil": 924,
+      "secp256k1_union_bound_failure": 0.0002996
+    },
+    "two_stage_7x15_from_raw_1e3": {
+      "certified_lt_1e12": true,
+      "p_out_exact_float": 2.2200500015435e-13,
+      "p_out_femto_ceil": 223,
+      "raw_inputs_used": 105,
+      "raw_state_savings_pct": 53.33,
+      "unbiased_15x15_inputs": 225
+    }
+  },
+  "case3_ldpc_cat_product": {
+    "code_parameters_n_k_dz": [
+      40,
+      4,
+      20
+    ],
+    "erasure_pass_rate": 1.0,
+    "full_8cat_row_erasure_recovery": "80/80",
+    "matched_1d_rep20_physical_cats_for_4_logical": 80,
+    "module": "ProductCodeLDPCCat",
+    "physical_cat_savings_pct": 50.0,
+    "planted_weight20_logical_flip_control": true,
+    "single_fault_pass_rate": 1.0,
+    "single_fault_recovery": "640/640"
+  },
+  "lean4_audit": {
+    "AstrolabeFpgaPipelineEquiv.lean": {
+      "kernel_axioms_subset_standard": true,
+      "kernel_checked": true,
+      "sha256": "2704692b05a8545a862e6a50cee0d40a204af10f8962ae5e1b43b84ab3796222",
+      "theorem_count": 10,
+      "tri_axial_vacuity_clean": true,
+      "zero_sorry_or_native_decide": true
+    },
+    "BiasedCatMagicDistillation.lean": {
+      "kernel_axioms_subset_standard": true,
+      "kernel_checked": true,
+      "sha256": "18c04eba3d2e518b04d773deb2ba68b63f6661598139df909a76d51764075d58",
+      "theorem_count": 7,
+      "tri_axial_vacuity_clean": true,
+      "zero_sorry_or_native_decide": true
+    }
+  },
+  "receipt_sha256": "bd339b11f1cb6392162ef82fcc8408017eabb5a769e3bcb2fe87aae360cf402a",
+  "schema": "hivemind.quantum_cat.alice_bob_3case_demo/1",
+  "scope_note": "Certifies mathematical bounds, exact rational enclosures, and cycle-accurate RTL-to-spec equivalence; does not substitute for experimental non-Markovian cryostat QPU characterization."
+}

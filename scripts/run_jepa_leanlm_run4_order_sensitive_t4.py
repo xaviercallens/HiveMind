@@ -50,6 +50,14 @@ def _guard_out_dir(out_dir: Path) -> None:
         raise ValueError(f"REFUSED: output directory '{resolved}' touches protected {PROTECTED_T4_PREFIX}/.")
 
 
+POOL_PATCH_MODULE_NAMES: tuple[str, ...] = (
+    "run_jepa_leanlm_run7_t4",
+    "run_jepa_leanlm_run6f_controls_t4",
+    "run_jepa_leanlm_overnight_run6_t4",
+    "run_jepa_leanlm_scaleup_run5_t4",
+)
+
+
 def patch_run8_order_sensitive(
     r8: Any,
     *,
@@ -57,13 +65,17 @@ def patch_run8_order_sensitive(
     pool_mode: str,
     trap_neg_ratio: float,
     out_dir: Path,
-) -> None:
-    """Apply Run 3 trap-v3 eval patching plus order-sensitive pooling & mixed hard negatives."""
+    extra_modules: Sequence[Any] = (),
+) -> dict[str, Any]:
+    """Apply Run 3 trap-v3 eval patching plus order-sensitive pooling across Run 5-8 & arm isolation."""
     import run_jepa_leanlm_trap_v3_t4 as r3
 
     orig_neg_fn = r8.make_lean4_hard_negative_proof
+    tag = f"run10_{arm}_{pool_mode}"
+    arm_dir = out_dir / tag
+    arm_dir.mkdir(parents=True, exist_ok=True)
     # Reuse Run 3's held-out 192-trap eval builder (control mode leaves neg fn intact initially).
-    r3.patch_run8(r8, arm="control", out_dir=out_dir)
+    r3.patch_run8(r8, arm="control", out_dir=arm_dir)
 
     if arm == "treatment" and trap_neg_ratio > 0.0:
 
@@ -74,13 +86,33 @@ def patch_run8_order_sensitive(
 
         r8.make_lean4_hard_negative_proof = _mixed_negative
 
+    patched_pool_modules: list[str] = []
     if pool_mode != "mean":
-        r8.masked_mean_pool = make_run8_pool_adapter(pool_mode)
+        adapter = make_run8_pool_adapter(pool_mode)
+        targets: list[tuple[str, Any]] = [(getattr(r8, "__name__", "r8"), r8)]
+        for mod_name in POOL_PATCH_MODULE_NAMES:
+            mod = sys.modules.get(mod_name)
+            if mod is not None and mod is not r8:
+                targets.append((mod_name, mod))
+        for idx, mod in enumerate(extra_modules):
+            if mod is not None and all(mod is not existing for _, existing in targets):
+                targets.append((getattr(mod, "__name__", f"extra_{idx}"), mod))
+        for name, mod in targets:
+            if hasattr(mod, "masked_mean_pool"):
+                setattr(mod, "masked_mean_pool", adapter)
+                patched_pool_modules.append(name)
 
-    tag = f"run10_{arm}_{pool_mode}"
-    r8.RUN8_PROGRESS_PATH = out_dir / f"{tag}_progress.json"
-    r8.RUN8_DISK2_RECEIPT_PATH = out_dir / f"{tag}_receipt.json"
-    r8.RUN8_REPO_RECEIPT_PATH = out_dir / f"{tag}_repo_receipt.json"
+    r8.DEFAULT_DISK2_OUTPUT_DIR = arm_dir
+    r8.RUN8_PROGRESS_PATH = arm_dir / f"{tag}_progress.json"
+    r8.RUN8_DISK2_RECEIPT_PATH = arm_dir / f"{tag}_receipt.json"
+    r8.RUN8_REPO_RECEIPT_PATH = arm_dir / f"{tag}_repo_receipt.json"
+    return {
+        "arm": arm,
+        "pool_mode": pool_mode,
+        "tag": tag,
+        "arm_dir": str(arm_dir),
+        "patched_pool_modules": patched_pool_modules,
+    }
 
 
 def build_dry_run_report(args: argparse.Namespace) -> dict[str, Any]:
@@ -93,6 +125,7 @@ def build_dry_run_report(args: argparse.Namespace) -> dict[str, Any]:
         probe_m,
         mode="mean_last_hybrid" if args.pool_mode == "mean" else args.pool_mode,
     )
+    tag = f"run10_{args.arm}_{args.pool_mode}"
     return {
         "schema": "hivemind.jepa_leanlm.run4_order_sensitive_plan/1",
         "dry_run": True,
@@ -101,6 +134,8 @@ def build_dry_run_report(args: argparse.Namespace) -> dict[str, Any]:
         "steps": int(args.steps),
         "trap_neg_ratio": float(args.trap_neg_ratio),
         "out_dir": str(args.out_dir),
+        "arm_dir": str(args.out_dir / tag),
+        "pool_patch_targets": list(("run_jepa_leanlm_run8_overnight_limits_t4", *POOL_PATCH_MODULE_NAMES)),
         "symmetry_probe": sens,
         "preregistered_gate": {
             "eval_traps": 192,
@@ -140,13 +175,14 @@ def main(argv: list[str] | None = None) -> int:
 
     import run_jepa_leanlm_run8_overnight_limits_t4 as r8
 
-    patch_run8_order_sensitive(
+    patch_info = patch_run8_order_sensitive(
         r8,
         arm=args.arm,
         pool_mode=args.pool_mode,
         trap_neg_ratio=float(args.trap_neg_ratio),
         out_dir=args.out_dir,
     )
+    print(f"[Run4] patch_info={json.dumps(patch_info, sort_keys=True)}", flush=True)
     return int(r8.main(["--stages", "8f", "--steps-8f", str(args.steps), "--fresh"]))
 
 

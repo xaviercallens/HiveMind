@@ -1,0 +1,155 @@
+{
+  "schema": "hivemind.t4_benchmark_queue.v1",
+  "campaign": "JEPA-X^2 Wave-2 T4 Spot Campaign — Run 4 Order-Sensitive Pooling + Rust/Bio/Quantum Near-Miss DPO (2026-12-17)",
+  "preregistration": "docs/E_JEPAX2_RUST_BIO_QUANTUM_PREREGISTRATION.md",
+  "hardware_guardrails": {
+    "gpu": "NVIDIA Tesla T4 Spot (SM 7.5 Turing, 15,360 MiB)",
+    "min_free_headroom_mib": 4300,
+    "max_total_gpu_budget_seconds": 10800,
+    "precision": "NF4 4-bit + FP16 AMP (BF16 disabled on SM 7.5)",
+    "protected_prefix": "/opt/hivemind/t4/"
+  },
+  "run_command": "python3 scripts/run_t4_benchmark_queue.py --queue artifacts/experiments/T4_jepa_x2_wave2_run4_b2_dpo_queue.json --log artifacts/experiments/T4_jepa_x2_wave2_run4_b2_dpo_queue_log.json --hours 4.0",
+  "jobs": [
+    {
+      "name": "wave2_step1_run4_preflight_dry_run",
+      "stage": "cpu_preflight",
+      "argv": [
+        "scripts/run_jepa_leanlm_run4_order_sensitive_t4.py",
+        "--arm",
+        "treatment",
+        "--pool-mode",
+        "mean_last_hybrid",
+        "--steps",
+        "1000",
+        "--trap-neg-ratio",
+        "0.5",
+        "--out-dir",
+        "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/wave2_run4_order_sensitive",
+        "--dry-run"
+      ],
+      "output": null
+    },
+    {
+      "name": "wave2_step2_run4_control_t4",
+      "stage": "gpu_t4_train",
+      "argv": [
+        "scripts/run_jepa_leanlm_run4_order_sensitive_t4.py",
+        "--arm",
+        "control",
+        "--pool-mode",
+        "mean_last_hybrid",
+        "--steps",
+        "1000",
+        "--trap-neg-ratio",
+        "0.5",
+        "--out-dir",
+        "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/wave2_run4_order_sensitive"
+      ],
+      "output": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/wave2_run4_order_sensitive/run10_control_mean_last_hybrid/receipt.json"
+    },
+    {
+      "name": "wave2_step3_run4_treatment_t4",
+      "stage": "gpu_t4_train",
+      "argv": [
+        "scripts/run_jepa_leanlm_run4_order_sensitive_t4.py",
+        "--arm",
+        "treatment",
+        "--pool-mode",
+        "mean_last_hybrid",
+        "--steps",
+        "1000",
+        "--trap-neg-ratio",
+        "0.5",
+        "--out-dir",
+        "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/wave2_run4_order_sensitive"
+      ],
+      "output": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/wave2_run4_order_sensitive/run10_treatment_mean_last_hybrid/receipt.json"
+    },
+    {
+      "name": "wave2_step4_rust_nearmiss_dpo_t4",
+      "stage": "gpu_t4_train",
+      "argv": [
+        "scripts/train_jepa_x2_nearmiss_dpo_t4.py",
+        "--domain",
+        "rust_verus",
+        "--candidates",
+        "artifacts/experiments/E_JEPAX2_RUST_CANDIDATES_2026-12-16.json",
+        "--output-dir",
+        "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/wave2_rust_nearmiss_dpo",
+        "--scale",
+        "7b",
+        "--mode",
+        "norm_dpo",
+        "--allow-small-val",
+        "--max-gpu-seconds",
+        "2400"
+      ],
+      "output": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/wave2_rust_nearmiss_dpo/nearmiss_dpo_receipt.json"
+    },
+    {
+      "name": "wave2_step5_bio_nearmiss_dpo_t4",
+      "stage": "gpu_t4_train",
+      "argv": [
+        "scripts/train_jepa_x2_nearmiss_dpo_t4.py",
+        "--domain",
+        "bio",
+        "--candidates",
+        "artifacts/experiments/E_JEPAX2_BIO_CANDIDATES_2026-12-17.json",
+        "--output-dir",
+        "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/wave2_bio_nearmiss_dpo",
+        "--scale",
+        "7b",
+        "--mode",
+        "norm_dpo",
+        "--allow-small-val",
+        "--max-gpu-seconds",
+        "2400"
+      ],
+      "output": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/wave2_bio_nearmiss_dpo/nearmiss_dpo_receipt.json"
+    },
+    {
+      "name": "wave2_step6_quantum_nearmiss_dpo_t4",
+      "stage": "gpu_t4_train",
+      "argv": [
+        "scripts/train_jepa_x2_nearmiss_dpo_t4.py",
+        "--domain",
+        "quantum",
+        "--candidates",
+        "artifacts/experiments/E_JEPAX2_QUANTUM_CANDIDATES_2026-12-17.json",
+        "--output-dir",
+        "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/wave2_quantum_nearmiss_dpo",
+        "--scale",
+        "7b",
+        "--mode",
+        "norm_dpo",
+        "--allow-small-val",
+        "--max-gpu-seconds",
+        "2400"
+      ],
+      "output": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/wave2_quantum_nearmiss_dpo/nearmiss_dpo_receipt.json"
+    },
+    {
+      "name": "wave2_step7_dream_phase_a_dry_run_check",
+      "stage": "cpu_preflight",
+      "argv": [
+        "scripts/run_dream_nocturnal_pilot_t4.py",
+        "--phase",
+        "self_learn",
+        "--domain",
+        "python",
+        "--output-dir",
+        "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/wave2_dream_phase_a_dryrun"
+      ],
+      "output": null
+    },
+    {
+      "name": "wave2_step8_refresh_4h_progress_report",
+      "stage": "cpu_postprocess",
+      "argv": [
+        "scripts/generate_4h_jepa_x2_progress_report.py"
+      ],
+      "output": null
+    }
+  ]
+}

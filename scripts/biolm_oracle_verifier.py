@@ -22,6 +22,7 @@ import os
 import random
 import re
 import subprocess
+import sys
 import tempfile
 import time
 from dataclasses import dataclass
@@ -600,7 +601,7 @@ def verify_biolm_code_task(task: BioBenchmarkTask, candidate_text: str, *, timeo
     """Execute candidate Python code against real BioPython 1.88 & GUDHI 3.13.0 test harness."""
     t0 = time.perf_counter()
     code = extract_python_code(candidate_text, task.prompt)
-    py_bin = str(SCI_VENV_PYTHON) if SCI_VENV_PYTHON.is_file() else "python3"
+    py_bin = str(SCI_VENV_PYTHON) if SCI_VENV_PYTHON.is_file() else sys.executable
     full_src = code + "\n" + task.test_harness + "\n"
     with tempfile.TemporaryDirectory(prefix="jepa_bio_") as td:
         p = Path(td) / "bio_task.py"

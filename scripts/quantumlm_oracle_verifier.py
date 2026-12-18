@@ -669,7 +669,7 @@ def verify_quantum_task(task: QuantumBenchmarkTask, candidate_text: str, *, time
     """Execute candidate quantum Python code against real Qiskit 2.6.2 / Stim 1.16.0 / QuTiP 5.3.1."""
     t0 = time.perf_counter()
     code = extract_python_code(candidate_text, task.prompt)
-    py_bin = str(SCI_VENV_PYTHON) if SCI_VENV_PYTHON.is_file() else "python3"
+    py_bin = str(SCI_VENV_PYTHON) if SCI_VENV_PYTHON.is_file() else sys.executable
     with tempfile.TemporaryDirectory(prefix="jepa_q_") as td:
         p = Path(td) / "q_task.py"
         p.write_text(code + "\n" + task.test_harness + "\n", encoding="utf-8")

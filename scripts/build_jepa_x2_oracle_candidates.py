@@ -110,6 +110,27 @@ def py_rename_locals(code: str, suffix: str = "_r") -> str:
     return ast.unparse(tree)
 
 
+VALID_BANKS: tuple[str, ...] = ("r0", "b2", "combined")
+
+
+def py_wrap_return(code: str, var_name: str = "_res") -> str:
+    """Bind a function's final `return expr` to a local variable before returning (semantics-preserving)."""
+    tree = ast.parse(code)
+    changed = False
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.body:
+            last = node.body[-1]
+            if isinstance(last, ast.Return) and last.value is not None and not isinstance(last.value, ast.Name):
+                assign = ast.Assign(targets=[ast.Name(id=var_name, ctx=ast.Store())], value=last.value)
+                node.body[-1] = assign
+                node.body.append(ast.Return(value=ast.Name(id=var_name, ctx=ast.Load())))
+                changed = True
+    if not changed:
+        return code
+    ast.fix_missing_locations(tree)
+    return ast.unparse(tree)
+
+
 def auroc(pos: Sequence[float], neg: Sequence[float]) -> float:
     if not pos or not neg:
         return float("nan")
@@ -174,28 +195,104 @@ def _finalize(task_id: str, prompt: str, cands: list[tuple[str, str]], train_ref
     return rows
 
 
-def build_bio_candidates(*, mutant_limit: int = 6, label: bool = True) -> list[dict[str, Any]]:
-    """Oracle-labelled candidates for the held-out BioLM test tasks (deduplicated against train references)."""
+def _select_bank_tasks(
+    base_tasks: Sequence[Any],
+    b2_tasks: Sequence[Any],
+    *,
+    bank: str,
+    include_val: bool = False,
+) -> tuple[list[Any], list[Any]]:
+    """Return `(train_tasks_all, eval_tasks)` for `bank` in `{'r0', 'b2', 'combined'}` with zero train leakage."""
+    if bank not in VALID_BANKS:
+        raise ValueError(f"Unsupported bank '{bank}'. Expected one of {VALID_BANKS}.")
+    train_all = [t for t in (*base_tasks, *b2_tasks) if t.split == "train"]
+    eval_splits = ("test", "test_ext", "val", "validation") if include_val else ("test", "test_ext")
+    if bank == "r0":
+        pool: Sequence[Any] = base_tasks
+    elif bank == "b2":
+        pool = b2_tasks
+    else:
+        pool = (*base_tasks, *b2_tasks)
+    seen_ids: set[str] = set()
+    eval_tasks: list[Any] = []
+    for t in pool:
+        if t.split in eval_splits and t.task_id not in seen_ids:
+            seen_ids.add(t.task_id)
+            eval_tasks.append(t)
+    return train_all, eval_tasks
+
+
+def build_bio_candidates(
+    *, mutant_limit: int = 6, label: bool = True, bank: str = "r0", include_val: bool = False
+) -> list[dict[str, Any]]:
+    """Oracle-labelled candidates for BioLM held-out tasks (`r0`, `b2` Oncology, or `combined`)."""
     import biolm_oracle_verifier as bv
 
-    return build_python_candidates(bv.BIO_BENCHMARK_TASKS, bv.verify_biolm_code_task, mutant_limit=mutant_limit, label=label)
+    b2_tasks: Sequence[Any] = ()
+    if bank in ("b2", "combined"):
+        import biolm_b2_task_bank as bb2
+
+        b2_tasks = bb2.BIO_B2_TASKS
+    train_all, eval_tasks = _select_bank_tasks(bv.BIO_BENCHMARK_TASKS, b2_tasks, bank=bank, include_val=include_val)
+    return build_python_candidates(
+        eval_tasks,
+        bv.verify_biolm_code_task,
+        mutant_limit=mutant_limit,
+        label=label,
+        train_tasks=train_all,
+        extra_renames=(bank != "r0"),
+    )
 
 
-def build_quantum_candidates(*, mutant_limit: int = 6, label: bool = True) -> list[dict[str, Any]]:
-    """Oracle-labelled candidates for the held-out QuantumLM test tasks (Qiskit / Stim / QuTiP harnesses)."""
+def build_quantum_candidates(
+    *, mutant_limit: int = 6, label: bool = True, bank: str = "r0", include_val: bool = False
+) -> list[dict[str, Any]]:
+    """Oracle-labelled candidates for QuantumLM held-out tasks (`r0`, `b2` pure-NumPy, or `combined`)."""
     import quantumlm_oracle_verifier as qv
 
-    return build_python_candidates(qv.QUANTUM_BENCHMARK_TASKS, qv.verify_quantum_task, mutant_limit=mutant_limit, label=label)
+    b2_tasks: Sequence[Any] = ()
+    if bank in ("b2", "combined"):
+        import quantum_b2_task_bank as qb2
+
+        b2_tasks = qb2.QUANTUM_B2_TASKS
+    train_all, eval_tasks = _select_bank_tasks(qv.QUANTUM_BENCHMARK_TASKS, b2_tasks, bank=bank, include_val=include_val)
+    return build_python_candidates(
+        eval_tasks,
+        qv.verify_quantum_task,
+        mutant_limit=mutant_limit,
+        label=label,
+        train_tasks=train_all,
+        extra_renames=(bank != "r0"),
+    )
 
 
-def build_python_candidates(all_tasks: Sequence[Any], verify_fn: Any, *, mutant_limit: int = 6, label: bool = True) -> list[dict[str, Any]]:
+def build_python_candidates(
+    all_tasks: Sequence[Any],
+    verify_fn: Any,
+    *,
+    mutant_limit: int = 6,
+    label: bool = True,
+    train_tasks: Sequence[Any] | None = None,
+    extra_renames: bool = False,
+) -> list[dict[str, Any]]:
     """Shared Python builder: tasks expose split, task_id, prompt, reference_code, wrong_code; verify_fn(task, code)."""
-    train_refs = [shingles(t.reference_code) for t in all_tasks if t.split == "train"]
+    train_pool = train_tasks if train_tasks is not None else [t for t in all_tasks if t.split == "train"]
+    train_refs = [shingles(t.reference_code) for t in train_pool]
+    eval_pool = all_tasks if train_tasks is not None else [t for t in all_tasks if t.split in ("test", "test_ext")]
     rows: list[dict[str, Any]] = []
-    for task in (t for t in all_tasks if t.split == "test"):
+    for task in eval_pool:
         ref = task.reference_code
         cands = [("reference", ref)]
-        for kind, fn in (("reflow", py_reformat), ("localrename", py_rename_locals)):
+        transforms: list[tuple[str, Any]] = [("reflow", py_reformat), ("localrename", py_rename_locals)]
+        if extra_renames:
+            transforms.extend(
+                [
+                    ("localrename_v2", lambda s: py_rename_locals(s, suffix="_v2")),
+                    ("localwrap", py_wrap_return),
+                    ("localwrap_v2", lambda s: py_wrap_return(s, var_name="_out")),
+                ]
+            )
+        for kind, fn in transforms:
             try:
                 cands.append((kind, fn(ref)))
             except SyntaxError:
@@ -207,13 +304,21 @@ def build_python_candidates(all_tasks: Sequence[Any], verify_fn: Any, *, mutant_
     return rows
 
 
-def build_rust_candidates(*, renames: int = 3, mutant_limit: int = 6, label: bool = True) -> list[dict[str, Any]]:
-    """Oracle-labelled candidates for the held-out Verus test tasks (deduplicated against train references)."""
+def build_rust_candidates(
+    *, renames: int = 3, mutant_limit: int = 6, label: bool = True, bank: str = "r0", include_val: bool = False
+) -> list[dict[str, Any]]:
+    """Oracle-labelled candidates for Verus held-out tasks (`r0`, `b2`, or `combined`, deduplicated vs train)."""
     import rust_verus_oracle_verifier as rv
 
-    train_refs = [shingles(t.reference_body) for t in rv.VERUS_BENCHMARK_TASKS if t.split == "train"]
+    b2_tasks: Sequence[Any] = ()
+    if bank in ("b2", "combined"):
+        import rust_verus_b2_task_bank as rb2
+
+        b2_tasks = rb2.VERUS_B2_TASKS
+    train_all, eval_tasks = _select_bank_tasks(rv.VERUS_BENCHMARK_TASKS, b2_tasks, bank=bank, include_val=include_val)
+    train_refs = [shingles(t.reference_body) for t in train_all]
     rows: list[dict[str, Any]] = []
-    for task in (t for t in rv.VERUS_BENCHMARK_TASKS if t.split == "test"):
+    for task in eval_tasks:
         cands = [("reference", task.reference_body)]
         cands += [(f"rename_{k}", rv.rename_rust_identifiers(task.reference_body, variant_seed=k)) for k in range(1, renames + 1)]
         cands += [("reflow", reflow(task.reference_body)), ("localrename", rename_locals(task.reference_body))]
@@ -292,6 +397,8 @@ def score_rows(rows: list[dict[str, Any]], checkpoint: Path) -> None:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--domain", choices=sorted(DEFAULT_CHECKPOINTS), default="rust_verus")
+    ap.add_argument("--bank", choices=VALID_BANKS, default="r0", help="task bank: r0 (legacy 8-task), b2 (expanded), or combined")
+    ap.add_argument("--include-val", action="store_true", help="include val/validation splits alongside test/test_ext")
     ap.add_argument("--checkpoint", type=Path, default=None, help="default: DEFAULT_CHECKPOINTS[domain] in CKPT_DIR")
     ap.add_argument("--pairs-jsonl", type=Path, default=None, help="also write scored candidates in the #1177 schema")
     ap.add_argument("--candidates-only", action="store_true", help="CPU: build and oracle-label candidates, no model")
@@ -303,13 +410,15 @@ def main(argv: list[str] | None = None) -> int:
     if args.checkpoint is None:
         args.checkpoint = CKPT_DIR / DEFAULT_CHECKPOINTS[args.domain]
     builders = {"rust_verus": build_rust_candidates, "bio": build_bio_candidates, "quantum": build_quantum_candidates}
-    rows = builders[args.domain]()
+    rows = builders[args.domain](bank=args.bank, include_val=args.include_val)
     n_pos, n_neg = sum(r["passed"] for r in rows), sum(not r["passed"] for r in rows)
+    n_clusters = len({r["task_id"] for r in rows})
     receipt: dict[str, Any] = {
         "schema": "hivemind.jepa_x2.honest_auroc/1",
         "written_utc": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "domain": args.domain,
-        "candidates": {"n": len(rows), "oracle_pass": n_pos, "oracle_fail": n_neg,
+        "bank": args.bank,
+        "candidates": {"n": len(rows), "n_clusters": n_clusters, "oracle_pass": n_pos, "oracle_fail": n_neg,
                        "by_kind_and_label": sorted({(r["kind"].split("_")[0], r["passed"]) for r in rows}),
                        "dedup_rule": f"char 5-gram Jaccard < {DEDUP_JACCARD} vs every train reference"},
         "n_requirement_met": n_pos >= MIN_PER_CLASS and n_neg >= MIN_PER_CLASS,

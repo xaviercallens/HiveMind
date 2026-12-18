@@ -1,0 +1,1096 @@
+{
+ "schema": "hivemind.jepa_x2.honest_auroc/1",
+ "written_utc": "2026-12-18T11:11:57Z",
+ "domain": "bio",
+ "bank": "b2",
+ "candidates": {
+  "n": 131,
+  "n_clusters": 12,
+  "oracle_pass": 83,
+  "oracle_fail": 48,
+  "by_kind_and_label": [
+   [
+    "localrename",
+    true
+   ],
+   [
+    "localwrap",
+    true
+   ],
+   [
+    "mutant",
+    false
+   ],
+   [
+    "mutant",
+    true
+   ],
+   [
+    "reference",
+    true
+   ],
+   [
+    "reflow",
+    true
+   ],
+   [
+    "wrong",
+    false
+   ]
+  ],
+  "dedup_rule": "char 5-gram Jaccard < 0.85 vs every train reference"
+ },
+ "n_requirement_met": true,
+ "candidate_set_sha256": "8d95616fa502570fc083d3e07e94d4d3497c2b158d34568b2230c7df24ddb48b",
+ "rows": [
+  {
+   "task_id": "biob2_test_breslow_partial_ll",
+   "kind": "reference",
+   "body": "import math\ndef breslow_partial_ll(eta: list[float], times: list[float], events: list[int]) -> float:\n    ws = [math.exp(e) for e in eta]\n    ll = 0.0\n    for i, ev in enumerate(events):\n        if ev == 1:\n            s0 = sum(ws[j] for j in range(len(times)) if times[j] >= times[i])\n            ll += eta[i] - math.log(s0)\n    return ll\n",
+   "max_train_jaccard": 0.1043,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_breslow_partial_ll",
+   "kind": "reflow",
+   "body": "import math\n\ndef breslow_partial_ll(eta: list[float], times: list[float], events: list[int]) -> float:\n    ws = [math.exp(e) for e in eta]\n    ll = 0.0\n    for i, ev in enumerate(events):\n        if ev == 1:\n            s0 = sum((ws[j] for j in range(len(times)) if times[j] >= times[i]))\n            ll += eta[i] - math.log(s0)\n    return ll",
+   "max_train_jaccard": 0.104,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_breslow_partial_ll",
+   "kind": "localrename",
+   "body": "import math\n\ndef breslow_partial_ll(eta: list[float], times: list[float], events: list[int]) -> float:\n    ws_r = [math.exp(e_r) for e_r in eta]\n    ll_r = 0.0\n    for i_r, ev_r in enumerate(events):\n        if ev_r == 1:\n            s0_r = sum((ws_r[j_r] for j_r in range(len(times)) if times[j_r] >= times[i_r]))\n            ll_r += eta[i_r] - math.log(s0_r)\n    return ll_r",
+   "max_train_jaccard": 0.0957,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_breslow_partial_ll",
+   "kind": "localrename_v2",
+   "body": "import math\n\ndef breslow_partial_ll(eta: list[float], times: list[float], events: list[int]) -> float:\n    ws_v2 = [math.exp(e_v2) for e_v2 in eta]\n    ll_v2 = 0.0\n    for i_v2, ev_v2 in enumerate(events):\n        if ev_v2 == 1:\n            s0_v2 = sum((ws_v2[j_v2] for j_v2 in range(len(times)) if times[j_v2] >= times[i_v2]))\n            ll_v2 += eta[i_v2] - math.log(s0_v2)\n    return ll_v2",
+   "max_train_jaccard": 0.095,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_breslow_partial_ll",
+   "kind": "wrong_body",
+   "body": "import math\ndef breslow_partial_ll(eta: list[float], times: list[float], events: list[int]) -> float:\n    ws = [math.exp(e) for e in eta]\n    ll = 0.0\n    for i, ev in enumerate(events):\n        if ev == 1:\n            s0 = sum(ws[j] for j in range(len(times)) if times[j] > times[i] or j == i)\n            ll += eta[i] - math.log(s0)\n    return ll\n",
+   "max_train_jaccard": 0.1021,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "biob2_test_breslow_partial_ll",
+   "kind": "mutant_0",
+   "body": "import math\ndef breslow_partial_ll(eta: list[float], times: list[float], events: list[int]) -> float:\n    ws = [math.exp(e) for e in eta]\n    ll = 0.0\n    for i, ev in enumerate(events):\n        if ev == 1:\n            s0 = sum(ws[j] for j in range(len(times)) if times[j] > times[i])\n            ll += eta[i] - math.log(s0)\n    return ll\n",
+   "max_train_jaccard": 0.1046,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "biob2_test_breslow_partial_ll",
+   "kind": "mutant_1",
+   "body": "import math\ndef breslow_partial_ll(eta: list[float], times: list[float], events: list[int]) -> float:\n    ws = [math.exp(e) for e in eta]\n    ll = 0.0\n    for i, ev in enumerate(events):\n        if ev == 1:\n            s0 = sum(ws[j] for j in range(len(times)) if times[j] >= times[i])\n            ll += eta[i] + math.log(s0)\n    return ll\n",
+   "max_train_jaccard": 0.1043,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "biob2_test_breslow_partial_ll",
+   "kind": "mutant_2",
+   "body": "import math\ndef breslow_partial_ll(eta: list[float], times: list[float], events: list[int]) -> float:\n    ws = [math.exp(e) for e in eta]\n    ll = 0.0\n    for i, ev in enumerate(events):\n        if ev != 1:\n            s0 = sum(ws[j] for j in range(len(times)) if times[j] >= times[i])\n            ll += eta[i] - math.log(s0)\n    return ll\n",
+   "max_train_jaccard": 0.1043,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "biob2_test_breslow_partial_ll",
+   "kind": "mutant_3",
+   "body": "import math\ndef breslow_partial_ll(eta: list[float], times: list[float], events: list[int]) -> float:\n    ws = [math.exp(e) for e in eta]\n    ll = 1.0\n    for i, ev in enumerate(events):\n        if ev == 1:\n            s0 = sum(ws[j] for j in range(len(times)) if times[j] >= times[i])\n            ll += eta[i] - math.log(s0)\n    return ll\n",
+   "max_train_jaccard": 0.1013,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "biob2_test_breslow_partial_ll",
+   "kind": "mutant_4",
+   "body": "import math\ndef breslow_partial_ll(eta: list[float], times: list[float], events: list[int]) -> float:\n    ws = [math.exp(e) for e in eta]\n    ll = 0.0\n    for i, ev in enumerate(events):\n        if ev == 0:\n            s0 = sum(ws[j] for j in range(len(times)) if times[j] >= times[i])\n            ll += eta[i] - math.log(s0)\n    return ll\n",
+   "max_train_jaccard": 0.1043,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "biob2_test_breslow_baseline_hazard",
+   "kind": "reference",
+   "body": "import math\ndef breslow_cum_hazard(t_eval: float, eta: list[float], times: list[float], events: list[int]) -> float:\n    ws = [math.exp(e) for e in eta]\n    u_times = sorted({t for t, ev in zip(times, events) if ev == 1 and t <= t_eval})\n    h0 = 0.0\n    for u in u_times:\n        d_u = sum(1 for t, ev in zip(times, events) if ev == 1 and t == u)\n        s0 = sum(w for t, w in zip(times, ws) if t >= u)\n        h0 += d_u / s0\n    return h0\n",
+   "max_train_jaccard": 0.0885,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_breslow_baseline_hazard",
+   "kind": "reflow",
+   "body": "import math\n\ndef breslow_cum_hazard(t_eval: float, eta: list[float], times: list[float], events: list[int]) -> float:\n    ws = [math.exp(e) for e in eta]\n    u_times = sorted({t for t, ev in zip(times, events) if ev == 1 and t <= t_eval})\n    h0 = 0.0\n    for u in u_times:\n        d_u = sum((1 for t, ev in zip(times, events) if ev == 1 and t == u))\n        s0 = sum((w for t, w in zip(times, ws) if t >= u))\n        h0 += d_u / s0\n    return h0",
+   "max_train_jaccard": 0.0842,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_breslow_baseline_hazard",
+   "kind": "localrename",
+   "body": "import math\n\ndef breslow_cum_hazard(t_eval: float, eta: list[float], times: list[float], events: list[int]) -> float:\n    ws_r = [math.exp(e_r) for e_r in eta]\n    u_times_r = sorted({t_r for t_r, ev_r in zip(times, events) if ev_r == 1 and t_r <= t_eval})\n    h0_r = 0.0\n    for u_r in u_times_r:\n        d_u_r = sum((1 for t_r, ev_r in zip(times, events) if ev_r == 1 and t_r == u_r))\n        s0_r = sum((w_r for t_r, w_r in zip(times, ws_r) if t_r >= u_r))\n        h0_r += d_u_r / s0_r\n    return h0_r",
+   "max_train_jaccard": 0.0811,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_breslow_baseline_hazard",
+   "kind": "localrename_v2",
+   "body": "import math\n\ndef breslow_cum_hazard(t_eval: float, eta: list[float], times: list[float], events: list[int]) -> float:\n    ws_v2 = [math.exp(e_v2) for e_v2 in eta]\n    u_times_v2 = sorted({t_v2 for t_v2, ev_v2 in zip(times, events) if ev_v2 == 1 and t_v2 <= t_eval})\n    h0_v2 = 0.0\n    for u_v2 in u_times_v2:\n        d_u_v2 = sum((1 for t_v2, ev_v2 in zip(times, events) if ev_v2 == 1 and t_v2 == u_v2))\n        s0_v2 = sum((w_v2 for t_v2, w_v2 in zip(times, ws_v2) if t_v2 >= u_v2))\n        h0_v2 += d_u_v2 / s0_v2\n    return h0_v2",
+   "max_train_jaccard": 0.0813,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_breslow_baseline_hazard",
+   "kind": "wrong_body",
+   "body": "import math\ndef breslow_cum_hazard(t_eval: float, eta: list[float], times: list[float], events: list[int]) -> float:\n    ws = [math.exp(e) for e in eta]\n    u_times = sorted({t for t, ev in zip(times, events) if ev == 1 and t < t_eval})\n    h0 = 0.0\n    for u in u_times:\n        d_u = sum(1 for t, ev in zip(times, events) if ev == 1 and t == u)\n        s0 = sum(w for t, w in zip(times, ws) if t >= u)\n        h0 += d_u / s0\n    return h0\n",
+   "max_train_jaccard": 0.0887,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "biob2_test_breslow_baseline_hazard",
+   "kind": "mutant_0",
+   "body": "import math\ndef breslow_cum_hazard(t_eval: float, eta: list[float], times: list[float], events: list[int]) -> float:\n    ws = [math.exp(e) for e in eta]\n    u_times = sorted({t for t, ev in zip(times, events) if ev == 1 and t <= t_eval})\n    h0 = 0.0\n    for u in u_times:\n        d_u = sum(1 for t, ev in zip(times, events) if ev == 1 and t == u)\n        s0 = sum(w for t, w in zip(times, ws) if t > u)\n        h0 += d_u / s0\n    return h0\n",
+   "max_train_jaccard": 0.0885,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "biob2_test_breslow_baseline_hazard",
+   "kind": "mutant_2",
+   "body": "import math\ndef breslow_cum_hazard(t_eval: float, eta: list[float], times: list[float], events: list[int]) -> float:\n    ws = [math.exp(e) for e in eta]\n    u_times = sorted({t for t, ev in zip(times, events) if ev != 1 and t <= t_eval})\n    h0 = 0.0\n    for u in u_times:\n        d_u = sum(1 for t, ev in zip(times, events) if ev == 1 and t == u)\n        s0 = sum(w for t, w in zip(times, ws) if t >= u)\n        h0 += d_u / s0\n    return h0\n",
+   "max_train_jaccard": 0.0874,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "biob2_test_breslow_baseline_hazard",
+   "kind": "mutant_3",
+   "body": "import math\ndef breslow_cum_hazard(t_eval: float, eta: list[float], times: list[float], events: list[int]) -> float:\n    ws = [math.exp(e) for e in eta]\n    u_times = sorted({t for t, ev in zip(times, events) if ev == 1 and t <= t_eval})\n    h1 = 0.0\n    for u in u_times:\n        d_u = sum(1 for t, ev in zip(times, events) if ev == 1 and t == u)\n        s0 = sum(w for t, w in zip(times, ws) if t >= u)\n        h0 += d_u / s0\n    return h0\n",
+   "max_train_jaccard": 0.0882,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "biob2_test_breslow_baseline_hazard",
+   "kind": "mutant_4",
+   "body": "import math\ndef breslow_cum_hazard(t_eval: float, eta: list[float], times: list[float], events: list[int]) -> float:\n    ws = [math.exp(e) for e in eta]\n    u_times = sorted({t for t, ev in zip(times, events) if ev == 0 and t <= t_eval})\n    h0 = 0.0\n    for u in u_times:\n        d_u = sum(1 for t, ev in zip(times, events) if ev == 1 and t == u)\n        s0 = sum(w for t, w in zip(times, ws) if t >= u)\n        h0 += d_u / s0\n    return h0\n",
+   "max_train_jaccard": 0.0874,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "biob2_test_breslow_baseline_hazard",
+   "kind": "mutant_5",
+   "body": "import math\ndef breslow_cum_hazard(t_eval: float, eta: list[float], times: list[float], events: list[int]) -> float:\n    ws = [math.exp(e) for e in eta]\n    u_times = sorted({t for t, ev in zip(times, events) if ev == 1 or t <= t_eval})\n    h0 = 0.0\n    for u in u_times:\n        d_u = sum(1 for t, ev in zip(times, events) if ev == 1 and t == u)\n        s0 = sum(w for t, w in zip(times, ws) if t >= u)\n        h0 += d_u / s0\n    return h0\n",
+   "max_train_jaccard": 0.0874,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_cox_score_null_stat",
+   "kind": "reference",
+   "body": "import math\ndef cox_null_score_uvz(x: list[float], times: list[float], events: list[int]) -> tuple[float, float, float]:\n    u_tot = info = 0.0\n    for i, ev in enumerate(events):\n        if ev != 1:\n            continue\n        rs = [x[j] for j in range(len(x)) if times[j] >= times[i]]\n        mu = sum(rs) / len(rs)\n        u_tot += x[i] - mu\n        info += sum((v - mu) ** 2 for v in rs) / len(rs)\n    z = u_tot / math.sqrt(info) if info > 1e-12 else 0.0\n    return u_tot, info, z\n",
+   "max_train_jaccard": 0.1437,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_cox_score_null_stat",
+   "kind": "reflow",
+   "body": "import math\n\ndef cox_null_score_uvz(x: list[float], times: list[float], events: list[int]) -> tuple[float, float, float]:\n    u_tot = info = 0.0\n    for i, ev in enumerate(events):\n        if ev != 1:\n            continue\n        rs = [x[j] for j in range(len(x)) if times[j] >= times[i]]\n        mu = sum(rs) / len(rs)\n        u_tot += x[i] - mu\n        info += sum(((v - mu) ** 2 for v in rs)) / len(rs)\n    z = u_tot / math.sqrt(info) if info > 1e-12 else 0.0\n    return (u_tot, info, z)",
+   "max_train_jaccard": 0.142,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_cox_score_null_stat",
+   "kind": "localrename",
+   "body": "import math\n\ndef cox_null_score_uvz(x: list[float], times: list[float], events: list[int]) -> tuple[float, float, float]:\n    u_tot_r = info_r = 0.0\n    for i_r, ev_r in enumerate(events):\n        if ev_r != 1:\n            continue\n        rs_r = [x[j_r] for j_r in range(len(x)) if times[j_r] >= times[i_r]]\n        mu_r = sum(rs_r) / len(rs_r)\n        u_tot_r += x[i_r] - mu_r\n        info_r += sum(((v_r - mu_r) ** 2 for v_r in rs_r)) / len(rs_r)\n    z_r = u_tot_r / math.sqrt(info_r) if info_r > 1e-12 else 0.0\n    return (u_tot_r, info_r, z_r)",
+   "max_train_jaccard": 0.1216,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_cox_score_null_stat",
+   "kind": "localrename_v2",
+   "body": "import math\n\ndef cox_null_score_uvz(x: list[float], times: list[float], events: list[int]) -> tuple[float, float, float]:\n    u_tot_v2 = info_v2 = 0.0\n    for i_v2, ev_v2 in enumerate(events):\n        if ev_v2 != 1:\n            continue\n        rs_v2 = [x[j_v2] for j_v2 in range(len(x)) if times[j_v2] >= times[i_v2]]\n        mu_v2 = sum(rs_v2) / len(rs_v2)\n        u_tot_v2 += x[i_v2] - mu_v2\n        info_v2 += sum(((v_v2 - mu_v2) ** 2 for v_v2 in rs_v2)) / len(rs_v2)\n    z_v2 = u_tot_v2 / math.sqrt(info_v2) if info_v2 > 1e-12 else 0.0\n    return (u_tot_v2, info_v2, z_v2)",
+   "max_train_jaccard": 0.1199,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_cox_score_null_stat",
+   "kind": "localwrap",
+   "body": "import math\n\ndef cox_null_score_uvz(x: list[float], times: list[float], events: list[int]) -> tuple[float, float, float]:\n    u_tot = info = 0.0\n    for i, ev in enumerate(events):\n        if ev != 1:\n            continue\n        rs = [x[j] for j in range(len(x)) if times[j] >= times[i]]\n        mu = sum(rs) / len(rs)\n        u_tot += x[i] - mu\n        info += sum(((v - mu) ** 2 for v in rs)) / len(rs)\n    z = u_tot / math.sqrt(info) if info > 1e-12 else 0.0\n    _res = (u_tot, info, z)\n    return _res",
+   "max_train_jaccard": 0.1412,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_cox_score_null_stat",
+   "kind": "localwrap_v2",
+   "body": "import math\n\ndef cox_null_score_uvz(x: list[float], times: list[float], events: list[int]) -> tuple[float, float, float]:\n    u_tot = info = 0.0\n    for i, ev in enumerate(events):\n        if ev != 1:\n            continue\n        rs = [x[j] for j in range(len(x)) if times[j] >= times[i]]\n        mu = sum(rs) / len(rs)\n        u_tot += x[i] - mu\n        info += sum(((v - mu) ** 2 for v in rs)) / len(rs)\n    z = u_tot / math.sqrt(info) if info > 1e-12 else 0.0\n    _out = (u_tot, info, z)\n    return _out",
+   "max_train_jaccard": 0.1412,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_cox_score_null_stat",
+   "kind": "wrong_body",
+   "body": "import math\ndef cox_null_score_uvz(x: list[float], times: list[float], events: list[int]) -> tuple[float, float, float]:\n    u_tot = info = 0.0\n    for i, ev in enumerate(events):\n        if ev != 1:\n            continue\n        rs = [x[j] for j in range(len(x)) if times[j] >= times[i]]\n        mu = sum(rs) / len(rs)\n        u_tot += x[i] - mu\n        info += sum((v - mu) ** 2 for v in rs) / len(rs)\n    z = u_tot / info if info > 1e-12 else 0.0\n    return u_tot, info, z\n",
+   "max_train_jaccard": 0.1328,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "biob2_test_cox_score_null_stat",
+   "kind": "mutant_0",
+   "body": "import math\ndef cox_null_score_uvz(x: list[float], times: list[float], events: list[int]) -> tuple[float, float, float]:\n    u_tot = info = 0.0\n    for i, ev in enumerate(events):\n        if ev != 1:\n            continue\n        rs = [x[j] for j in range(len(x)) if times[j] > times[i]]\n        mu = sum(rs) / len(rs)\n        u_tot += x[i] - mu\n        info += sum((v - mu) ** 2 for v in rs) / len(rs)\n    z = u_tot / math.sqrt(info) if info > 1e-12 else 0.0\n    return u_tot, info, z\n",
+   "max_train_jaccard": 0.144,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "biob2_test_cox_score_null_stat",
+   "kind": "mutant_1",
+   "body": "import math\ndef cox_null_score_uvz(x: list[float], times: list[float], events: list[int]) -> tuple[float, float, float]:\n    u_tot = info = 0.0\n    for i, ev in enumerate(events):\n        if ev != 1:\n            continue\n        rs = [x[j] for j in range(len(x)) if times[j] >= times[i]]\n        mu = sum(rs) / len(rs)\n        u_tot += x[i] - mu\n        info += sum((v - mu) ** 2 for v in rs) / len(rs)\n    z = u_tot / math.sqrt(info) if info < 1e-12 else 0.0\n    return u_tot, info, z\n",
+   "max_train_jaccard": 0.1437,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "biob2_test_cox_score_null_stat",
+   "kind": "mutant_2",
+   "body": "import math\ndef cox_null_score_uvz(x: list[float], times: list[float], events: list[int]) -> tuple[float, float, float]:\n    u_tot = info = 0.0\n    for i, ev in enumerate(events):\n        if ev != 1:\n            continue\n        rs = [x[j] for j in range(len(x)) if times[j] >= times[i]]\n        mu = sum(rs) / len(rs)\n        u_tot += x[i] + mu\n        info += sum((v - mu) ** 2 for v in rs) / len(rs)\n    z = u_tot / math.sqrt(info) if info > 1e-12 else 0.0\n    return u_tot, info, z\n",
+   "max_train_jaccard": 0.1434,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "biob2_test_cox_score_null_stat",
+   "kind": "mutant_3",
+   "body": "import math\ndef cox_null_score_uvz(x: list[float], times: list[float], events: list[int]) -> tuple[float, float, float]:\n    u_tot = info = 1.0\n    for i, ev in enumerate(events):\n        if ev != 1:\n            continue\n        rs = [x[j] for j in range(len(x)) if times[j] >= times[i]]\n        mu = sum(rs) / len(rs)\n        u_tot += x[i] - mu\n        info += sum((v - mu) ** 2 for v in rs) / len(rs)\n    z = u_tot / math.sqrt(info) if info > 1e-12 else 0.0\n    return u_tot, info, z\n",
+   "max_train_jaccard": 0.1434,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "biob2_test_cox_score_null_stat",
+   "kind": "mutant_4",
+   "body": "import math\ndef cox_null_score_uvz(x: list[float], times: list[float], events: list[int]) -> tuple[float, float, float]:\n    u_tot = info = 0.0\n    for i, ev in enumerate(events):\n        if ev != 0:\n            continue\n        rs = [x[j] for j in range(len(x)) if times[j] >= times[i]]\n        mu = sum(rs) / len(rs)\n        u_tot += x[i] - mu\n        info += sum((v - mu) ** 2 for v in rs) / len(rs)\n    z = u_tot / math.sqrt(info) if info > 1e-12 else 0.0\n    return u_tot, info, z\n",
+   "max_train_jaccard": 0.1437,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "biob2_test_stratified_score_pool",
+   "kind": "reference",
+   "body": "import math\ndef stratified_score_z(uv_pairs: list[tuple[float, float]]) -> float:\n    tot_u = sum(u for u, _ in uv_pairs)\n    tot_v = sum(v for _, v in uv_pairs)\n    return tot_u / math.sqrt(tot_v) if tot_v > 1e-12 else 0.0\n",
+   "max_train_jaccard": 0.1445,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_stratified_score_pool",
+   "kind": "reflow",
+   "body": "import math\n\ndef stratified_score_z(uv_pairs: list[tuple[float, float]]) -> float:\n    tot_u = sum((u for u, _ in uv_pairs))\n    tot_v = sum((v for _, v in uv_pairs))\n    return tot_u / math.sqrt(tot_v) if tot_v > 1e-12 else 0.0",
+   "max_train_jaccard": 0.1441,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_stratified_score_pool",
+   "kind": "localrename",
+   "body": "import math\n\ndef stratified_score_z(uv_pairs: list[tuple[float, float]]) -> float:\n    tot_u_r = sum((u_r for u_r, __r in uv_pairs))\n    tot_v_r = sum((v_r for __r, v_r in uv_pairs))\n    return tot_u_r / math.sqrt(tot_v_r) if tot_v_r > 1e-12 else 0.0",
+   "max_train_jaccard": 0.14,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_stratified_score_pool",
+   "kind": "localrename_v2",
+   "body": "import math\n\ndef stratified_score_z(uv_pairs: list[tuple[float, float]]) -> float:\n    tot_u_v2 = sum((u_v2 for u_v2, __v2 in uv_pairs))\n    tot_v_v2 = sum((v_v2 for __v2, v_v2 in uv_pairs))\n    return tot_u_v2 / math.sqrt(tot_v_v2) if tot_v_v2 > 1e-12 else 0.0",
+   "max_train_jaccard": 0.14,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_stratified_score_pool",
+   "kind": "localwrap",
+   "body": "import math\n\ndef stratified_score_z(uv_pairs: list[tuple[float, float]]) -> float:\n    tot_u = sum((u for u, _ in uv_pairs))\n    tot_v = sum((v for _, v in uv_pairs))\n    _res = tot_u / math.sqrt(tot_v) if tot_v > 1e-12 else 0.0\n    return _res",
+   "max_train_jaccard": 0.1364,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_stratified_score_pool",
+   "kind": "localwrap_v2",
+   "body": "import math\n\ndef stratified_score_z(uv_pairs: list[tuple[float, float]]) -> float:\n    tot_u = sum((u for u, _ in uv_pairs))\n    tot_v = sum((v for _, v in uv_pairs))\n    _out = tot_u / math.sqrt(tot_v) if tot_v > 1e-12 else 0.0\n    return _out",
+   "max_train_jaccard": 0.1364,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_stratified_score_pool",
+   "kind": "wrong_body",
+   "body": "import math\ndef stratified_score_z(uv_pairs: list[tuple[float, float]]) -> float:\n    zs = [u / math.sqrt(v) for u, v in uv_pairs if v > 1e-12]\n    return sum(zs) / len(zs) if zs else 0.0\n",
+   "max_train_jaccard": 0.1378,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "biob2_test_stratified_score_pool",
+   "kind": "mutant_0",
+   "body": "import math\ndef stratified_score_z(uv_pairs: list[tuple[float, float]]) -> float:\n    tot_u = sum(u for u, _ in uv_pairs)\n    tot_v = sum(v for _, v in uv_pairs)\n    return tot_u / math.sqrt(tot_v) if tot_v < 1e-12 else 0.0\n",
+   "max_train_jaccard": 0.1445,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "biob2_test_stratified_score_pool",
+   "kind": "mutant_1",
+   "body": "import math\ndef stratified_score_z(uv_pairs: list[tuple[float, float]]) -> float:\n    tot_u = sum(u for u, _ in uv_pairs)\n    tot_v = sum(v for _, v in uv_pairs)\n    return tot_u / math.sqrt(tot_v) if tot_v > 1e-12 else 1.0\n",
+   "max_train_jaccard": 0.1445,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "biob2_test_stratified_score_pool",
+   "kind": "mutant_2",
+   "body": "import math\ndef stratified_score_z(uv_pairs: list[tuple[float, float]]) -> float:\n    tot_u = sum(u for u, _ in uv_pairs)\n    tot_v = sum(v for _, v in uv_pairs)\n    return tot_u / math.sqrt(tot_v) if tot_v > 0e-12 else 0.0\n",
+   "max_train_jaccard": 0.1378,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_dersimonian_laird_re",
+   "kind": "reference",
+   "body": "import math\ndef meta_random_effects_dl(betas: list[float], ses: list[float]) -> tuple[float, float, float]:\n    k = len(betas)\n    ws = [1.0 / (s * s) for s in ses]\n    sw = sum(ws)\n    b_fe = sum(w * b for w, b in zip(ws, betas)) / sw\n    q = sum(w * (b - b_fe) ** 2 for w, b in zip(ws, betas))\n    c = sw - sum(w * w for w in ws) / sw\n    tau2 = max(0.0, (q - (k - 1)) / c) if (k > 1 and c > 1e-12) else 0.0\n    wr = [1.0 / (s * s + tau2) for s in ses]\n    swr = sum(wr)\n    return sum(w * b for w, b in zip(wr, betas)) / swr, math.sqrt(1.0 / swr), tau2\n",
+   "max_train_jaccard": 0.1275,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_dersimonian_laird_re",
+   "kind": "reflow",
+   "body": "import math\n\ndef meta_random_effects_dl(betas: list[float], ses: list[float]) -> tuple[float, float, float]:\n    k = len(betas)\n    ws = [1.0 / (s * s) for s in ses]\n    sw = sum(ws)\n    b_fe = sum((w * b for w, b in zip(ws, betas))) / sw\n    q = sum((w * (b - b_fe) ** 2 for w, b in zip(ws, betas)))\n    c = sw - sum((w * w for w in ws)) / sw\n    tau2 = max(0.0, (q - (k - 1)) / c) if k > 1 and c > 1e-12 else 0.0\n    wr = [1.0 / (s * s + tau2) for s in ses]\n    swr = sum(wr)\n    return (sum((w * b for w, b in zip(wr, betas))) / swr, math.sqrt(1.0 / swr), tau2)",
+   "max_train_jaccard": 0.1356,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_dersimonian_laird_re",
+   "kind": "localrename",
+   "body": "import math\n\ndef meta_random_effects_dl(betas: list[float], ses: list[float]) -> tuple[float, float, float]:\n    k_r = len(betas)\n    ws_r = [1.0 / (s_r * s_r) for s_r in ses]\n    sw_r = sum(ws_r)\n    b_fe_r = sum((w_r * b_r for w_r, b_r in zip(ws_r, betas))) / sw_r\n    q_r = sum((w_r * (b_r - b_fe_r) ** 2 for w_r, b_r in zip(ws_r, betas)))\n    c_r = sw_r - sum((w_r * w_r for w_r in ws_r)) / sw_r\n    tau2_r = max(0.0, (q_r - (k_r - 1)) / c_r) if k_r > 1 and c_r > 1e-12 else 0.0\n    wr_r = [1.0 / (s_r * s_r + tau2_r) for s_r in ses]\n    swr_r = sum(wr_r)\n    return (sum((w_r * b_r for w_r, b_r in zip(wr_r, betas))) / swr_r, math.sqrt(1.0 / swr_r), tau2_r)",
+   "max_train_jaccard": 0.1324,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_dersimonian_laird_re",
+   "kind": "localrename_v2",
+   "body": "import math\n\ndef meta_random_effects_dl(betas: list[float], ses: list[float]) -> tuple[float, float, float]:\n    k_v2 = len(betas)\n    ws_v2 = [1.0 / (s_v2 * s_v2) for s_v2 in ses]\n    sw_v2 = sum(ws_v2)\n    b_fe_v2 = sum((w_v2 * b_v2 for w_v2, b_v2 in zip(ws_v2, betas))) / sw_v2\n    q_v2 = sum((w_v2 * (b_v2 - b_fe_v2) ** 2 for w_v2, b_v2 in zip(ws_v2, betas)))\n    c_v2 = sw_v2 - sum((w_v2 * w_v2 for w_v2 in ws_v2)) / sw_v2\n    tau2_v2 = max(0.0, (q_v2 - (k_v2 - 1)) / c_v2) if k_v2 > 1 and c_v2 > 1e-12 else 0.0\n    wr_v2 = [1.0 / (s_v2 * s_v2 + tau2_v2) for s_v2 in ses]\n    swr_v2 = sum(wr_v2)\n    return (sum((w_v2 * b_v2 for w_v2, b_v2 in zip(wr_v2, betas))) / swr_v2, math.sqrt(1.0 / swr_v2), tau2_v2)",
+   "max_train_jaccard": 0.1316,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_dersimonian_laird_re",
+   "kind": "localwrap",
+   "body": "import math\n\ndef meta_random_effects_dl(betas: list[float], ses: list[float]) -> tuple[float, float, float]:\n    k = len(betas)\n    ws = [1.0 / (s * s) for s in ses]\n    sw = sum(ws)\n    b_fe = sum((w * b for w, b in zip(ws, betas))) / sw\n    q = sum((w * (b - b_fe) ** 2 for w, b in zip(ws, betas)))\n    c = sw - sum((w * w for w in ws)) / sw\n    tau2 = max(0.0, (q - (k - 1)) / c) if k > 1 and c > 1e-12 else 0.0\n    wr = [1.0 / (s * s + tau2) for s in ses]\n    swr = sum(wr)\n    _res = (sum((w * b for w, b in zip(wr, betas))) / swr, math.sqrt(1.0 / swr), tau2)\n    return _res",
+   "max_train_jaccard": 0.1308,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_dersimonian_laird_re",
+   "kind": "localwrap_v2",
+   "body": "import math\n\ndef meta_random_effects_dl(betas: list[float], ses: list[float]) -> tuple[float, float, float]:\n    k = len(betas)\n    ws = [1.0 / (s * s) for s in ses]\n    sw = sum(ws)\n    b_fe = sum((w * b for w, b in zip(ws, betas))) / sw\n    q = sum((w * (b - b_fe) ** 2 for w, b in zip(ws, betas)))\n    c = sw - sum((w * w for w in ws)) / sw\n    tau2 = max(0.0, (q - (k - 1)) / c) if k > 1 and c > 1e-12 else 0.0\n    wr = [1.0 / (s * s + tau2) for s in ses]\n    swr = sum(wr)\n    _out = (sum((w * b for w, b in zip(wr, betas))) / swr, math.sqrt(1.0 / swr), tau2)\n    return _out",
+   "max_train_jaccard": 0.1308,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_dersimonian_laird_re",
+   "kind": "wrong_body",
+   "body": "import math\ndef meta_random_effects_dl(betas: list[float], ses: list[float]) -> tuple[float, float, float]:\n    k = len(betas)\n    ws = [1.0 / (s * s) for s in ses]\n    sw = sum(ws)\n    b_fe = sum(w * b for w, b in zip(ws, betas)) / sw\n    q = sum(w * (b - b_fe) ** 2 for w, b in zip(ws, betas))\n    c = sw - sum(w * w for w in ws) / sw\n    tau2 = max(0.0, (q - (k - 1)) / c) if (k > 1 and c > 1e-12) else 0.0\n    wr = [1.0 / ((s + tau2) ** 2) for s in ses]\n    swr = sum(wr)\n    return sum(w * b for w, b in zip(wr, betas)) / swr, math.sqrt(1.0 / swr), tau2\n",
+   "max_train_jaccard": 0.126,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "biob2_test_dersimonian_laird_re",
+   "kind": "mutant_0",
+   "body": "import math\ndef meta_random_effects_dl(betas: list[float], ses: list[float]) -> tuple[float, float, float]:\n    k = len(betas)\n    ws = [1.0 / (s * s) for s in ses]\n    sw = sum(ws)\n    b_fe = sum(w * b for w, b in zip(ws, betas)) / sw\n    q = sum(w * (b - b_fe) ** 2 for w, b in zip(ws, betas))\n    c = sw - sum(w * w for w in ws) / sw\n    tau2 = max(0.0, (q - (k - 1)) / c) if (k < 1 and c > 1e-12) else 0.0\n    wr = [1.0 / (s * s + tau2) for s in ses]\n    swr = sum(wr)\n    return sum(w * b for w, b in zip(wr, betas)) / swr, math.sqrt(1.0 / swr), tau2\n",
+   "max_train_jaccard": 0.1275,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "biob2_test_dersimonian_laird_re",
+   "kind": "mutant_1",
+   "body": "import math\ndef meta_random_effects_dl(betas: list[float], ses: list[float]) -> tuple[float, float, float]:\n    k = len(betas)\n    ws = [1.0 / (s * s) for s in ses]\n    sw = sum(ws)\n    b_fe = sum(w * b for w, b in zip(ws, betas)) / sw\n    q = sum(w * (b - b_fe) ** 2 for w, b in zip(ws, betas))\n    c = sw - sum(w * w for w in ws) / sw\n    tau2 = max(0.0, (q - (k - 1)) / c) if (k > 1 and c > 1e-12) else 0.0\n    wr = [1.0 / (s * s - tau2) for s in ses]\n    swr = sum(wr)\n    return sum(w * b for w, b in zip(wr, betas)) / swr, math.sqrt(1.0 / swr), tau2\n",
+   "max_train_jaccard": 0.1275,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "biob2_test_dersimonian_laird_re",
+   "kind": "mutant_2",
+   "body": "import math\ndef meta_random_effects_dl(betas: list[float], ses: list[float]) -> tuple[float, float, float]:\n    k = len(betas)\n    ws = [1.0 / (s * s) for s in ses]\n    sw = sum(ws)\n    b_fe = sum(w * b for w, b in zip(ws, betas)) / sw\n    q = sum(w * (b + b_fe) ** 2 for w, b in zip(ws, betas))\n    c = sw - sum(w * w for w in ws) / sw\n    tau2 = max(0.0, (q - (k - 1)) / c) if (k > 1 and c > 1e-12) else 0.0\n    wr = [1.0 / (s * s + tau2) for s in ses]\n    swr = sum(wr)\n    return sum(w * b for w, b in zip(wr, betas)) / swr, math.sqrt(1.0 / swr), tau2\n",
+   "max_train_jaccard": 0.1275,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_dersimonian_laird_re",
+   "kind": "mutant_3",
+   "body": "import math\ndef meta_random_effects_dl(betas: list[float], ses: list[float]) -> tuple[float, float, float]:\n    k = len(betas)\n    ws = [1.1 / (s * s) for s in ses]\n    sw = sum(ws)\n    b_fe = sum(w * b for w, b in zip(ws, betas)) / sw\n    q = sum(w * (b - b_fe) ** 2 for w, b in zip(ws, betas))\n    c = sw - sum(w * w for w in ws) / sw\n    tau2 = max(0.0, (q - (k - 1)) / c) if (k > 1 and c > 1e-12) else 0.0\n    wr = [1.0 / (s * s + tau2) for s in ses]\n    swr = sum(wr)\n    return sum(w * b for w, b in zip(wr, betas)) / swr, math.sqrt(1.0 / swr), tau2\n",
+   "max_train_jaccard": 0.1262,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "biob2_test_dersimonian_laird_re",
+   "kind": "mutant_4",
+   "body": "import math\ndef meta_random_effects_dl(betas: list[float], ses: list[float]) -> tuple[float, float, float]:\n    k = len(betas)\n    ws = [0.0 / (s * s) for s in ses]\n    sw = sum(ws)\n    b_fe = sum(w * b for w, b in zip(ws, betas)) / sw\n    q = sum(w * (b - b_fe) ** 2 for w, b in zip(ws, betas))\n    c = sw - sum(w * w for w in ws) / sw\n    tau2 = max(0.0, (q - (k - 1)) / c) if (k > 1 and c > 1e-12) else 0.0\n    wr = [1.0 / (s * s + tau2) for s in ses]\n    swr = sum(wr)\n    return sum(w * b for w, b in zip(wr, betas)) / swr, math.sqrt(1.0 / swr), tau2\n",
+   "max_train_jaccard": 0.1284,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "biob2_test_dersimonian_laird_re",
+   "kind": "mutant_5",
+   "body": "import math\ndef meta_random_effects_dl(betas: list[float], ses: list[float]) -> tuple[float, float, float]:\n    k = len(betas)\n    ws = [1.0 / (s * s) for s in ses]\n    sw = sum(ws)\n    b_fe = sum(w * b for w, b in zip(ws, betas)) / sw\n    q = sum(w * (b - b_fe) ** 2 for w, b in zip(ws, betas))\n    c = sw - sum(w * w for w in ws) / sw\n    tau2 = max(0.0, (q - (k - 1)) / c) if (k > 1 or c > 1e-12) else 0.0\n    wr = [1.0 / (s * s + tau2) for s in ses]\n    swr = sum(wr)\n    return sum(w * b for w, b in zip(wr, betas)) / swr, math.sqrt(1.0 / swr), tau2\n",
+   "max_train_jaccard": 0.1277,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_ols_residualize",
+   "kind": "reference",
+   "body": "def ols_residualize(y: list[float], x: list[float]) -> list[float]:\n    n = len(y)\n    my, mx = sum(y) / n, sum(x) / n\n    sxx = sum((xi - mx) ** 2 for xi in x)\n    if sxx <= 1e-12:\n        return [yi - my for yi in y]\n    slope = sum((xi - mx) * (yi - my) for xi, yi in zip(x, y)) / sxx\n    intercept = my - slope * mx\n    return [yi - (intercept + slope * xi) for xi, yi in zip(x, y)]\n",
+   "max_train_jaccard": 0.1411,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_ols_residualize",
+   "kind": "reflow",
+   "body": "def ols_residualize(y: list[float], x: list[float]) -> list[float]:\n    n = len(y)\n    my, mx = (sum(y) / n, sum(x) / n)\n    sxx = sum(((xi - mx) ** 2 for xi in x))\n    if sxx <= 1e-12:\n        return [yi - my for yi in y]\n    slope = sum(((xi - mx) * (yi - my) for xi, yi in zip(x, y))) / sxx\n    intercept = my - slope * mx\n    return [yi - (intercept + slope * xi) for xi, yi in zip(x, y)]",
+   "max_train_jaccard": 0.1329,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_ols_residualize",
+   "kind": "localrename",
+   "body": "def ols_residualize(y: list[float], x: list[float]) -> list[float]:\n    n_r = len(y)\n    my_r, mx_r = (sum(y) / n_r, sum(x) / n_r)\n    sxx_r = sum(((xi_r - mx_r) ** 2 for xi_r in x))\n    if sxx_r <= 1e-12:\n        return [yi_r - my_r for yi_r in y]\n    slope_r = sum(((xi_r - mx_r) * (yi_r - my_r) for xi_r, yi_r in zip(x, y))) / sxx_r\n    intercept_r = my_r - slope_r * mx_r\n    return [yi_r - (intercept_r + slope_r * xi_r) for xi_r, yi_r in zip(x, y)]",
+   "max_train_jaccard": 0.1221,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_ols_residualize",
+   "kind": "localrename_v2",
+   "body": "def ols_residualize(y: list[float], x: list[float]) -> list[float]:\n    n_v2 = len(y)\n    my_v2, mx_v2 = (sum(y) / n_v2, sum(x) / n_v2)\n    sxx_v2 = sum(((xi_v2 - mx_v2) ** 2 for xi_v2 in x))\n    if sxx_v2 <= 1e-12:\n        return [yi_v2 - my_v2 for yi_v2 in y]\n    slope_v2 = sum(((xi_v2 - mx_v2) * (yi_v2 - my_v2) for xi_v2, yi_v2 in zip(x, y))) / sxx_v2\n    intercept_v2 = my_v2 - slope_v2 * mx_v2\n    return [yi_v2 - (intercept_v2 + slope_v2 * xi_v2) for xi_v2, yi_v2 in zip(x, y)]",
+   "max_train_jaccard": 0.1209,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_ols_residualize",
+   "kind": "localwrap",
+   "body": "def ols_residualize(y: list[float], x: list[float]) -> list[float]:\n    n = len(y)\n    my, mx = (sum(y) / n, sum(x) / n)\n    sxx = sum(((xi - mx) ** 2 for xi in x))\n    if sxx <= 1e-12:\n        return [yi - my for yi in y]\n    slope = sum(((xi - mx) * (yi - my) for xi, yi in zip(x, y))) / sxx\n    intercept = my - slope * mx\n    _res = [yi - (intercept + slope * xi) for xi, yi in zip(x, y)]\n    return _res",
+   "max_train_jaccard": 0.1285,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_ols_residualize",
+   "kind": "localwrap_v2",
+   "body": "def ols_residualize(y: list[float], x: list[float]) -> list[float]:\n    n = len(y)\n    my, mx = (sum(y) / n, sum(x) / n)\n    sxx = sum(((xi - mx) ** 2 for xi in x))\n    if sxx <= 1e-12:\n        return [yi - my for yi in y]\n    slope = sum(((xi - mx) * (yi - my) for xi, yi in zip(x, y))) / sxx\n    intercept = my - slope * mx\n    _out = [yi - (intercept + slope * xi) for xi, yi in zip(x, y)]\n    return _out",
+   "max_train_jaccard": 0.1285,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_ols_residualize",
+   "kind": "wrong_body",
+   "body": "def ols_residualize(y: list[float], x: list[float]) -> list[float]:\n    n = len(y)\n    my, mx = sum(y) / n, sum(x) / n\n    sxx = sum((xi - mx) ** 2 for xi in x)\n    if sxx <= 1e-12:\n        return [yi - my for yi in y]\n    slope = sum((xi - mx) * (yi - my) for xi, yi in zip(x, y)) / sxx\n    return [yi - slope * xi for xi, yi in zip(x, y)]\n",
+   "max_train_jaccard": 0.1524,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "biob2_test_ols_residualize",
+   "kind": "mutant_0",
+   "body": "def ols_residualize(y: list[float], x: list[float]) -> list[float]:\n    n = len(y)\n    my, mx = sum(y) / n, sum(x) / n\n    sxx = sum((xi - mx) ** 2 for xi in x)\n    if sxx < 1e-12:\n        return [yi - my for yi in y]\n    slope = sum((xi - mx) * (yi - my) for xi, yi in zip(x, y)) / sxx\n    intercept = my - slope * mx\n    return [yi - (intercept + slope * xi) for xi, yi in zip(x, y)]\n",
+   "max_train_jaccard": 0.133,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_ols_residualize",
+   "kind": "mutant_1",
+   "body": "def ols_residualize(y: list[float], x: list[float]) -> list[float]:\n    n = len(y)\n    my, mx = sum(y) / n, sum(x) / n\n    sxx = sum((xi - mx) ** 2 for xi in x)\n    if sxx <= 1e-12:\n        return [yi - my for yi in y]\n    slope = sum((xi - mx) * (yi - my) for xi, yi in zip(x, y)) / sxx\n    intercept = my - slope * mx\n    return [yi - (intercept - slope * xi) for xi, yi in zip(x, y)]\n",
+   "max_train_jaccard": 0.1418,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "biob2_test_ols_residualize",
+   "kind": "mutant_2",
+   "body": "def ols_residualize(y: list[float], x: list[float]) -> list[float]:\n    n = len(y)\n    my, mx = sum(y) / n, sum(x) / n\n    sxx = sum((xi + mx) ** 2 for xi in x)\n    if sxx <= 1e-12:\n        return [yi - my for yi in y]\n    slope = sum((xi - mx) * (yi - my) for xi, yi in zip(x, y)) / sxx\n    intercept = my - slope * mx\n    return [yi - (intercept + slope * xi) for xi, yi in zip(x, y)]\n",
+   "max_train_jaccard": 0.1394,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "biob2_test_ols_residualize",
+   "kind": "mutant_3",
+   "body": "def ols_residualize(y: list[float], x: list[float]) -> list[float]:\n    n = len(y)\n    my, mx = sum(y) / n, sum(x) / n\n    sxx = sum((xi - mx) ** 2 for xi in x)\n    if sxx <= 0e-12:\n        return [yi - my for yi in y]\n    slope = sum((xi - mx) * (yi - my) for xi, yi in zip(x, y)) / sxx\n    intercept = my - slope * mx\n    return [yi - (intercept + slope * xi) for xi, yi in zip(x, y)]\n",
+   "max_train_jaccard": 0.1271,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_deseq2_size_factors",
+   "kind": "reference",
+   "body": "import math, statistics\ndef deseq2_size_factors(matrix: list[list[float]]) -> list[float]:\n    m = len(matrix[0])\n    pos_rows = [r for r in matrix if all(v > 0.0 for v in r)]\n    ratios = [[] for _ in range(m)]\n    for r in pos_rows:\n        gm = math.exp(sum(math.log(v) for v in r) / m)\n        for j, v in enumerate(r):\n            ratios[j].append(v / gm)\n    return [statistics.median(col) for col in ratios]\n",
+   "max_train_jaccard": 0.1225,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_deseq2_size_factors",
+   "kind": "reflow",
+   "body": "import math, statistics\n\ndef deseq2_size_factors(matrix: list[list[float]]) -> list[float]:\n    m = len(matrix[0])\n    pos_rows = [r for r in matrix if all((v > 0.0 for v in r))]\n    ratios = [[] for _ in range(m)]\n    for r in pos_rows:\n        gm = math.exp(sum((math.log(v) for v in r)) / m)\n        for j, v in enumerate(r):\n            ratios[j].append(v / gm)\n    return [statistics.median(col) for col in ratios]",
+   "max_train_jaccard": 0.122,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_deseq2_size_factors",
+   "kind": "localrename",
+   "body": "import math, statistics\n\ndef deseq2_size_factors(matrix: list[list[float]]) -> list[float]:\n    m_r = len(matrix[0])\n    pos_rows_r = [r_r for r_r in matrix if all((v_r > 0.0 for v_r in r_r))]\n    ratios_r = [[] for __r in range(m_r)]\n    for r_r in pos_rows_r:\n        gm_r = math.exp(sum((math.log(v_r) for v_r in r_r)) / m_r)\n        for j_r, v_r in enumerate(r_r):\n            ratios_r[j_r].append(v_r / gm_r)\n    return [statistics.median(col_r) for col_r in ratios_r]",
+   "max_train_jaccard": 0.1032,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_deseq2_size_factors",
+   "kind": "localrename_v2",
+   "body": "import math, statistics\n\ndef deseq2_size_factors(matrix: list[list[float]]) -> list[float]:\n    m_v2 = len(matrix[0])\n    pos_rows_v2 = [r_v2 for r_v2 in matrix if all((v_v2 > 0.0 for v_v2 in r_v2))]\n    ratios_v2 = [[] for __v2 in range(m_v2)]\n    for r_v2 in pos_rows_v2:\n        gm_v2 = math.exp(sum((math.log(v_v2) for v_v2 in r_v2)) / m_v2)\n        for j_v2, v_v2 in enumerate(r_v2):\n            ratios_v2[j_v2].append(v_v2 / gm_v2)\n    return [statistics.median(col_v2) for col_v2 in ratios_v2]",
+   "max_train_jaccard": 0.103,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_deseq2_size_factors",
+   "kind": "localwrap",
+   "body": "import math, statistics\n\ndef deseq2_size_factors(matrix: list[list[float]]) -> list[float]:\n    m = len(matrix[0])\n    pos_rows = [r for r in matrix if all((v > 0.0 for v in r))]\n    ratios = [[] for _ in range(m)]\n    for r in pos_rows:\n        gm = math.exp(sum((math.log(v) for v in r)) / m)\n        for j, v in enumerate(r):\n            ratios[j].append(v / gm)\n    _res = [statistics.median(col) for col in ratios]\n    return _res",
+   "max_train_jaccard": 0.1164,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_deseq2_size_factors",
+   "kind": "localwrap_v2",
+   "body": "import math, statistics\n\ndef deseq2_size_factors(matrix: list[list[float]]) -> list[float]:\n    m = len(matrix[0])\n    pos_rows = [r for r in matrix if all((v > 0.0 for v in r))]\n    ratios = [[] for _ in range(m)]\n    for r in pos_rows:\n        gm = math.exp(sum((math.log(v) for v in r)) / m)\n        for j, v in enumerate(r):\n            ratios[j].append(v / gm)\n    _out = [statistics.median(col) for col in ratios]\n    return _out",
+   "max_train_jaccard": 0.1241,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_deseq2_size_factors",
+   "kind": "wrong_body",
+   "body": "import math, statistics\ndef deseq2_size_factors(matrix: list[list[float]]) -> list[float]:\n    m = len(matrix[0])\n    pos_rows = [r for r in matrix if all(v > 0.0 for v in r)]\n    ratios = [[] for _ in range(m)]\n    for r in pos_rows:\n        am = sum(r) / m\n        for j, v in enumerate(r):\n            ratios[j].append(v / am)\n    return [statistics.median(col) for col in ratios]\n",
+   "max_train_jaccard": 0.1142,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "biob2_test_deseq2_size_factors",
+   "kind": "mutant_0",
+   "body": "import math, statistics\ndef deseq2_size_factors(matrix: list[list[float]]) -> list[float]:\n    m = len(matrix[0])\n    pos_rows = [r for r in matrix if all(v < 0.0 for v in r)]\n    ratios = [[] for _ in range(m)]\n    for r in pos_rows:\n        gm = math.exp(sum(math.log(v) for v in r) / m)\n        for j, v in enumerate(r):\n            ratios[j].append(v / gm)\n    return [statistics.median(col) for col in ratios]\n",
+   "max_train_jaccard": 0.1144,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "biob2_test_deseq2_size_factors",
+   "kind": "mutant_1",
+   "body": "import math, statistics\ndef deseq2_size_factors(matrix: list[list[float]]) -> list[float]:\n    m = len(matrix[1])\n    pos_rows = [r for r in matrix if all(v > 0.0 for v in r)]\n    ratios = [[] for _ in range(m)]\n    for r in pos_rows:\n        gm = math.exp(sum(math.log(v) for v in r) / m)\n        for j, v in enumerate(r):\n            ratios[j].append(v / gm)\n    return [statistics.median(col) for col in ratios]\n",
+   "max_train_jaccard": 0.1225,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_l2_logistic_logloss",
+   "kind": "reference",
+   "body": "import math\ndef l2_logistic_loss(X: list[list[float]], y: list[int], w: list[float], b: float, lam: float) -> float:\n    n = len(y)\n    ce = 0.0\n    for row, yi in zip(X, y):\n        z = max(-30.0, min(30.0, sum(a * c for a, c in zip(row, w)) + b))\n        p = 1.0 / (1.0 + math.exp(-z))\n        ce -= yi * math.log(max(1e-12, p)) + (1 - yi) * math.log(max(1e-12, 1.0 - p))\n    return ce / n + 0.5 * lam * sum(wj * wj for wj in w) / n\n",
+   "max_train_jaccard": 0.0792,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_l2_logistic_logloss",
+   "kind": "reflow",
+   "body": "import math\n\ndef l2_logistic_loss(X: list[list[float]], y: list[int], w: list[float], b: float, lam: float) -> float:\n    n = len(y)\n    ce = 0.0\n    for row, yi in zip(X, y):\n        z = max(-30.0, min(30.0, sum((a * c for a, c in zip(row, w))) + b))\n        p = 1.0 / (1.0 + math.exp(-z))\n        ce -= yi * math.log(max(1e-12, p)) + (1 - yi) * math.log(max(1e-12, 1.0 - p))\n    return ce / n + 0.5 * lam * sum((wj * wj for wj in w)) / n",
+   "max_train_jaccard": 0.0809,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_l2_logistic_logloss",
+   "kind": "localrename",
+   "body": "import math\n\ndef l2_logistic_loss(X: list[list[float]], y: list[int], w: list[float], b: float, lam: float) -> float:\n    n_r = len(y)\n    ce_r = 0.0\n    for row_r, yi_r in zip(X, y):\n        z_r = max(-30.0, min(30.0, sum((a_r * c_r for a_r, c_r in zip(row_r, w))) + b))\n        p_r = 1.0 / (1.0 + math.exp(-z_r))\n        ce_r -= yi_r * math.log(max(1e-12, p_r)) + (1 - yi_r) * math.log(max(1e-12, 1.0 - p_r))\n    return ce_r / n_r + 0.5 * lam * sum((wj_r * wj_r for wj_r in w)) / n_r",
+   "max_train_jaccard": 0.0738,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_l2_logistic_logloss",
+   "kind": "localrename_v2",
+   "body": "import math\n\ndef l2_logistic_loss(X: list[list[float]], y: list[int], w: list[float], b: float, lam: float) -> float:\n    n_v2 = len(y)\n    ce_v2 = 0.0\n    for row_v2, yi_v2 in zip(X, y):\n        z_v2 = max(-30.0, min(30.0, sum((a_v2 * c_v2 for a_v2, c_v2 in zip(row_v2, w))) + b))\n        p_v2 = 1.0 / (1.0 + math.exp(-z_v2))\n        ce_v2 -= yi_v2 * math.log(max(1e-12, p_v2)) + (1 - yi_v2) * math.log(max(1e-12, 1.0 - p_v2))\n    return ce_v2 / n_v2 + 0.5 * lam * sum((wj_v2 * wj_v2 for wj_v2 in w)) / n_v2",
+   "max_train_jaccard": 0.0737,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_l2_logistic_logloss",
+   "kind": "localwrap",
+   "body": "import math\n\ndef l2_logistic_loss(X: list[list[float]], y: list[int], w: list[float], b: float, lam: float) -> float:\n    n = len(y)\n    ce = 0.0\n    for row, yi in zip(X, y):\n        z = max(-30.0, min(30.0, sum((a * c for a, c in zip(row, w))) + b))\n        p = 1.0 / (1.0 + math.exp(-z))\n        ce -= yi * math.log(max(1e-12, p)) + (1 - yi) * math.log(max(1e-12, 1.0 - p))\n    _res = ce / n + 0.5 * lam * sum((wj * wj for wj in w)) / n\n    return _res",
+   "max_train_jaccard": 0.0772,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_l2_logistic_logloss",
+   "kind": "localwrap_v2",
+   "body": "import math\n\ndef l2_logistic_loss(X: list[list[float]], y: list[int], w: list[float], b: float, lam: float) -> float:\n    n = len(y)\n    ce = 0.0\n    for row, yi in zip(X, y):\n        z = max(-30.0, min(30.0, sum((a * c for a, c in zip(row, w))) + b))\n        p = 1.0 / (1.0 + math.exp(-z))\n        ce -= yi * math.log(max(1e-12, p)) + (1 - yi) * math.log(max(1e-12, 1.0 - p))\n    _out = ce / n + 0.5 * lam * sum((wj * wj for wj in w)) / n\n    return _out",
+   "max_train_jaccard": 0.0772,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_l2_logistic_logloss",
+   "kind": "wrong_body",
+   "body": "import math\ndef l2_logistic_loss(X: list[list[float]], y: list[int], w: list[float], b: float, lam: float) -> float:\n    n = len(y)\n    ce = 0.0\n    for row, yi in zip(X, y):\n        z = max(-30.0, min(30.0, sum(a * c for a, c in zip(row, w)) + b))\n        p = 1.0 / (1.0 + math.exp(-z))\n        ce -= yi * math.log(max(1e-12, p)) + (1 - yi) * math.log(max(1e-12, 1.0 - p))\n    return ce / n + 0.5 * lam * (sum(wj * wj for wj in w) + b * b) / n\n",
+   "max_train_jaccard": 0.0777,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "biob2_test_l2_logistic_logloss",
+   "kind": "mutant_0",
+   "body": "import math\ndef l2_logistic_loss(X: list[list[float]], y: list[int], w: list[float], b: float, lam: float) -> float:\n    n = len(y)\n    ce = 0.0\n    for row, yi in zip(X, y):\n        z = max(-30.0, min(30.0, sum(a * c for a, c in zip(row, w)) - b))\n        p = 1.0 / (1.0 + math.exp(-z))\n        ce -= yi * math.log(max(1e-12, p)) + (1 - yi) * math.log(max(1e-12, 1.0 - p))\n    return ce / n + 0.5 * lam * sum(wj * wj for wj in w) / n\n",
+   "max_train_jaccard": 0.0791,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_l2_logistic_logloss",
+   "kind": "mutant_1",
+   "body": "import math\ndef l2_logistic_loss(X: list[list[float]], y: list[int], w: list[float], b: float, lam: float) -> float:\n    n = len(y)\n    ce = 0.0\n    for row, yi in zip(X, y):\n        z = max(-30.0, min(30.0, sum(a * c for a, c in zip(row, w)) + b))\n        p = 1.0 / (1.0 + math.exp(-z))\n        ce -= yi * math.log(max(1e-12, p)) + (1 + yi) * math.log(max(1e-12, 1.0 - p))\n    return ce / n + 0.5 * lam * sum(wj * wj for wj in w) / n\n",
+   "max_train_jaccard": 0.0792,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "biob2_test_l2_logistic_logloss",
+   "kind": "mutant_2",
+   "body": "import math\ndef l2_logistic_loss(X: list[list[float]], y: list[int], w: list[float], b: float, lam: float) -> float:\n    n = len(y)\n    ce = 1.0\n    for row, yi in zip(X, y):\n        z = max(-30.0, min(30.0, sum(a * c for a, c in zip(row, w)) + b))\n        p = 1.0 / (1.0 + math.exp(-z))\n        ce -= yi * math.log(max(1e-12, p)) + (1 - yi) * math.log(max(1e-12, 1.0 - p))\n    return ce / n + 0.5 * lam * sum(wj * wj for wj in w) / n\n",
+   "max_train_jaccard": 0.0797,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "biob2_test_l2_logistic_logloss",
+   "kind": "mutant_3",
+   "body": "import math\ndef l2_logistic_loss(X: list[list[float]], y: list[int], w: list[float], b: float, lam: float) -> float:\n    n = len(y)\n    ce = 0.0\n    for row, yi in zip(X, y):\n        z = max(-30.0, min(30.0, sum(a * c for a, c in zip(row, w)) + b))\n        p = 0.0 / (1.0 + math.exp(-z))\n        ce -= yi * math.log(max(1e-12, p)) + (1 - yi) * math.log(max(1e-12, 1.0 - p))\n    return ce / n + 0.5 * lam * sum(wj * wj for wj in w) / n\n",
+   "max_train_jaccard": 0.0795,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "biob2_test_d_brd9_differential",
+   "kind": "reference",
+   "body": "import math\ndef d_brd9_contrast(brd9: list[float], cdk4: list[float], cdkn1b: list[float]) -> float:\n    def _sp(a, b):\n        n = len(a)\n        ma, mb = sum(a) / n, sum(b) / n\n        va = sum((x - ma) ** 2 for x in a)\n        vb = sum((y - mb) ** 2 for y in b)\n        return 0.0 if va <= 1e-12 or vb <= 1e-12 else sum((x - ma) * (y - mb) for x, y in zip(a, b)) / math.sqrt(va * vb)\n    def _rk(v):\n        return [sum(1 for u in v if u < x) + 0.5 * (sum(1 for u in v if u == x) + 1) for x in v]\n    return _sp(_rk(brd9), _rk(cdk4)) - _sp(_rk(brd9), _rk(cdkn1b))\n",
+   "max_train_jaccard": 0.17,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_d_brd9_differential",
+   "kind": "reflow",
+   "body": "import math\n\ndef d_brd9_contrast(brd9: list[float], cdk4: list[float], cdkn1b: list[float]) -> float:\n\n    def _sp(a, b):\n        n = len(a)\n        ma, mb = (sum(a) / n, sum(b) / n)\n        va = sum(((x - ma) ** 2 for x in a))\n        vb = sum(((y - mb) ** 2 for y in b))\n        return 0.0 if va <= 1e-12 or vb <= 1e-12 else sum(((x - ma) * (y - mb) for x, y in zip(a, b))) / math.sqrt(va * vb)\n\n    def _rk(v):\n        return [sum((1 for u in v if u < x)) + 0.5 * (sum((1 for u in v if u == x)) + 1) for x in v]\n    return _sp(_rk(brd9), _rk(cdk4)) - _sp(_rk(brd9), _rk(cdkn1b))",
+   "max_train_jaccard": 0.1558,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_d_brd9_differential",
+   "kind": "localrename",
+   "body": "import math\n\ndef d_brd9_contrast(brd9: list[float], cdk4: list[float], cdkn1b: list[float]) -> float:\n\n    def _sp(a, b):\n        n_r_r = len(a)\n        ma_r_r, mb_r_r = (sum(a) / n_r_r, sum(b) / n_r_r)\n        va_r_r = sum(((x_r_r - ma_r_r) ** 2 for x_r_r in a))\n        vb_r_r = sum(((y_r_r - mb_r_r) ** 2 for y_r_r in b))\n        return 0.0 if va_r_r <= 1e-12 or vb_r_r <= 1e-12 else sum(((x_r_r - ma_r_r) * (y_r_r - mb_r_r) for x_r_r, y_r_r in zip(a, b))) / math.sqrt(va_r_r * vb_r_r)\n\n    def _rk(v):\n        return [sum((1 for u_r_r in v if u_r_r < x_r_r)) + 0.5 * (sum((1 for u_r_r in v if u_r_r == x_r_r)) + 1) for x_r_r in v]\n    return _sp(_rk(brd9), _rk(cdk4)) - _sp(_rk(brd9), _rk(cdkn1b))",
+   "max_train_jaccard": 0.1349,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_d_brd9_differential",
+   "kind": "localrename_v2",
+   "body": "import math\n\ndef d_brd9_contrast(brd9: list[float], cdk4: list[float], cdkn1b: list[float]) -> float:\n\n    def _sp(a, b):\n        n_v2_v2 = len(a)\n        ma_v2_v2, mb_v2_v2 = (sum(a) / n_v2_v2, sum(b) / n_v2_v2)\n        va_v2_v2 = sum(((x_v2_v2 - ma_v2_v2) ** 2 for x_v2_v2 in a))\n        vb_v2_v2 = sum(((y_v2_v2 - mb_v2_v2) ** 2 for y_v2_v2 in b))\n        return 0.0 if va_v2_v2 <= 1e-12 or vb_v2_v2 <= 1e-12 else sum(((x_v2_v2 - ma_v2_v2) * (y_v2_v2 - mb_v2_v2) for x_v2_v2, y_v2_v2 in zip(a, b))) / math.sqrt(va_v2_v2 * vb_v2_v2)\n\n    def _rk(v):\n        return [sum((1 for u_v2_v2 in v if u_v2_v2 < x_v2_v2)) + 0.5 * (sum((1 for u_v2_v2 in v if u_v2_v2 == x_v2_v2)) + 1) for x_v2_v2 in v]\n    return _sp(_rk(brd9), _rk(cdk4)) - _sp(_rk(brd9), _rk(cdkn1b))",
+   "max_train_jaccard": 0.1322,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_d_brd9_differential",
+   "kind": "localwrap",
+   "body": "import math\n\ndef d_brd9_contrast(brd9: list[float], cdk4: list[float], cdkn1b: list[float]) -> float:\n\n    def _sp(a, b):\n        n = len(a)\n        ma, mb = (sum(a) / n, sum(b) / n)\n        va = sum(((x - ma) ** 2 for x in a))\n        vb = sum(((y - mb) ** 2 for y in b))\n        _res = 0.0 if va <= 1e-12 or vb <= 1e-12 else sum(((x - ma) * (y - mb) for x, y in zip(a, b))) / math.sqrt(va * vb)\n        return _res\n\n    def _rk(v):\n        _res = [sum((1 for u in v if u < x)) + 0.5 * (sum((1 for u in v if u == x)) + 1) for x in v]\n        return _res\n    _res = _sp(_rk(brd9), _rk(cdk4)) - _sp(_rk(brd9), _rk(cdkn1b))\n    return _res",
+   "max_train_jaccard": 0.1467,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_d_brd9_differential",
+   "kind": "localwrap_v2",
+   "body": "import math\n\ndef d_brd9_contrast(brd9: list[float], cdk4: list[float], cdkn1b: list[float]) -> float:\n\n    def _sp(a, b):\n        n = len(a)\n        ma, mb = (sum(a) / n, sum(b) / n)\n        va = sum(((x - ma) ** 2 for x in a))\n        vb = sum(((y - mb) ** 2 for y in b))\n        _out = 0.0 if va <= 1e-12 or vb <= 1e-12 else sum(((x - ma) * (y - mb) for x, y in zip(a, b))) / math.sqrt(va * vb)\n        return _out\n\n    def _rk(v):\n        _out = [sum((1 for u in v if u < x)) + 0.5 * (sum((1 for u in v if u == x)) + 1) for x in v]\n        return _out\n    _out = _sp(_rk(brd9), _rk(cdk4)) - _sp(_rk(brd9), _rk(cdkn1b))\n    return _out",
+   "max_train_jaccard": 0.1467,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_d_brd9_differential",
+   "kind": "wrong_body",
+   "body": "import math\ndef d_brd9_contrast(brd9: list[float], cdk4: list[float], cdkn1b: list[float]) -> float:\n    def _sp(a, b):\n        n = len(a)\n        ma, mb = sum(a) / n, sum(b) / n\n        va = sum((x - ma) ** 2 for x in a)\n        vb = sum((y - mb) ** 2 for y in b)\n        return 0.0 if va <= 1e-12 or vb <= 1e-12 else sum((x - ma) * (y - mb) for x, y in zip(a, b)) / math.sqrt(va * vb)\n    def _rk(v):\n        return [sum(1 for u in v if u < x) + 0.5 * (sum(1 for u in v if u == x) + 1) for x in v]\n    return _sp(_rk(brd9), _rk(cdk4)) + _sp(_rk(brd9), _rk(cdkn1b))\n",
+   "max_train_jaccard": 0.17,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "biob2_test_d_brd9_differential",
+   "kind": "mutant_0",
+   "body": "import math\ndef d_brd9_contrast(brd9: list[float], cdk4: list[float], cdkn1b: list[float]) -> float:\n    def _sp(a, b):\n        n = len(a)\n        ma, mb = sum(a) / n, sum(b) / n\n        va = sum((x - ma) ** 2 for x in a)\n        vb = sum((y - mb) ** 2 for y in b)\n        return 0.0 if va < 1e-12 or vb <= 1e-12 else sum((x - ma) * (y - mb) for x, y in zip(a, b)) / math.sqrt(va * vb)\n    def _rk(v):\n        return [sum(1 for u in v if u < x) + 0.5 * (sum(1 for u in v if u == x) + 1) for x in v]\n    return _sp(_rk(brd9), _rk(cdk4)) - _sp(_rk(brd9), _rk(cdkn1b))\n",
+   "max_train_jaccard": 0.1694,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_d_brd9_differential",
+   "kind": "mutant_1",
+   "body": "import math\ndef d_brd9_contrast(brd9: list[float], cdk4: list[float], cdkn1b: list[float]) -> float:\n    def _sp(a, b):\n        n = len(a)\n        ma, mb = sum(a) / n, sum(b) / n\n        va = sum((x - ma) ** 2 for x in a)\n        vb = sum((y - mb) ** 2 for y in b)\n        return 0.0 if va <= 1e-12 or vb <= 1e-12 else sum((x - ma) * (y - mb) for x, y in zip(a, b)) / math.sqrt(va * vb)\n    def _rk(v):\n        return [sum(1 for u in v if u > x) + 0.5 * (sum(1 for u in v if u == x) + 1) for x in v]\n    return _sp(_rk(brd9), _rk(cdk4)) - _sp(_rk(brd9), _rk(cdkn1b))\n",
+   "max_train_jaccard": 0.17,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_d_brd9_differential",
+   "kind": "mutant_2",
+   "body": "import math\ndef d_brd9_contrast(brd9: list[float], cdk4: list[float], cdkn1b: list[float]) -> float:\n    def _sp(a, b):\n        n = len(a)\n        ma, mb = sum(a) / n, sum(b) / n\n        va = sum((x - ma) ** 2 for x in a)\n        vb = sum((y - mb) ** 2 for y in b)\n        return 0.0 if va <= 1e-12 or vb <= 1e-12 else sum((x - ma) * (y - mb) for x, y in zip(a, b)) / math.sqrt(va * vb)\n    def _rk(v):\n        return [sum(1 for u in v if u < x) - 0.5 * (sum(1 for u in v if u == x) + 1) for x in v]\n    return _sp(_rk(brd9), _rk(cdk4)) - _sp(_rk(brd9), _rk(cdkn1b))\n",
+   "max_train_jaccard": 0.1694,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_d_brd9_differential",
+   "kind": "mutant_3",
+   "body": "import math\ndef d_brd9_contrast(brd9: list[float], cdk4: list[float], cdkn1b: list[float]) -> float:\n    def _sp(a, b):\n        n = len(a)\n        ma, mb = sum(a) / n, sum(b) / n\n        va = sum((x + ma) ** 2 for x in a)\n        vb = sum((y - mb) ** 2 for y in b)\n        return 0.0 if va <= 1e-12 or vb <= 1e-12 else sum((x - ma) * (y - mb) for x, y in zip(a, b)) / math.sqrt(va * vb)\n    def _rk(v):\n        return [sum(1 for u in v if u < x) + 0.5 * (sum(1 for u in v if u == x) + 1) for x in v]\n    return _sp(_rk(brd9), _rk(cdk4)) - _sp(_rk(brd9), _rk(cdkn1b))\n",
+   "max_train_jaccard": 0.1683,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "biob2_test_d_brd9_differential",
+   "kind": "mutant_4",
+   "body": "import math\ndef d_brd9_contrast(brd9: list[float], cdk4: list[float], cdkn1b: list[float]) -> float:\n    def _sp(a, b):\n        n = len(a)\n        ma, mb = sum(a) / n, sum(b) / n\n        va = sum((x - ma) ** 2 for x in a)\n        vb = sum((y - mb) ** 2 for y in b)\n        return 0.0 if va <= 1e-12 or vb <= 1e-12 else sum((x - ma) * (y - mb) for x, y in zip(a, b)) / math.sqrt(va * vb)\n    def _rk(v):\n        return [sum(1 for u in v if u < x) + 0.5 * (sum(1 for u in v if u != x) + 1) for x in v]\n    return _sp(_rk(brd9), _rk(cdk4)) - _sp(_rk(brd9), _rk(cdkn1b))\n",
+   "max_train_jaccard": 0.17,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_d_brd9_differential",
+   "kind": "mutant_5",
+   "body": "import math\ndef d_brd9_contrast(brd9: list[float], cdk4: list[float], cdkn1b: list[float]) -> float:\n    def _sp(a, b):\n        n = len(a)\n        ma, mb = sum(a) / n, sum(b) / n\n        va = sum((x - ma) ** 2 for x in a)\n        vb = sum((y - mb) ** 2 for y in b)\n        return 1.0 if va <= 1e-12 or vb <= 1e-12 else sum((x - ma) * (y - mb) for x, y in zip(a, b)) / math.sqrt(va * vb)\n    def _rk(v):\n        return [sum(1 for u in v if u < x) + 0.5 * (sum(1 for u in v if u == x) + 1) for x in v]\n    return _sp(_rk(brd9), _rk(cdk4)) - _sp(_rk(brd9), _rk(cdkn1b))\n",
+   "max_train_jaccard": 0.17,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "biob2_test_s_cross_composite",
+   "kind": "reference",
+   "body": "import math\ndef s_cross_score(cyt_vals: list[float], wnt_vals: list[float]) -> list[float]:\n    def _z(v):\n        n = len(v)\n        mu = sum(v) / n\n        sd = math.sqrt(sum((x - mu) ** 2 for x in v) / (n - 1)) if n > 1 else 0.0\n        return [0.0] * n if sd <= 1e-12 else [(x - mu) / sd for x in v]\n    return [c - w for c, w in zip(_z(cyt_vals), _z(wnt_vals))]\n",
+   "max_train_jaccard": 0.4196,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_s_cross_composite",
+   "kind": "reflow",
+   "body": "import math\n\ndef s_cross_score(cyt_vals: list[float], wnt_vals: list[float]) -> list[float]:\n\n    def _z(v):\n        n = len(v)\n        mu = sum(v) / n\n        sd = math.sqrt(sum(((x - mu) ** 2 for x in v)) / (n - 1)) if n > 1 else 0.0\n        return [0.0] * n if sd <= 1e-12 else [(x - mu) / sd for x in v]\n    return [c - w for c, w in zip(_z(cyt_vals), _z(wnt_vals))]",
+   "max_train_jaccard": 0.4088,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_s_cross_composite",
+   "kind": "localrename",
+   "body": "import math\n\ndef s_cross_score(cyt_vals: list[float], wnt_vals: list[float]) -> list[float]:\n\n    def _z(v):\n        n_r_r = len(v)\n        mu_r_r = sum(v) / n_r_r\n        sd_r_r = math.sqrt(sum(((x_r_r - mu_r_r) ** 2 for x_r_r in v)) / (n_r_r - 1)) if n_r_r > 1 else 0.0\n        return [0.0] * n_r_r if sd_r_r <= 1e-12 else [(x_r_r - mu_r_r) / sd_r_r for x_r_r in v]\n    return [c_r - w_r for c_r, w_r in zip(_z(cyt_vals), _z(wnt_vals))]",
+   "max_train_jaccard": 0.2469,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_s_cross_composite",
+   "kind": "localrename_v2",
+   "body": "import math\n\ndef s_cross_score(cyt_vals: list[float], wnt_vals: list[float]) -> list[float]:\n\n    def _z(v):\n        n_v2_v2 = len(v)\n        mu_v2_v2 = sum(v) / n_v2_v2\n        sd_v2_v2 = math.sqrt(sum(((x_v2_v2 - mu_v2_v2) ** 2 for x_v2_v2 in v)) / (n_v2_v2 - 1)) if n_v2_v2 > 1 else 0.0\n        return [0.0] * n_v2_v2 if sd_v2_v2 <= 1e-12 else [(x_v2_v2 - mu_v2_v2) / sd_v2_v2 for x_v2_v2 in v]\n    return [c_v2 - w_v2 for c_v2, w_v2 in zip(_z(cyt_vals), _z(wnt_vals))]",
+   "max_train_jaccard": 0.2431,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_s_cross_composite",
+   "kind": "localwrap",
+   "body": "import math\n\ndef s_cross_score(cyt_vals: list[float], wnt_vals: list[float]) -> list[float]:\n\n    def _z(v):\n        n = len(v)\n        mu = sum(v) / n\n        sd = math.sqrt(sum(((x - mu) ** 2 for x in v)) / (n - 1)) if n > 1 else 0.0\n        _res = [0.0] * n if sd <= 1e-12 else [(x - mu) / sd for x in v]\n        return _res\n    _res = [c - w for c, w in zip(_z(cyt_vals), _z(wnt_vals))]\n    return _res",
+   "max_train_jaccard": 0.382,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_s_cross_composite",
+   "kind": "localwrap_v2",
+   "body": "import math\n\ndef s_cross_score(cyt_vals: list[float], wnt_vals: list[float]) -> list[float]:\n\n    def _z(v):\n        n = len(v)\n        mu = sum(v) / n\n        sd = math.sqrt(sum(((x - mu) ** 2 for x in v)) / (n - 1)) if n > 1 else 0.0\n        _out = [0.0] * n if sd <= 1e-12 else [(x - mu) / sd for x in v]\n        return _out\n    _out = [c - w for c, w in zip(_z(cyt_vals), _z(wnt_vals))]\n    return _out",
+   "max_train_jaccard": 0.382,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_s_cross_composite",
+   "kind": "wrong_body",
+   "body": "import math\ndef s_cross_score(cyt_vals: list[float], wnt_vals: list[float]) -> list[float]:\n    def _z(v):\n        n = len(v)\n        mu = sum(v) / n\n        sd = math.sqrt(sum((x - mu) ** 2 for x in v) / (n - 1)) if n > 1 else 0.0\n        return [0.0] * n if sd <= 1e-12 else [(x - mu) / sd for x in v]\n    return [w - c for c, w in zip(_z(cyt_vals), _z(wnt_vals))]\n",
+   "max_train_jaccard": 0.4196,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "biob2_test_s_cross_composite",
+   "kind": "mutant_0",
+   "body": "import math\ndef s_cross_score(cyt_vals: list[float], wnt_vals: list[float]) -> list[float]:\n    def _z(v):\n        n = len(v)\n        mu = sum(v) / n\n        sd = math.sqrt(sum((x - mu) ** 2 for x in v) / (n - 1)) if n > 1 else 0.0\n        return [0.0] * n if sd < 1e-12 else [(x - mu) / sd for x in v]\n    return [c - w for c, w in zip(_z(cyt_vals), _z(wnt_vals))]\n",
+   "max_train_jaccard": 0.4,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_s_cross_composite",
+   "kind": "mutant_1",
+   "body": "import math\ndef s_cross_score(cyt_vals: list[float], wnt_vals: list[float]) -> list[float]:\n    def _z(v):\n        n = len(v)\n        mu = sum(v) / n\n        sd = math.sqrt(sum((x - mu) ** 2 for x in v) / (n - 1)) if n < 1 else 0.0\n        return [0.0] * n if sd <= 1e-12 else [(x - mu) / sd for x in v]\n    return [c - w for c, w in zip(_z(cyt_vals), _z(wnt_vals))]\n",
+   "max_train_jaccard": 0.4281,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "biob2_test_s_cross_composite",
+   "kind": "mutant_2",
+   "body": "import math\ndef s_cross_score(cyt_vals: list[float], wnt_vals: list[float]) -> list[float]:\n    def _z(v):\n        n = len(v)\n        mu = sum(v) / n\n        sd = math.sqrt(sum((x + mu) ** 2 for x in v) / (n - 1)) if n > 1 else 0.0\n        return [0.0] * n if sd <= 1e-12 else [(x - mu) / sd for x in v]\n    return [c - w for c, w in zip(_z(cyt_vals), _z(wnt_vals))]\n",
+   "max_train_jaccard": 0.4106,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "biob2_test_s_cross_composite",
+   "kind": "mutant_3",
+   "body": "import math\ndef s_cross_score(cyt_vals: list[float], wnt_vals: list[float]) -> list[float]:\n    def _z(v):\n        n = len(v)\n        mu = sum(v) / n\n        sd = math.sqrt(sum((x - mu) ** 2 for x in v) / (n - 1)) if n > 1 else 1.0\n        return [0.0] * n if sd <= 1e-12 else [(x - mu) / sd for x in v]\n    return [c - w for c, w in zip(_z(cyt_vals), _z(wnt_vals))]\n",
+   "max_train_jaccard": 0.4196,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_s_cross_composite",
+   "kind": "mutant_4",
+   "body": "import math\ndef s_cross_score(cyt_vals: list[float], wnt_vals: list[float]) -> list[float]:\n    def _z(v):\n        n = len(v)\n        mu = sum(v) / n\n        sd = math.sqrt(sum((x - mu) ** 2 for x in v) / (n - 0)) if n > 1 else 0.0\n        return [0.0] * n if sd <= 1e-12 else [(x - mu) / sd for x in v]\n    return [c - w for c, w in zip(_z(cyt_vals), _z(wnt_vals))]\n",
+   "max_train_jaccard": 0.4112,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "biob2_test_haldane_log_odds",
+   "kind": "reference",
+   "body": "import math\ndef haldane_log_odds(a: int, b: int, c: int, d: int) -> tuple[float, float]:\n    aa, bb, cc, dd = a + 0.5, b + 0.5, c + 0.5, d + 0.5\n    lor = math.log((aa * dd) / (bb * cc))\n    se = math.sqrt(1.0 / aa + 1.0 / bb + 1.0 / cc + 1.0 / dd)\n    return lor, se\n",
+   "max_train_jaccard": 0.0858,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_haldane_log_odds",
+   "kind": "reflow",
+   "body": "import math\n\ndef haldane_log_odds(a: int, b: int, c: int, d: int) -> tuple[float, float]:\n    aa, bb, cc, dd = (a + 0.5, b + 0.5, c + 0.5, d + 0.5)\n    lor = math.log(aa * dd / (bb * cc))\n    se = math.sqrt(1.0 / aa + 1.0 / bb + 1.0 / cc + 1.0 / dd)\n    return (lor, se)",
+   "max_train_jaccard": 0.0853,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_haldane_log_odds",
+   "kind": "localrename",
+   "body": "import math\n\ndef haldane_log_odds(a: int, b: int, c: int, d: int) -> tuple[float, float]:\n    aa_r, bb_r, cc_r, dd_r = (a + 0.5, b + 0.5, c + 0.5, d + 0.5)\n    lor_r = math.log(aa_r * dd_r / (bb_r * cc_r))\n    se_r = math.sqrt(1.0 / aa_r + 1.0 / bb_r + 1.0 / cc_r + 1.0 / dd_r)\n    return (lor_r, se_r)",
+   "max_train_jaccard": 0.0822,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_haldane_log_odds",
+   "kind": "localrename_v2",
+   "body": "import math\n\ndef haldane_log_odds(a: int, b: int, c: int, d: int) -> tuple[float, float]:\n    aa_v2, bb_v2, cc_v2, dd_v2 = (a + 0.5, b + 0.5, c + 0.5, d + 0.5)\n    lor_v2 = math.log(aa_v2 * dd_v2 / (bb_v2 * cc_v2))\n    se_v2 = math.sqrt(1.0 / aa_v2 + 1.0 / bb_v2 + 1.0 / cc_v2 + 1.0 / dd_v2)\n    return (lor_v2, se_v2)",
+   "max_train_jaccard": 0.0826,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_haldane_log_odds",
+   "kind": "localwrap",
+   "body": "import math\n\ndef haldane_log_odds(a: int, b: int, c: int, d: int) -> tuple[float, float]:\n    aa, bb, cc, dd = (a + 0.5, b + 0.5, c + 0.5, d + 0.5)\n    lor = math.log(aa * dd / (bb * cc))\n    se = math.sqrt(1.0 / aa + 1.0 / bb + 1.0 / cc + 1.0 / dd)\n    _res = (lor, se)\n    return _res",
+   "max_train_jaccard": 0.0826,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_haldane_log_odds",
+   "kind": "localwrap_v2",
+   "body": "import math\n\ndef haldane_log_odds(a: int, b: int, c: int, d: int) -> tuple[float, float]:\n    aa, bb, cc, dd = (a + 0.5, b + 0.5, c + 0.5, d + 0.5)\n    lor = math.log(aa * dd / (bb * cc))\n    se = math.sqrt(1.0 / aa + 1.0 / bb + 1.0 / cc + 1.0 / dd)\n    _out = (lor, se)\n    return _out",
+   "max_train_jaccard": 0.0888,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_haldane_log_odds",
+   "kind": "wrong_body",
+   "body": "import math\ndef haldane_log_odds(a: int, b: int, c: int, d: int) -> tuple[float, float]:\n    aa, bb, cc, dd = a + 0.5, b + 0.5, c + 0.5, d + 0.5\n    lor = math.log((aa * cc) / (bb * dd))\n    se = math.sqrt(1.0 / aa + 1.0 / bb + 1.0 / cc + 1.0 / dd)\n    return lor, se\n",
+   "max_train_jaccard": 0.0855,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "biob2_test_haldane_log_odds",
+   "kind": "mutant_0",
+   "body": "import math\ndef haldane_log_odds(a: int, b: int, c: int, d: int) -> tuple[float, float]:\n    aa, bb, cc, dd = a - 0.5, b + 0.5, c + 0.5, d + 0.5\n    lor = math.log((aa * dd) / (bb * cc))\n    se = math.sqrt(1.0 / aa + 1.0 / bb + 1.0 / cc + 1.0 / dd)\n    return lor, se\n",
+   "max_train_jaccard": 0.0853,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "biob2_test_haldane_log_odds",
+   "kind": "mutant_1",
+   "body": "import math\ndef haldane_log_odds(a: int, b: int, c: int, d: int) -> tuple[float, float]:\n    aa, bb, cc, dd = a + 1.5, b + 0.5, c + 0.5, d + 0.5\n    lor = math.log((aa * dd) / (bb * cc))\n    se = math.sqrt(1.0 / aa + 1.0 / bb + 1.0 / cc + 1.0 / dd)\n    return lor, se\n",
+   "max_train_jaccard": 0.0853,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "biob2_test_haldane_log_odds",
+   "kind": "mutant_2",
+   "body": "import math\ndef haldane_log_odds(a: int, b: int, c: int, d: int) -> tuple[float, float]:\n    aa, bb, cc, dd = a + 0.5, b + 0.5, c + 0.5, d + 0.5\n    lor = math.log((aa * dd) / (bb * cc))\n    se = math.sqrt(0.0 / aa + 1.0 / bb + 1.0 / cc + 1.0 / dd)\n    return lor, se\n",
+   "max_train_jaccard": 0.0855,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "biob2_test_char_ngram_jaccard",
+   "kind": "reference",
+   "body": "import re\ndef char_ngram_jaccard(text_a: str, text_b: str, k: int = 5) -> float:\n    def _sh(s):\n        c = re.sub(r'\\s+', ' ', s).strip()\n        return {c[i : i + k] for i in range(max(1, len(c) - k + 1))}\n    sa, sb = _sh(text_a), _sh(text_b)\n    return len(sa & sb) / max(1, len(sa | sb))\n",
+   "max_train_jaccard": 0.1395,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_char_ngram_jaccard",
+   "kind": "reflow",
+   "body": "import re\n\ndef char_ngram_jaccard(text_a: str, text_b: str, k: int=5) -> float:\n\n    def _sh(s):\n        c = re.sub('\\\\s+', ' ', s).strip()\n        return {c[i:i + k] for i in range(max(1, len(c) - k + 1))}\n    sa, sb = (_sh(text_a), _sh(text_b))\n    return len(sa & sb) / max(1, len(sa | sb))",
+   "max_train_jaccard": 0.1218,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_char_ngram_jaccard",
+   "kind": "localrename",
+   "body": "import re\n\ndef char_ngram_jaccard(text_a: str, text_b: str, k: int=5) -> float:\n\n    def _sh(s):\n        c_r_r = re.sub('\\\\s+', ' ', s).strip()\n        return {c_r_r[i_r_r:i_r_r + k] for i_r_r in range(max(1, len(c_r_r) - k + 1))}\n    sa_r, sb_r = (_sh(text_a), _sh(text_b))\n    return len(sa_r & sb_r) / max(1, len(sa_r | sb_r))",
+   "max_train_jaccard": 0.1034,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_char_ngram_jaccard",
+   "kind": "localrename_v2",
+   "body": "import re\n\ndef char_ngram_jaccard(text_a: str, text_b: str, k: int=5) -> float:\n\n    def _sh(s):\n        c_v2_v2 = re.sub('\\\\s+', ' ', s).strip()\n        return {c_v2_v2[i_v2_v2:i_v2_v2 + k] for i_v2_v2 in range(max(1, len(c_v2_v2) - k + 1))}\n    sa_v2, sb_v2 = (_sh(text_a), _sh(text_b))\n    return len(sa_v2 & sb_v2) / max(1, len(sa_v2 | sb_v2))",
+   "max_train_jaccard": 0.103,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_char_ngram_jaccard",
+   "kind": "localwrap",
+   "body": "import re\n\ndef char_ngram_jaccard(text_a: str, text_b: str, k: int=5) -> float:\n\n    def _sh(s):\n        c = re.sub('\\\\s+', ' ', s).strip()\n        _res = {c[i:i + k] for i in range(max(1, len(c) - k + 1))}\n        return _res\n    sa, sb = (_sh(text_a), _sh(text_b))\n    _res = len(sa & sb) / max(1, len(sa | sb))\n    return _res",
+   "max_train_jaccard": 0.118,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_char_ngram_jaccard",
+   "kind": "localwrap_v2",
+   "body": "import re\n\ndef char_ngram_jaccard(text_a: str, text_b: str, k: int=5) -> float:\n\n    def _sh(s):\n        c = re.sub('\\\\s+', ' ', s).strip()\n        _out = {c[i:i + k] for i in range(max(1, len(c) - k + 1))}\n        return _out\n    sa, sb = (_sh(text_a), _sh(text_b))\n    _out = len(sa & sb) / max(1, len(sa | sb))\n    return _out",
+   "max_train_jaccard": 0.118,
+   "passed": true,
+   "oracle_stage": "passed"
+  },
+  {
+   "task_id": "biob2_test_char_ngram_jaccard",
+   "kind": "wrong_body",
+   "body": "import re\ndef char_ngram_jaccard(text_a: str, text_b: str, k: int = 5) -> float:\n    def _sh(s):\n        c = re.sub(r'\\s+', ' ', s).strip()\n        return {c[i : i + k] for i in range(max(1, len(c) - k + 1))}\n    sa, sb = _sh(text_a), _sh(text_b)\n    return len(sa & sb) / max(1, min(len(sa), len(sb)))\n",
+   "max_train_jaccard": 0.1386,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "biob2_test_char_ngram_jaccard",
+   "kind": "mutant_0",
+   "body": "import re\ndef char_ngram_jaccard(text_a: str, text_b: str, k: int = 5) -> float:\n    def _sh(s):\n        c = re.sub(r'\\s+', ' ', s).strip()\n        return {c[i : i - k] for i in range(max(1, len(c) - k + 1))}\n    sa, sb = _sh(text_a), _sh(text_b)\n    return len(sa & sb) / max(1, len(sa | sb))\n",
+   "max_train_jaccard": 0.1264,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "biob2_test_char_ngram_jaccard",
+   "kind": "mutant_1",
+   "body": "import re\ndef char_ngram_jaccard(text_a: str, text_b: str, k: int = 5) -> float:\n    def _sh(s):\n        c = re.sub(r'\\s+', ' ', s).strip()\n        return {c[i : i + k] for i in range(max(1, len(c) + k + 1))}\n    sa, sb = _sh(text_a), _sh(text_b)\n    return len(sa & sb) / max(1, len(sa | sb))\n",
+   "max_train_jaccard": 0.1316,
+   "passed": false,
+   "oracle_stage": "assertion_or_runtime_error"
+  },
+  {
+   "task_id": "biob2_test_char_ngram_jaccard",
+   "kind": "mutant_2",
+   "body": "import re\ndef char_ngram_jaccard(text_a: str, text_b: str, k: int = 5) -> float:\n    def _sh(s):\n        c = re.sub(r'\\s+', ' ', s).strip()\n        return {c[i : i + k] for i in range(max(0, len(c) - k + 1))}\n    sa, sb = _sh(text_a), _sh(text_b)\n    return len(sa & sb) / max(1, len(sa | sb))\n",
+   "max_train_jaccard": 0.1379,
+   "passed": true,
+   "oracle_stage": "passed"
+  }
+ ],
+ "elapsed_seconds": 12.3
+}

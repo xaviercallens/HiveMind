@@ -68,6 +68,13 @@ def test_stage_and_verify_real_bundle_plus_live_cascade(tmp_path: Path) -> None:
     assert {"rust_verus", "bio", "quantum"} <= r0_domains
     assert "rust_verus" in readme and "NO_SIGNIFICANT_GAIN" in readme
     assert snap["metrics"]["alice_bob_cat_fpga_demo"]["lean4_theorem_count"] == 17
+    r4 = snap["metrics"]["run4_leanlm_order_sensitive"]
+    assert r4 is not None and r4["treatment_trap_auroc"] == pytest.approx(0.7039, abs=1e-4)
+    assert r4["treatment_cve_norm_dpo_auroc"] == pytest.approx(0.9188, abs=1e-4)
+    assert "Run 4" in readme and "0.7039" in readme
+    b2_banks = {b["domain"]: b for b in snap["metrics"]["b2_sealed_candidate_banks"]}
+    assert b2_banks["quantum"]["n_requirement_met"] is True and b2_banks["quantum"]["n"] == 114
+    assert b2_banks["bio"]["n_requirement_met"] is True and b2_banks["bio"]["n"] == 131
 
     zmeta = json.loads((out_dir / "ZENODO_METADATA.json").read_text(encoding="utf-8"))
     assert zmeta["metadata"]["license"] == "cc-by-4.0"

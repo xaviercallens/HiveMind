@@ -547,6 +547,29 @@ def summarize_gwaya_jepa_x2_models() -> dict[str, Any]:
 
 
 GWAYA_DOMAIN_VERIFY_SCHEMA: str = "hivemind.jepa_x2.gwaya_domain_verify/1"
+GWAYA_SANDBOX_STATUS_SCHEMA: str = "hivemind.jepa_x2.gwaya_sandbox_status/1"
+
+
+def get_gwaya_sandbox_status(*, run_probes: bool = False, allow_rlimit_fallback: bool = True) -> dict[str, Any]:
+    """Return read-only Bubblewrap availability and optional containment probe status."""
+    from hivemind.jepa.gwaya_sandbox import (
+        PROTECTED_T4_PREFIX,
+        find_bwrap_binary,
+        is_bwrap_available,
+        run_sandbox_containment_probes,
+    )
+
+    bwrap_bin = find_bwrap_binary()
+    available = is_bwrap_available() if bwrap_bin else False
+    payload: dict[str, Any] = {
+        "schema": GWAYA_SANDBOX_STATUS_SCHEMA,
+        "bwrap_installed": bwrap_bin is not None,
+        "bwrap_available": available,
+        "protected_t4_prefix": PROTECTED_T4_PREFIX,
+        "recommended_isolation_mode": "bwrap" if available else "rlimit_subprocess",
+        "probes": run_sandbox_containment_probes(allow_rlimit_fallback=allow_rlimit_fallback) if run_probes else None,
+    }
+    return payload
 
 
 def evaluate_gwaya_domain_gate(
@@ -561,6 +584,7 @@ def evaluate_gwaya_domain_gate(
     expected_signature: str | None = None,
     oracle_passed: bool | None = None,
     timeout_s: float = 30.0,
+    require_bwrap: bool = False,
     cascade_log_path: Path | None = None,
     task_id: str | None = None,
     turn: int = 1,
@@ -587,7 +611,12 @@ def evaluate_gwaya_domain_gate(
     failure_diag = ""
 
     if norm_domain in {"math", "math_pot"}:
-        res = evaluate_gwaya_math_pot_gate(candidate, pot_program, timeout_s=min(float(timeout_s), 15.0))
+        res = evaluate_gwaya_math_pot_gate(
+            candidate,
+            pot_program,
+            timeout_s=min(float(timeout_s), 15.0),
+            require_bwrap=bool(require_bwrap),
+        )
         detail = res.to_dict()
         accepted = bool(res.verdict == "VERIFIED")
         gate_kind = "gwaya_v35_math_pot"
@@ -599,6 +628,7 @@ def evaluate_gwaya_domain_gate(
             formal_statement,
             header,
             timeout_s=float(timeout_s),
+            require_bwrap=bool(require_bwrap),
         )
         detail = res_l4.to_dict()
         accepted = bool(res_l4.passed)

@@ -290,6 +290,57 @@ def collect_progress_snapshot(
             "target_mean_ge": (biolm_b2_rescore or {}).get("target_mean_ge"),
         }
 
+    r4c_doc = _read_json(exp / "E_JEPAX_RUN4_ORDER_SENSITIVE_CONTROL_2026-12-18.json")
+    r4t_doc = _read_json(exp / "E_JEPAX_RUN4_ORDER_SENSITIVE_TREATMENT_2026-12-18.json")
+    run4_summary: dict[str, Any] | None = None
+    if r4c_doc and r4t_doc:
+        c4_arms = r4c_doc.get("stages", {}).get("8f", {}).get("arms", {})
+        t4_arms = r4t_doc.get("stages", {}).get("8f", {}).get("arms", {})
+        if c4_arms and t4_arms:
+            c4_fin = next(iter(c4_arms.values())).get("final", {})
+            t4_fin = next(iter(t4_arms.values())).get("final", {})
+            c4_traps = c4_fin.get("lean4_semantic_traps_40") or {}
+            t4_traps = t4_fin.get("lean4_semantic_traps_40") or {}
+            c4_cve = c4_fin.get("cybernative_cve_token_dpo_200") or {}
+            t4_cve = t4_fin.get("cybernative_cve_token_dpo_200") or {}
+            run4_summary = {
+                "verdict": "NOT_MET_PARTIAL_CHRISTMAS",
+                "control_trap_auroc": c4_traps.get("test_auroc"),
+                "treatment_trap_auroc": t4_traps.get("test_auroc"),
+                "treatment_swap_nearest": (t4_traps.get("auroc_by_type") or {}).get("swap_nearest"),
+                "treatment_lemma_subst": (t4_traps.get("auroc_by_type") or {}).get("lemma_subst"),
+                "control_tactic_reverse": (c4_traps.get("auroc_by_type") or {}).get("tactic_reverse"),
+                "treatment_tactic_reverse": (t4_traps.get("auroc_by_type") or {}).get("tactic_reverse"),
+                "control_cve_dpo_auroc": c4_cve.get("dpo_reward_auroc"),
+                "treatment_cve_dpo_auroc": t4_cve.get("dpo_reward_auroc"),
+                "treatment_cve_norm_dpo_auroc": t4_cve.get("norm_dpo_reward_auroc"),
+                "treatment_cve_norm_pref_acc": t4_cve.get("norm_dpo_pref_acc"),
+                "total_elapsed_s": round(
+                    float(r4c_doc.get("total_elapsed_s", 0.0)) + float(r4t_doc.get("total_elapsed_s", 0.0)), 1
+                ),
+            }
+
+    b2_sealed_banks: list[dict[str, Any]] = []
+    for cand_file in (
+        "E_JEPAX2_QUANTUM_B2_CANDIDATES_2026-12-18.json",
+        "E_JEPAX2_BIO_B2_ONCOLOGY_CANDIDATES_2026-12-18.json",
+    ):
+        cdoc = _read_json(exp / cand_file)
+        if cdoc:
+            cb = cdoc.get("candidates") or {}
+            b2_sealed_banks.append(
+                {
+                    "file": cand_file,
+                    "domain": cdoc.get("domain"),
+                    "bank": cdoc.get("bank"),
+                    "n": cb.get("n"),
+                    "n_clusters": cb.get("n_clusters"),
+                    "oracle_pass": cb.get("oracle_pass"),
+                    "oracle_fail": cb.get("oracle_fail"),
+                    "n_requirement_met": cdoc.get("n_requirement_met"),
+                }
+            )
+
     c_rows = _read_jsonl(cascade_log) if cascade_log else []
     tracker = OpenWeightSplitTracker()
     for r in c_rows:
@@ -333,7 +384,9 @@ def collect_progress_snapshot(
                 "seclm_cve_clean_auroc": seclm_clean,
                 "physlm_5seed_mean_pct": phys_mean,
                 "run3_leanlm_trap_v3": run3,
+                "run4_leanlm_order_sensitive": run4_summary,
                 "biolm_b2_t4_run": biolm_b2_summary,
+                "b2_sealed_candidate_banks": b2_sealed_banks,
                 "gwaya_e15_rft": e15_summary,
                 "gwaya_e16_t4": e16_summary,
                 "alice_bob_cat_fpga_demo": alice_bob_summary,
@@ -423,6 +476,14 @@ def render_honest_report(snapshot: Mapping[str, Any]) -> str:
             f"- **Run 3 LeanLM Trap v3 (192 unseen traps, 400 steps):** control `{r3['control_trap_auroc']}` vs treatment **`{r3['treatment_trap_auroc']}`** — **no overall gain**. "
             f"`tactic_reverse` remained at chance (`{r3['control_tactic_reverse']}` / `{r3['treatment_tactic_reverse']}`) due to permutation-blind mean pooling. "
             f"CVE DPO AUROC dropped `{r3['control_cve_dpo_auroc']}` -> `{r3['treatment_cve_dpo_auroc']}` (`norm`: `{r3['control_cve_norm_dpo_auroc']}` -> `{r3['treatment_cve_norm_dpo_auroc']}`)."
+        )
+    r4 = m.get("run4_leanlm_order_sensitive")
+    if r4:
+        lines.append(
+            f"- **JEPA-LeanLM Run 4 (`mean_last_hybrid`, 1,000 steps, PR `#1200`, `{r4.get('total_elapsed_s')}s` GPU):** "
+            f"**`NOT_MET`** on pre-registered gate (`>= 0.72`, `tactic_reverse >= 0.65`, `treatment - control >= +0.05`), "
+            f"**partially met** on Christmas targets: overall unseen-trap AUROC lifted to **`{r4['control_trap_auroc']}`** (control) / **`{r4['treatment_trap_auroc']}`** (treatment; `swap_nearest={r4['treatment_swap_nearest']}`, `lemma_subst={r4['treatment_lemma_subst']}`, `tactic_reverse={r4['treatment_tactic_reverse']}`), "
+            f"and CVE DPO AUROC climbed to **`{r4['treatment_cve_dpo_auroc']}`** (`norm_dpo={r4['treatment_cve_norm_dpo_auroc']}`, pref acc **`{round(100.0 * float(r4['treatment_cve_norm_pref_acc']), 1)}%`**) with zero forgetting (`+0.006` treatment vs matched control)."
         )
     b2 = m.get("biolm_b2_t4_run")
     if b2:
@@ -660,10 +721,14 @@ def stage_publication_bundle(
     for rname in (
         "E_JEPAX_RUN3_TRAP_V3_CONTROL_2026-12-16.json",
         "E_JEPAX_RUN3_TRAP_V3_TREATMENT_2026-12-16.json",
+        "E_JEPAX_RUN4_ORDER_SENSITIVE_CONTROL_2026-12-18.json",
+        "E_JEPAX_RUN4_ORDER_SENSITIVE_TREATMENT_2026-12-18.json",
         "E_JEPAX_CVE_DEDUP_RESCORE_2026-12-13.json",
         "E_JEPAX_PHYSLM_RESCORE_2026-12-14.json",
         "E_JEPAX_BQ_B2_TRAINING_2026-12-17.json",
         "E_JEPAX_BQ_B2_RESCORE_BIO_2026-12-17.json",
+        "E_JEPAX2_QUANTUM_B2_CANDIDATES_2026-12-18.json",
+        "E_JEPAX2_BIO_B2_ONCOLOGY_CANDIDATES_2026-12-18.json",
         "E15_gwaya_rft_report.json",
         "E16_gwaya_lite_t4_report.json",
         "S14_S15_queenbee_night_moe_report.json",

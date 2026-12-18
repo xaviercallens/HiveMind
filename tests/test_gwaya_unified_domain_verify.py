@@ -176,3 +176,40 @@ def test_unified_verify_fastapi_endpoint_and_cascade_summary(tmp_path: Path) -> 
             },
         )
         assert r_l4.status_code == 200 and r_l4.json()["accepted"] is True
+
+
+def test_gwaya_sandbox_status_endpoint_and_require_bwrap_forwarding(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    client = _make_client(tmp_path / "sbx_cascade.jsonl")
+
+    # Read-only status without running probes
+    r_stat = client.get("/v2/jepa-x2/gwaya/sandbox-status")
+    assert r_stat.status_code == 200
+    body = r_stat.json()
+    assert body["schema"] == "hivemind.jepa_x2.gwaya_sandbox_status/1"
+    assert body["protected_t4_prefix"] == "/opt/hivemind/t4"
+    assert body["probes"] is None
+
+    # Status with live containment probes enabled
+    r_probes = client.get("/v2/jepa-x2/gwaya/sandbox-status?run_probes=true")
+    assert r_probes.status_code == 200
+    assert r_probes.json()["probes"]["all_passed"] is True
+
+    # Forwarding require_bwrap=True fails closed when bwrap is absent
+    monkeypatch.delenv("GWAYA_ALLOW_UNISOLATED", raising=False)
+    monkeypatch.setattr("hivemind.jepa.gwaya_sandbox.find_bwrap_binary", lambda _p=None: None)
+    r_req = client.post(
+        "/v2/jepa-x2/gwaya/verify",
+        json={
+            "domain": "math",
+            "candidate": "Result: \\boxed{42}",
+            "pot_program": "```python\nprint(6 * 7)\n```",
+            "require_bwrap": True,
+        },
+    )
+    assert r_req.status_code == 200
+    jb = r_req.json()
+    assert jb["accepted"] is False
+    assert jb["verdict"] == "UNVERIFIED"
+    assert jb["detail"]["reason"] == "sandbox_unavailable"

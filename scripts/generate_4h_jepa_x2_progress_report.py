@@ -282,6 +282,30 @@ def _collect_metrics(exp_dir: Path, cascade_log: Path, dream_log: Path) -> dict[
             "target_mean_ge": (biolm_b2_rescore or {}).get("target_mean_ge"),
         }
 
+    run4_ctrl = _read_json(exp_dir / "E_JEPAX_RUN4_ORDER_SENSITIVE_CONTROL_2026-12-18.json")
+    run4_trt = _read_json(exp_dir / "E_JEPAX_RUN4_ORDER_SENSITIVE_TREATMENT_2026-12-18.json")
+
+    b2_sealed_candidates: list[dict[str, Any]] = []
+    for cand_name in (
+        "E_JEPAX2_QUANTUM_B2_CANDIDATES_2026-12-18.json",
+        "E_JEPAX2_BIO_B2_ONCOLOGY_CANDIDATES_2026-12-18.json",
+    ):
+        cdoc = _read_json(exp_dir / cand_name)
+        if cdoc:
+            cb = cdoc.get("candidates") or {}
+            b2_sealed_candidates.append(
+                {
+                    "file": cand_name,
+                    "domain": cdoc.get("domain"),
+                    "bank": cdoc.get("bank"),
+                    "n": cb.get("n"),
+                    "n_clusters": cb.get("n_clusters"),
+                    "oracle_pass": cb.get("oracle_pass"),
+                    "oracle_fail": cb.get("oracle_fail"),
+                    "n_requirement_met": cdoc.get("n_requirement_met"),
+                }
+            )
+
     cascade = _summarize_cascade(cascade_log)
     dream = _summarize_dream(dream_log, exp_dir=exp_dir)
     phys_mean = None
@@ -293,15 +317,29 @@ def _collect_metrics(exp_dir: Path, cascade_log: Path, dream_log: Path) -> dict[
     if cve:
         seclm_clean = cve.get("models", {}).get("seclm_7b", {}).get("clean_subset", {}).get("dpo_reward_auroc")
 
+    r4c_info = _r3_info(run4_ctrl)
+    if r4c_info and run4_ctrl:
+        r4c_info["elapsed_s"] = run4_ctrl.get("total_elapsed_s")
+    r4t_info = _r3_info(run4_trt)
+    if r4t_info and run4_trt:
+        r4t_info["elapsed_s"] = run4_trt.get("total_elapsed_s")
+        arms = (run4_trt.get("stages") or {}).get("8f", {}).get("arms", {})
+        if arms:
+            fin = next(iter(arms.values())).get("final", {})
+            r4t_info["cve_norm_pref_acc"] = (fin.get("cybernative_cve_token_dpo_200") or {}).get("norm_dpo_pref_acc")
+
     return {
         "run3_control": _r3_info(run3_ctrl),
         "run3_treatment": _r3_info(run3_trt),
+        "run4_control": r4c_info,
+        "run4_treatment": r4t_info,
         "seclm_cve_clean_auroc": seclm_clean,
         "physlm_5seed_mean_pct": phys_mean,
         "gwaya_e15": e15_summary,
         "gwaya_e16": e16_tiers,
         "alice_bob_cat_fpga_demo": alice_bob_summary,
         "biolm_b2_t4_run": biolm_b2_summary,
+        "b2_sealed_candidates": b2_sealed_candidates,
         "night_moe_1": night_summary,
         "honest_auroc_receipts": honest_auroc_receipts,
         "cascade": cascade,
@@ -348,35 +386,58 @@ def _build_proposals(metrics: dict[str, Any]) -> list[dict[str, Any]]:
                 "approval_note": "Phase A autorisee (2026-12-17). Phase B teacher->student exige pre-enregistrement SHA-256 + `--owner-approved`.",
             }
         )
+    r4_trt = metrics.get("run4_treatment") or {}
+    r4_ctrl = metrics.get("run4_control") or {}
     r3_trt = metrics.get("run3_treatment") or {}
-    trev = (r3_trt.get("by_type") or {}).get("tactic_reverse")
-    if trev is not None and float(trev) < 0.60:
+    if r4_trt and r4_ctrl:
+        r4_trev = (r4_trt.get("by_type") or {}).get("tactic_reverse")
         proposals.append(
             {
-                "id": "PROP-P3-RUN4-ORDER-POOLING",
+                "id": "PROP-P3-RUN4-POST-MORTEM-AND-B2-DPO",
                 "priority": "P1",
-                "title": "Executer la file T4 Spot Vague 2 (`Run 4` + `Rust/Bio/Quantum DPO`) et le bench CPU Oncologie",
-                "suggested_branch": "ops/t4-wave2-queue",
+                "title": "Executer les etapes B2 `norm_dpo` (Rust/Bio/Quantum) + bench CPU Oncologie (Run 4 deja termine)",
+                "suggested_branch": "ops/t4-wave2-b2-dpo-and-oncology-cpu",
                 "why_simple_fr": (
-                    f"Sur Run 3, le score sur les preuves inversees est de {trev:.3f} (quasi hasard) "
-                    "parce que le modele fait la moyenne des mots sans regarder l'ordre. "
-                    "La file T4 Spot Vague 2 (`T4_jepa_x2_wave2_run4_b2_dpo_queue.json`, PR #1196) et le bench CPU Oncologie (PR #1192) sont prets dans `main`."
+                    f"Run 4 (PR #1200) a nettement progresse (`0.638 -> {r4_trt.get('trap_auroc')}` global, "
+                    f"`swap_nearest={(r4_trt.get('by_type') or {}).get('swap_nearest')}`, CVE `norm_dpo={r4_trt.get('cve_norm_auroc')}`), "
+                    f"mais `tactic_reverse` plafonne a `{r4_trev}` (< 0.65) : un seul vecteur poole ne suffit pas pour l'ordre des tactiques "
+                    "(la porte deterministe Lean 4.33 `gwaya_lean4_hardened_gate` couvre ce trou a 100 %). "
+                    "Les nouveaux jeux B2 scelles CPU (`#1199` : Quantum `114` paires `79/35`, Bio Oncologie `131` paires `83/48`) sont prets pour `norm_dpo` T4."
                 ),
-                "action": "Lancer `python3 scripts/run_t4_benchmark_queue.py --queue artifacts/experiments/T4_jepa_x2_wave2_run4_b2_dpo_queue.json --hours 4.0` et sur CPU `scripts/run_jepa_leanlm_oncology_bench.py`.",
+                "action": "Lancer `python3 scripts/run_t4_benchmark_queue.py --queue artifacts/experiments/T4_jepa_x2_wave2_run4_b2_dpo_queue.json --hours 3.5` et sur CPU `scripts/run_jepa_leanlm_oncology_bench.py`.",
                 "requires_owner_approval": False,
             }
         )
+    else:
+        trev = (r3_trt.get("by_type") or {}).get("tactic_reverse")
+        if trev is not None and float(trev) < 0.60:
+            proposals.append(
+                {
+                    "id": "PROP-P3-RUN4-ORDER-POOLING",
+                    "priority": "P1",
+                    "title": "Executer la file T4 Spot Vague 2 (`Run 4` + `Rust/Bio/Quantum DPO`) et le bench CPU Oncologie",
+                    "suggested_branch": "ops/t4-wave2-queue",
+                    "why_simple_fr": (
+                        f"Sur Run 3, le score sur les preuves inversees est de {trev:.3f} (quasi hasard) "
+                        "parce que le modele fait la moyenne des mots sans regarder l'ordre. "
+                        "La file T4 Spot Vague 2 (`T4_jepa_x2_wave2_run4_b2_dpo_queue.json`, PR #1196) et le bench CPU Oncologie (PR #1192) sont prets dans `main`."
+                    ),
+                    "action": "Lancer `python3 scripts/run_t4_benchmark_queue.py --queue artifacts/experiments/T4_jepa_x2_wave2_run4_b2_dpo_queue.json --hours 4.0` et sur CPU `scripts/run_jepa_leanlm_oncology_bench.py`.",
+                    "requires_owner_approval": False,
+                }
+            )
     proposals.append(
         {
             "id": "PROP-P4-EXPANDED-B2-AND-DPO-REWARD",
             "priority": "P1",
-            "title": "Analyser l'echec BioLM B2 it1 (budget GPU atteint) et passer en DPO intra-cluster rapide",
+            "title": "Passer BioLM / Quantum / Rust en `norm_dpo` hors-ligne sur les jeux B2 scelles (`#1199`)",
             "suggested_branch": "ops/t4-b2-nearmiss-dpo",
             "why_simple_fr": (
                 "Le run nocturne BioLM B2 (PR #1194) a consomme 4,08 h pour une seule iteration (`val_composite 65.56 -> 62.11`, `NOT_MET`, 5-graines `85.73` vs cible `94.0`). "
-                "L'entrainement direct `norm_dpo` sur candidats pre-generes (`train_jepa_x2_nearmiss_dpo_t4.py`) evite le cout d'echantillonnage en ligne."
+                "A l'inverse, `norm_dpo` sur Run 4 a atteint `0.9188` AUROC (`97.0%` pref acc) sur CVE. "
+                "L'entrainement direct `norm_dpo` sur les jeux B2 scelles CPU (`#1199`) evite l'echantillonnage en ligne couteux."
             ),
-            "action": "Executer les etapes 4-6 de `T4_jepa_x2_wave2_run4_b2_dpo_queue.json` puis scorer avec `score_jepa_x2_honest_auroc.py`.",
+            "action": "Executer `T4_jepa_x2_wave2_run4_b2_dpo_queue.json` (etapes B2 R0 + `norm_dpo` Rust/Bio/Quantum) puis scorer avec `score_jepa_x2_honest_auroc.py`.",
             "requires_owner_approval": False,
         }
     )
@@ -388,7 +449,7 @@ def _build_proposals(metrics: dict[str, Any]) -> list[dict[str, Any]]:
             "suggested_branch": "ops/publish-jepa-x2-gwaya-progress",
             "why_simple_fr": (
                 "L'assembleur fail-closed `scripts/publish_jepa_x2_gwaya_progress.py` integre desormais "
-                "les recus R0 Rust/Bio/Quantum (#1180), BioLM B2 NOT_MET (#1194), et les 4 portes GWAYA (#1190, #1193, #1196). "
+                "Run 4 (`#1200`), les jeux B2 scelles (`#1199`), les recus R0 Rust/Bio/Quantum (`#1180`), BioLM B2 NOT_MET (`#1194`) et les 4 portes GWAYA (`#1190`, `#1193`, `#1196`, `#1198`). "
                 "Des que `ZENODO_TOKEN`/`HF_TOKEN` sont fournis, on publie les scores reels et les resultats nuls sans sur-vendre."
             ),
             "action": "Executer `scripts/publish_jepa_x2_gwaya_progress.py --version <v> --publish-zenodo --publish-hf`.",
@@ -421,7 +482,26 @@ def render_markdown(stamp_utc: str, metrics: dict[str, Any], proposals: list[dic
         lines.append(
             f"- **Enseignement GWAYA E15 (post-traitement vs RFT sur 1.5B, n=257) :** la boucle deterministe apporte **`+{e15['loop_c1_minus_c0_pt']:.2f} pt`** "
             f"(`p={e15['loop_c1_minus_c0_p']:.2e}`), contre seulement `{e15['rft_c2_minus_c0_pt']:+.2f} pt` (`p={e15['rft_c2_minus_c0_p']:.3f}`, non significatif) pour le re-entrainement RFT seul — le post-traitement domine. "
-            "Les 4 briques GWAYA (`Math PoT` + `A17 test-depth` + `Lean 4.33 kernel replay` + `sandbox bwrap` + `/v2/jepa-x2/gwaya/verify`) sont fusionnees dans `main` (PR `#1190`, `#1193`, `#1195`, `#1196`)."
+            "Les 4 briques GWAYA (`Math PoT` + `A17 test-depth` + `Lean 4.33 kernel replay` + `sandbox bwrap` valide en CI Ubuntu + `/v2/jepa-x2/gwaya/verify` & `/sandbox-status`) sont fusionnees dans `main` (PR `#1190`, `#1193`, `#1195`, `#1196`, `#1198`)."
+        )
+    r4c = metrics.get("run4_control")
+    r4t = metrics.get("run4_treatment")
+    if r4c and r4t:
+        r4_by = r4t.get("by_type") or {}
+        norm_acc = r4t.get("cve_norm_pref_acc")
+        acc_txt = f" ({round(100.0 * float(norm_acc), 1)}% de preference exacte)" if norm_acc is not None else ""
+        lines.append(
+            f"- **Run 4 LeanLM sur Tesla T4 (`mean_last_hybrid`, 1 000 pas, PR `#1200`) :** vrai bond par rapport a Run 3 (`0.638` -> **`{r4c['trap_auroc']}`** controle / **`{r4t['trap_auroc']}`** traitement ; "
+            f"`swap_nearest` **`{r4_by.get('swap_nearest')}`**, `lemma_subst` **`{r4_by.get('lemma_subst')}`**), et **CVE `norm_dpo` AUROC monte a `{r4t.get('cve_norm_auroc')}`**{acc_txt} sans oubli (`WikiText -0.0002`, `LAMBADA -0.0020`)."
+        )
+    b2_cands = metrics.get("b2_sealed_candidates") or []
+    if b2_cands:
+        parts = [
+            f"`{c['domain']}` (`n={c['n']}` sur `{c['n_clusters']}` clusters, `{c['oracle_pass']}` pass / `{c['oracle_fail']}` fail)"
+            for c in b2_cands
+        ]
+        lines.append(
+            f"- **Jeux B2 scelles et verifies par oracle CPU (PR `#1199`, 0 MiB VRAM) :** {', '.join(parts)} — leve le sous-dimensionnement Quantum R0 (`23 < 24`)."
         )
     ab = metrics.get("alice_bob_cat_fpga_demo")
     if ab and ab.get("all_passed"):
@@ -438,6 +518,14 @@ def render_markdown(stamp_utc: str, metrics: dict[str, Any], proposals: list[dic
             lines.append(f"- **Entrainement de nuit NIGHT-MOE-1 (`{subj}`) :** **`+{nm[subj]['delta_vs_control_pt']:.2f} pt`** par rapport au controle (gain reel et valide).")
 
     lines.extend(["", "## 2. Ce qui n'a pas marche (ou reste a debloquer)"])
+    if r4c and r4t:
+        r4_trev = (r4t.get("by_type") or {}).get("tactic_reverse")
+        lines.append(
+            f"- **Run 4 LeanLM — porte pre-enregistree `NOT_MET` (PR `#1200`, 4,26 h T4) :** "
+            f"global **`{r4t['trap_auroc']}`** (< `0.72`), `tactic_reverse` **`{r4_trev}`** (< `0.65`, en hausse depuis `0.482` mais encore insuffisant), "
+            f"et ecart traitement − controle apparie de **`+0.006`** seulement (`< +0.05` — le gain vient des 1 000 pas + pooling hybride, pas des negatifs pieges). "
+            "Cible Noel **partiellement atteinte** (`>= 0.70` global et `lemma_subst >= 0.60`, mais +0.066 uniquement contre Run 3 non apparie)."
+        )
     b2 = metrics.get("biolm_b2_t4_run")
     if b2:
         lines.append(
@@ -447,7 +535,7 @@ def render_markdown(stamp_utc: str, metrics: dict[str, Any], proposals: list[dic
         )
     r3c = metrics.get("run3_control")
     r3t = metrics.get("run3_treatment")
-    if r3c and r3t:
+    if r3c and r3t and not (r4c and r4t):
         lines.append(
             f"- **Run 3 LeanLM (192 pieges non vus) :** `{r3c['trap_auroc']}` (controle) vs `{r3t['trap_auroc']}` (traitement) — **pas de gain global**. "
             "Pourquoi ? Le modele fait la moyenne des mots sans regarder l'ordre, donc quand on inverse deux lignes de preuve "
@@ -463,7 +551,7 @@ def render_markdown(stamp_utc: str, metrics: dict[str, Any], proposals: list[dic
             if rec.get("base_auroc") is not None and rec.get("ckpt_auroc") is not None:
                 ci = rec.get("delta_ci95") or [None, None]
                 ci_txt = f"[{ci[0]:+.4f}, {ci[1]:+.4f}]" if ci[0] is not None and ci[1] is not None else "n/a"
-                n_flag = "" if rec.get("n_requirement_met") is not False else " — **sous-puissant (`oracle_pass < 24`)**"
+                n_flag = "" if rec.get("n_requirement_met") is not False else " — **sous-puissant (`oracle_pass < 24`, jeu B2 `114` paires prete en `#1199`)**"
                 verdict_txt = "gain significatif" if rec.get("significant_positive") else "pas de gain significatif (IC coupe 0)"
                 lines.append(
                     f"- **AUROC honnete R0 `{rec['domain']}` (`{rec['file']}`, `n={rec.get('n_candidates')}` sur `{rec.get('n_tasks')}` taches) :** "

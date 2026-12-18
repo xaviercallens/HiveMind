@@ -1,0 +1,47 @@
+{
+ "schema": "hivemind.jepa_x2.auroc_dpo_cache/1",
+ "summary": {
+  "quantum_combo/shard_pairs": {
+   "n": 54,
+   "agora_dropped": {
+    "invalid_oracle": 2,
+    "leaks_into_our_eval": 0
+   }
+  },
+  "quantum_combo/train": {
+   "tasks": 46,
+   "n": 307,
+   "pass": 153,
+   "fail": 154,
+   "sha256": "5d8f08425983afdd"
+  },
+  "quantum_combo/val": {
+   "tasks": 35,
+   "n": 220,
+   "pass": 120,
+   "fail": 100,
+   "sha256": "de83474cd7b1290c"
+  },
+  "quantum_combo/test": {
+   "tasks": 8,
+   "n": 50,
+   "pass": 23,
+   "fail": 27,
+   "sha256": "400f049b42559e91"
+  },
+  "quantum_combo/ext": {
+   "tasks": 12,
+   "n": 80,
+   "pass": 45,
+   "fail": 35,
+   "sha256": "1d27c6bfc4f673e6"
+  },
+  "quantum_combo/agora": {
+   "tasks": 23,
+   "n": 173,
+   "pass": 94,
+   "fail": 79,
+   "sha256": "457d4df76dbaae60"
+  }
+ }
+}

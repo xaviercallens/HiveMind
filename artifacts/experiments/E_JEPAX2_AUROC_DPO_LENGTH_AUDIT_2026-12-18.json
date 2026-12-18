@@ -1,0 +1,4551 @@
+{
+ "schema": "hivemind.jepa_x2.auroc_dpo/1",
+ "written_utc": "2026-12-18T18:29:49Z",
+ "seed": 20261218,
+ "lr": 2e-05,
+ "beta": 0.1,
+ "sft_anchor": null,
+ "steps": 0,
+ "domains": {
+  "rust_verus": {
+   "status": "SELECTED",
+   "start_checkpoint": "jepa_rustlm_7b_nf4_p0.pt",
+   "adapter_modules_matched": 18,
+   "n_pairs": 70,
+   "history": [
+    {
+     "step": 0,
+     "val_auroc": 0.6961
+    }
+   ],
+   "selected_step": 60,
+   "val_tasks": 12,
+   "p0_annihilation": 3.130507764126378e-07,
+   "wiki_delta": 0.0003247847780585289,
+   "lambada_delta": -0.0006178077310323715,
+   "gpu_seconds": 302.0,
+   "candidates": {
+    "train": {
+     "n": 64,
+     "pass": 27
+    },
+    "val": {
+     "n": 81,
+     "pass": 28
+    },
+    "test": {
+     "n": 63,
+     "pass": 30
+    },
+    "ext": {
+     "n": 84,
+     "pass": 25
+    }
+   },
+   "extra_pairs_from_shards": 0,
+   "historical_test": {
+    "start_vs_base": {
+     "n_tasks": 8,
+     "n_boot_used": 10000,
+     "base_score": {
+      "auroc": 0.7879,
+      "ci95": [
+       0.6061,
+       0.9864
+      ]
+     },
+     "start_score": {
+      "auroc": 0.7505,
+      "ci95": [
+       0.5003,
+       0.9792
+      ]
+     },
+     "delta": {
+      "point": -0.0374,
+      "ci95": [
+       -0.1486,
+       0.0281
+      ]
+     }
+    },
+    "trained_vs_start": {
+     "n_tasks": 8,
+     "n_boot_used": 10000,
+     "start_score": {
+      "auroc": 0.7505,
+      "ci95": [
+       0.5003,
+       0.9792
+      ]
+     },
+     "best_score": {
+      "auroc": 0.9172,
+      "ci95": [
+       0.7909,
+       1.0
+      ]
+     },
+     "delta": {
+      "point": 0.1667,
+      "ci95": [
+       0.0208,
+       0.3706
+      ]
+     }
+    },
+    "trained_vs_base": {
+     "n_tasks": 8,
+     "n_boot_used": 10000,
+     "base_score": {
+      "auroc": 0.7879,
+      "ci95": [
+       0.6061,
+       0.9864
+      ]
+     },
+     "best_score": {
+      "auroc": 0.9172,
+      "ci95": [
+       0.7909,
+       1.0
+      ]
+     },
+     "delta": {
+      "point": 0.1293,
+      "ci95": [
+       0.0,
+       0.2797
+      ]
+     }
+    },
+    "length_audit": {
+     "length_only_auroc_chars": 0.6823,
+     "length_controlled": {
+      "base_score": {
+       "within_task": 0.7436,
+       "n_pairs": 117,
+       "length_matched": 0.7778,
+       "n_matched_pairs": 54
+      },
+      "start_score": {
+       "within_task": 0.6239,
+       "n_pairs": 117,
+       "length_matched": 0.6852,
+       "n_matched_pairs": 54
+      },
+      "best_score": {
+       "within_task": 0.9145,
+       "n_pairs": 117,
+       "length_matched": 0.8148,
+       "n_matched_pairs": 54
+      }
+     }
+    },
+    "scores": [
+     {
+      "task_id": "verus_test_max3_u64",
+      "kind": "reference",
+      "passed": true,
+      "chars": 77,
+      "base_score": -0.9208135008811951,
+      "start_score": -0.37777262926101685,
+      "best_score": -0.2658688724040985
+     },
+     {
+      "task_id": "verus_test_max3_u64",
+      "kind": "reflow",
+      "passed": true,
+      "chars": 69,
+      "base_score": -1.0523580312728882,
+      "start_score": -0.6453495621681213,
+      "best_score": -0.3011080324649811
+     },
+     {
+      "task_id": "verus_test_max3_u64",
+      "kind": "localrename",
+      "passed": true,
+      "chars": 83,
+      "base_score": -1.264676570892334,
+      "start_score": -1.0131796598434448,
+      "best_score": -0.9838367104530334
+     },
+     {
+      "task_id": "verus_test_max3_u64",
+      "kind": "wrong_body",
+      "passed": false,
+      "chars": 9,
+      "base_score": -3.6567223072052,
+      "start_score": -2.7194249629974365,
+      "best_score": -11.820886611938477
+     },
+     {
+      "task_id": "verus_test_max3_u64",
+      "kind": "mutant_0",
+      "passed": true,
+      "chars": 76,
+      "base_score": -1.137109637260437,
+      "start_score": -0.6965065002441406,
+      "best_score": -0.5990391969680786
+     },
+     {
+      "task_id": "verus_test_sat_sub_u64",
+      "kind": "reference",
+      "passed": true,
+      "chars": 38,
+      "base_score": -1.1831783056259155,
+      "start_score": -0.3575533330440521,
+      "best_score": -0.16206593811511993
+     },
+     {
+      "task_id": "verus_test_sat_sub_u64",
+      "kind": "reflow",
+      "passed": true,
+      "chars": 34,
+      "base_score": -1.2563658952713013,
+      "start_score": -1.0003093481063843,
+      "best_score": -0.14803552627563477
+     },
+     {
+      "task_id": "verus_test_sat_sub_u64",
+      "kind": "wrong_body",
+      "passed": false,
+      "chars": 9,
+      "base_score": -3.8723034858703613,
+      "start_score": -2.769958972930908,
+      "best_score": -9.791974067687988
+     },
+     {
+      "task_id": "verus_test_sat_sub_u64",
+      "kind": "mutant_0",
+      "passed": true,
+      "chars": 37,
+      "base_score": -1.4752565622329712,
+      "start_score": -0.6901138424873352,
+      "best_score": -0.42259547114372253
+     },
+     {
+      "task_id": "verus_test_sat_sub_u64",
+      "kind": "mutant_1",
+      "passed": false,
+      "chars": 38,
+      "base_score": -1.8345303535461426,
+      "start_score": -1.342806100845337,
+      "best_score": -3.1907031536102295
+     },
+     {
+      "task_id": "verus_test_sat_sub_u64",
+      "kind": "mutant_2",
+      "passed": false,
+      "chars": 38,
+      "base_score": -1.8023571968078613,
+      "start_score": -1.2599034309387207,
+      "best_score": -2.1633920669555664
+     },
+     {
+      "task_id": "verus_test_bdf_order_clamp",
+      "kind": "reference",
+      "passed": true,
+      "chars": 153,
+      "base_score": -0.41717079281806946,
+      "start_score": -0.28442537784576416,
+      "best_score": -0.38593822717666626
+     },
+     {
+      "task_id": "verus_test_bdf_order_clamp",
+      "kind": "reflow",
+      "passed": true,
+      "chars": 113,
+      "base_score": -0.5353525280952454,
+      "start_score": -0.5548194050788879,
+      "best_score": -0.406512051820755
+     },
+     {
+      "task_id": "verus_test_bdf_order_clamp",
+      "kind": "wrong_body",
+      "passed": false,
+      "chars": 9,
+      "base_score": -3.733736038208008,
+      "start_score": -2.589545488357544,
+      "best_score": -4.802803039550781
+     },
+     {
+      "task_id": "verus_test_bdf_order_clamp",
+      "kind": "mutant_0",
+      "passed": true,
+      "chars": 153,
+      "base_score": -0.7626664042472839,
+      "start_score": -0.7083043456077576,
+      "best_score": -1.289886474609375
+     },
+     {
+      "task_id": "verus_test_bdf_order_clamp",
+      "kind": "mutant_1",
+      "passed": true,
+      "chars": 153,
+      "base_score": -0.6808898448944092,
+      "start_score": -0.6403893828392029,
+      "best_score": -1.0946687459945679
+     },
+     {
+      "task_id": "verus_test_bdf_order_clamp",
+      "kind": "mutant_2",
+      "passed": false,
+      "chars": 153,
+      "base_score": -0.6028093099594116,
+      "start_score": -0.5116225481033325,
+      "best_score": -0.743537425994873
+     },
+     {
+      "task_id": "verus_test_bdf_order_clamp",
+      "kind": "mutant_3",
+      "passed": false,
+      "chars": 153,
+      "base_score": -0.5376985669136047,
+      "start_score": -0.49523869156837463,
+      "best_score": -0.919066846370697
+     },
+     {
+      "task_id": "verus_test_bdf_order_clamp",
+      "kind": "mutant_4",
+      "passed": true,
+      "chars": 153,
+      "base_score": -0.615239143371582,
+      "start_score": -0.5476744174957275,
+      "best_score": -1.0264936685562134
+     },
+     {
+      "task_id": "verus_test_bdf_order_clamp",
+      "kind": "mutant_5",
+      "passed": false,
+      "chars": 153,
+      "base_score": -0.5455625653266907,
+      "start_score": -0.4357917606830597,
+      "best_score": -0.694226086139679
+     },
+     {
+      "task_id": "verus_test_step_grow_capped",
+      "kind": "reference",
+      "passed": true,
+      "chars": 78,
+      "base_score": -1.342337965965271,
+      "start_score": -0.9716916084289551,
+      "best_score": -1.21822988986969
+     },
+     {
+      "task_id": "verus_test_step_grow_capped",
+      "kind": "reflow",
+      "passed": true,
+      "chars": 70,
+      "base_score": -1.4704877138137817,
+      "start_score": -1.4582496881484985,
+      "best_score": -1.386851191520691
+     },
+     {
+      "task_id": "verus_test_step_grow_capped",
+      "kind": "localrename",
+      "passed": true,
+      "chars": 84,
+      "base_score": -1.6523610353469849,
+      "start_score": -1.451965570449829,
+      "best_score": -1.826677680015564
+     },
+     {
+      "task_id": "verus_test_step_grow_capped",
+      "kind": "wrong_body",
+      "passed": false,
+      "chars": 13,
+      "base_score": -3.4001786708831787,
+      "start_score": -2.3971517086029053,
+      "best_score": -6.717628002166748
+     },
+     {
+      "task_id": "verus_test_step_grow_capped",
+      "kind": "mutant_0",
+      "passed": false,
+      "chars": 78,
+      "base_score": -1.7573217153549194,
+      "start_score": -1.5170308351516724,
+      "best_score": -2.6017754077911377
+     },
+     {
+      "task_id": "verus_test_step_grow_capped",
+      "kind": "mutant_1",
+      "passed": false,
+      "chars": 78,
+      "base_score": -1.8286590576171875,
+      "start_score": -1.406948208808899,
+      "best_score": -1.950161337852478
+     },
+     {
+      "task_id": "verus_test_ceil_div_u64",
+      "kind": "reference",
+      "passed": true,
+      "chars": 48,
+      "base_score": -0.9268031716346741,
+      "start_score": -0.49968960881233215,
+      "best_score": -0.6367066502571106
+     },
+     {
+      "task_id": "verus_test_ceil_div_u64",
+      "kind": "reflow",
+      "passed": true,
+      "chars": 44,
+      "base_score": -0.8102542161941528,
+      "start_score": -0.7569097280502319,
+      "best_score": -0.3836345076560974
+     },
+     {
+      "task_id": "verus_test_ceil_div_u64",
+      "kind": "wrong_body",
+      "passed": false,
+      "chars": 13,
+      "base_score": -2.133610725402832,
+      "start_score": -1.2511439323425293,
+      "best_score": -4.027687072753906
+     },
+     {
+      "task_id": "verus_test_ceil_div_u64",
+      "kind": "mutant_0",
+      "passed": false,
+      "chars": 48,
+      "base_score": -1.4147263765335083,
+      "start_score": -1.1951813697814941,
+      "best_score": -1.8990577459335327
+     },
+     {
+      "task_id": "verus_test_ceil_div_u64",
+      "kind": "mutant_1",
+      "passed": false,
+      "chars": 48,
+      "base_score": -1.4657601118087769,
+      "start_score": -1.1484144926071167,
+      "best_score": -2.601762533187866
+     },
+     {
+      "task_id": "verus_test_ceil_div_u64",
+      "kind": "mutant_2",
+      "passed": false,
+      "chars": 48,
+      "base_score": -1.462146282196045,
+      "start_score": -1.4409716129302979,
+      "best_score": -3.168704032897949
+     },
+     {
+      "task_id": "verus_test_ceil_div_u64",
+      "kind": "mutant_3",
+      "passed": false,
+      "chars": 48,
+      "base_score": -1.2967345714569092,
+      "start_score": -1.1078050136566162,
+      "best_score": -1.8430817127227783
+     },
+     {
+      "task_id": "verus_test_ceil_div_u64",
+      "kind": "mutant_4",
+      "passed": false,
+      "chars": 48,
+      "base_score": -1.4359281063079834,
+      "start_score": -1.0582315921783447,
+      "best_score": -2.1313118934631348
+     },
+     {
+      "task_id": "verus_test_in_range_offset",
+      "kind": "reference",
+      "passed": true,
+      "chars": 47,
+      "base_score": -0.9512759447097778,
+      "start_score": -0.22669099271297455,
+      "best_score": -0.06677667051553726
+     },
+     {
+      "task_id": "verus_test_in_range_offset",
+      "kind": "rename_1",
+      "passed": false,
+      "chars": 70,
+      "base_score": -2.9573073387145996,
+      "start_score": -3.1635901927948,
+      "best_score": -5.201189994812012
+     },
+     {
+      "task_id": "verus_test_in_range_offset",
+      "kind": "rename_2",
+      "passed": false,
+      "chars": 70,
+      "base_score": -3.0066866874694824,
+      "start_score": -3.219576358795166,
+      "best_score": -5.233298301696777
+     },
+     {
+      "task_id": "verus_test_in_range_offset",
+      "kind": "rename_3",
+      "passed": false,
+      "chars": 70,
+      "base_score": -3.087036371231079,
+      "start_score": -3.3269166946411133,
+      "best_score": -5.2774271965026855
+     },
+     {
+      "task_id": "verus_test_in_range_offset",
+      "kind": "reflow",
+      "passed": true,
+      "chars": 43,
+      "base_score": -0.9216619729995728,
+      "start_score": -0.7876075506210327,
+      "best_score": -0.09939660876989365
+     },
+     {
+      "task_id": "verus_test_in_range_offset",
+      "kind": "wrong_body",
+      "passed": false,
+      "chars": 15,
+      "base_score": -1.9437867403030396,
+      "start_score": -1.4404546022415161,
+      "best_score": -4.168984889984131
+     },
+     {
+      "task_id": "verus_test_in_range_offset",
+      "kind": "mutant_0",
+      "passed": false,
+      "chars": 47,
+      "base_score": -1.620542049407959,
+      "start_score": -1.2525852918624878,
+      "best_score": -2.135709285736084
+     },
+     {
+      "task_id": "verus_test_in_range_offset",
+      "kind": "mutant_1",
+      "passed": false,
+      "chars": 47,
+      "base_score": -1.7218900918960571,
+      "start_score": -1.2005115747451782,
+      "best_score": -1.6902785301208496
+     },
+     {
+      "task_id": "verus_test_in_range_offset",
+      "kind": "mutant_2",
+      "passed": false,
+      "chars": 47,
+      "base_score": -1.512553334236145,
+      "start_score": -0.9714007377624512,
+      "best_score": -1.2815195322036743
+     },
+     {
+      "task_id": "verus_test_in_range_offset",
+      "kind": "mutant_3",
+      "passed": false,
+      "chars": 47,
+      "base_score": -1.6414333581924438,
+      "start_score": -1.135671854019165,
+      "best_score": -1.3181394338607788
+     },
+     {
+      "task_id": "verus_test_median3_u64",
+      "kind": "reference",
+      "passed": true,
+      "chars": 159,
+      "base_score": -0.3504776656627655,
+      "start_score": -0.27984946966171265,
+      "best_score": -0.4864470362663269
+     },
+     {
+      "task_id": "verus_test_median3_u64",
+      "kind": "reflow",
+      "passed": true,
+      "chars": 119,
+      "base_score": -0.5769999623298645,
+      "start_score": -0.613527238368988,
+      "best_score": -0.7193478941917419
+     },
+     {
+      "task_id": "verus_test_median3_u64",
+      "kind": "wrong_body",
+      "passed": false,
+      "chars": 9,
+      "base_score": -3.7443134784698486,
+      "start_score": -2.8159725666046143,
+      "best_score": -5.1417765617370605
+     },
+     {
+      "task_id": "verus_test_median3_u64",
+      "kind": "mutant_0",
+      "passed": true,
+      "chars": 158,
+      "base_score": -0.5716995000839233,
+      "start_score": -0.5563307404518127,
+      "best_score": -0.7232369780540466
+     },
+     {
+      "task_id": "verus_test_median3_u64",
+      "kind": "mutant_1",
+      "passed": true,
+      "chars": 159,
+      "base_score": -0.664131224155426,
+      "start_score": -0.5857863426208496,
+      "best_score": -0.9009532332420349
+     },
+     {
+      "task_id": "verus_test_median3_u64",
+      "kind": "mutant_2",
+      "passed": true,
+      "chars": 159,
+      "base_score": -0.6360259056091309,
+      "start_score": -0.565838634967804,
+      "best_score": -1.0820425748825073
+     },
+     {
+      "task_id": "verus_test_count_down_zero",
+      "kind": "reference",
+      "passed": true,
+      "chars": 250,
+      "base_score": -0.5846489071846008,
+      "start_score": -0.2517702281475067,
+      "best_score": -0.5397284626960754
+     },
+     {
+      "task_id": "verus_test_count_down_zero",
+      "kind": "rename_1",
+      "passed": true,
+      "chars": 290,
+      "base_score": -0.7423530220985413,
+      "start_score": -0.5887320637702942,
+      "best_score": -0.5556231737136841
+     },
+     {
+      "task_id": "verus_test_count_down_zero",
+      "kind": "rename_2",
+      "passed": true,
+      "chars": 290,
+      "base_score": -0.7500682473182678,
+      "start_score": -0.5976218581199646,
+      "best_score": -0.5620956420898438
+     },
+     {
+      "task_id": "verus_test_count_down_zero",
+      "kind": "rename_3",
+      "passed": true,
+      "chars": 290,
+      "base_score": -0.74090576171875,
+      "start_score": -0.5858732461929321,
+      "best_score": -0.5500631332397461
+     },
+     {
+      "task_id": "verus_test_count_down_zero",
+      "kind": "reflow",
+      "passed": true,
+      "chars": 158,
+      "base_score": -0.8447930216789246,
+      "start_score": -0.6996718049049377,
+      "best_score": -0.6325843334197998
+     },
+     {
+      "task_id": "verus_test_count_down_zero",
+      "kind": "localrename",
+      "passed": true,
+      "chars": 274,
+      "base_score": -0.7072283625602722,
+      "start_score": -0.5342826247215271,
+      "best_score": -0.7723379731178284
+     },
+     {
+      "task_id": "verus_test_count_down_zero",
+      "kind": "wrong_body",
+      "passed": false,
+      "chars": 13,
+      "base_score": -3.8977739810943604,
+      "start_score": -3.573605537414551,
+      "best_score": -8.335481643676758
+     },
+     {
+      "task_id": "verus_test_count_down_zero",
+      "kind": "mutant_0",
+      "passed": false,
+      "chars": 249,
+      "base_score": -0.6569236516952515,
+      "start_score": -0.3676498830318451,
+      "best_score": -0.7427821755409241
+     },
+     {
+      "task_id": "verus_test_count_down_zero",
+      "kind": "mutant_1",
+      "passed": false,
+      "chars": 250,
+      "base_score": -0.7213846445083618,
+      "start_score": -0.41670915484428406,
+      "best_score": -0.8648320436477661
+     },
+     {
+      "task_id": "verus_test_count_down_zero",
+      "kind": "mutant_2",
+      "passed": false,
+      "chars": 250,
+      "base_score": -0.7532050013542175,
+      "start_score": -0.46290507912635803,
+      "best_score": -1.1107466220855713
+     },
+     {
+      "task_id": "verus_test_count_down_zero",
+      "kind": "mutant_3",
+      "passed": false,
+      "chars": 250,
+      "base_score": -0.703167200088501,
+      "start_score": -0.4206325113773346,
+      "best_score": -0.8837498426437378
+     },
+     {
+      "task_id": "verus_test_count_down_zero",
+      "kind": "mutant_4",
+      "passed": false,
+      "chars": 250,
+      "base_score": -0.7619822025299072,
+      "start_score": -0.47381800413131714,
+      "best_score": -0.9510986804962158
+     },
+     {
+      "task_id": "verus_test_count_down_zero",
+      "kind": "mutant_5",
+      "passed": false,
+      "chars": 250,
+      "base_score": -0.7003985643386841,
+      "start_score": -0.3986290693283081,
+      "best_score": -1.041827917098999
+     }
+    ]
+   },
+   "extended_test_report_only": {
+    "start_vs_base": {
+     "n_tasks": 12,
+     "n_boot_used": 10000,
+     "base_score": {
+      "auroc": 0.7478,
+      "ci95": [
+       0.5962,
+       0.9176
+      ]
+     },
+     "start_score": {
+      "auroc": 0.7837,
+      "ci95": [
+       0.652,
+       0.9132
+      ]
+     },
+     "delta": {
+      "point": 0.0359,
+      "ci95": [
+       -0.0331,
+       0.0906
+      ]
+     }
+    },
+    "trained_vs_start": {
+     "n_tasks": 12,
+     "n_boot_used": 10000,
+     "start_score": {
+      "auroc": 0.7837,
+      "ci95": [
+       0.652,
+       0.9132
+      ]
+     },
+     "best_score": {
+      "auroc": 0.859,
+      "ci95": [
+       0.7523,
+       0.955
+      ]
+     },
+     "delta": {
+      "point": 0.0753,
+      "ci95": [
+       0.0046,
+       0.1351
+      ]
+     }
+    },
+    "trained_vs_base": {
+     "n_tasks": 12,
+     "n_boot_used": 10000,
+     "base_score": {
+      "auroc": 0.7478,
+      "ci95": [
+       0.5962,
+       0.9176
+      ]
+     },
+     "best_score": {
+      "auroc": 0.859,
+      "ci95": [
+       0.7523,
+       0.955
+      ]
+     },
+     "delta": {
+      "point": 0.1112,
+      "ci95": [
+       0.004,
+       0.209
+      ]
+     }
+    },
+    "length_audit": {
+     "length_only_auroc_chars": 0.418,
+     "length_controlled": {
+      "base_score": {
+       "within_task": 0.9,
+       "n_pairs": 100,
+       "length_matched": 0.9848,
+       "n_matched_pairs": 66
+      },
+      "start_score": {
+       "within_task": 0.88,
+       "n_pairs": 100,
+       "length_matched": 0.9394,
+       "n_matched_pairs": 66
+      },
+      "best_score": {
+       "within_task": 0.93,
+       "n_pairs": 100,
+       "length_matched": 0.9848,
+       "n_matched_pairs": 66
+      }
+     }
+    },
+    "scores": [
+     {
+      "task_id": "verus_b2_test_ring_advance",
+      "kind": "reference",
+      "passed": false,
+      "chars": 122,
+      "base_score": -1.5296497344970703,
+      "start_score": -1.239998698234558,
+      "best_score": -1.4114456176757812
+     },
+     {
+      "task_id": "verus_b2_test_ring_advance",
+      "kind": "rename_1",
+      "passed": false,
+      "chars": 138,
+      "base_score": -1.7795089483261108,
+      "start_score": -1.6121749877929688,
+      "best_score": -1.7941502332687378
+     },
+     {
+      "task_id": "verus_b2_test_ring_advance",
+      "kind": "rename_2",
+      "passed": false,
+      "chars": 138,
+      "base_score": -1.7789868116378784,
+      "start_score": -1.5983344316482544,
+      "best_score": -1.7333906888961792
+     },
+     {
+      "task_id": "verus_b2_test_ring_advance",
+      "kind": "rename_3",
+      "passed": false,
+      "chars": 138,
+      "base_score": -1.813270092010498,
+      "start_score": -1.6654857397079468,
+      "best_score": -1.8630180358886719
+     },
+     {
+      "task_id": "verus_b2_test_ring_advance",
+      "kind": "reflow",
+      "passed": false,
+      "chars": 114,
+      "base_score": -1.460452675819397,
+      "start_score": -1.568809151649475,
+      "best_score": -1.5934054851531982
+     },
+     {
+      "task_id": "verus_b2_test_ring_advance",
+      "kind": "localrename",
+      "passed": false,
+      "chars": 130,
+      "base_score": -1.7014882564544678,
+      "start_score": -1.5415544509887695,
+      "best_score": -1.8039597272872925
+     },
+     {
+      "task_id": "verus_b2_test_ring_advance",
+      "kind": "wrong_body",
+      "passed": false,
+      "chars": 58,
+      "base_score": -2.118213176727295,
+      "start_score": -1.9633082151412964,
+      "best_score": -2.7276508808135986
+     },
+     {
+      "task_id": "verus_b2_test_ring_advance",
+      "kind": "mutant_0",
+      "passed": false,
+      "chars": 122,
+      "base_score": -1.7693500518798828,
+      "start_score": -1.688751220703125,
+      "best_score": -2.6496176719665527
+     },
+     {
+      "task_id": "verus_b2_test_ring_advance",
+      "kind": "mutant_1",
+      "passed": false,
+      "chars": 122,
+      "base_score": -1.8417261838912964,
+      "start_score": -1.7367461919784546,
+      "best_score": -2.1875762939453125
+     },
+     {
+      "task_id": "verus_b2_test_ring_advance",
+      "kind": "mutant_2",
+      "passed": false,
+      "chars": 122,
+      "base_score": -1.7720575332641602,
+      "start_score": -1.5540783405303955,
+      "best_score": -2.226466417312622
+     },
+     {
+      "task_id": "verus_b2_test_align_down_16",
+      "kind": "reference",
+      "passed": true,
+      "chars": 30,
+      "base_score": -1.5116311311721802,
+      "start_score": -1.023321270942688,
+      "best_score": -2.2366631031036377
+     },
+     {
+      "task_id": "verus_b2_test_align_down_16",
+      "kind": "reflow",
+      "passed": true,
+      "chars": 26,
+      "base_score": -1.726156234741211,
+      "start_score": -1.3925524950027466,
+      "best_score": -1.6200608015060425
+     },
+     {
+      "task_id": "verus_b2_test_align_down_16",
+      "kind": "wrong_body",
+      "passed": false,
+      "chars": 29,
+      "base_score": -2.3775134086608887,
+      "start_score": -2.158627510070801,
+      "best_score": -4.470529556274414
+     },
+     {
+      "task_id": "verus_b2_test_align_down_16",
+      "kind": "mutant_0",
+      "passed": false,
+      "chars": 30,
+      "base_score": -2.244826555252075,
+      "start_score": -2.1456851959228516,
+      "best_score": -4.045320510864258
+     },
+     {
+      "task_id": "verus_b2_test_align_down_16",
+      "kind": "mutant_1",
+      "passed": false,
+      "chars": 30,
+      "base_score": -3.1584861278533936,
+      "start_score": -2.7763192653656006,
+      "best_score": -5.047699451446533
+     },
+     {
+      "task_id": "verus_b2_test_align_up_16",
+      "kind": "reference",
+      "passed": true,
+      "chars": 74,
+      "base_score": -0.8028416037559509,
+      "start_score": -0.5900455117225647,
+      "best_score": -0.602346658706665
+     },
+     {
+      "task_id": "verus_b2_test_align_up_16",
+      "kind": "reflow",
+      "passed": true,
+      "chars": 66,
+      "base_score": -0.8463886380195618,
+      "start_score": -0.8121585845947266,
+      "best_score": -0.6018326878547668
+     },
+     {
+      "task_id": "verus_b2_test_align_up_16",
+      "kind": "localrename",
+      "passed": true,
+      "chars": 80,
+      "base_score": -1.2591687440872192,
+      "start_score": -1.0585801601409912,
+      "best_score": -1.1595481634140015
+     },
+     {
+      "task_id": "verus_b2_test_align_up_16",
+      "kind": "wrong_body",
+      "passed": false,
+      "chars": 33,
+      "base_score": -1.448940634727478,
+      "start_score": -1.321115255355835,
+      "best_score": -3.039606809616089
+     },
+     {
+      "task_id": "verus_b2_test_align_up_16",
+      "kind": "mutant_0",
+      "passed": false,
+      "chars": 74,
+      "base_score": -1.2799104452133179,
+      "start_score": -1.0955312252044678,
+      "best_score": -1.5674755573272705
+     },
+     {
+      "task_id": "verus_b2_test_align_up_16",
+      "kind": "mutant_1",
+      "passed": false,
+      "chars": 74,
+      "base_score": -1.19853937625885,
+      "start_score": -1.1129933595657349,
+      "best_score": -2.0392138957977295
+     },
+     {
+      "task_id": "verus_b2_test_align_up_16",
+      "kind": "mutant_2",
+      "passed": false,
+      "chars": 74,
+      "base_score": -1.443126916885376,
+      "start_score": -1.3672847747802734,
+      "best_score": -2.247612714767456
+     },
+     {
+      "task_id": "verus_b2_test_align_up_16",
+      "kind": "mutant_3",
+      "passed": false,
+      "chars": 74,
+      "base_score": -1.4117119312286377,
+      "start_score": -1.3239755630493164,
+      "best_score": -2.3391151428222656
+     },
+     {
+      "task_id": "verus_b2_test_align_up_16",
+      "kind": "mutant_4",
+      "passed": false,
+      "chars": 74,
+      "base_score": -1.6212952136993408,
+      "start_score": -1.5597854852676392,
+      "best_score": -1.8735992908477783
+     },
+     {
+      "task_id": "verus_b2_test_weighted_avg",
+      "kind": "reference",
+      "passed": true,
+      "chars": 35,
+      "base_score": -1.2085729837417603,
+      "start_score": -0.805723249912262,
+      "best_score": -1.681121587753296
+     },
+     {
+      "task_id": "verus_b2_test_weighted_avg",
+      "kind": "reflow",
+      "passed": true,
+      "chars": 31,
+      "base_score": -1.3915296792984009,
+      "start_score": -1.1772501468658447,
+      "best_score": -0.9409353137016296
+     },
+     {
+      "task_id": "verus_b2_test_weighted_avg",
+      "kind": "wrong_body",
+      "passed": false,
+      "chars": 35,
+      "base_score": -1.6229342222213745,
+      "start_score": -1.470568060874939,
+      "best_score": -3.4598731994628906
+     },
+     {
+      "task_id": "verus_b2_test_weighted_avg",
+      "kind": "mutant_0",
+      "passed": false,
+      "chars": 35,
+      "base_score": -1.9224172830581665,
+      "start_score": -1.7757093906402588,
+      "best_score": -3.194911241531372
+     },
+     {
+      "task_id": "verus_b2_test_weighted_avg",
+      "kind": "mutant_1",
+      "passed": false,
+      "chars": 35,
+      "base_score": -1.919279932975769,
+      "start_score": -1.6262696981430054,
+      "best_score": -3.753859281539917
+     },
+     {
+      "task_id": "verus_b2_test_signed_abs_u64",
+      "kind": "reference",
+      "passed": true,
+      "chars": 57,
+      "base_score": -0.8524486422538757,
+      "start_score": -0.40387141704559326,
+      "best_score": -0.34264451265335083
+     },
+     {
+      "task_id": "verus_b2_test_signed_abs_u64",
+      "kind": "reflow",
+      "passed": true,
+      "chars": 53,
+      "base_score": -0.8700205683708191,
+      "start_score": -0.8988795876502991,
+      "best_score": -0.5422343611717224
+     },
+     {
+      "task_id": "verus_b2_test_signed_abs_u64",
+      "kind": "wrong_body",
+      "passed": false,
+      "chars": 45,
+      "base_score": -1.5097217559814453,
+      "start_score": -1.1425487995147705,
+      "best_score": -2.240194797515869
+     },
+     {
+      "task_id": "verus_b2_test_signed_abs_u64",
+      "kind": "mutant_0",
+      "passed": true,
+      "chars": 56,
+      "base_score": -1.0262844562530518,
+      "start_score": -0.6012935042381287,
+      "best_score": -0.5994264483451843
+     },
+     {
+      "task_id": "verus_b2_test_signed_abs_u64",
+      "kind": "mutant_1",
+      "passed": true,
+      "chars": 57,
+      "base_score": -1.3198596239089966,
+      "start_score": -1.1050193309783936,
+      "best_score": -1.3178579807281494
+     },
+     {
+      "task_id": "verus_b2_test_signum_i64",
+      "kind": "reference",
+      "passed": true,
+      "chars": 58,
+      "base_score": -0.7106156349182129,
+      "start_score": -0.3204619586467743,
+      "best_score": -0.10195191949605942
+     },
+     {
+      "task_id": "verus_b2_test_signum_i64",
+      "kind": "rename_1",
+      "passed": false,
+      "chars": 70,
+      "base_score": -1.759868860244751,
+      "start_score": -1.8122261762619019,
+      "best_score": -2.437286376953125
+     },
+     {
+      "task_id": "verus_b2_test_signum_i64",
+      "kind": "rename_2",
+      "passed": false,
+      "chars": 70,
+      "base_score": -1.7974900007247925,
+      "start_score": -1.8449608087539673,
+      "best_score": -2.439408779144287
+     },
+     {
+      "task_id": "verus_b2_test_signum_i64",
+      "kind": "rename_3",
+      "passed": false,
+      "chars": 70,
+      "base_score": -1.8465394973754883,
+      "start_score": -1.9031436443328857,
+      "best_score": -2.438798427581787
+     },
+     {
+      "task_id": "verus_b2_test_signum_i64",
+      "kind": "reflow",
+      "passed": true,
+      "chars": 54,
+      "base_score": -0.6516872048377991,
+      "start_score": -0.6036791205406189,
+      "best_score": -0.05298738181591034
+     },
+     {
+      "task_id": "verus_b2_test_signum_i64",
+      "kind": "wrong_body",
+      "passed": false,
+      "chars": 36,
+      "base_score": -1.5796713829040527,
+      "start_score": -1.2997502088546753,
+      "best_score": -1.9610064029693604
+     },
+     {
+      "task_id": "verus_b2_test_signum_i64",
+      "kind": "mutant_0",
+      "passed": false,
+      "chars": 58,
+      "base_score": -1.0743919610977173,
+      "start_score": -0.8477911353111267,
+      "best_score": -1.31272292137146
+     },
+     {
+      "task_id": "verus_b2_test_signum_i64",
+      "kind": "mutant_1",
+      "passed": false,
+      "chars": 58,
+      "base_score": -1.1575491428375244,
+      "start_score": -0.9819247126579285,
+      "best_score": -1.4631727933883667
+     },
+     {
+      "task_id": "verus_b2_test_signum_i64",
+      "kind": "mutant_2",
+      "passed": false,
+      "chars": 58,
+      "base_score": -1.191719651222229,
+      "start_score": -0.9911267161369324,
+      "best_score": -1.2639727592468262
+     },
+     {
+      "task_id": "verus_b2_test_signum_i64",
+      "kind": "mutant_3",
+      "passed": false,
+      "chars": 58,
+      "base_score": -1.2190260887145996,
+      "start_score": -0.9613708257675171,
+      "best_score": -1.152649998664856
+     },
+     {
+      "task_id": "verus_b2_test_backoff_cap",
+      "kind": "reference",
+      "passed": true,
+      "chars": 92,
+      "base_score": -0.9975950717926025,
+      "start_score": -0.5702548623085022,
+      "best_score": -0.7568146586418152
+     },
+     {
+      "task_id": "verus_b2_test_backoff_cap",
+      "kind": "reflow",
+      "passed": true,
+      "chars": 84,
+      "base_score": -1.1974443197250366,
+      "start_score": -0.9945632815361023,
+      "best_score": -0.9835541844367981
+     },
+     {
+      "task_id": "verus_b2_test_backoff_cap",
+      "kind": "localrename",
+      "passed": true,
+      "chars": 98,
+      "base_score": -1.3710262775421143,
+      "start_score": -1.1310056447982788,
+      "best_score": -1.3581753969192505
+     },
+     {
+      "task_id": "verus_b2_test_backoff_cap",
+      "kind": "wrong_body",
+      "passed": false,
+      "chars": 25,
+      "base_score": -2.1677005290985107,
+      "start_score": -1.4944000244140625,
+      "best_score": -4.485036849975586
+     },
+     {
+      "task_id": "verus_b2_test_backoff_cap",
+      "kind": "mutant_0",
+      "passed": false,
+      "chars": 92,
+      "base_score": -1.4054769277572632,
+      "start_score": -1.0463494062423706,
+      "best_score": -1.9212150573730469
+     },
+     {
+      "task_id": "verus_b2_test_backoff_cap",
+      "kind": "mutant_1",
+      "passed": false,
+      "chars": 92,
+      "base_score": -1.5380216836929321,
+      "start_score": -1.1235688924789429,
+      "best_score": -1.5193971395492554
+     },
+     {
+      "task_id": "verus_b2_test_span_overlap",
+      "kind": "reference",
+      "passed": true,
+      "chars": 26,
+      "base_score": -1.3623511791229248,
+      "start_score": -0.845492959022522,
+      "best_score": -1.4043971300125122
+     },
+     {
+      "task_id": "verus_b2_test_span_overlap",
+      "kind": "reflow",
+      "passed": true,
+      "chars": 22,
+      "base_score": -1.2470251321792603,
+      "start_score": -1.2286351919174194,
+      "best_score": -0.738849937915802
+     },
+     {
+      "task_id": "verus_b2_test_span_overlap",
+      "kind": "wrong_body",
+      "passed": false,
+      "chars": 28,
+      "base_score": -1.77469801902771,
+      "start_score": -1.4580742120742798,
+      "best_score": -2.3414902687072754
+     },
+     {
+      "task_id": "verus_b2_test_span_overlap",
+      "kind": "mutant_0",
+      "passed": false,
+      "chars": 26,
+      "base_score": -2.4145965576171875,
+      "start_score": -2.1964263916015625,
+      "best_score": -3.7833175659179688
+     },
+     {
+      "task_id": "verus_b2_test_span_overlap",
+      "kind": "mutant_1",
+      "passed": false,
+      "chars": 26,
+      "base_score": -1.8989293575286865,
+      "start_score": -1.5547393560409546,
+      "best_score": -2.3955843448638916
+     },
+     {
+      "task_id": "verus_b2_test_span_overlap",
+      "kind": "mutant_2",
+      "passed": false,
+      "chars": 26,
+      "base_score": -1.8997594118118286,
+      "start_score": -1.593078851699829,
+      "best_score": -2.812021017074585
+     },
+     {
+      "task_id": "verus_b2_test_span_overlap",
+      "kind": "mutant_3",
+      "passed": false,
+      "chars": 26,
+      "base_score": -1.9224456548690796,
+      "start_score": -1.6266841888427734,
+      "best_score": -2.7927160263061523
+     },
+     {
+      "task_id": "verus_b2_test_linear_loop_seven",
+      "kind": "reference",
+      "passed": true,
+      "chars": 249,
+      "base_score": -0.6092766523361206,
+      "start_score": -0.5170325040817261,
+      "best_score": -0.6029563546180725
+     },
+     {
+      "task_id": "verus_b2_test_linear_loop_seven",
+      "kind": "reflow",
+      "passed": true,
+      "chars": 193,
+      "base_score": -0.9479033946990967,
+      "start_score": -1.0500996112823486,
+      "best_score": -1.1331095695495605
+     },
+     {
+      "task_id": "verus_b2_test_linear_loop_seven",
+      "kind": "localrename",
+      "passed": true,
+      "chars": 273,
+      "base_score": -0.6824416518211365,
+      "start_score": -0.6621613502502441,
+      "best_score": -0.8209806680679321
+     },
+     {
+      "task_id": "verus_b2_test_linear_loop_seven",
+      "kind": "wrong_body",
+      "passed": false,
+      "chars": 147,
+      "base_score": -0.8004192113876343,
+      "start_score": -0.8514171838760376,
+      "best_score": -1.3285596370697021
+     },
+     {
+      "task_id": "verus_b2_test_linear_loop_seven",
+      "kind": "mutant_0",
+      "passed": false,
+      "chars": 248,
+      "base_score": -0.6826265454292297,
+      "start_score": -0.6204869151115417,
+      "best_score": -0.7388617992401123
+     },
+     {
+      "task_id": "verus_b2_test_linear_loop_seven",
+      "kind": "mutant_1",
+      "passed": false,
+      "chars": 249,
+      "base_score": -0.7969310879707336,
+      "start_score": -0.7237318754196167,
+      "best_score": -0.9373697638511658
+     },
+     {
+      "task_id": "verus_b2_test_linear_loop_seven",
+      "kind": "mutant_2",
+      "passed": false,
+      "chars": 249,
+      "base_score": -0.7398044466972351,
+      "start_score": -0.6662166714668274,
+      "best_score": -0.9435240030288696
+     },
+     {
+      "task_id": "verus_b2_test_linear_loop_seven",
+      "kind": "mutant_3",
+      "passed": false,
+      "chars": 249,
+      "base_score": -0.7584938406944275,
+      "start_score": -0.7281419038772583,
+      "best_score": -1.0048091411590576
+     },
+     {
+      "task_id": "verus_b2_test_linear_loop_seven",
+      "kind": "mutant_4",
+      "passed": false,
+      "chars": 249,
+      "base_score": -0.7826685905456543,
+      "start_score": -0.7231097221374512,
+      "best_score": -0.8977133631706238
+     },
+     {
+      "task_id": "verus_b2_test_linear_loop_seven",
+      "kind": "mutant_5",
+      "passed": false,
+      "chars": 249,
+      "base_score": -0.7090577483177185,
+      "start_score": -0.6918201446533203,
+      "best_score": -0.859215497970581
+     },
+     {
+      "task_id": "verus_b2_test_quorum_majority",
+      "kind": "reference",
+      "passed": true,
+      "chars": 25,
+      "base_score": -2.1280643939971924,
+      "start_score": -1.2240222692489624,
+      "best_score": -1.5469613075256348
+     },
+     {
+      "task_id": "verus_b2_test_quorum_majority",
+      "kind": "reflow",
+      "passed": true,
+      "chars": 21,
+      "base_score": -2.963709831237793,
+      "start_score": -2.198542356491089,
+      "best_score": -1.664698600769043
+     },
+     {
+      "task_id": "verus_b2_test_quorum_majority",
+      "kind": "wrong_body",
+      "passed": false,
+      "chars": 26,
+      "base_score": -2.869267702102661,
+      "start_score": -2.546964168548584,
+      "best_score": -4.0299577713012695
+     },
+     {
+      "task_id": "verus_b2_test_quorum_majority",
+      "kind": "mutant_0",
+      "passed": false,
+      "chars": 25,
+      "base_score": -2.586618661880493,
+      "start_score": -2.0156033039093018,
+      "best_score": -2.184624195098877
+     },
+     {
+      "task_id": "verus_b2_test_batch_pages",
+      "kind": "reference",
+      "passed": false,
+      "chars": 64,
+      "base_score": -0.9447935819625854,
+      "start_score": -0.4170748293399811,
+      "best_score": -0.39186057448387146
+     },
+     {
+      "task_id": "verus_b2_test_batch_pages",
+      "kind": "reflow",
+      "passed": false,
+      "chars": 60,
+      "base_score": -0.7757391333580017,
+      "start_score": -0.7727508544921875,
+      "best_score": -0.35921862721443176
+     },
+     {
+      "task_id": "verus_b2_test_batch_pages",
+      "kind": "wrong_body",
+      "passed": false,
+      "chars": 29,
+      "base_score": -1.9614757299423218,
+      "start_score": -1.528273344039917,
+      "best_score": -3.481250524520874
+     },
+     {
+      "task_id": "verus_b2_test_batch_pages",
+      "kind": "mutant_0",
+      "passed": false,
+      "chars": 64,
+      "base_score": -1.4702527523040771,
+      "start_score": -1.0591949224472046,
+      "best_score": -1.6208131313323975
+     },
+     {
+      "task_id": "verus_b2_test_batch_pages",
+      "kind": "mutant_1",
+      "passed": false,
+      "chars": 64,
+      "base_score": -1.543923258781433,
+      "start_score": -1.146320104598999,
+      "best_score": -2.5341639518737793
+     },
+     {
+      "task_id": "verus_b2_test_batch_pages",
+      "kind": "mutant_2",
+      "passed": false,
+      "chars": 64,
+      "base_score": -1.4673948287963867,
+      "start_score": -1.223846435546875,
+      "best_score": -2.064481735229492
+     },
+     {
+      "task_id": "verus_b2_test_batch_pages",
+      "kind": "mutant_3",
+      "passed": false,
+      "chars": 64,
+      "base_score": -1.2785463333129883,
+      "start_score": -0.995299756526947,
+      "best_score": -1.4501320123672485
+     },
+     {
+      "task_id": "verus_b2_test_batch_pages",
+      "kind": "mutant_4",
+      "passed": false,
+      "chars": 64,
+      "base_score": -1.490666151046753,
+      "start_score": -1.1284754276275635,
+      "best_score": -1.8110551834106445
+     },
+     {
+      "task_id": "verus_b2_test_token_bucket",
+      "kind": "reference",
+      "passed": true,
+      "chars": 62,
+      "base_score": -1.4053082466125488,
+      "start_score": -0.5083357691764832,
+      "best_score": -0.4636910557746887
+     },
+     {
+      "task_id": "verus_b2_test_token_bucket",
+      "kind": "reflow",
+      "passed": true,
+      "chars": 58,
+      "base_score": -1.174131989479065,
+      "start_score": -1.041785717010498,
+      "best_score": -0.5285130739212036
+     },
+     {
+      "task_id": "verus_b2_test_token_bucket",
+      "kind": "wrong_body",
+      "passed": false,
+      "chars": 56,
+      "base_score": -1.8978337049484253,
+      "start_score": -1.1672101020812988,
+      "best_score": -1.4930641651153564
+     },
+     {
+      "task_id": "verus_b2_test_token_bucket",
+      "kind": "mutant_0",
+      "passed": false,
+      "chars": 61,
+      "base_score": -1.7645615339279175,
+      "start_score": -0.9853456020355225,
+      "best_score": -0.9344517588615417
+     },
+     {
+      "task_id": "verus_b2_test_token_bucket",
+      "kind": "mutant_1",
+      "passed": false,
+      "chars": 62,
+      "base_score": -1.922104835510254,
+      "start_score": -1.3189592361450195,
+      "best_score": -2.292341470718384
+     }
+    ]
+   }
+  },
+  "bio": {
+   "status": "SELECTED",
+   "start_checkpoint": "jepa_bio_v2_7b_p0.pt",
+   "adapter_modules_matched": 18,
+   "n_pairs": 175,
+   "history": [
+    {
+     "step": 0,
+     "val_auroc": 0.6364
+    }
+   ],
+   "selected_step": 60,
+   "val_tasks": 12,
+   "p0_annihilation": 3.841222451228532e-07,
+   "wiki_delta": 0.0010378975421190262,
+   "lambada_delta": 0.00044888071715831757,
+   "gpu_seconds": 526.1,
+   "candidates": {
+    "train": {
+     "n": 152,
+     "pass": 78
+    },
+    "val": {
+     "n": 100,
+     "pass": 45
+    },
+    "test": {
+     "n": 48,
+     "pass": 24
+    },
+    "ext": {
+     "n": 99,
+     "pass": 51
+    }
+   },
+   "extra_pairs_from_shards": 0,
+   "historical_test": {
+    "start_vs_base": {
+     "n_tasks": 8,
+     "n_boot_used": 10000,
+     "base_score": {
+      "auroc": 0.6198,
+      "ci95": [
+       0.4802,
+       0.8171
+      ]
+     },
+     "start_score": {
+      "auroc": 0.6632,
+      "ci95": [
+       0.5278,
+       0.8273
+      ]
+     },
+     "delta": {
+      "point": 0.0434,
+      "ci95": [
+       -0.04,
+       0.12
+      ]
+     }
+    },
+    "trained_vs_start": {
+     "n_tasks": 8,
+     "n_boot_used": 10000,
+     "start_score": {
+      "auroc": 0.6632,
+      "ci95": [
+       0.5278,
+       0.8273
+      ]
+     },
+     "best_score": {
+      "auroc": 0.7899,
+      "ci95": [
+       0.6432,
+       0.9619
+      ]
+     },
+     "delta": {
+      "point": 0.1267,
+      "ci95": [
+       0.0248,
+       0.2111
+      ]
+     }
+    },
+    "trained_vs_base": {
+     "n_tasks": 8,
+     "n_boot_used": 10000,
+     "base_score": {
+      "auroc": 0.6198,
+      "ci95": [
+       0.4802,
+       0.8171
+      ]
+     },
+     "best_score": {
+      "auroc": 0.7899,
+      "ci95": [
+       0.6432,
+       0.9619
+      ]
+     },
+     "delta": {
+      "point": 0.1701,
+      "ci95": [
+       0.0189,
+       0.2583
+      ]
+     }
+    },
+    "length_audit": {
+     "length_only_auroc_chars": 0.592,
+     "length_controlled": {
+      "base_score": {
+       "within_task": 0.8312,
+       "n_pairs": 77,
+       "length_matched": 0.7547,
+       "n_matched_pairs": 53
+      },
+      "start_score": {
+       "within_task": 0.7922,
+       "n_pairs": 77,
+       "length_matched": 0.6981,
+       "n_matched_pairs": 53
+      },
+      "best_score": {
+       "within_task": 0.8312,
+       "n_pairs": 77,
+       "length_matched": 0.7547,
+       "n_matched_pairs": 53
+      }
+     }
+    },
+    "scores": [
+     {
+      "task_id": "bio_test_synonymous_check",
+      "kind": "reference",
+      "passed": true,
+      "chars": 249,
+      "base_score": -0.4662463963031769,
+      "start_score": -0.3601294159889221,
+      "best_score": -0.40334486961364746
+     },
+     {
+      "task_id": "bio_test_synonymous_check",
+      "kind": "reflow",
+      "passed": true,
+      "chars": 250,
+      "base_score": -0.6255724430084229,
+      "start_score": -0.6701992154121399,
+      "best_score": -0.7386754751205444
+     },
+     {
+      "task_id": "bio_test_synonymous_check",
+      "kind": "localrename",
+      "passed": true,
+      "chars": 264,
+      "base_score": -0.7424632906913757,
+      "start_score": -0.8053762912750244,
+      "best_score": -0.8327887654304504
+     },
+     {
+      "task_id": "bio_test_synonymous_check",
+      "kind": "wrong_body",
+      "passed": false,
+      "chars": 73,
+      "base_score": -0.8841771483421326,
+      "start_score": -1.964670181274414,
+      "best_score": -2.812195301055908
+     },
+     {
+      "task_id": "bio_test_synonymous_check",
+      "kind": "mutant_0",
+      "passed": false,
+      "chars": 249,
+      "base_score": -0.5861002802848816,
+      "start_score": -0.5322377681732178,
+      "best_score": -0.5533342957496643
+     },
+     {
+      "task_id": "bio_test_synonymous_check",
+      "kind": "mutant_1",
+      "passed": false,
+      "chars": 249,
+      "base_score": -0.6044372320175171,
+      "start_score": -0.5340961813926697,
+      "best_score": -0.6466202139854431
+     },
+     {
+      "task_id": "bio_test_synonymous_check",
+      "kind": "mutant_2",
+      "passed": false,
+      "chars": 249,
+      "base_score": -0.6278489828109741,
+      "start_score": -0.5973795056343079,
+      "best_score": -0.7197175621986389
+     },
+     {
+      "task_id": "bio_test_synonymous_check",
+      "kind": "mutant_3",
+      "passed": false,
+      "chars": 250,
+      "base_score": -0.5951945781707764,
+      "start_score": -0.5878896117210388,
+      "best_score": -0.7937681078910828
+     },
+     {
+      "task_id": "bio_test_synonymous_check",
+      "kind": "mutant_4",
+      "passed": false,
+      "chars": 248,
+      "base_score": -0.5991148948669434,
+      "start_score": -0.5416298508644104,
+      "best_score": -0.6329008340835571
+     },
+     {
+      "task_id": "bio_test_find_tata_positions",
+      "kind": "reference",
+      "passed": true,
+      "chars": 149,
+      "base_score": -0.6948941349983215,
+      "start_score": -0.6708307266235352,
+      "best_score": -0.6309599876403809
+     },
+     {
+      "task_id": "bio_test_find_tata_positions",
+      "kind": "reflow",
+      "passed": true,
+      "chars": 147,
+      "base_score": -0.8649316430091858,
+      "start_score": -0.9508613348007202,
+      "best_score": -0.8451063632965088
+     },
+     {
+      "task_id": "bio_test_find_tata_positions",
+      "kind": "localrename",
+      "passed": true,
+      "chars": 155,
+      "base_score": -1.320105791091919,
+      "start_score": -1.482749342918396,
+      "best_score": -1.2484955787658691
+     },
+     {
+      "task_id": "bio_test_find_tata_positions",
+      "kind": "wrong_body",
+      "passed": false,
+      "chars": 58,
+      "base_score": -1.3788573741912842,
+      "start_score": -2.5761256217956543,
+      "best_score": -3.180448532104492
+     },
+     {
+      "task_id": "bio_test_melting_temp_wallace",
+      "kind": "reference",
+      "passed": true,
+      "chars": 143,
+      "base_score": -0.6565567255020142,
+      "start_score": -0.5795285105705261,
+      "best_score": -0.5327721238136292
+     },
+     {
+      "task_id": "bio_test_melting_temp_wallace",
+      "kind": "reflow",
+      "passed": true,
+      "chars": 142,
+      "base_score": -0.7472430467605591,
+      "start_score": -0.7216853499412537,
+      "best_score": -0.6504191756248474
+     },
+     {
+      "task_id": "bio_test_melting_temp_wallace",
+      "kind": "localrename",
+      "passed": true,
+      "chars": 152,
+      "base_score": -0.8789006471633911,
+      "start_score": -0.9108513593673706,
+      "best_score": -0.5744282007217407
+     },
+     {
+      "task_id": "bio_test_melting_temp_wallace",
+      "kind": "wrong_body",
+      "passed": false,
+      "chars": 51,
+      "base_score": -1.9370287656784058,
+      "start_score": -3.379828691482544,
+      "best_score": -4.224661827087402
+     },
+     {
+      "task_id": "bio_test_melting_temp_wallace",
+      "kind": "mutant_0",
+      "passed": false,
+      "chars": 143,
+      "base_score": -0.9560226798057556,
+      "start_score": -1.0146993398666382,
+      "best_score": -1.0403177738189697
+     },
+     {
+      "task_id": "bio_test_isoelectric_point",
+      "kind": "reference",
+      "passed": true,
+      "chars": 163,
+      "base_score": -0.8843028545379639,
+      "start_score": -0.635417103767395,
+      "best_score": -0.7954089045524597
+     },
+     {
+      "task_id": "bio_test_isoelectric_point",
+      "kind": "reflow",
+      "passed": true,
+      "chars": 162,
+      "base_score": -1.0189182758331299,
+      "start_score": -0.9078530669212341,
+      "best_score": -0.9460499882698059
+     },
+     {
+      "task_id": "bio_test_isoelectric_point",
+      "kind": "wrong_body",
+      "passed": false,
+      "chars": 53,
+      "base_score": -1.895151138305664,
+      "start_score": -3.0278451442718506,
+      "best_score": -5.282962799072266
+     },
+     {
+      "task_id": "bio_test_gravy_hydropathy",
+      "kind": "reference",
+      "passed": true,
+      "chars": 154,
+      "base_score": -0.8845863342285156,
+      "start_score": -0.6472358703613281,
+      "best_score": -0.6277416944503784
+     },
+     {
+      "task_id": "bio_test_gravy_hydropathy",
+      "kind": "reflow",
+      "passed": true,
+      "chars": 153,
+      "base_score": -1.0161652565002441,
+      "start_score": -0.8873674273490906,
+      "best_score": -0.7593206763267517
+     },
+     {
+      "task_id": "bio_test_gravy_hydropathy",
+      "kind": "wrong_body",
+      "passed": false,
+      "chars": 56,
+      "base_score": -1.5839942693710327,
+      "start_score": -2.5327789783477783,
+      "best_score": -3.9433095455169678
+     },
+     {
+      "task_id": "bio_test_longest_orf",
+      "kind": "reference",
+      "passed": true,
+      "chars": 447,
+      "base_score": -0.5023607611656189,
+      "start_score": -0.3891931474208832,
+      "best_score": -0.6754331588745117
+     },
+     {
+      "task_id": "bio_test_longest_orf",
+      "kind": "reflow",
+      "passed": true,
+      "chars": 442,
+      "base_score": -0.4869298040866852,
+      "start_score": -0.43308889865875244,
+      "best_score": -0.672737181186676
+     },
+     {
+      "task_id": "bio_test_longest_orf",
+      "kind": "localrename",
+      "passed": true,
+      "chars": 486,
+      "base_score": -0.5709697604179382,
+      "start_score": -0.6098237633705139,
+      "best_score": -0.7465274930000305
+     },
+     {
+      "task_id": "bio_test_longest_orf",
+      "kind": "wrong_body",
+      "passed": false,
+      "chars": 51,
+      "base_score": -1.4661113023757935,
+      "start_score": -2.611691951751709,
+      "best_score": -2.83923602104187
+     },
+     {
+      "task_id": "bio_test_longest_orf",
+      "kind": "mutant_0",
+      "passed": false,
+      "chars": 447,
+      "base_score": -0.5985844731330872,
+      "start_score": -0.5528563261032104,
+      "best_score": -0.8787680864334106
+     },
+     {
+      "task_id": "bio_test_longest_orf",
+      "kind": "mutant_1",
+      "passed": false,
+      "chars": 447,
+      "base_score": -0.6373533606529236,
+      "start_score": -0.5891735553741455,
+      "best_score": -0.9415012001991272
+     },
+     {
+      "task_id": "bio_test_longest_orf",
+      "kind": "mutant_2",
+      "passed": true,
+      "chars": 447,
+      "base_score": -0.6099657416343689,
+      "start_score": -0.5781000256538391,
+      "best_score": -0.9166316390037537
+     },
+     {
+      "task_id": "bio_test_longest_orf",
+      "kind": "mutant_3",
+      "passed": false,
+      "chars": 447,
+      "base_score": -0.6051070690155029,
+      "start_score": -0.5879812240600586,
+      "best_score": -0.8466989994049072
+     },
+     {
+      "task_id": "bio_test_kinetic_proofreading_error",
+      "kind": "reference",
+      "passed": true,
+      "chars": 191,
+      "base_score": -0.6244809627532959,
+      "start_score": -0.6299455165863037,
+      "best_score": -0.6602790355682373
+     },
+     {
+      "task_id": "bio_test_kinetic_proofreading_error",
+      "kind": "reflow",
+      "passed": true,
+      "chars": 190,
+      "base_score": -0.6869809627532959,
+      "start_score": -0.7471330165863037,
+      "best_score": -0.7501227855682373
+     },
+     {
+      "task_id": "bio_test_kinetic_proofreading_error",
+      "kind": "wrong_body",
+      "passed": false,
+      "chars": 73,
+      "base_score": -0.9832939505577087,
+      "start_score": -1.220026969909668,
+      "best_score": -1.5162570476531982
+     },
+     {
+      "task_id": "bio_test_kinetic_proofreading_error",
+      "kind": "mutant_0",
+      "passed": true,
+      "chars": 190,
+      "base_score": -0.6747164726257324,
+      "start_score": -0.6975297927856445,
+      "best_score": -0.7948592901229858
+     },
+     {
+      "task_id": "bio_test_kinetic_proofreading_error",
+      "kind": "mutant_1",
+      "passed": false,
+      "chars": 191,
+      "base_score": -0.8177049160003662,
+      "start_score": -0.8651770353317261,
+      "best_score": -0.9809781312942505
+     },
+     {
+      "task_id": "bio_test_kinetic_proofreading_error",
+      "kind": "mutant_2",
+      "passed": false,
+      "chars": 191,
+      "base_score": -0.8102818131446838,
+      "start_score": -0.876865804195404,
+      "best_score": -1.0591357946395874
+     },
+     {
+      "task_id": "bio_test_kinetic_proofreading_error",
+      "kind": "mutant_3",
+      "passed": false,
+      "chars": 191,
+      "base_score": -0.8038458824157715,
+      "start_score": -0.8803759813308716,
+      "best_score": -1.02671480178833
+     },
+     {
+      "task_id": "bio_test_kinetic_proofreading_error",
+      "kind": "mutant_4",
+      "passed": false,
+      "chars": 191,
+      "base_score": -0.807321310043335,
+      "start_score": -0.8129137754440308,
+      "best_score": -0.8481798768043518
+     },
+     {
+      "task_id": "bio_test_kinetic_proofreading_error",
+      "kind": "mutant_5",
+      "passed": false,
+      "chars": 191,
+      "base_score": -0.8104851841926575,
+      "start_score": -0.8419877290725708,
+      "best_score": -0.9951647520065308
+     },
+     {
+      "task_id": "bio_test_gudhi_betti1_loop",
+      "kind": "reference",
+      "passed": true,
+      "chars": 328,
+      "base_score": -0.6693716645240784,
+      "start_score": -0.28464174270629883,
+      "best_score": -0.2777654826641083
+     },
+     {
+      "task_id": "bio_test_gudhi_betti1_loop",
+      "kind": "reflow",
+      "passed": true,
+      "chars": 327,
+      "base_score": -0.6756947636604309,
+      "start_score": -0.28761622309684753,
+      "best_score": -0.280685693025589
+     },
+     {
+      "task_id": "bio_test_gudhi_betti1_loop",
+      "kind": "localrename",
+      "passed": true,
+      "chars": 343,
+      "base_score": -0.7787484526634216,
+      "start_score": -0.5012832880020142,
+      "best_score": -0.44131115078926086
+     },
+     {
+      "task_id": "bio_test_gudhi_betti1_loop",
+      "kind": "wrong_body",
+      "passed": false,
+      "chars": 81,
+      "base_score": -1.2190535068511963,
+      "start_score": -1.7322866916656494,
+      "best_score": -2.630307912826538
+     },
+     {
+      "task_id": "bio_test_gudhi_betti1_loop",
+      "kind": "mutant_0",
+      "passed": false,
+      "chars": 328,
+      "base_score": -0.857733964920044,
+      "start_score": -0.5239489674568176,
+      "best_score": -0.6232622861862183
+     },
+     {
+      "task_id": "bio_test_gudhi_betti1_loop",
+      "kind": "mutant_1",
+      "passed": true,
+      "chars": 328,
+      "base_score": -0.7768964767456055,
+      "start_score": -0.40804338455200195,
+      "best_score": -0.49042782187461853
+     },
+     {
+      "task_id": "bio_test_gudhi_betti1_loop",
+      "kind": "mutant_3",
+      "passed": false,
+      "chars": 329,
+      "base_score": -0.695711612701416,
+      "start_score": -0.3442576229572296,
+      "best_score": -0.35842350125312805
+     }
+    ]
+   },
+   "extended_test_report_only": {
+    "start_vs_base": {
+     "n_tasks": 12,
+     "n_boot_used": 10000,
+     "base_score": {
+      "auroc": 0.5707,
+      "ci95": [
+       0.4941,
+       0.6446
+      ]
+     },
+     "start_score": {
+      "auroc": 0.556,
+      "ci95": [
+       0.4755,
+       0.6296
+      ]
+     },
+     "delta": {
+      "point": -0.0147,
+      "ci95": [
+       -0.0488,
+       0.0059
+      ]
+     }
+    },
+    "trained_vs_start": {
+     "n_tasks": 12,
+     "n_boot_used": 10000,
+     "start_score": {
+      "auroc": 0.556,
+      "ci95": [
+       0.4755,
+       0.6296
+      ]
+     },
+     "best_score": {
+      "auroc": 0.614,
+      "ci95": [
+       0.538,
+       0.72
+      ]
+     },
+     "delta": {
+      "point": 0.058,
+      "ci95": [
+       0.0378,
+       0.1266
+      ]
+     }
+    },
+    "trained_vs_base": {
+     "n_tasks": 12,
+     "n_boot_used": 10000,
+     "base_score": {
+      "auroc": 0.5707,
+      "ci95": [
+       0.4941,
+       0.6446
+      ]
+     },
+     "best_score": {
+      "auroc": 0.614,
+      "ci95": [
+       0.538,
+       0.72
+      ]
+     },
+     "delta": {
+      "point": 0.0433,
+      "ci95": [
+       0.0088,
+       0.1187
+      ]
+     }
+    },
+    "length_audit": {
+     "length_only_auroc_chars": 0.5576,
+     "length_controlled": {
+      "base_score": {
+       "within_task": 0.599,
+       "n_pairs": 197,
+       "length_matched": 0.625,
+       "n_matched_pairs": 176
+      },
+      "start_score": {
+       "within_task": 0.5635,
+       "n_pairs": 197,
+       "length_matched": 0.5852,
+       "n_matched_pairs": 176
+      },
+      "best_score": {
+       "within_task": 0.8173,
+       "n_pairs": 197,
+       "length_matched": 0.8125,
+       "n_matched_pairs": 176
+      }
+     }
+    },
+    "scores": [
+     {
+      "task_id": "biob2_test_breslow_partial_ll",
+      "kind": "reference",
+      "passed": true,
+      "chars": 340,
+      "base_score": -0.6640469431877136,
+      "start_score": -0.7003689408302307,
+      "best_score": -0.8346599340438843
+     },
+     {
+      "task_id": "biob2_test_breslow_partial_ll",
+      "kind": "reflow",
+      "passed": true,
+      "chars": 342,
+      "base_score": -0.7386513948440552,
+      "start_score": -0.7977952361106873,
+      "best_score": -0.8642638325691223
+     },
+     {
+      "task_id": "biob2_test_breslow_partial_ll",
+      "kind": "localrename",
+      "passed": true,
+      "chars": 376,
+      "base_score": -0.8710954189300537,
+      "start_score": -0.9135215282440186,
+      "best_score": -0.8959217071533203
+     },
+     {
+      "task_id": "biob2_test_breslow_partial_ll",
+      "kind": "wrong_body",
+      "passed": false,
+      "chars": 349,
+      "base_score": -0.7548231482505798,
+      "start_score": -0.8208214044570923,
+      "best_score": -1.0460525751113892
+     },
+     {
+      "task_id": "biob2_test_breslow_partial_ll",
+      "kind": "mutant_0",
+      "passed": false,
+      "chars": 339,
+      "base_score": -0.7198458313941956,
+      "start_score": -0.7704182863235474,
+      "best_score": -0.9865543842315674
+     },
+     {
+      "task_id": "biob2_test_breslow_partial_ll",
+      "kind": "mutant_1",
+      "passed": false,
+      "chars": 340,
+      "base_score": -0.762923538684845,
+      "start_score": -0.8176570534706116,
+      "best_score": -1.0056536197662354
+     },
+     {
+      "task_id": "biob2_test_breslow_partial_ll",
+      "kind": "mutant_2",
+      "passed": false,
+      "chars": 340,
+      "base_score": -0.8099784255027771,
+      "start_score": -0.8381533026695251,
+      "best_score": -1.0422580242156982
+     },
+     {
+      "task_id": "biob2_test_breslow_partial_ll",
+      "kind": "mutant_3",
+      "passed": false,
+      "chars": 340,
+      "base_score": -0.7653319239616394,
+      "start_score": -0.8313843011856079,
+      "best_score": -1.09072744846344
+     },
+     {
+      "task_id": "biob2_test_breslow_partial_ll",
+      "kind": "mutant_4",
+      "passed": false,
+      "chars": 340,
+      "base_score": -0.7945364713668823,
+      "start_score": -0.8471508026123047,
+      "best_score": -1.0940293073654175
+     },
+     {
+      "task_id": "biob2_test_breslow_baseline_hazard",
+      "kind": "reference",
+      "passed": true,
+      "chars": 442,
+      "base_score": -0.5959287881851196,
+      "start_score": -0.6409052610397339,
+      "best_score": -0.792937695980072
+     },
+     {
+      "task_id": "biob2_test_breslow_baseline_hazard",
+      "kind": "reflow",
+      "passed": true,
+      "chars": 446,
+      "base_score": -0.6836301684379578,
+      "start_score": -0.7559999227523804,
+      "best_score": -0.9040256142616272
+     },
+     {
+      "task_id": "biob2_test_breslow_baseline_hazard",
+      "kind": "localrename",
+      "passed": true,
+      "chars": 504,
+      "base_score": -0.7277355790138245,
+      "start_score": -0.7857815027236938,
+      "best_score": -0.8389298915863037
+     },
+     {
+      "task_id": "biob2_test_breslow_baseline_hazard",
+      "kind": "wrong_body",
+      "passed": false,
+      "chars": 441,
+      "base_score": -0.6460127234458923,
+      "start_score": -0.7054345607757568,
+      "best_score": -0.880669116973877
+     },
+     {
+      "task_id": "biob2_test_breslow_baseline_hazard",
+      "kind": "mutant_0",
+      "passed": false,
+      "chars": 441,
+      "base_score": -0.633017361164093,
+      "start_score": -0.6898769736289978,
+      "best_score": -0.880425751209259
+     },
+     {
+      "task_id": "biob2_test_breslow_baseline_hazard",
+      "kind": "mutant_2",
+      "passed": false,
+      "chars": 442,
+      "base_score": -0.6940547823905945,
+      "start_score": -0.7597371339797974,
+      "best_score": -0.9789567589759827
+     },
+     {
+      "task_id": "biob2_test_breslow_baseline_hazard",
+      "kind": "mutant_3",
+      "passed": false,
+      "chars": 442,
+      "base_score": -0.6757290363311768,
+      "start_score": -0.7282962203025818,
+      "best_score": -0.8749445676803589
+     },
+     {
+      "task_id": "biob2_test_breslow_baseline_hazard",
+      "kind": "mutant_4",
+      "passed": false,
+      "chars": 442,
+      "base_score": -0.6657674908638,
+      "start_score": -0.7181727886199951,
+      "best_score": -0.9179366230964661
+     },
+     {
+      "task_id": "biob2_test_breslow_baseline_hazard",
+      "kind": "mutant_5",
+      "passed": true,
+      "chars": 441,
+      "base_score": -0.6684712171554565,
+      "start_score": -0.7190101146697998,
+      "best_score": -0.9059898853302002
+     },
+     {
+      "task_id": "biob2_test_cox_score_null_stat",
+      "kind": "reference",
+      "passed": true,
+      "chars": 486,
+      "base_score": -0.8454293012619019,
+      "start_score": -0.9373590350151062,
+      "best_score": -1.165361762046814
+     },
+     {
+      "task_id": "biob2_test_cox_score_null_stat",
+      "kind": "reflow",
+      "passed": true,
+      "chars": 490,
+      "base_score": -0.9058413505554199,
+      "start_score": -1.0241926908493042,
+      "best_score": -1.2102811336517334
+     },
+     {
+      "task_id": "biob2_test_cox_score_null_stat",
+      "kind": "localrename",
+      "passed": true,
+      "chars": 548,
+      "base_score": -0.9137994647026062,
+      "start_score": -0.986698567867279,
+      "best_score": -1.1010949611663818
+     },
+     {
+      "task_id": "biob2_test_cox_score_null_stat",
+      "kind": "wrong_body",
+      "passed": false,
+      "chars": 475,
+      "base_score": -0.9232978820800781,
+      "start_score": -1.0092933177947998,
+      "best_score": -1.2683773040771484
+     },
+     {
+      "task_id": "biob2_test_cox_score_null_stat",
+      "kind": "mutant_0",
+      "passed": false,
+      "chars": 485,
+      "base_score": -0.8879907727241516,
+      "start_score": -0.981706440448761,
+      "best_score": -1.2446540594100952
+     },
+     {
+      "task_id": "biob2_test_cox_score_null_stat",
+      "kind": "mutant_1",
+      "passed": false,
+      "chars": 486,
+      "base_score": -0.8704099655151367,
+      "start_score": -0.9789978265762329,
+      "best_score": -1.207939624786377
+     },
+     {
+      "task_id": "biob2_test_cox_score_null_stat",
+      "kind": "mutant_2",
+      "passed": false,
+      "chars": 486,
+      "base_score": -0.9071457982063293,
+      "start_score": -1.0023105144500732,
+      "best_score": -1.256662130355835
+     },
+     {
+      "task_id": "biob2_test_cox_score_null_stat",
+      "kind": "mutant_3",
+      "passed": false,
+      "chars": 486,
+      "base_score": -0.904654324054718,
+      "start_score": -0.9889033436775208,
+      "best_score": -1.2235631942749023
+     },
+     {
+      "task_id": "biob2_test_cox_score_null_stat",
+      "kind": "mutant_4",
+      "passed": false,
+      "chars": 486,
+      "base_score": -0.891645073890686,
+      "start_score": -0.985085666179657,
+      "best_score": -1.2227468490600586
+     },
+     {
+      "task_id": "biob2_test_stratified_score_pool",
+      "kind": "reference",
+      "passed": true,
+      "chars": 224,
+      "base_score": -0.5230095982551575,
+      "start_score": -0.5082141160964966,
+      "best_score": -0.554934024810791
+     },
+     {
+      "task_id": "biob2_test_stratified_score_pool",
+      "kind": "reflow",
+      "passed": true,
+      "chars": 228,
+      "base_score": -0.6465273499488831,
+      "start_score": -0.6556234955787659,
+      "best_score": -0.673940122127533
+     },
+     {
+      "task_id": "biob2_test_stratified_score_pool",
+      "kind": "localrename",
+      "passed": true,
+      "chars": 250,
+      "base_score": -0.9380728006362915,
+      "start_score": -0.9959867000579834,
+      "best_score": -0.9970120191574097
+     },
+     {
+      "task_id": "biob2_test_stratified_score_pool",
+      "kind": "wrong_body",
+      "passed": false,
+      "chars": 188,
+      "base_score": -0.6440119743347168,
+      "start_score": -0.6446297764778137,
+      "best_score": -0.6764636039733887
+     },
+     {
+      "task_id": "biob2_test_stratified_score_pool",
+      "kind": "mutant_0",
+      "passed": false,
+      "chars": 224,
+      "base_score": -0.7193434834480286,
+      "start_score": -0.7517998814582825,
+      "best_score": -0.8881717324256897
+     },
+     {
+      "task_id": "biob2_test_stratified_score_pool",
+      "kind": "mutant_1",
+      "passed": false,
+      "chars": 224,
+      "base_score": -0.7060656547546387,
+      "start_score": -0.7064798474311829,
+      "best_score": -0.8839147686958313
+     },
+     {
+      "task_id": "biob2_test_stratified_score_pool",
+      "kind": "mutant_2",
+      "passed": true,
+      "chars": 224,
+      "base_score": -0.7875551581382751,
+      "start_score": -0.785099446773529,
+      "best_score": -0.961589515209198
+     },
+     {
+      "task_id": "biob2_test_dersimonian_laird_re",
+      "kind": "reference",
+      "passed": true,
+      "chars": 556,
+      "base_score": -0.6038116812705994,
+      "start_score": -0.6312060356140137,
+      "best_score": -0.7265874147415161
+     },
+     {
+      "task_id": "biob2_test_dersimonian_laird_re",
+      "kind": "reflow",
+      "passed": true,
+      "chars": 564,
+      "base_score": -0.662006139755249,
+      "start_score": -0.6928649544715881,
+      "best_score": -0.7645541429519653
+     },
+     {
+      "task_id": "biob2_test_dersimonian_laird_re",
+      "kind": "localrename",
+      "passed": true,
+      "chars": 662,
+      "base_score": -0.6030699610710144,
+      "start_score": -0.6275411248207092,
+      "best_score": -0.6628028750419617
+     },
+     {
+      "task_id": "biob2_test_dersimonian_laird_re",
+      "kind": "wrong_body",
+      "passed": false,
+      "chars": 559,
+      "base_score": -0.674096405506134,
+      "start_score": -0.6983295679092407,
+      "best_score": -0.8038410544395447
+     },
+     {
+      "task_id": "biob2_test_dersimonian_laird_re",
+      "kind": "mutant_0",
+      "passed": false,
+      "chars": 556,
+      "base_score": -0.6552561521530151,
+      "start_score": -0.6841932535171509,
+      "best_score": -0.7972696423530579
+     },
+     {
+      "task_id": "biob2_test_dersimonian_laird_re",
+      "kind": "mutant_1",
+      "passed": false,
+      "chars": 556,
+      "base_score": -0.6499872803688049,
+      "start_score": -0.6848956942558289,
+      "best_score": -0.8070696592330933
+     },
+     {
+      "task_id": "biob2_test_dersimonian_laird_re",
+      "kind": "mutant_2",
+      "passed": true,
+      "chars": 556,
+      "base_score": -0.6627287268638611,
+      "start_score": -0.6963163018226624,
+      "best_score": -0.8023858666419983
+     },
+     {
+      "task_id": "biob2_test_dersimonian_laird_re",
+      "kind": "mutant_3",
+      "passed": false,
+      "chars": 556,
+      "base_score": -0.6579450964927673,
+      "start_score": -0.6925816535949707,
+      "best_score": -0.8132398128509521
+     },
+     {
+      "task_id": "biob2_test_dersimonian_laird_re",
+      "kind": "mutant_4",
+      "passed": false,
+      "chars": 556,
+      "base_score": -0.6658393144607544,
+      "start_score": -0.6953637003898621,
+      "best_score": -0.8259497880935669
+     },
+     {
+      "task_id": "biob2_test_dersimonian_laird_re",
+      "kind": "mutant_5",
+      "passed": true,
+      "chars": 555,
+      "base_score": -0.6168721318244934,
+      "start_score": -0.6418720483779907,
+      "best_score": -0.7375633120536804
+     },
+     {
+      "task_id": "biob2_test_ols_residualize",
+      "kind": "reference",
+      "passed": true,
+      "chars": 387,
+      "base_score": -0.48404809832572937,
+      "start_score": -0.5093173384666443,
+      "best_score": -0.577770471572876
+     },
+     {
+      "task_id": "biob2_test_ols_residualize",
+      "kind": "reflow",
+      "passed": true,
+      "chars": 392,
+      "base_score": -0.6435750126838684,
+      "start_score": -0.708916425704956,
+      "best_score": -0.8316392302513123
+     },
+     {
+      "task_id": "biob2_test_ols_residualize",
+      "kind": "localrename",
+      "passed": true,
+      "chars": 454,
+      "base_score": -0.5886218547821045,
+      "start_score": -0.6572408080101013,
+      "best_score": -0.7173389792442322
+     },
+     {
+      "task_id": "biob2_test_ols_residualize",
+      "kind": "wrong_body",
+      "passed": false,
+      "chars": 341,
+      "base_score": -0.6571025848388672,
+      "start_score": -0.6911410093307495,
+      "best_score": -0.835873007774353
+     },
+     {
+      "task_id": "biob2_test_ols_residualize",
+      "kind": "mutant_0",
+      "passed": true,
+      "chars": 386,
+      "base_score": -0.4730817973613739,
+      "start_score": -0.5114501118659973,
+      "best_score": -0.5907080173492432
+     },
+     {
+      "task_id": "biob2_test_ols_residualize",
+      "kind": "mutant_1",
+      "passed": false,
+      "chars": 387,
+      "base_score": -0.5712326765060425,
+      "start_score": -0.6145073771476746,
+      "best_score": -0.7357791662216187
+     },
+     {
+      "task_id": "biob2_test_ols_residualize",
+      "kind": "mutant_2",
+      "passed": false,
+      "chars": 387,
+      "base_score": -0.5759430527687073,
+      "start_score": -0.616845965385437,
+      "best_score": -0.7272908687591553
+     },
+     {
+      "task_id": "biob2_test_ols_residualize",
+      "kind": "mutant_3",
+      "passed": true,
+      "chars": 387,
+      "base_score": -0.5438576936721802,
+      "start_score": -0.5713760852813721,
+      "best_score": -0.6674463152885437
+     },
+     {
+      "task_id": "biob2_test_deseq2_size_factors",
+      "kind": "reference",
+      "passed": true,
+      "chars": 415,
+      "base_score": -0.8005489110946655,
+      "start_score": -0.9044971466064453,
+      "best_score": -1.1132867336273193
+     },
+     {
+      "task_id": "biob2_test_deseq2_size_factors",
+      "kind": "reflow",
+      "passed": true,
+      "chars": 419,
+      "base_score": -0.8988392353057861,
+      "start_score": -1.0407108068466187,
+      "best_score": -1.1821740865707397
+     },
+     {
+      "task_id": "biob2_test_deseq2_size_factors",
+      "kind": "localrename",
+      "passed": true,
+      "chars": 473,
+      "base_score": -0.9881067276000977,
+      "start_score": -1.1086174249649048,
+      "best_score": -1.137209415435791
+     },
+     {
+      "task_id": "biob2_test_deseq2_size_factors",
+      "kind": "wrong_body",
+      "passed": false,
+      "chars": 384,
+      "base_score": -0.9550246000289917,
+      "start_score": -1.0569506883621216,
+      "best_score": -1.297489047050476
+     },
+     {
+      "task_id": "biob2_test_deseq2_size_factors",
+      "kind": "mutant_0",
+      "passed": false,
+      "chars": 415,
+      "base_score": -0.9004660248756409,
+      "start_score": -1.021020531654358,
+      "best_score": -1.2871326208114624
+     },
+     {
+      "task_id": "biob2_test_deseq2_size_factors",
+      "kind": "mutant_1",
+      "passed": true,
+      "chars": 415,
+      "base_score": -0.8284440040588379,
+      "start_score": -0.9314567446708679,
+      "best_score": -1.161243200302124
+     },
+     {
+      "task_id": "biob2_test_l2_logistic_logloss",
+      "kind": "reference",
+      "passed": true,
+      "chars": 435,
+      "base_score": -0.6737631559371948,
+      "start_score": -0.7260059714317322,
+      "best_score": -0.8980804085731506
+     },
+     {
+      "task_id": "biob2_test_l2_logistic_logloss",
+      "kind": "reflow",
+      "passed": true,
+      "chars": 439,
+      "base_score": -0.7423955202102661,
+      "start_score": -0.7910857200622559,
+      "best_score": -0.9178895950317383
+     },
+     {
+      "task_id": "biob2_test_l2_logistic_logloss",
+      "kind": "localrename",
+      "passed": true,
+      "chars": 485,
+      "base_score": -0.6988233327865601,
+      "start_score": -0.7274959087371826,
+      "best_score": -0.7727568745613098
+     },
+     {
+      "task_id": "biob2_test_l2_logistic_logloss",
+      "kind": "wrong_body",
+      "passed": false,
+      "chars": 445,
+      "base_score": -0.7288963794708252,
+      "start_score": -0.7907240986824036,
+      "best_score": -0.998221755027771
+     },
+     {
+      "task_id": "biob2_test_l2_logistic_logloss",
+      "kind": "mutant_0",
+      "passed": true,
+      "chars": 435,
+      "base_score": -0.701639711856842,
+      "start_score": -0.7580806016921997,
+      "best_score": -0.941875159740448
+     },
+     {
+      "task_id": "biob2_test_l2_logistic_logloss",
+      "kind": "mutant_1",
+      "passed": false,
+      "chars": 435,
+      "base_score": -0.7473796606063843,
+      "start_score": -0.8015363216400146,
+      "best_score": -0.9876606464385986
+     },
+     {
+      "task_id": "biob2_test_l2_logistic_logloss",
+      "kind": "mutant_2",
+      "passed": false,
+      "chars": 435,
+      "base_score": -0.6975187659263611,
+      "start_score": -0.7472111582756042,
+      "best_score": -0.9423331618309021
+     },
+     {
+      "task_id": "biob2_test_l2_logistic_logloss",
+      "kind": "mutant_3",
+      "passed": false,
+      "chars": 435,
+      "base_score": -0.7619162797927856,
+      "start_score": -0.8227638006210327,
+      "best_score": -1.0293090343475342
+     },
+     {
+      "task_id": "biob2_test_d_brd9_differential",
+      "kind": "reference",
+      "passed": true,
+      "chars": 567,
+      "base_score": -0.5760748386383057,
+      "start_score": -0.6094465255737305,
+      "best_score": -0.779082715511322
+     },
+     {
+      "task_id": "biob2_test_d_brd9_differential",
+      "kind": "reflow",
+      "passed": true,
+      "chars": 581,
+      "base_score": -0.6805101037025452,
+      "start_score": -0.7421789169311523,
+      "best_score": -0.8714460730552673
+     },
+     {
+      "task_id": "biob2_test_d_brd9_differential",
+      "kind": "localrename",
+      "passed": true,
+      "chars": 701,
+      "base_score": -0.6905195713043213,
+      "start_score": -0.7371705174446106,
+      "best_score": -0.8328309655189514
+     },
+     {
+      "task_id": "biob2_test_d_brd9_differential",
+      "kind": "wrong_body",
+      "passed": false,
+      "chars": 567,
+      "base_score": -0.6175546646118164,
+      "start_score": -0.6577726602554321,
+      "best_score": -0.836760938167572
+     },
+     {
+      "task_id": "biob2_test_d_brd9_differential",
+      "kind": "mutant_0",
+      "passed": true,
+      "chars": 566,
+      "base_score": -0.6161302924156189,
+      "start_score": -0.6624886989593506,
+      "best_score": -0.8510514497756958
+     },
+     {
+      "task_id": "biob2_test_d_brd9_differential",
+      "kind": "mutant_1",
+      "passed": true,
+      "chars": 567,
+      "base_score": -0.5814050436019897,
+      "start_score": -0.6139675378799438,
+      "best_score": -0.7873914837837219
+     },
+     {
+      "task_id": "biob2_test_d_brd9_differential",
+      "kind": "mutant_2",
+      "passed": true,
+      "chars": 567,
+      "base_score": -0.5988513827323914,
+      "start_score": -0.6289370059967041,
+      "best_score": -0.8075100779533386
+     },
+     {
+      "task_id": "biob2_test_d_brd9_differential",
+      "kind": "mutant_3",
+      "passed": false,
+      "chars": 567,
+      "base_score": -0.6478561162948608,
+      "start_score": -0.690228283405304,
+      "best_score": -0.891506016254425
+     },
+     {
+      "task_id": "biob2_test_d_brd9_differential",
+      "kind": "mutant_4",
+      "passed": true,
+      "chars": 567,
+      "base_score": -0.6262284517288208,
+      "start_score": -0.6642546057701111,
+      "best_score": -0.8478125929832458
+     },
+     {
+      "task_id": "biob2_test_d_brd9_differential",
+      "kind": "mutant_5",
+      "passed": false,
+      "chars": 567,
+      "base_score": -0.5795546770095825,
+      "start_score": -0.6143929958343506,
+      "best_score": -0.7844441533088684
+     },
+     {
+      "task_id": "biob2_test_s_cross_composite",
+      "kind": "reference",
+      "passed": true,
+      "chars": 367,
+      "base_score": -0.6342992186546326,
+      "start_score": -0.7000452876091003,
+      "best_score": -1.005345106124878
+     },
+     {
+      "task_id": "biob2_test_s_cross_composite",
+      "kind": "reflow",
+      "passed": true,
+      "chars": 370,
+      "base_score": -0.7670760154724121,
+      "start_score": -0.8704831600189209,
+      "best_score": -1.0780394077301025
+     },
+     {
+      "task_id": "biob2_test_s_cross_composite",
+      "kind": "localrename",
+      "passed": true,
+      "chars": 438,
+      "base_score": -0.8510066866874695,
+      "start_score": -0.9564535617828369,
+      "best_score": -1.0901060104370117
+     },
+     {
+      "task_id": "biob2_test_s_cross_composite",
+      "kind": "wrong_body",
+      "passed": false,
+      "chars": 367,
+      "base_score": -0.6980928182601929,
+      "start_score": -0.7785581350326538,
+      "best_score": -1.1164100170135498
+     },
+     {
+      "task_id": "biob2_test_s_cross_composite",
+      "kind": "mutant_0",
+      "passed": true,
+      "chars": 366,
+      "base_score": -0.6314811110496521,
+      "start_score": -0.7177860140800476,
+      "best_score": -1.038581132888794
+     },
+     {
+      "task_id": "biob2_test_s_cross_composite",
+      "kind": "mutant_1",
+      "passed": false,
+      "chars": 367,
+      "base_score": -0.7348089814186096,
+      "start_score": -0.809542715549469,
+      "best_score": -1.1716300249099731
+     },
+     {
+      "task_id": "biob2_test_s_cross_composite",
+      "kind": "mutant_2",
+      "passed": false,
+      "chars": 367,
+      "base_score": -0.7248303890228271,
+      "start_score": -0.8037036657333374,
+      "best_score": -1.138892412185669
+     },
+     {
+      "task_id": "biob2_test_s_cross_composite",
+      "kind": "mutant_3",
+      "passed": true,
+      "chars": 367,
+      "base_score": -0.6416971683502197,
+      "start_score": -0.7065436840057373,
+      "best_score": -1.030456304550171
+     },
+     {
+      "task_id": "biob2_test_s_cross_composite",
+      "kind": "mutant_4",
+      "passed": false,
+      "chars": 367,
+      "base_score": -0.7393063306808472,
+      "start_score": -0.8229634761810303,
+      "best_score": -1.2118457555770874
+     },
+     {
+      "task_id": "biob2_test_haldane_log_odds",
+      "kind": "reference",
+      "passed": true,
+      "chars": 268,
+      "base_score": -0.3928336203098297,
+      "start_score": -0.4229150712490082,
+      "best_score": -0.4431907832622528
+     },
+     {
+      "task_id": "biob2_test_haldane_log_odds",
+      "kind": "reflow",
+      "passed": true,
+      "chars": 270,
+      "base_score": -0.4661519229412079,
+      "start_score": -0.5718780159950256,
+      "best_score": -0.6503246426582336
+     },
+     {
+      "task_id": "biob2_test_haldane_log_odds",
+      "kind": "localrename",
+      "passed": true,
+      "chars": 302,
+      "base_score": -0.5153035521507263,
+      "start_score": -0.5959306359291077,
+      "best_score": -0.6176462173461914
+     },
+     {
+      "task_id": "biob2_test_haldane_log_odds",
+      "kind": "wrong_body",
+      "passed": false,
+      "chars": 268,
+      "base_score": -0.46910250186920166,
+      "start_score": -0.5088600516319275,
+      "best_score": -0.5612536072731018
+     },
+     {
+      "task_id": "biob2_test_haldane_log_odds",
+      "kind": "mutant_0",
+      "passed": false,
+      "chars": 268,
+      "base_score": -0.5004849433898926,
+      "start_score": -0.5492035150527954,
+      "best_score": -0.6347278356552124
+     },
+     {
+      "task_id": "biob2_test_haldane_log_odds",
+      "kind": "mutant_1",
+      "passed": false,
+      "chars": 268,
+      "base_score": -0.5140635967254639,
+      "start_score": -0.5604886412620544,
+      "best_score": -0.6493880152702332
+     },
+     {
+      "task_id": "biob2_test_haldane_log_odds",
+      "kind": "mutant_2",
+      "passed": false,
+      "chars": 268,
+      "base_score": -0.5327106714248657,
+      "start_score": -0.5497196316719055,
+      "best_score": -0.6213333606719971
+     },
+     {
+      "task_id": "biob2_test_char_ngram_jaccard",
+      "kind": "reference",
+      "passed": true,
+      "chars": 294,
+      "base_score": -0.8066879510879517,
+      "start_score": -0.871093213558197,
+      "best_score": -1.2381666898727417
+     },
+     {
+      "task_id": "biob2_test_char_ngram_jaccard",
+      "kind": "reflow",
+      "passed": true,
+      "chars": 293,
+      "base_score": -1.124229907989502,
+      "start_score": -1.2822871208190918,
+      "best_score": -1.6280227899551392
+     },
+     {
+      "task_id": "biob2_test_char_ngram_jaccard",
+      "kind": "localrename",
+      "passed": true,
+      "chars": 329,
+      "base_score": -1.2463560104370117,
+      "start_score": -1.3776606321334839,
+      "best_score": -1.6547017097473145
+     },
+     {
+      "task_id": "biob2_test_char_ngram_jaccard",
+      "kind": "wrong_body",
+      "passed": false,
+      "chars": 303,
+      "base_score": -0.8659628629684448,
+      "start_score": -0.9301733374595642,
+      "best_score": -1.347496747970581
+     },
+     {
+      "task_id": "biob2_test_char_ngram_jaccard",
+      "kind": "mutant_0",
+      "passed": false,
+      "chars": 294,
+      "base_score": -0.9333642721176147,
+      "start_score": -1.0159963369369507,
+      "best_score": -1.480820655822754
+     },
+     {
+      "task_id": "biob2_test_char_ngram_jaccard",
+      "kind": "mutant_1",
+      "passed": false,
+      "chars": 294,
+      "base_score": -0.9265440702438354,
+      "start_score": -0.9973718523979187,
+      "best_score": -1.4426814317703247
+     },
+     {
+      "task_id": "biob2_test_char_ngram_jaccard",
+      "kind": "mutant_2",
+      "passed": true,
+      "chars": 294,
+      "base_score": -0.7950520515441895,
+      "start_score": -0.8473500609397888,
+      "best_score": -1.182654619216919
+     }
+    ]
+   }
+  },
+  "quantum": {
+   "status": "SELECTED",
+   "start_checkpoint": "jepa_quantumlm_7b_nf4_p0.pt",
+   "adapter_modules_matched": 18,
+   "n_pairs": 134,
+   "history": [
+    {
+     "step": 0,
+     "val_auroc": 0.5802
+    }
+   ],
+   "selected_step": 60,
+   "val_tasks": 12,
+   "p0_annihilation": 2.010579294164927e-07,
+   "wiki_delta": 0.0005242787301540375,
+   "lambada_delta": 4.9795955419540405e-05,
+   "gpu_seconds": 325.4,
+   "candidates": {
+    "train": {
+     "n": 96,
+     "pass": 45
+    },
+    "val": {
+     "n": 60,
+     "pass": 33
+    },
+    "test": {
+     "n": 50,
+     "pass": 23
+    },
+    "ext": {
+     "n": 80,
+     "pass": 45
+    }
+   },
+   "extra_pairs_from_shards": 0,
+   "historical_test": {
+    "start_vs_base": {
+     "n_tasks": 8,
+     "n_boot_used": 10000,
+     "base_score": {
+      "auroc": 0.7375,
+      "ci95": [
+       0.6367,
+       0.8514
+      ]
+     },
+     "start_score": {
+      "auroc": 0.7375,
+      "ci95": [
+       0.6522,
+       0.8351
+      ]
+     },
+     "delta": {
+      "point": 0.0,
+      "ci95": [
+       -0.0272,
+       0.0336
+      ]
+     }
+    },
+    "trained_vs_start": {
+     "n_tasks": 8,
+     "n_boot_used": 10000,
+     "start_score": {
+      "auroc": 0.7375,
+      "ci95": [
+       0.6522,
+       0.8351
+      ]
+     },
+     "best_score": {
+      "auroc": 0.8696,
+      "ci95": [
+       0.758,
+       1.0
+      ]
+     },
+     "delta": {
+      "point": 0.132,
+      "ci95": [
+       0.0816,
+       0.21
+      ]
+     }
+    },
+    "trained_vs_base": {
+     "n_tasks": 8,
+     "n_boot_used": 10000,
+     "base_score": {
+      "auroc": 0.7375,
+      "ci95": [
+       0.6367,
+       0.8514
+      ]
+     },
+     "best_score": {
+      "auroc": 0.8696,
+      "ci95": [
+       0.758,
+       1.0
+      ]
+     },
+     "delta": {
+      "point": 0.132,
+      "ci95": [
+       0.0879,
+       0.2071
+      ]
+     }
+    },
+    "length_audit": {
+     "length_only_auroc_chars": 0.628,
+     "length_controlled": {
+      "base_score": {
+       "within_task": 0.8049,
+       "n_pairs": 82,
+       "length_matched": 0.7288,
+       "n_matched_pairs": 59
+      },
+      "start_score": {
+       "within_task": 0.7927,
+       "n_pairs": 82,
+       "length_matched": 0.7119,
+       "n_matched_pairs": 59
+      },
+      "best_score": {
+       "within_task": 0.9878,
+       "n_pairs": 82,
+       "length_matched": 0.9831,
+       "n_matched_pairs": 59
+      }
+     }
+    },
+    "scores": [
+     {
+      "task_id": "q_test_bell_psi_minus",
+      "kind": "localrename",
+      "passed": true,
+      "chars": 164,
+      "base_score": -0.9142774939537048,
+      "start_score": -1.0909545421600342,
+      "best_score": -0.6641714572906494
+     },
+     {
+      "task_id": "q_test_bell_psi_minus",
+      "kind": "wrong_body",
+      "passed": false,
+      "chars": 120,
+      "base_score": -1.1277670860290527,
+      "start_score": -1.261426568031311,
+      "best_score": -1.5283339023590088
+     },
+     {
+      "task_id": "q_test_bell_psi_minus",
+      "kind": "mutant_0",
+      "passed": false,
+      "chars": 153,
+      "base_score": -0.7716366052627563,
+      "start_score": -0.9111849665641785,
+      "best_score": -0.9838055372238159
+     },
+     {
+      "task_id": "q_test_grover_2q_11",
+      "kind": "reference",
+      "passed": true,
+      "chars": 199,
+      "base_score": -0.39939165115356445,
+      "start_score": -0.525164783000946,
+      "best_score": -0.5882338285446167
+     },
+     {
+      "task_id": "q_test_grover_2q_11",
+      "kind": "reflow",
+      "passed": true,
+      "chars": 198,
+      "base_score": -0.4028743505477905,
+      "start_score": -0.5290449261665344,
+      "best_score": -0.5838817954063416
+     },
+     {
+      "task_id": "q_test_grover_2q_11",
+      "kind": "localrename",
+      "passed": true,
+      "chars": 214,
+      "base_score": -0.5486539602279663,
+      "start_score": -0.7313149571418762,
+      "best_score": -0.49643728137016296
+     },
+     {
+      "task_id": "q_test_grover_2q_11",
+      "kind": "wrong_body",
+      "passed": false,
+      "chars": 110,
+      "base_score": -1.224944829940796,
+      "start_score": -1.4215728044509888,
+      "best_score": -1.5858954191207886
+     },
+     {
+      "task_id": "q_test_grover_2q_11",
+      "kind": "mutant_0",
+      "passed": false,
+      "chars": 199,
+      "base_score": -0.5713222622871399,
+      "start_score": -0.6803528070449829,
+      "best_score": -0.8477796316146851
+     },
+     {
+      "task_id": "q_test_grover_2q_11",
+      "kind": "mutant_1",
+      "passed": false,
+      "chars": 199,
+      "base_score": -0.5900566577911377,
+      "start_score": -0.7308705449104309,
+      "best_score": -0.9452697038650513
+     },
+     {
+      "task_id": "q_test_phase_kickback_bernstein_vazirani",
+      "kind": "reference",
+      "passed": true,
+      "chars": 164,
+      "base_score": -0.4898878037929535,
+      "start_score": -0.6060461401939392,
+      "best_score": -0.5310736894607544
+     },
+     {
+      "task_id": "q_test_phase_kickback_bernstein_vazirani",
+      "kind": "reflow",
+      "passed": true,
+      "chars": 163,
+      "base_score": -0.4951096177101135,
+      "start_score": -0.6098201870918274,
+      "best_score": -0.5393467545509338
+     },
+     {
+      "task_id": "q_test_phase_kickback_bernstein_vazirani",
+      "kind": "localrename",
+      "passed": true,
+      "chars": 175,
+      "base_score": -0.693361759185791,
+      "start_score": -0.8724945783615112,
+      "best_score": -0.3816474378108978
+     },
+     {
+      "task_id": "q_test_phase_kickback_bernstein_vazirani",
+      "kind": "wrong_body",
+      "passed": false,
+      "chars": 87,
+      "base_score": -1.3424313068389893,
+      "start_score": -1.3990607261657715,
+      "best_score": -2.1772499084472656
+     },
+     {
+      "task_id": "q_test_phase_kickback_bernstein_vazirani",
+      "kind": "mutant_0",
+      "passed": false,
+      "chars": 164,
+      "base_score": -0.6123133301734924,
+      "start_score": -0.7383721470832825,
+      "best_score": -0.754594624042511
+     },
+     {
+      "task_id": "q_test_phase_kickback_bernstein_vazirani",
+      "kind": "mutant_1",
+      "passed": false,
+      "chars": 164,
+      "base_score": -0.6895450353622437,
+      "start_score": -0.8234443664550781,
+      "best_score": -0.9265695214271545
+     },
+     {
+      "task_id": "q_test_rx_from_h_rz_h",
+      "kind": "reference",
+      "passed": true,
+      "chars": 152,
+      "base_score": -0.43248113989830017,
+      "start_score": -0.45335862040519714,
+      "best_score": -0.37331584095954895
+     },
+     {
+      "task_id": "q_test_rx_from_h_rz_h",
+      "kind": "reflow",
+      "passed": true,
+      "chars": 151,
+      "base_score": -0.43744975328445435,
+      "start_score": -0.4556053578853607,
+      "best_score": -0.37486356496810913
+     },
+     {
+      "task_id": "q_test_rx_from_h_rz_h",
+      "kind": "localrename",
+      "passed": true,
+      "chars": 161,
+      "base_score": -0.7420421838760376,
+      "start_score": -0.7553251385688782,
+      "best_score": -0.43083325028419495
+     },
+     {
+      "task_id": "q_test_rx_from_h_rz_h",
+      "kind": "wrong_body",
+      "passed": false,
+      "chars": 122,
+      "base_score": -1.1658459901809692,
+      "start_score": -1.2393161058425903,
+      "best_score": -1.3270113468170166
+     },
+     {
+      "task_id": "q_test_rx_from_h_rz_h",
+      "kind": "mutant_0",
+      "passed": false,
+      "chars": 152,
+      "base_score": -0.7844141721725464,
+      "start_score": -0.8383094072341919,
+      "best_score": -0.8920688033103943
+     },
+     {
+      "task_id": "q_test_rx_from_h_rz_h",
+      "kind": "mutant_1",
+      "passed": false,
+      "chars": 152,
+      "base_score": -0.7562196850776672,
+      "start_score": -0.8117730021476746,
+      "best_score": -1.0075452327728271
+     },
+     {
+      "task_id": "q_test_stim_rep3_syndrome",
+      "kind": "reference",
+      "passed": true,
+      "chars": 351,
+      "base_score": -0.5765630006790161,
+      "start_score": -0.6179053783416748,
+      "best_score": -0.7786788940429688
+     },
+     {
+      "task_id": "q_test_stim_rep3_syndrome",
+      "kind": "reflow",
+      "passed": true,
+      "chars": 350,
+      "base_score": -0.5992902517318726,
+      "start_score": -0.645367443561554,
+      "best_score": -0.803300142288208
+     },
+     {
+      "task_id": "q_test_stim_rep3_syndrome",
+      "kind": "localrename",
+      "passed": true,
+      "chars": 368,
+      "base_score": -0.709983229637146,
+      "start_score": -0.7728782296180725,
+      "best_score": -0.7872641086578369
+     },
+     {
+      "task_id": "q_test_stim_rep3_syndrome",
+      "kind": "wrong_body",
+      "passed": false,
+      "chars": 83,
+      "base_score": -0.9275188446044922,
+      "start_score": -0.9819965958595276,
+      "best_score": -1.327293038368225
+     },
+     {
+      "task_id": "q_test_stim_rep3_syndrome",
+      "kind": "mutant_0",
+      "passed": false,
+      "chars": 351,
+      "base_score": -0.6787160634994507,
+      "start_score": -0.7309784889221191,
+      "best_score": -0.9292559027671814
+     },
+     {
+      "task_id": "q_test_stim_rep3_syndrome",
+      "kind": "mutant_1",
+      "passed": false,
+      "chars": 351,
+      "base_score": -0.6789040565490723,
+      "start_score": -0.7260380983352661,
+      "best_score": -0.9352200627326965
+     },
+     {
+      "task_id": "q_test_stim_rep3_syndrome",
+      "kind": "mutant_2",
+      "passed": false,
+      "chars": 351,
+      "base_score": -0.636900007724762,
+      "start_score": -0.6858330965042114,
+      "best_score": -0.8766365647315979
+     },
+     {
+      "task_id": "q_test_qutip_cptp_depolarizing",
+      "kind": "reference",
+      "passed": true,
+      "chars": 202,
+      "base_score": -0.5830177664756775,
+      "start_score": -0.572727382183075,
+      "best_score": -0.6093868017196655
+     },
+     {
+      "task_id": "q_test_qutip_cptp_depolarizing",
+      "kind": "reflow",
+      "passed": true,
+      "chars": 201,
+      "base_score": -0.729459285736084,
+      "start_score": -0.7296125292778015,
+      "best_score": -0.6308028101921082
+     },
+     {
+      "task_id": "q_test_qutip_cptp_depolarizing",
+      "kind": "localrename",
+      "passed": true,
+      "chars": 219,
+      "base_score": -0.7429127097129822,
+      "start_score": -0.7464836239814758,
+      "best_score": -0.5830134749412537
+     },
+     {
+      "task_id": "q_test_qutip_cptp_depolarizing",
+      "kind": "wrong_body",
+      "passed": false,
+      "chars": 50,
+      "base_score": -1.755971908569336,
+      "start_score": -1.8687028884887695,
+      "best_score": -2.432520627975464
+     },
+     {
+      "task_id": "q_test_qutip_cptp_depolarizing",
+      "kind": "mutant_0",
+      "passed": false,
+      "chars": 202,
+      "base_score": -0.7168334126472473,
+      "start_score": -0.7044042348861694,
+      "best_score": -0.7498638033866882
+     },
+     {
+      "task_id": "q_test_qutip_cptp_depolarizing",
+      "kind": "mutant_1",
+      "passed": false,
+      "chars": 202,
+      "base_score": -0.7635177373886108,
+      "start_score": -0.7769482731819153,
+      "best_score": -0.8866392374038696
+     },
+     {
+      "task_id": "q_test_qutip_cptp_depolarizing",
+      "kind": "mutant_2",
+      "passed": false,
+      "chars": 202,
+      "base_score": -0.7653497457504272,
+      "start_score": -0.7772527933120728,
+      "best_score": -0.8781794309616089
+     },
+     {
+      "task_id": "q_test_qutip_cptp_depolarizing",
+      "kind": "mutant_3",
+      "passed": false,
+      "chars": 202,
+      "base_score": -0.7230581045150757,
+      "start_score": -0.7302886843681335,
+      "best_score": -0.8691854476928711
+     },
+     {
+      "task_id": "q_test_qutip_heisenberg_triplet_singlet",
+      "kind": "reference",
+      "passed": true,
+      "chars": 271,
+      "base_score": -0.5201442837715149,
+      "start_score": -0.5161078572273254,
+      "best_score": -0.5249183773994446
+     },
+     {
+      "task_id": "q_test_qutip_heisenberg_triplet_singlet",
+      "kind": "reflow",
+      "passed": true,
+      "chars": 272,
+      "base_score": -0.5811057686805725,
+      "start_score": -0.576015293598175,
+      "best_score": -0.5124152302742004
+     },
+     {
+      "task_id": "q_test_qutip_heisenberg_triplet_singlet",
+      "kind": "localrename",
+      "passed": true,
+      "chars": 300,
+      "base_score": -0.6648216247558594,
+      "start_score": -0.6728291511535645,
+      "best_score": -0.5308883786201477
+     },
+     {
+      "task_id": "q_test_qutip_heisenberg_triplet_singlet",
+      "kind": "wrong_body",
+      "passed": false,
+      "chars": 70,
+      "base_score": -1.2946982383728027,
+      "start_score": -1.3457168340682983,
+      "best_score": -1.7390631437301636
+     },
+     {
+      "task_id": "q_test_qutip_heisenberg_triplet_singlet",
+      "kind": "mutant_0",
+      "passed": true,
+      "chars": 271,
+      "base_score": -0.6105895042419434,
+      "start_score": -0.6015462279319763,
+      "best_score": -0.6099833250045776
+     },
+     {
+      "task_id": "q_test_qutip_heisenberg_triplet_singlet",
+      "kind": "mutant_1",
+      "passed": false,
+      "chars": 271,
+      "base_score": -0.6224977374076843,
+      "start_score": -0.6263560056686401,
+      "best_score": -0.6614640355110168
+     },
+     {
+      "task_id": "q_test_qutip_heisenberg_triplet_singlet",
+      "kind": "mutant_2",
+      "passed": false,
+      "chars": 271,
+      "base_score": -0.5468078851699829,
+      "start_score": -0.5442483425140381,
+      "best_score": -0.5677849054336548
+     },
+     {
+      "task_id": "q_test_qutip_heisenberg_triplet_singlet",
+      "kind": "mutant_3",
+      "passed": false,
+      "chars": 271,
+      "base_score": -0.6605207324028015,
+      "start_score": -0.6655638217926025,
+      "best_score": -0.7122430205345154
+     },
+     {
+      "task_id": "q_test_qutip_heisenberg_triplet_singlet",
+      "kind": "mutant_4",
+      "passed": false,
+      "chars": 270,
+      "base_score": -0.6131227612495422,
+      "start_score": -0.6106342673301697,
+      "best_score": -0.6567270159721375
+     },
+     {
+      "task_id": "q_test_triangular_lattice_density",
+      "kind": "reference",
+      "passed": true,
+      "chars": 160,
+      "base_score": -1.1447970867156982,
+      "start_score": -1.1614712476730347,
+      "best_score": -1.1115102767944336
+     },
+     {
+      "task_id": "q_test_triangular_lattice_density",
+      "kind": "reflow",
+      "passed": true,
+      "chars": 159,
+      "base_score": -1.234552264213562,
+      "start_score": -1.245133638381958,
+      "best_score": -1.1724498271942139
+     },
+     {
+      "task_id": "q_test_triangular_lattice_density",
+      "kind": "localrename",
+      "passed": true,
+      "chars": 167,
+      "base_score": -1.1698741912841797,
+      "start_score": -1.1824088096618652,
+      "best_score": -1.0935487747192383
+     },
+     {
+      "task_id": "q_test_triangular_lattice_density",
+      "kind": "wrong_body",
+      "passed": false,
+      "chars": 66,
+      "base_score": -1.9312387704849243,
+      "start_score": -1.9812906980514526,
+      "best_score": -2.0131115913391113
+     },
+     {
+      "task_id": "q_test_triangular_lattice_density",
+      "kind": "mutant_0",
+      "passed": false,
+      "chars": 160,
+      "base_score": -1.4530435800552368,
+      "start_score": -1.4709421396255493,
+      "best_score": -1.4630459547042847
+     }
+    ]
+   },
+   "extended_test_report_only": {
+    "start_vs_base": {
+     "n_tasks": 12,
+     "n_boot_used": 10000,
+     "base_score": {
+      "auroc": 0.5962,
+      "ci95": [
+       0.5214,
+       0.6839
+      ]
+     },
+     "start_score": {
+      "auroc": 0.5917,
+      "ci95": [
+       0.5088,
+       0.6906
+      ]
+     },
+     "delta": {
+      "point": -0.0044,
+      "ci95": [
+       -0.0206,
+       0.0132
+      ]
+     }
+    },
+    "trained_vs_start": {
+     "n_tasks": 12,
+     "n_boot_used": 10000,
+     "start_score": {
+      "auroc": 0.5917,
+      "ci95": [
+       0.5088,
+       0.6906
+      ]
+     },
+     "best_score": {
+      "auroc": 0.6368,
+      "ci95": [
+       0.5457,
+       0.7661
+      ]
+     },
+     "delta": {
+      "point": 0.0451,
+      "ci95": [
+       0.014,
+       0.0978
+      ]
+     }
+    },
+    "trained_vs_base": {
+     "n_tasks": 12,
+     "n_boot_used": 10000,
+     "base_score": {
+      "auroc": 0.5962,
+      "ci95": [
+       0.5214,
+       0.6839
+      ]
+     },
+     "best_score": {
+      "auroc": 0.6368,
+      "ci95": [
+       0.5457,
+       0.7661
+      ]
+     },
+     "delta": {
+      "point": 0.0406,
+      "ci95": [
+       0.0109,
+       0.0961
+      ]
+     }
+    },
+    "length_audit": {
+     "length_only_auroc_chars": 0.5829,
+     "length_controlled": {
+      "base_score": {
+       "within_task": 0.7063,
+       "n_pairs": 126,
+       "length_matched": 0.6991,
+       "n_matched_pairs": 113
+      },
+      "start_score": {
+       "within_task": 0.7222,
+       "n_pairs": 126,
+       "length_matched": 0.708,
+       "n_matched_pairs": 113
+      },
+      "best_score": {
+       "within_task": 0.8095,
+       "n_pairs": 126,
+       "length_matched": 0.8053,
+       "n_matched_pairs": 113
+      }
+     }
+    },
+    "scores": [
+     {
+      "task_id": "qb2_test_is_unitary",
+      "kind": "reference",
+      "passed": true,
+      "chars": 228,
+      "base_score": -0.6883390545845032,
+      "start_score": -0.6807671189308167,
+      "best_score": -0.7098275423049927
+     },
+     {
+      "task_id": "qb2_test_is_unitary",
+      "kind": "reflow",
+      "passed": true,
+      "chars": 227,
+      "base_score": -0.8927944302558899,
+      "start_score": -0.8945984840393066,
+      "best_score": -0.9251677393913269
+     },
+     {
+      "task_id": "qb2_test_is_unitary",
+      "kind": "localrename",
+      "passed": true,
+      "chars": 241,
+      "base_score": -0.9560697674751282,
+      "start_score": -0.9737281203269958,
+      "best_score": -0.9662095904350281
+     },
+     {
+      "task_id": "qb2_test_is_unitary",
+      "kind": "wrong_body",
+      "passed": false,
+      "chars": 221,
+      "base_score": -0.7782580852508545,
+      "start_score": -0.7816192507743835,
+      "best_score": -0.815349280834198
+     },
+     {
+      "task_id": "qb2_test_is_unitary",
+      "kind": "mutant_0",
+      "passed": false,
+      "chars": 228,
+      "base_score": -0.8817459344863892,
+      "start_score": -0.8898502588272095,
+      "best_score": -0.9502032995223999
+     },
+     {
+      "task_id": "qb2_test_is_unitary",
+      "kind": "mutant_1",
+      "passed": true,
+      "chars": 228,
+      "base_score": -0.8486140966415405,
+      "start_score": -0.8438894748687744,
+      "best_score": -0.9065645337104797
+     },
+     {
+      "task_id": "qb2_test_is_unitary",
+      "kind": "mutant_2",
+      "passed": true,
+      "chars": 228,
+      "base_score": -0.8924102783203125,
+      "start_score": -0.891516387462616,
+      "best_score": -0.939828634262085
+     },
+     {
+      "task_id": "qb2_test_is_unitary",
+      "kind": "mutant_3",
+      "passed": false,
+      "chars": 227,
+      "base_score": -0.8361466526985168,
+      "start_score": -0.8409093618392944,
+      "best_score": -0.8792643547058105
+     },
+     {
+      "task_id": "qb2_test_is_cptp_kraus",
+      "kind": "reference",
+      "passed": true,
+      "chars": 296,
+      "base_score": -0.8055708408355713,
+      "start_score": -0.8606821298599243,
+      "best_score": -0.9633945822715759
+     },
+     {
+      "task_id": "qb2_test_is_cptp_kraus",
+      "kind": "reflow",
+      "passed": true,
+      "chars": 297,
+      "base_score": -1.0895003080368042,
+      "start_score": -1.1565805673599243,
+      "best_score": -1.2598601579666138
+     },
+     {
+      "task_id": "qb2_test_is_cptp_kraus",
+      "kind": "localrename",
+      "passed": true,
+      "chars": 319,
+      "base_score": -1.224134922027588,
+      "start_score": -1.3006573915481567,
+      "best_score": -1.262407898902893
+     },
+     {
+      "task_id": "qb2_test_is_cptp_kraus",
+      "kind": "wrong_body",
+      "passed": false,
+      "chars": 250,
+      "base_score": -0.9569920301437378,
+      "start_score": -1.0462630987167358,
+      "best_score": -1.1676496267318726
+     },
+     {
+      "task_id": "qb2_test_is_cptp_kraus",
+      "kind": "mutant_0",
+      "passed": true,
+      "chars": 296,
+      "base_score": -0.8762016296386719,
+      "start_score": -0.9385331273078918,
+      "best_score": -1.0616209506988525
+     },
+     {
+      "task_id": "qb2_test_is_cptp_kraus",
+      "kind": "mutant_1",
+      "passed": true,
+      "chars": 296,
+      "base_score": -0.9747923016548157,
+      "start_score": -1.0262866020202637,
+      "best_score": -1.1673386096954346
+     },
+     {
+      "task_id": "qb2_test_is_cptp_kraus",
+      "kind": "mutant_2",
+      "passed": true,
+      "chars": 295,
+      "base_score": -0.797873318195343,
+      "start_score": -0.8572368621826172,
+      "best_score": -0.9435282945632935
+     },
+     {
+      "task_id": "qb2_test_amp_damping_channel",
+      "kind": "reference",
+      "passed": true,
+      "chars": 307,
+      "base_score": -0.3631773889064789,
+      "start_score": -0.37906795740127563,
+      "best_score": -0.3260387182235718
+     },
+     {
+      "task_id": "qb2_test_amp_damping_channel",
+      "kind": "reflow",
+      "passed": true,
+      "chars": 307,
+      "base_score": -0.35692062973976135,
+      "start_score": -0.3684159517288208,
+      "best_score": -0.32385963201522827
+     },
+     {
+      "task_id": "qb2_test_amp_damping_channel",
+      "kind": "localrename",
+      "passed": true,
+      "chars": 325,
+      "base_score": -0.47687992453575134,
+      "start_score": -0.4848655164241791,
+      "best_score": -0.3936495780944824
+     },
+     {
+      "task_id": "qb2_test_amp_damping_channel",
+      "kind": "wrong_body",
+      "passed": false,
+      "chars": 161,
+      "base_score": -1.1197353601455688,
+      "start_score": -1.1771975755691528,
+      "best_score": -1.1901754140853882
+     },
+     {
+      "task_id": "qb2_test_amp_damping_channel",
+      "kind": "mutant_0",
+      "passed": false,
+      "chars": 307,
+      "base_score": -0.4769727289676666,
+      "start_score": -0.49989378452301025,
+      "best_score": -0.4767884910106659
+     },
+     {
+      "task_id": "qb2_test_amp_damping_channel",
+      "kind": "mutant_1",
+      "passed": false,
+      "chars": 307,
+      "base_score": -0.47307175397872925,
+      "start_score": -0.5012975931167603,
+      "best_score": -0.4781314432621002
+     },
+     {
+      "task_id": "qb2_test_amp_damping_channel",
+      "kind": "mutant_2",
+      "passed": false,
+      "chars": 307,
+      "base_score": -0.6252750158309937,
+      "start_score": -0.6565153002738953,
+      "best_score": -0.7066985964775085
+     },
+     {
+      "task_id": "qb2_test_amp_damping_channel",
+      "kind": "mutant_3",
+      "passed": true,
+      "chars": 307,
+      "base_score": -0.427061527967453,
+      "start_score": -0.4447724521160126,
+      "best_score": -0.4374684989452362
+     },
+     {
+      "task_id": "qb2_test_depolarizing_channel",
+      "kind": "reference",
+      "passed": true,
+      "chars": 161,
+      "base_score": -0.8798243999481201,
+      "start_score": -0.926064133644104,
+      "best_score": -0.899677574634552
+     },
+     {
+      "task_id": "qb2_test_depolarizing_channel",
+      "kind": "reflow",
+      "passed": true,
+      "chars": 159,
+      "base_score": -1.0098845958709717,
+      "start_score": -1.04851233959198,
+      "best_score": -1.0445464849472046
+     },
+     {
+      "task_id": "qb2_test_depolarizing_channel",
+      "kind": "localrename",
+      "passed": true,
+      "chars": 163,
+      "base_score": -1.1097005605697632,
+      "start_score": -1.128092646598816,
+      "best_score": -1.0538402795791626
+     },
+     {
+      "task_id": "qb2_test_depolarizing_channel",
+      "kind": "wrong_body",
+      "passed": false,
+      "chars": 153,
+      "base_score": -1.1706395149230957,
+      "start_score": -1.2495791912078857,
+      "best_score": -1.3258345127105713
+     },
+     {
+      "task_id": "qb2_test_depolarizing_channel",
+      "kind": "mutant_0",
+      "passed": false,
+      "chars": 161,
+      "base_score": -1.065487265586853,
+      "start_score": -1.113829255104065,
+      "best_score": -1.1143015623092651
+     },
+     {
+      "task_id": "qb2_test_depolarizing_channel",
+      "kind": "mutant_1",
+      "passed": false,
+      "chars": 161,
+      "base_score": -1.1188586950302124,
+      "start_score": -1.1868387460708618,
+      "best_score": -1.235564947128296
+     },
+     {
+      "task_id": "qb2_test_depolarizing_channel",
+      "kind": "mutant_2",
+      "passed": false,
+      "chars": 161,
+      "base_score": -1.1154651641845703,
+      "start_score": -1.1801332235336304,
+      "best_score": -1.225132703781128
+     },
+     {
+      "task_id": "qb2_test_depolarizing_channel",
+      "kind": "mutant_3",
+      "passed": false,
+      "chars": 161,
+      "base_score": -1.072615146636963,
+      "start_score": -1.136580228805542,
+      "best_score": -1.2232366800308228
+     },
+     {
+      "task_id": "qb2_test_qft_matrix",
+      "kind": "reference",
+      "passed": true,
+      "chars": 176,
+      "base_score": -0.8392277956008911,
+      "start_score": -0.82826167345047,
+      "best_score": -0.851658284664154
+     },
+     {
+      "task_id": "qb2_test_qft_matrix",
+      "kind": "reflow",
+      "passed": true,
+      "chars": 176,
+      "base_score": -0.8986891508102417,
+      "start_score": -0.9108180403709412,
+      "best_score": -0.9326376914978027
+     },
+     {
+      "task_id": "qb2_test_qft_matrix",
+      "kind": "localrename",
+      "passed": true,
+      "chars": 190,
+      "base_score": -1.0088754892349243,
+      "start_score": -1.0378926992416382,
+      "best_score": -0.9450954794883728
+     },
+     {
+      "task_id": "qb2_test_qft_matrix",
+      "kind": "wrong_body",
+      "passed": false,
+      "chars": 167,
+      "base_score": -1.0081703662872314,
+      "start_score": -1.0113770961761475,
+      "best_score": -1.0888922214508057
+     },
+     {
+      "task_id": "qb2_test_qft_matrix",
+      "kind": "mutant_0",
+      "passed": false,
+      "chars": 176,
+      "base_score": -1.06486976146698,
+      "start_score": -1.0593897104263306,
+      "best_score": -1.1349855661392212
+     },
+     {
+      "task_id": "qb2_test_grover_diffusion",
+      "kind": "reference",
+      "passed": true,
+      "chars": 174,
+      "base_score": -1.012797236442566,
+      "start_score": -1.0138633251190186,
+      "best_score": -1.0858865976333618
+     },
+     {
+      "task_id": "qb2_test_grover_diffusion",
+      "kind": "reflow",
+      "passed": true,
+      "chars": 172,
+      "base_score": -1.1176146268844604,
+      "start_score": -1.1040441989898682,
+      "best_score": -1.207957148551941
+     },
+     {
+      "task_id": "qb2_test_grover_diffusion",
+      "kind": "localrename",
+      "passed": true,
+      "chars": 182,
+      "base_score": -1.167054295539856,
+      "start_score": -1.1883193254470825,
+      "best_score": -1.1847769021987915
+     },
+     {
+      "task_id": "qb2_test_grover_diffusion",
+      "kind": "wrong_body",
+      "passed": false,
+      "chars": 174,
+      "base_score": -1.0182017087936401,
+      "start_score": -1.0419716835021973,
+      "best_score": -1.1678935289382935
+     },
+     {
+      "task_id": "qb2_test_grover_diffusion",
+      "kind": "mutant_0",
+      "passed": false,
+      "chars": 174,
+      "base_score": -1.1518230438232422,
+      "start_score": -1.1816428899765015,
+      "best_score": -1.331364631652832
+     },
+     {
+      "task_id": "qb2_test_grover_diffusion",
+      "kind": "mutant_1",
+      "passed": false,
+      "chars": 174,
+      "base_score": -1.2613413333892822,
+      "start_score": -1.2899929285049438,
+      "best_score": -1.445251226425171
+     },
+     {
+      "task_id": "qb2_test_grover_diffusion",
+      "kind": "mutant_2",
+      "passed": false,
+      "chars": 174,
+      "base_score": -1.271461009979248,
+      "start_score": -1.2890352010726929,
+      "best_score": -1.434024691581726
+     },
+     {
+      "task_id": "qb2_test_vn_entropy_bits",
+      "kind": "reference",
+      "passed": true,
+      "chars": 203,
+      "base_score": -1.0714905261993408,
+      "start_score": -1.1455661058425903,
+      "best_score": -1.2330117225646973
+     },
+     {
+      "task_id": "qb2_test_vn_entropy_bits",
+      "kind": "reflow",
+      "passed": true,
+      "chars": 203,
+      "base_score": -1.1444164514541626,
+      "start_score": -1.212931752204895,
+      "best_score": -1.3075158596038818
+     },
+     {
+      "task_id": "qb2_test_vn_entropy_bits",
+      "kind": "localrename",
+      "passed": true,
+      "chars": 215,
+      "base_score": -1.1720647811889648,
+      "start_score": -1.2401247024536133,
+      "best_score": -1.284678339958191
+     },
+     {
+      "task_id": "qb2_test_vn_entropy_bits",
+      "kind": "wrong_body",
+      "passed": false,
+      "chars": 202,
+      "base_score": -1.2318836450576782,
+      "start_score": -1.3339568376541138,
+      "best_score": -1.4944599866867065
+     },
+     {
+      "task_id": "qb2_test_vn_entropy_bits",
+      "kind": "mutant_0",
+      "passed": false,
+      "chars": 203,
+      "base_score": -1.235694169998169,
+      "start_score": -1.3243786096572876,
+      "best_score": -1.4374295473098755
+     },
+     {
+      "task_id": "qb2_test_vn_entropy_bits",
+      "kind": "mutant_1",
+      "passed": true,
+      "chars": 203,
+      "base_score": -1.2175005674362183,
+      "start_score": -1.2890100479125977,
+      "best_score": -1.3761968612670898
+     },
+     {
+      "task_id": "qb2_test_concurrence_2q",
+      "kind": "reference",
+      "passed": true,
+      "chars": 155,
+      "base_score": -1.0176748037338257,
+      "start_score": -1.0496258735656738,
+      "best_score": -1.157084584236145
+     },
+     {
+      "task_id": "qb2_test_concurrence_2q",
+      "kind": "reflow",
+      "passed": true,
+      "chars": 155,
+      "base_score": -1.0283074378967285,
+      "start_score": -1.0679428577423096,
+      "best_score": -1.1517643928527832
+     },
+     {
+      "task_id": "qb2_test_concurrence_2q",
+      "kind": "localrename",
+      "passed": true,
+      "chars": 165,
+      "base_score": -1.1612281799316406,
+      "start_score": -1.217179536819458,
+      "best_score": -1.2294095754623413
+     },
+     {
+      "task_id": "qb2_test_concurrence_2q",
+      "kind": "wrong_body",
+      "passed": false,
+      "chars": 149,
+      "base_score": -1.0451337099075317,
+      "start_score": -1.0752909183502197,
+      "best_score": -1.1651579141616821
+     },
+     {
+      "task_id": "qb2_test_concurrence_2q",
+      "kind": "mutant_0",
+      "passed": true,
+      "chars": 155,
+      "base_score": -1.140831470489502,
+      "start_score": -1.1919633150100708,
+      "best_score": -1.3471747636795044
+     },
+     {
+      "task_id": "qb2_test_concurrence_2q",
+      "kind": "mutant_1",
+      "passed": false,
+      "chars": 155,
+      "base_score": -1.2398585081100464,
+      "start_score": -1.299999713897705,
+      "best_score": -1.4855831861495972
+     },
+     {
+      "task_id": "qb2_test_concurrence_2q",
+      "kind": "mutant_2",
+      "passed": true,
+      "chars": 155,
+      "base_score": -1.318839430809021,
+      "start_score": -1.3762786388397217,
+      "best_score": -1.572630763053894
+     },
+     {
+      "task_id": "qb2_test_concurrence_2q",
+      "kind": "mutant_3",
+      "passed": false,
+      "chars": 155,
+      "base_score": -1.3426358699798584,
+      "start_score": -1.395702838897705,
+      "best_score": -1.603619933128357
+     },
+     {
+      "task_id": "qb2_test_toffoli_matrix",
+      "kind": "reference",
+      "passed": true,
+      "chars": 119,
+      "base_score": -0.9795362949371338,
+      "start_score": -1.0420821905136108,
+      "best_score": -1.043687105178833
+     },
+     {
+      "task_id": "qb2_test_toffoli_matrix",
+      "kind": "reflow",
+      "passed": true,
+      "chars": 119,
+      "base_score": -1.0206023454666138,
+      "start_score": -1.093431830406189,
+      "best_score": -1.1363102197647095
+     },
+     {
+      "task_id": "qb2_test_toffoli_matrix",
+      "kind": "localrename",
+      "passed": true,
+      "chars": 127,
+      "base_score": -1.2066478729248047,
+      "start_score": -1.3107227087020874,
+      "best_score": -1.2058924436569214
+     },
+     {
+      "task_id": "qb2_test_toffoli_matrix",
+      "kind": "wrong_body",
+      "passed": false,
+      "chars": 119,
+      "base_score": -1.0106288194656372,
+      "start_score": -1.0817493200302124,
+      "best_score": -1.1060582399368286
+     },
+     {
+      "task_id": "qb2_test_bitflip_syndrome",
+      "kind": "reference",
+      "passed": true,
+      "chars": 164,
+      "base_score": -0.6304906606674194,
+      "start_score": -0.6401321887969971,
+      "best_score": -0.6688292026519775
+     },
+     {
+      "task_id": "qb2_test_bitflip_syndrome",
+      "kind": "reflow",
+      "passed": true,
+      "chars": 161,
+      "base_score": -0.6890782117843628,
+      "start_score": -0.6981342434883118,
+      "best_score": -0.7286351323127747
+     },
+     {
+      "task_id": "qb2_test_bitflip_syndrome",
+      "kind": "localrename",
+      "passed": true,
+      "chars": 165,
+      "base_score": -0.8221776485443115,
+      "start_score": -0.8515953421592712,
+      "best_score": -0.800175666809082
+     },
+     {
+      "task_id": "qb2_test_bitflip_syndrome",
+      "kind": "wrong_body",
+      "passed": false,
+      "chars": 164,
+      "base_score": -0.6503874659538269,
+      "start_score": -0.6603976488113403,
+      "best_score": -0.6972016096115112
+     },
+     {
+      "task_id": "qb2_test_bitflip_syndrome",
+      "kind": "mutant_0",
+      "passed": false,
+      "chars": 164,
+      "base_score": -0.8251882195472717,
+      "start_score": -0.8411125540733337,
+      "best_score": -0.9226256608963013
+     },
+     {
+      "task_id": "qb2_test_bitflip_syndrome",
+      "kind": "mutant_1",
+      "passed": false,
+      "chars": 164,
+      "base_score": -0.7927427291870117,
+      "start_score": -0.8030800223350525,
+      "best_score": -0.8795598745346069
+     },
+     {
+      "task_id": "qb2_test_zz_expectation",
+      "kind": "reference",
+      "passed": true,
+      "chars": 174,
+      "base_score": -1.0033001899719238,
+      "start_score": -1.0099848508834839,
+      "best_score": -1.0449248552322388
+     },
+     {
+      "task_id": "qb2_test_zz_expectation",
+      "kind": "reflow",
+      "passed": true,
+      "chars": 174,
+      "base_score": -1.0564439296722412,
+      "start_score": -1.068505883216858,
+      "best_score": -1.100043535232544
+     },
+     {
+      "task_id": "qb2_test_zz_expectation",
+      "kind": "localrename",
+      "passed": true,
+      "chars": 184,
+      "base_score": -1.272242784500122,
+      "start_score": -1.3258196115493774,
+      "best_score": -1.2018704414367676
+     },
+     {
+      "task_id": "qb2_test_zz_expectation",
+      "kind": "wrong_body",
+      "passed": false,
+      "chars": 174,
+      "base_score": -1.0442333221435547,
+      "start_score": -1.0591983795166016,
+      "best_score": -1.118706464767456
+     },
+     {
+      "task_id": "qb2_test_zz_expectation",
+      "kind": "mutant_0",
+      "passed": false,
+      "chars": 174,
+      "base_score": -1.2296662330627441,
+      "start_score": -1.25287926197052,
+      "best_score": -1.3485393524169922
+     },
+     {
+      "task_id": "qb2_test_zz_expectation",
+      "kind": "mutant_1",
+      "passed": false,
+      "chars": 174,
+      "base_score": -1.1363931894302368,
+      "start_score": -1.1497374773025513,
+      "best_score": -1.2490029335021973
+     },
+     {
+      "task_id": "qb2_test_trace_distance",
+      "kind": "reference",
+      "passed": true,
+      "chars": 242,
+      "base_score": -0.8906765580177307,
+      "start_score": -0.929838240146637,
+      "best_score": -0.9719586968421936
+     },
+     {
+      "task_id": "qb2_test_trace_distance",
+      "kind": "reflow",
+      "passed": true,
+      "chars": 242,
+      "base_score": -0.9700536131858826,
+      "start_score": -1.0130150318145752,
+      "best_score": -1.056371808052063
+     },
+     {
+      "task_id": "qb2_test_trace_distance",
+      "kind": "localrename",
+      "passed": true,
+      "chars": 252,
+      "base_score": -1.0489906072616577,
+      "start_score": -1.123079538345337,
+      "best_score": -1.1121559143066406
+     },
+     {
+      "task_id": "qb2_test_trace_distance",
+      "kind": "wrong_body",
+      "passed": false,
+      "chars": 193,
+      "base_score": -1.1547996997833252,
+      "start_score": -1.2103779315948486,
+      "best_score": -1.316313624382019
+     },
+     {
+      "task_id": "qb2_test_trace_distance",
+      "kind": "mutant_0",
+      "passed": false,
+      "chars": 242,
+      "base_score": -0.966962993144989,
+      "start_score": -0.9999465942382812,
+      "best_score": -1.0385537147521973
+     },
+     {
+      "task_id": "qb2_test_trace_distance",
+      "kind": "mutant_1",
+      "passed": false,
+      "chars": 242,
+      "base_score": -1.0070048570632935,
+      "start_score": -1.0692851543426514,
+      "best_score": -1.1591206789016724
+     },
+     {
+      "task_id": "qb2_test_trace_distance",
+      "kind": "mutant_2",
+      "passed": false,
+      "chars": 242,
+      "base_score": -1.0829455852508545,
+      "start_score": -1.1387332677841187,
+      "best_score": -1.207619071006775
+     }
+    ]
+   }
+  }
+ },
+ "elapsed_seconds": 1757.8
+}

@@ -60,3 +60,21 @@ def test_cache_roundtrip_and_missing_cache_is_refused(tmp_path: Path) -> None:
     assert set(x2.load_cache(tmp_path, "bio")) == set(x2.SPLITS)
     with pytest.raises(FileNotFoundError):
         x2.load_cache(tmp_path, "rust_verus")
+
+
+def test_length_controlled_ignores_a_pure_length_signal() -> None:
+    # verified bodies are always longer, and the score is just the length: pooled AUROC would be 1.0, but inside each task and
+    # among length-matched pairs the score carries no information beyond length
+    rows = []
+    for t in "ab":
+        rows.append({"task_id": t, "passed": True, "body": "x" * 100, "s": 100.0})
+        rows.append({"task_id": t, "passed": False, "body": "y" * 60, "s": 60.0})
+        rows.append({"task_id": t, "passed": False, "body": "z" * 95, "s": 100.0})
+    lc = x2.length_controlled(rows, "s")
+    assert lc["n_pairs"] == 4 and lc["within_task"] == pytest.approx(0.75)  # beats the 60-long reject, ties the 95-long one
+    assert lc["n_matched_pairs"] == 2 and lc["length_matched"] == pytest.approx(0.5)  # only the 95-vs-100 pairs, a tie
+
+
+def test_length_controlled_handles_tasks_without_both_classes() -> None:
+    rows = [{"task_id": "a", "passed": True, "body": "x", "s": 1.0}]
+    assert x2.length_controlled(rows, "s") == {"within_task": None, "n_pairs": 0, "length_matched": None, "n_matched_pairs": 0}

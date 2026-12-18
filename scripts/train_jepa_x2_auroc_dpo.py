@@ -37,13 +37,75 @@ import build_jepa_x2_oracle_candidates as cb
 
 CKPT_DIR = Path("/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa")
 DEFAULT_CACHE = Path("/mnt/disks/disk-socrateai-local-1/hivemind_work/jepax_bq/x2_dpo_cache")
-START = {"rust_verus": "jepa_rustlm_7b_nf4_p0.pt", "bio": "jepa_bio_v2_7b_p0.pt", "quantum": "jepa_quantumlm_7b_nf4_p0.pt"}
+START = {"rust_verus": "jepa_rustlm_7b_nf4_p0.pt", "bio": "jepa_bio_v2_7b_p0.pt", "quantum": "jepa_quantumlm_7b_nf4_p0.pt",
+         "quantum_combo": "jepa_quantumlm_7b_nf4_p0.pt"}
+AGORA_Q_DIR = Path("/mnt/disks/disk-socrateai-local-1/agora_control/quantum_repo_w17/solvers/quantumlm_loop")
+EVAL_DEDUP_JACCARD = 0.85
 SPLITS = ("train", "val", "test", "ext")
+OPTIONAL_SPLITS = ("agora",)  # report-only blind test of the Agora/Alice & Bob line (quantum_combo only)
 SEED = 20261218
 MIN_VAL_TASKS = 12
 PAIRS_PER_TASK = 10
 SELECT_MARGIN = 0.005  # a validation AUROC must beat the best so far by more than this
 PROSE_DELTA_MAX = 0.005
+
+
+def agora_quantum_tasks(qv: Any, eval_refs: list[str]) -> dict[str, list[Any]]:
+    """Agora's held-out-style Quantum tasks (same schema as ours) as QuantumBenchmarkTask, checked with OUR oracle.
+
+    A task is kept only if its reference passes and its wrong code fails the local oracle (invalid tasks are dropped and
+    counted), and, for the splits that train, only if its reference is < 0.85 similar (char 5-gram Jaccard) to every
+    reference of OUR val/test/ext tasks (no leakage into our blind sets). Their test_ext/validation tasks are kept as
+    their own blind sets and are never used for training.
+    """
+    out: dict[str, list[Any]] = {"train": [], "val": [], "agora": []}
+    eval_sh = [cb.shingles(r) for r in eval_refs]
+    dropped = {"invalid_oracle": 0, "leaks_into_our_eval": 0}
+    for fname, split_map in (("amendment_q1_tasks.json", {"train": "train", "validation": "val", "test_ext": "agora"}),
+                             ("ood_w5_tasks.json", {"validation": "val", "test_ext": "agora"})):
+        for r in json.loads((AGORA_Q_DIR / "tasks" / fname).read_text(encoding="utf-8")):
+            bucket = split_map.get(r["split"])
+            if bucket is None:
+                continue
+            task = qv.QuantumBenchmarkTask(task_id=f"agora_{r['task_id']}", split=bucket, category=r["domain"], title=r.get("title", ""),
+                                           prompt=r["prompt"], reference_code=r["reference_code"], wrong_code=r["wrong_code"],
+                                           test_harness=r["test_harness"])
+            if not (qv.verify_quantum_task(task, task.reference_code).get("passed") and not qv.verify_quantum_task(task, task.wrong_code).get("passed")):
+                dropped["invalid_oracle"] += 1
+                continue
+            if bucket == "train":
+                sh = cb.shingles(task.reference_code)
+                if any(cb.jaccard(sh, e) >= EVAL_DEDUP_JACCARD for e in eval_sh):
+                    dropped["leaks_into_our_eval"] += 1
+                    continue
+            out[bucket].append(task)
+    out["dropped"] = [dropped]  # type: ignore[assignment]
+    return out
+
+
+def agora_shard_pairs(blocked_refs: list[str], skip_task_ids: set[str]) -> list[dict[str, str]]:
+    """Agora's Python 2-turn triples (chosen = oracle-verified on the other machine, rejected = failed turn 1) as DPO pairs.
+
+    Alice & Bob SDK items need a provider that is not installed here, so the labels are the other machine's
+    (``source = agora_shard``, external oracle). Dropped: shard items whose task is one of Agora's own tasks (already
+    counted), and any item whose chosen code is >= 0.85 similar to a reference we hold out.
+    """
+    blocked = [cb.shingles(r) for r in blocked_refs]
+    pairs: list[dict[str, str]] = []
+    for f in sorted((AGORA_Q_DIR / "shards").glob("*.jsonl")):
+        for line in f.read_text(encoding="utf-8").splitlines():
+            r = json.loads(line)
+            if r.get("language", "python") != "python" or not r.get("oracle_verified"):
+                continue
+            rej = r.get("rejected_turn1_code") or r.get("rejected_hard_negative")
+            if not rej or not r.get("chosen_code") or r["task_id"] in skip_task_ids or f"agora_{r['task_id']}" in skip_task_ids:
+                continue
+            sh = cb.shingles(r["chosen_code"])
+            if any(cb.jaccard(sh, b) >= EVAL_DEDUP_JACCARD for b in blocked):
+                continue
+            pairs.append({"task_id": f"shard_{r['task_id']}", "prompt": r["prompt"], "chosen": r["chosen_code"], "rejected": rej,
+                          "source": "agora_shard", "wave": r.get("wave", f.stem)})
+    return pairs
 
 
 def domain_tasks(domain: str) -> dict[str, Any]:
@@ -66,6 +128,21 @@ def domain_tasks(domain: str) -> dict[str, Any]:
             "train": [t for t in orig if t.split == "train"], "val": [t for t in b2 if t.split == "val"],
             "test": [t for t in orig if t.split == "test"], "ext": [t for t in b2 if t.split == "test"],
             "kind": "python", "verify": qv.verify_quantum_task,
+        }
+    if domain == "quantum_combo":
+        import quantum_b2_task_bank as bank
+        import quantumlm_oracle_verifier as qv
+
+        orig, b2 = qv.QUANTUM_BENCHMARK_TASKS, bank.QUANTUM_B2_TASKS
+        ours = {"train": [t for t in orig if t.split == "train"], "val": [t for t in b2 if t.split == "val"],
+                "test": [t for t in orig if t.split == "test"], "ext": [t for t in b2 if t.split == "test"]}
+        ag = agora_quantum_tasks(qv, [t.reference_code for k in ("val", "test", "ext") for t in ours[k]])
+        return {
+            "train": ours["train"] + ag["train"], "val": ours["val"] + ag["val"], "test": ours["test"], "ext": ours["ext"],
+            "agora": ag["agora"], "kind": "python", "verify": qv.verify_quantum_task, "agora_dropped": ag["dropped"][0],
+            "shard_blocked_refs": [t.reference_code for k in ("val", "test", "ext") for t in ours[k]]
+                                  + [t.reference_code for t in ag["val"] + ag["agora"]],
+            "shard_skip_ids": {t.task_id for t in ag["train"] + ag["val"] + ag["agora"]},
         }
     if domain == "bio":
         import biolm_b2_task_bank as bank
@@ -97,7 +174,12 @@ def build_cache(domains: list[str], cache_dir: Path) -> dict[str, Any]:
     summary: dict[str, Any] = {}
     for d in domains:
         cfg = domain_tasks(d)
-        for split in SPLITS:
+        if "shard_blocked_refs" in cfg:
+            sp = agora_shard_pairs(cfg["shard_blocked_refs"], cfg["shard_skip_ids"])
+            (cache_dir / f"{d}_shard_pairs.json").write_text(json.dumps({"n": len(sp), "pairs": sp}) + "\n", encoding="utf-8")
+            summary[f"{d}/shard_pairs"] = {"n": len(sp), "agora_dropped": cfg["agora_dropped"]}
+            print(f"cache {d}/shard_pairs: {summary[f'{d}/shard_pairs']}", flush=True)
+        for split in (*SPLITS, *[s for s in OPTIONAL_SPLITS if s in cfg]):
             rows = build_split_candidates(d, split, cfg)
             pos, neg = sum(r["passed"] for r in rows), sum(not r["passed"] for r in rows)
             sha = hashlib.sha256(json.dumps([[r["task_id"], r["body"], r["passed"]] for r in rows]).encode()).hexdigest()
@@ -114,6 +196,13 @@ def load_cache(cache_dir: Path, domain: str) -> dict[str, list[dict[str, Any]]]:
         if not p.is_file():
             raise FileNotFoundError(f"missing candidate cache {p}; run with --build-cache-only first")
         out[split] = json.loads(p.read_text(encoding="utf-8"))["rows"]
+    for split in OPTIONAL_SPLITS:  # present only for quantum_combo
+        p = cache_path(cache_dir, domain, split)
+        if p.is_file():
+            out[split] = json.loads(p.read_text(encoding="utf-8"))["rows"]
+    sp = cache_dir / f"{domain}_shard_pairs.json"
+    if sp.is_file():
+        out["shard_pairs"] = json.loads(sp.read_text(encoding="utf-8"))["pairs"]
     return out
 
 
@@ -131,6 +220,30 @@ def make_pairs(train_rows: list[dict[str, Any]], *, per_task: int = PAIRS_PER_TA
     return pairs
 
 
+LENGTH_MATCH_DEV = 0.15  # a pair is "length-matched" if the verified and the rejected body differ by at most 15 % in characters
+
+
+def length_controlled(rows: list[dict[str, Any]], key: str) -> dict[str, Any]:
+    """AUROC that cannot be explained by code length: only (verified, rejected) pairs of the SAME task are compared.
+
+    ``within_task``: all same-task pairs. ``length_matched``: those whose character lengths differ by <= 15 %.
+    (Audit 18 Dec: code length alone separates pass from fail with AUROC up to 0.68 in these candidate sets.)
+    """
+    def pair_auroc(pairs: list[tuple[float, float]]) -> float | None:
+        return round(sum(1.0 if a > b else 0.5 if a == b else 0.0 for a, b in pairs) / len(pairs), 4) if pairs else None
+
+    allp, matched = [], []
+    for tid in sorted({r["task_id"] for r in rows}):
+        pos = [r for r in rows if r["task_id"] == tid and r["passed"]]
+        neg = [r for r in rows if r["task_id"] == tid and not r["passed"]]
+        for p_ in pos:
+            for n_ in neg:
+                allp.append((p_[key], n_[key]))
+                if abs(len(p_["body"]) / max(1, len(n_["body"])) - 1.0) <= LENGTH_MATCH_DEV:
+                    matched.append((p_[key], n_[key]))
+    return {"within_task": pair_auroc(allp), "n_pairs": len(allp), "length_matched": pair_auroc(matched), "n_matched_pairs": len(matched)}
+
+
 def val_auroc(rows: list[dict[str, Any]], key: str) -> float:
     return cb.auroc([r[key] for r in rows if r["passed"]], [r[key] for r in rows if not r["passed"]])
 
@@ -145,6 +258,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--lr", type=float, default=2.0e-5)
     ap.add_argument("--beta", type=float, default=0.1)
     ap.add_argument("--gpu-budget-seconds", type=float, default=3600.0, help="per domain")
+    ap.add_argument("--eval-only-dir", type=Path, default=None,
+                    help="no training: score the checkpoints already saved here (jepa_<domain>_auroc_dpo_7b_p0.pt) with the length-controlled metrics")
+    ap.add_argument("--compare-checkpoint", type=Path, default=None,
+                    help="an already trained checkpoint to score on the same sets (e.g. the Quantum-only DPO) for a paired comparison")
     ap.add_argument("--out-dir", type=Path, default=CKPT_DIR / "x2_auroc_dpo")
     ap.add_argument("--out", type=Path, required=True)
     args = ap.parse_args(argv)
@@ -232,16 +349,25 @@ def run_training(args: argparse.Namespace) -> int:
             continue
         ck = torch.load(CKPT_DIR / START[domain], map_location="cpu", weights_only=False)
         start_state = ck["lora_state_dict"]
-        # base scores on val/test/ext; start scores; reference log-probs of the train pairs under the start adapter
+        eval_splits = tuple(s for s in ("val", "test", "ext", "agora") if s in rows)
+        # base scores; start scores; optional comparison checkpoint; reference log-probs of the train pairs under the start adapter
         set_adapter(None)
-        for sp in ("val", "test", "ext"):
+        for sp in eval_splits:
             score(rows[sp], "base_score")
         matched = set_adapter(start_state)
         if matched == 0:
             raise RuntimeError(f"{domain}: no adapter module matched {START[domain]}")
-        for sp in ("val", "test", "ext"):
+        for sp in eval_splits:
             score(rows[sp], "start_score")
-        pairs = make_pairs(rows["train"])
+        if args.compare_checkpoint is not None:
+            cmp_state = torch.load(args.compare_checkpoint, map_location="cpu", weights_only=False)["lora_state_dict"]
+            if set_adapter(cmp_state) == 0:
+                raise RuntimeError(f"no adapter module matched the comparison checkpoint {args.compare_checkpoint}")
+            for sp in eval_splits:
+                score(rows[sp], "cmp_score")
+            set_adapter(start_state)  # the DPO reference must be the start checkpoint
+        pairs = make_pairs(rows["train"]) + list(rows.get("shard_pairs", []))
+        random.Random(SEED).shuffle(pairs)
         ref: list[tuple[float, float]] = []
         with torch.no_grad():
             for pr in pairs:
@@ -281,6 +407,9 @@ def run_training(args: argparse.Namespace) -> int:
                 if v > best_val + SELECT_MARGIN:
                     best_val, best_state, best_step = v, snapshot(), step
                 model.train()
+        if args.eval_only_dir is not None:
+            ck_e = torch.load(args.eval_only_dir / f"jepa_{domain}_auroc_dpo_7b_p0.pt", map_location="cpu", weights_only=False)
+            best_state, best_step = ck_e["lora_state_dict"], int(ck_e.get("selected_step", 1))
         # restore the validation-best state, zero-forget gate, then the single test scoring
         set_adapter(best_state)
         intr = float(measure_max_p0_annihilation(lora, v0_map))
@@ -290,23 +419,34 @@ def run_training(args: argparse.Namespace) -> int:
         else:
             wd = ld = None
         gate_ok = bool(intr < 1e-5 and (best_step == 0 or (wd <= PROSE_DELTA_MAX and ld <= PROSE_DELTA_MAX)))
-        for sp in ("val", "test", "ext"):
+        for sp in eval_splits:
             score(rows[sp], "best_score")
         dom: dict[str, Any] = {
             "status": "SELECTED" if (best_step > 0 and gate_ok) else "HOLD_NO_VALIDATION_GAIN" if best_step == 0 else "HOLD_ZERO_FORGET_FAILED",
             "start_checkpoint": START[domain], "adapter_modules_matched": matched, "n_pairs": len(pairs), "history": history,
             "selected_step": best_step, "val_tasks": n_val_tasks, "p0_annihilation": intr, "wiki_delta": wd, "lambada_delta": ld,
             "gpu_seconds": round(time.perf_counter() - t_dom, 1),
-            "candidates": {sp: {"n": len(rows[sp]), "pass": sum(r["passed"] for r in rows[sp])} for sp in ("train", "val", "test", "ext")},
+            "candidates": {sp: {"n": len(rows[sp]), "pass": sum(r["passed"] for r in rows[sp])} for sp in ("train", *eval_splits)},
+            "extra_pairs_from_shards": len(rows.get("shard_pairs", [])),
         }
-        for sp, label in (("test", "historical_test"), ("ext", "extended_test_report_only")):
-            if len({r["task_id"] for r in rows[sp]}) >= 2:
+        for sp, label in (("test", "historical_test"), ("ext", "extended_test_report_only"), ("agora", "agora_blind_test_report_only")):
+            if sp in rows and len({r["task_id"] for r in rows[sp]}) >= 2:
                 dom[label] = {
                     "start_vs_base": cb.cluster_bootstrap(rows[sp], ["base_score", "start_score"], n_boot=10_000),
                     "trained_vs_start": cb.cluster_bootstrap(rows[sp], ["start_score", "best_score"], n_boot=10_000),
                     "trained_vs_base": cb.cluster_bootstrap(rows[sp], ["base_score", "best_score"], n_boot=10_000),
                 }
-        if dom["status"] == "SELECTED":
+                keys = ["base_score", "start_score", "best_score"] + (["cmp_score"] if args.compare_checkpoint is not None else [])
+                dom[label]["length_audit"] = {
+                    "length_only_auroc_chars": round(cb.auroc([len(r["body"]) for r in rows[sp] if r["passed"]], [len(r["body"]) for r in rows[sp] if not r["passed"]]), 4),
+                    "length_controlled": {k: length_controlled(rows[sp], k) for k in keys},
+                }
+                dom[label]["scores"] = [{"task_id": r["task_id"], "kind": r["kind"], "passed": r["passed"], "chars": len(r["body"]),
+                                         **{k: r[k] for k in keys}} for r in rows[sp]]
+                if args.compare_checkpoint is not None:
+                    dom[label]["trained_vs_compare"] = cb.cluster_bootstrap(rows[sp], ["cmp_score", "best_score"], n_boot=10_000)
+                    dom[label]["compare_vs_start"] = cb.cluster_bootstrap(rows[sp], ["start_score", "cmp_score"], n_boot=10_000)
+        if dom["status"] == "SELECTED" and args.eval_only_dir is None:  # eval-only never rewrites a checkpoint
             args.out_dir.mkdir(parents=True, exist_ok=True)
             outp = args.out_dir / f"jepa_{domain}_auroc_dpo_7b_p0.pt"
             torch.save({"lora_state_dict": best_state, "source": "x2_auroc_dpo", "domain": domain, "selected_step": best_step,

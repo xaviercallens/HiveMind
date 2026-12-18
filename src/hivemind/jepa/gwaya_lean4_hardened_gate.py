@@ -368,6 +368,9 @@ def interpret_trusted_checker_fields(fields: dict[str, str] | None) -> tuple[str
     return "VERIFIED", "verified", ev
 
 
+_COLD_START_ATTEMPTS = 2  # see _run_lean_subprocess
+
+
 def _run_lean_subprocess(
     cmd: list[str],
     work_dir: Path,
@@ -384,21 +387,26 @@ def _run_lean_subprocess(
     env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "HOME": str(work_dir)}
     if lean_path_env:
         env["LEAN_PATH"] = lean_path_env
-    try:
-        proc = subprocess.run(
-            cmd,
-            cwd=work_dir,
-            env=env,
-            capture_output=True,
-            text=True,
-            timeout=timeout_s,
-            check=False,
-            preexec_fn=_apply_limits,
-        )
-        return proc.returncode == 0, proc.stdout, proc.stderr, False
-    except subprocess.TimeoutExpired as exc:
-        err = exc.stderr.decode("utf-8", errors="replace") if isinstance(exc.stderr, bytes) else (exc.stderr or "")
-        return False, "", f"timeout after {timeout_s:.1f}s\n{err}".strip(), True
+    # One retry on timeout: on a loaded host the first Lean start can spend its whole budget reading cold oleans from disk
+    # (measured: 72 s and 46 s for the first two calls, 3 s afterwards). The retry runs the same check with a warm cache; a
+    # second timeout is still reported as a timeout and the gate fails closed (UNVERIFIED), so no verification is weakened.
+    last_err = ""
+    for _attempt in range(_COLD_START_ATTEMPTS):
+        try:
+            proc = subprocess.run(
+                cmd,
+                cwd=work_dir,
+                env=env,
+                capture_output=True,
+                text=True,
+                timeout=timeout_s,
+                check=False,
+                preexec_fn=_apply_limits,
+            )
+            return proc.returncode == 0, proc.stdout, proc.stderr, False
+        except subprocess.TimeoutExpired as exc:
+            last_err = exc.stderr.decode("utf-8", errors="replace") if isinstance(exc.stderr, bytes) else (exc.stderr or "")
+    return False, "", f"timeout after {timeout_s:.1f}s (x{_COLD_START_ATTEMPTS})\n{last_err}".strip(), True
 
 
 def _compile_lean_olean(

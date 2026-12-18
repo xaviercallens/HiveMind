@@ -310,3 +310,31 @@ def test_server_exposes_gwaya_lean4_hardened_gate_endpoint() -> None:
         assert body_ok["status"] == "VERIFIED"
         assert body_ok["passed"] is True
         assert body_ok["type_match"] == "exact"
+
+
+def test_cold_start_timeout_is_retried_once_and_a_second_timeout_still_fails_closed(monkeypatch, tmp_path) -> None:
+    import subprocess as _sp
+    import types
+
+    from hivemind.jepa import gwaya_lean4_hardened_gate as gate
+
+    calls = {"n": 0}
+
+    def _first_times_out(*_a, **_k):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise _sp.TimeoutExpired(cmd=["lean"], timeout=1.0, stderr=b"cold")
+        return types.SimpleNamespace(returncode=0, stdout="ok", stderr="")
+
+    monkeypatch.setattr(gate.subprocess, "run", _first_times_out)
+    ok, out, _err, timed_out = gate._run_lean_subprocess(["lean"], tmp_path, 1.0, "")
+    assert (ok, out, timed_out, calls["n"]) == (True, "ok", False, 2)
+
+    def _always_times_out(*_a, **_k):
+        calls["n"] += 1
+        raise _sp.TimeoutExpired(cmd=["lean"], timeout=1.0, stderr=b"still cold")
+
+    calls["n"] = 0
+    monkeypatch.setattr(gate.subprocess, "run", _always_times_out)
+    ok, _out, err, timed_out = gate._run_lean_subprocess(["lean"], tmp_path, 1.0, "")
+    assert ok is False and timed_out is True and calls["n"] == 2 and "x2" in err

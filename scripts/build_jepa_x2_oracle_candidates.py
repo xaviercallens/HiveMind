@@ -190,9 +190,21 @@ def build_quantum_candidates(*, mutant_limit: int = 6, label: bool = True) -> li
 
 def build_python_candidates(all_tasks: Sequence[Any], verify_fn: Any, *, mutant_limit: int = 6, label: bool = True) -> list[dict[str, Any]]:
     """Shared Python builder: tasks expose split, task_id, prompt, reference_code, wrong_code; verify_fn(task, code)."""
-    train_refs = [shingles(t.reference_code) for t in all_tasks if t.split == "train"]
+    return python_candidates_for(
+        [t for t in all_tasks if t.split == "test"], [t for t in all_tasks if t.split == "train"], verify_fn,
+        mutant_limit=mutant_limit, label=label,
+    )
+
+
+def python_candidates_for(eval_tasks: Sequence[Any], train_tasks: Sequence[Any], verify_fn: Any, *, mutant_limit: int = 6,
+                          label: bool = True, dedup: bool = True) -> list[dict[str, Any]]:
+    """Candidates for explicit ``eval_tasks``, deduplicated (Jaccard < 0.85) against ``train_tasks`` references.
+
+    ``dedup=False`` keeps everything (used to build training pairs from the train tasks themselves).
+    """
+    train_refs = [shingles(t.reference_code) for t in train_tasks] if dedup else []
     rows: list[dict[str, Any]] = []
-    for task in (t for t in all_tasks if t.split == "test"):
+    for task in eval_tasks:
         ref = task.reference_code
         cands = [("reference", ref)]
         for kind, fn in (("reflow", py_reformat), ("localrename", py_rename_locals)):
@@ -211,9 +223,21 @@ def build_rust_candidates(*, renames: int = 3, mutant_limit: int = 6, label: boo
     """Oracle-labelled candidates for the held-out Verus test tasks (deduplicated against train references)."""
     import rust_verus_oracle_verifier as rv
 
-    train_refs = [shingles(t.reference_body) for t in rv.VERUS_BENCHMARK_TASKS if t.split == "train"]
+    return rust_candidates_for(
+        [t for t in rv.VERUS_BENCHMARK_TASKS if t.split == "test"],
+        [t for t in rv.VERUS_BENCHMARK_TASKS if t.split == "train"],
+        renames=renames, mutant_limit=mutant_limit, label=label,
+    )
+
+
+def rust_candidates_for(eval_tasks: Sequence[Any], train_tasks: Sequence[Any], *, renames: int = 3, mutant_limit: int = 6,
+                        label: bool = True, dedup: bool = True) -> list[dict[str, Any]]:
+    """Verus-labelled candidates for explicit ``eval_tasks`` (see ``python_candidates_for`` for ``dedup``)."""
+    import rust_verus_oracle_verifier as rv
+
+    train_refs = [shingles(t.reference_body) for t in train_tasks] if dedup else []
     rows: list[dict[str, Any]] = []
-    for task in (t for t in rv.VERUS_BENCHMARK_TASKS if t.split == "test"):
+    for task in eval_tasks:
         cands = [("reference", task.reference_body)]
         cands += [(f"rename_{k}", rv.rename_rust_identifiers(task.reference_body, variant_seed=k)) for k in range(1, renames + 1)]
         cands += [("reflow", reflow(task.reference_body)), ("localrename", rename_locals(task.reference_body))]

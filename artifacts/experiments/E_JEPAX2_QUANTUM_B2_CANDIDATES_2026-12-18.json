@@ -1,0 +1,960 @@
+{
+ "schema": "hivemind.jepa_x2.honest_auroc/1",
+ "written_utc": "2026-12-18T11:11:44Z",
+ "domain": "quantum",
+ "bank": "b2",
+ "candidates": {
+  "n": 114,
+  "n_clusters": 12,
+  "oracle_pass": 79,
+  "oracle_fail": 35,
+  "by_kind_and_label": [
+   [
+    "localrename",
+    true
+   ],
+   [
+    "localwrap",
+    true
+   ],
+   [
+    "mutant",
+    false
+   ],
+   [
+    "mutant",
+    true
+   ],
+   [
+    "reference",
+    true
+   ],
+   [
+    "reflow",
+    true
+   ],
+   [
+    "wrong",
+    false
+   ]
+  ],
+  "dedup_rule": "char 5-gram Jaccard < 0.85 vs every train reference"
+ },
+ "n_requirement_met": true,
+ "candidate_set_sha256": "3fd3a24b93c6e1b01b7411bae6c9d699479dc91848b3566b4fdfdb1c44578dc1",
+ "rows": [
+  {
+   "task_id": "qb2_test_is_unitary",
+   "kind": "reference",
+   "body": "import numpy as np\ndef is_unitary(mat, atol: float = 1e-8) -> bool:\n    u = np.asarray(mat, dtype=complex)\n    return u.ndim == 2 and u.shape[0] == u.shape[1] and bool(np.allclose(u.conj().T @ u, np.eye(u.shape[0]), atol=atol))\n",
+   "max_train_jaccard": 0.0366,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_is_unitary",
+   "kind": "reflow",
+   "body": "import numpy as np\n\ndef is_unitary(mat, atol: float=1e-08) -> bool:\n    u = np.asarray(mat, dtype=complex)\n    return u.ndim == 2 and u.shape[0] == u.shape[1] and bool(np.allclose(u.conj().T @ u, np.eye(u.shape[0]), atol=atol))",
+   "max_train_jaccard": 0.0367,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_is_unitary",
+   "kind": "localrename",
+   "body": "import numpy as np\n\ndef is_unitary(mat, atol: float=1e-08) -> bool:\n    u_r = np.asarray(mat, dtype=complex)\n    return u_r.ndim == 2 and u_r.shape[0] == u_r.shape[1] and bool(np.allclose(u_r.conj().T @ u_r, np.eye(u_r.shape[0]), atol=atol))",
+   "max_train_jaccard": 0.0361,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_is_unitary",
+   "kind": "localrename_v2",
+   "body": "import numpy as np\n\ndef is_unitary(mat, atol: float=1e-08) -> bool:\n    u_v2 = np.asarray(mat, dtype=complex)\n    return u_v2.ndim == 2 and u_v2.shape[0] == u_v2.shape[1] and bool(np.allclose(u_v2.conj().T @ u_v2, np.eye(u_v2.shape[0]), atol=atol))",
+   "max_train_jaccard": 0.036,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_is_unitary",
+   "kind": "localwrap",
+   "body": "import numpy as np\n\ndef is_unitary(mat, atol: float=1e-08) -> bool:\n    u = np.asarray(mat, dtype=complex)\n    _res = u.ndim == 2 and u.shape[0] == u.shape[1] and bool(np.allclose(u.conj().T @ u, np.eye(u.shape[0]), atol=atol))\n    return _res",
+   "max_train_jaccard": 0.0384,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_is_unitary",
+   "kind": "localwrap_v2",
+   "body": "import numpy as np\n\ndef is_unitary(mat, atol: float=1e-08) -> bool:\n    u = np.asarray(mat, dtype=complex)\n    _out = u.ndim == 2 and u.shape[0] == u.shape[1] and bool(np.allclose(u.conj().T @ u, np.eye(u.shape[0]), atol=atol))\n    return _out",
+   "max_train_jaccard": 0.0384,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_is_unitary",
+   "kind": "wrong_body",
+   "body": "import numpy as np\ndef is_unitary(mat, atol: float = 1e-8) -> bool:\n    u = np.asarray(mat, dtype=complex)\n    return u.ndim == 2 and u.shape[0] == u.shape[1] and bool(np.allclose(u.T @ u, np.eye(u.shape[0]), atol=atol))\n",
+   "max_train_jaccard": 0.0372,
+   "passed": false,
+   "oracle_stage": "quantum_check_failed"
+  },
+  {
+   "task_id": "qb2_test_is_unitary",
+   "kind": "mutant_0",
+   "body": "import numpy as np\ndef is_unitary(mat, atol: float = 1e-8) -> bool:\n    u = np.asarray(mat, dtype=complex)\n    return u.ndim != 2 and u.shape[0] == u.shape[1] and bool(np.allclose(u.conj().T @ u, np.eye(u.shape[0]), atol=atol))\n",
+   "max_train_jaccard": 0.0366,
+   "passed": false,
+   "oracle_stage": "quantum_check_failed"
+  },
+  {
+   "task_id": "qb2_test_is_unitary",
+   "kind": "mutant_1",
+   "body": "import numpy as np\ndef is_unitary(mat, atol: float = 1e-8) -> bool:\n    u = np.asarray(mat, dtype=complex)\n    return u.ndim == 2 and u.shape[1] == u.shape[1] and bool(np.allclose(u.conj().T @ u, np.eye(u.shape[0]), atol=atol))\n",
+   "max_train_jaccard": 0.0366,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_is_unitary",
+   "kind": "mutant_2",
+   "body": "import numpy as np\ndef is_unitary(mat, atol: float = 0e-8) -> bool:\n    u = np.asarray(mat, dtype=complex)\n    return u.ndim == 2 and u.shape[0] == u.shape[1] and bool(np.allclose(u.conj().T @ u, np.eye(u.shape[0]), atol=atol))\n",
+   "max_train_jaccard": 0.0366,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_is_unitary",
+   "kind": "mutant_3",
+   "body": "import numpy as np\ndef is_unitary(mat, atol: float = 1e-8) -> bool:\n    u = np.asarray(mat, dtype=complex)\n    return u.ndim == 2 or u.shape[0] == u.shape[1] and bool(np.allclose(u.conj().T @ u, np.eye(u.shape[0]), atol=atol))\n",
+   "max_train_jaccard": 0.0366,
+   "passed": false,
+   "oracle_stage": "quantum_check_failed"
+  },
+  {
+   "task_id": "qb2_test_is_cptp_kraus",
+   "kind": "reference",
+   "body": "import numpy as np\ndef is_trace_preserving(kraus_ops, atol: float = 1e-8) -> bool:\n    ops = [np.asarray(k, dtype=complex) for k in kraus_ops]\n    if not ops:\n        return False\n    total = sum(k.conj().T @ k for k in ops)\n    return bool(np.allclose(total, np.eye(total.shape[0]), atol=atol))\n",
+   "max_train_jaccard": 0.0325,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_is_cptp_kraus",
+   "kind": "reflow",
+   "body": "import numpy as np\n\ndef is_trace_preserving(kraus_ops, atol: float=1e-08) -> bool:\n    ops = [np.asarray(k, dtype=complex) for k in kraus_ops]\n    if not ops:\n        return False\n    total = sum((k.conj().T @ k for k in ops))\n    return bool(np.allclose(total, np.eye(total.shape[0]), atol=atol))",
+   "max_train_jaccard": 0.0349,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_is_cptp_kraus",
+   "kind": "localrename",
+   "body": "import numpy as np\n\ndef is_trace_preserving(kraus_ops, atol: float=1e-08) -> bool:\n    ops_r = [np.asarray(k_r, dtype=complex) for k_r in kraus_ops]\n    if not ops_r:\n        return False\n    total_r = sum((k_r.conj().T @ k_r for k_r in ops_r))\n    return bool(np.allclose(total_r, np.eye(total_r.shape[0]), atol=atol))",
+   "max_train_jaccard": 0.0341,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_is_cptp_kraus",
+   "kind": "localrename_v2",
+   "body": "import numpy as np\n\ndef is_trace_preserving(kraus_ops, atol: float=1e-08) -> bool:\n    ops_v2 = [np.asarray(k_v2, dtype=complex) for k_v2 in kraus_ops]\n    if not ops_v2:\n        return False\n    total_v2 = sum((k_v2.conj().T @ k_v2 for k_v2 in ops_v2))\n    return bool(np.allclose(total_v2, np.eye(total_v2.shape[0]), atol=atol))",
+   "max_train_jaccard": 0.0339,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_is_cptp_kraus",
+   "kind": "localwrap",
+   "body": "import numpy as np\n\ndef is_trace_preserving(kraus_ops, atol: float=1e-08) -> bool:\n    ops = [np.asarray(k, dtype=complex) for k in kraus_ops]\n    if not ops:\n        return False\n    total = sum((k.conj().T @ k for k in ops))\n    _res = bool(np.allclose(total, np.eye(total.shape[0]), atol=atol))\n    return _res",
+   "max_train_jaccard": 0.034,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_is_cptp_kraus",
+   "kind": "localwrap_v2",
+   "body": "import numpy as np\n\ndef is_trace_preserving(kraus_ops, atol: float=1e-08) -> bool:\n    ops = [np.asarray(k, dtype=complex) for k in kraus_ops]\n    if not ops:\n        return False\n    total = sum((k.conj().T @ k for k in ops))\n    _out = bool(np.allclose(total, np.eye(total.shape[0]), atol=atol))\n    return _out",
+   "max_train_jaccard": 0.034,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_is_cptp_kraus",
+   "kind": "wrong_body",
+   "body": "import numpy as np\ndef is_trace_preserving(kraus_ops, atol: float = 1e-8) -> bool:\n    ops = [np.asarray(k, dtype=complex) for k in kraus_ops]\n    total = sum(k @ k for k in ops)\n    return bool(np.allclose(total, np.eye(total.shape[0]), atol=atol))\n",
+   "max_train_jaccard": 0.0349,
+   "passed": false,
+   "oracle_stage": "quantum_check_failed"
+  },
+  {
+   "task_id": "qb2_test_is_cptp_kraus",
+   "kind": "mutant_0",
+   "body": "import numpy as np\ndef is_trace_preserving(kraus_ops, atol: float = 1e-8) -> bool:\n    ops = [np.asarray(k, dtype=complex) for k in kraus_ops]\n    if not ops:\n        return False\n    total = sum(k.conj().T @ k for k in ops)\n    return bool(np.allclose(total, np.eye(total.shape[1]), atol=atol))\n",
+   "max_train_jaccard": 0.0325,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_is_cptp_kraus",
+   "kind": "mutant_1",
+   "body": "import numpy as np\ndef is_trace_preserving(kraus_ops, atol: float = 0e-8) -> bool:\n    ops = [np.asarray(k, dtype=complex) for k in kraus_ops]\n    if not ops:\n        return False\n    total = sum(k.conj().T @ k for k in ops)\n    return bool(np.allclose(total, np.eye(total.shape[0]), atol=atol))\n",
+   "max_train_jaccard": 0.0325,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_is_cptp_kraus",
+   "kind": "mutant_2",
+   "body": "import numpy as np\ndef is_trace_preserving(kraus_ops, atol: float = 1e-8) -> bool:\n    ops = [np.asarray(k, dtype=complex) for k in kraus_ops]\n    if not ops:\n        return True\n    total = sum(k.conj().T @ k for k in ops)\n    return bool(np.allclose(total, np.eye(total.shape[0]), atol=atol))\n",
+   "max_train_jaccard": 0.0326,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_amp_damping_channel",
+   "kind": "reference",
+   "body": "import numpy as np\ndef apply_amplitude_damping(rho, gamma: float):\n    r = np.asarray(rho, dtype=complex)\n    k0 = np.array([[1.0, 0.0], [0.0, np.sqrt(1.0 - gamma)]], dtype=complex)\n    k1 = np.array([[0.0, np.sqrt(gamma)], [0.0, 0.0]], dtype=complex)\n    return k0 @ r @ k0.conj().T + k1 @ r @ k1.conj().T\n",
+   "max_train_jaccard": 0.1803,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_amp_damping_channel",
+   "kind": "reflow",
+   "body": "import numpy as np\n\ndef apply_amplitude_damping(rho, gamma: float):\n    r = np.asarray(rho, dtype=complex)\n    k0 = np.array([[1.0, 0.0], [0.0, np.sqrt(1.0 - gamma)]], dtype=complex)\n    k1 = np.array([[0.0, np.sqrt(gamma)], [0.0, 0.0]], dtype=complex)\n    return k0 @ r @ k0.conj().T + k1 @ r @ k1.conj().T",
+   "max_train_jaccard": 0.1803,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_amp_damping_channel",
+   "kind": "localrename",
+   "body": "import numpy as np\n\ndef apply_amplitude_damping(rho, gamma: float):\n    r_r = np.asarray(rho, dtype=complex)\n    k0_r = np.array([[1.0, 0.0], [0.0, np.sqrt(1.0 - gamma)]], dtype=complex)\n    k1_r = np.array([[0.0, np.sqrt(gamma)], [0.0, 0.0]], dtype=complex)\n    return k0_r @ r_r @ k0_r.conj().T + k1_r @ r_r @ k1_r.conj().T",
+   "max_train_jaccard": 0.1543,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_amp_damping_channel",
+   "kind": "localrename_v2",
+   "body": "import numpy as np\n\ndef apply_amplitude_damping(rho, gamma: float):\n    r_v2 = np.asarray(rho, dtype=complex)\n    k0_v2 = np.array([[1.0, 0.0], [0.0, np.sqrt(1.0 - gamma)]], dtype=complex)\n    k1_v2 = np.array([[0.0, np.sqrt(gamma)], [0.0, 0.0]], dtype=complex)\n    return k0_v2 @ r_v2 @ k0_v2.conj().T + k1_v2 @ r_v2 @ k1_v2.conj().T",
+   "max_train_jaccard": 0.1551,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_amp_damping_channel",
+   "kind": "localwrap",
+   "body": "import numpy as np\n\ndef apply_amplitude_damping(rho, gamma: float):\n    r = np.asarray(rho, dtype=complex)\n    k0 = np.array([[1.0, 0.0], [0.0, np.sqrt(1.0 - gamma)]], dtype=complex)\n    k1 = np.array([[0.0, np.sqrt(gamma)], [0.0, 0.0]], dtype=complex)\n    _res = k0 @ r @ k0.conj().T + k1 @ r @ k1.conj().T\n    return _res",
+   "max_train_jaccard": 0.1626,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_amp_damping_channel",
+   "kind": "localwrap_v2",
+   "body": "import numpy as np\n\ndef apply_amplitude_damping(rho, gamma: float):\n    r = np.asarray(rho, dtype=complex)\n    k0 = np.array([[1.0, 0.0], [0.0, np.sqrt(1.0 - gamma)]], dtype=complex)\n    k1 = np.array([[0.0, np.sqrt(gamma)], [0.0, 0.0]], dtype=complex)\n    _out = k0 @ r @ k0.conj().T + k1 @ r @ k1.conj().T\n    return _out",
+   "max_train_jaccard": 0.1626,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_amp_damping_channel",
+   "kind": "wrong_body",
+   "body": "import numpy as np\ndef apply_amplitude_damping(rho, gamma: float):\n    r = np.asarray(rho, dtype=complex)\n    return (1.0 - gamma) * r + gamma * np.eye(2) / 2.0\n",
+   "max_train_jaccard": 0.079,
+   "passed": false,
+   "oracle_stage": "quantum_check_failed"
+  },
+  {
+   "task_id": "qb2_test_amp_damping_channel",
+   "kind": "mutant_0",
+   "body": "import numpy as np\ndef apply_amplitude_damping(rho, gamma: float):\n    r = np.asarray(rho, dtype=complex)\n    k0 = np.array([[1.0, 0.0], [0.0, np.sqrt(1.0 - gamma)]], dtype=complex)\n    k1 = np.array([[0.0, np.sqrt(gamma)], [0.0, 0.0]], dtype=complex)\n    return k0 @ r @ k0.conj().T - k1 @ r @ k1.conj().T\n",
+   "max_train_jaccard": 0.1737,
+   "passed": false,
+   "oracle_stage": "quantum_check_failed"
+  },
+  {
+   "task_id": "qb2_test_amp_damping_channel",
+   "kind": "mutant_1",
+   "body": "import numpy as np\ndef apply_amplitude_damping(rho, gamma: float):\n    r = np.asarray(rho, dtype=complex)\n    k0 = np.array([[1.0, 0.0], [0.0, np.sqrt(1.0 + gamma)]], dtype=complex)\n    k1 = np.array([[0.0, np.sqrt(gamma)], [0.0, 0.0]], dtype=complex)\n    return k0 @ r @ k0.conj().T + k1 @ r @ k1.conj().T\n",
+   "max_train_jaccard": 0.1704,
+   "passed": false,
+   "oracle_stage": "quantum_check_failed"
+  },
+  {
+   "task_id": "qb2_test_amp_damping_channel",
+   "kind": "mutant_2",
+   "body": "import numpy as np\ndef apply_amplitude_damping(rho, gamma: float):\n    r = np.asarray(rho, dtype=complex)\n    k1 = np.array([[1.0, 0.0], [0.0, np.sqrt(1.0 - gamma)]], dtype=complex)\n    k1 = np.array([[0.0, np.sqrt(gamma)], [0.0, 0.0]], dtype=complex)\n    return k0 @ r @ k0.conj().T + k1 @ r @ k1.conj().T\n",
+   "max_train_jaccard": 0.1728,
+   "passed": false,
+   "oracle_stage": "quantum_check_failed"
+  },
+  {
+   "task_id": "qb2_test_amp_damping_channel",
+   "kind": "mutant_3",
+   "body": "import numpy as np\ndef apply_amplitude_damping(rho, gamma: float):\n    r = np.asarray(rho, dtype=complex)\n    k0 = np.array([[0.0, 0.0], [0.0, np.sqrt(1.0 - gamma)]], dtype=complex)\n    k1 = np.array([[0.0, np.sqrt(gamma)], [0.0, 0.0]], dtype=complex)\n    return k0 @ r @ k0.conj().T + k1 @ r @ k1.conj().T\n",
+   "max_train_jaccard": 0.1695,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_depolarizing_channel",
+   "kind": "reference",
+   "body": "import numpy as np\ndef apply_depolarizing(rho, p: float):\n    r = np.asarray(rho, dtype=complex)\n    return (1.0 - p) * r + (p / 2.0) * np.eye(2, dtype=complex)\n",
+   "max_train_jaccard": 0.0857,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_depolarizing_channel",
+   "kind": "reflow",
+   "body": "import numpy as np\n\ndef apply_depolarizing(rho, p: float):\n    r = np.asarray(rho, dtype=complex)\n    return (1.0 - p) * r + p / 2.0 * np.eye(2, dtype=complex)",
+   "max_train_jaccard": 0.0863,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_depolarizing_channel",
+   "kind": "localrename",
+   "body": "import numpy as np\n\ndef apply_depolarizing(rho, p: float):\n    r_r = np.asarray(rho, dtype=complex)\n    return (1.0 - p) * r_r + p / 2.0 * np.eye(2, dtype=complex)",
+   "max_train_jaccard": 0.0854,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_depolarizing_channel",
+   "kind": "localrename_v2",
+   "body": "import numpy as np\n\ndef apply_depolarizing(rho, p: float):\n    r_v2 = np.asarray(rho, dtype=complex)\n    return (1.0 - p) * r_v2 + p / 2.0 * np.eye(2, dtype=complex)",
+   "max_train_jaccard": 0.0851,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_depolarizing_channel",
+   "kind": "localwrap",
+   "body": "import numpy as np\n\ndef apply_depolarizing(rho, p: float):\n    r = np.asarray(rho, dtype=complex)\n    _res = (1.0 - p) * r + p / 2.0 * np.eye(2, dtype=complex)\n    return _res",
+   "max_train_jaccard": 0.0759,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_depolarizing_channel",
+   "kind": "localwrap_v2",
+   "body": "import numpy as np\n\ndef apply_depolarizing(rho, p: float):\n    r = np.asarray(rho, dtype=complex)\n    _out = (1.0 - p) * r + p / 2.0 * np.eye(2, dtype=complex)\n    return _out",
+   "max_train_jaccard": 0.0722,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_depolarizing_channel",
+   "kind": "wrong_body",
+   "body": "import numpy as np\ndef apply_depolarizing(rho, p: float):\n    r = np.asarray(rho, dtype=complex)\n    return (1.0 - p) * r + p * np.eye(2, dtype=complex)\n",
+   "max_train_jaccard": 0.0882,
+   "passed": false,
+   "oracle_stage": "quantum_check_failed"
+  },
+  {
+   "task_id": "qb2_test_depolarizing_channel",
+   "kind": "mutant_0",
+   "body": "import numpy as np\ndef apply_depolarizing(rho, p: float):\n    r = np.asarray(rho, dtype=complex)\n    return (1.0 - p) * r - (p / 2.0) * np.eye(2, dtype=complex)\n",
+   "max_train_jaccard": 0.0857,
+   "passed": false,
+   "oracle_stage": "quantum_check_failed"
+  },
+  {
+   "task_id": "qb2_test_depolarizing_channel",
+   "kind": "mutant_1",
+   "body": "import numpy as np\ndef apply_depolarizing(rho, p: float):\n    r = np.asarray(rho, dtype=complex)\n    return (1.0 + p) * r + (p / 2.0) * np.eye(2, dtype=complex)\n",
+   "max_train_jaccard": 0.078,
+   "passed": false,
+   "oracle_stage": "quantum_check_failed"
+  },
+  {
+   "task_id": "qb2_test_depolarizing_channel",
+   "kind": "mutant_2",
+   "body": "import numpy as np\ndef apply_depolarizing(rho, p: float):\n    r = np.asarray(rho, dtype=complex)\n    return (1.1 - p) * r + (p / 2.0) * np.eye(2, dtype=complex)\n",
+   "max_train_jaccard": 0.0704,
+   "passed": false,
+   "oracle_stage": "quantum_check_failed"
+  },
+  {
+   "task_id": "qb2_test_depolarizing_channel",
+   "kind": "mutant_3",
+   "body": "import numpy as np\ndef apply_depolarizing(rho, p: float):\n    r = np.asarray(rho, dtype=complex)\n    return (0.0 - p) * r + (p / 2.0) * np.eye(2, dtype=complex)\n",
+   "max_train_jaccard": 0.0667,
+   "passed": false,
+   "oracle_stage": "quantum_check_failed"
+  },
+  {
+   "task_id": "qb2_test_qft_matrix",
+   "kind": "reference",
+   "body": "import numpy as np\ndef qft_matrix(n_qubits: int):\n    dim = 1 << int(n_qubits)\n    idx = np.arange(dim)\n    return np.exp(2j * np.pi * np.outer(idx, idx) / dim) / np.sqrt(dim)\n",
+   "max_train_jaccard": 0.0547,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_qft_matrix",
+   "kind": "reflow",
+   "body": "import numpy as np\n\ndef qft_matrix(n_qubits: int):\n    dim = 1 << int(n_qubits)\n    idx = np.arange(dim)\n    return np.exp(2j * np.pi * np.outer(idx, idx) / dim) / np.sqrt(dim)",
+   "max_train_jaccard": 0.0547,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_qft_matrix",
+   "kind": "localrename",
+   "body": "import numpy as np\n\ndef qft_matrix(n_qubits: int):\n    dim_r = 1 << int(n_qubits)\n    idx_r = np.arange(dim_r)\n    return np.exp(2j * np.pi * np.outer(idx_r, idx_r) / dim_r) / np.sqrt(dim_r)",
+   "max_train_jaccard": 0.0543,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_qft_matrix",
+   "kind": "localrename_v2",
+   "body": "import numpy as np\n\ndef qft_matrix(n_qubits: int):\n    dim_v2 = 1 << int(n_qubits)\n    idx_v2 = np.arange(dim_v2)\n    return np.exp(2j * np.pi * np.outer(idx_v2, idx_v2) / dim_v2) / np.sqrt(dim_v2)",
+   "max_train_jaccard": 0.0543,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_qft_matrix",
+   "kind": "localwrap",
+   "body": "import numpy as np\n\ndef qft_matrix(n_qubits: int):\n    dim = 1 << int(n_qubits)\n    idx = np.arange(dim)\n    _res = np.exp(2j * np.pi * np.outer(idx, idx) / dim) / np.sqrt(dim)\n    return _res",
+   "max_train_jaccard": 0.053,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_qft_matrix",
+   "kind": "localwrap_v2",
+   "body": "import numpy as np\n\ndef qft_matrix(n_qubits: int):\n    dim = 1 << int(n_qubits)\n    idx = np.arange(dim)\n    _out = np.exp(2j * np.pi * np.outer(idx, idx) / dim) / np.sqrt(dim)\n    return _out",
+   "max_train_jaccard": 0.053,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_qft_matrix",
+   "kind": "wrong_body",
+   "body": "import numpy as np\ndef qft_matrix(n_qubits: int):\n    dim = 1 << int(n_qubits)\n    idx = np.arange(dim)\n    return np.exp(2j * np.pi * np.outer(idx, idx) / dim) / dim\n",
+   "max_train_jaccard": 0.0571,
+   "passed": false,
+   "oracle_stage": "quantum_check_failed"
+  },
+  {
+   "task_id": "qb2_test_qft_matrix",
+   "kind": "mutant_0",
+   "body": "import numpy as np\ndef qft_matrix(n_qubits: int):\n    dim = 0 << int(n_qubits)\n    idx = np.arange(dim)\n    return np.exp(2j * np.pi * np.outer(idx, idx) / dim) / np.sqrt(dim)\n",
+   "max_train_jaccard": 0.0547,
+   "passed": false,
+   "oracle_stage": "quantum_check_failed"
+  },
+  {
+   "task_id": "qb2_test_grover_diffusion",
+   "kind": "reference",
+   "body": "import numpy as np\ndef grover_diffusion(n_qubits: int):\n    dim = 1 << int(n_qubits)\n    return (2.0 / dim) * np.ones((dim, dim), dtype=complex) - np.eye(dim, dtype=complex)\n",
+   "max_train_jaccard": 0.0658,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_grover_diffusion",
+   "kind": "reflow",
+   "body": "import numpy as np\n\ndef grover_diffusion(n_qubits: int):\n    dim = 1 << int(n_qubits)\n    return 2.0 / dim * np.ones((dim, dim), dtype=complex) - np.eye(dim, dtype=complex)",
+   "max_train_jaccard": 0.0664,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_grover_diffusion",
+   "kind": "localrename",
+   "body": "import numpy as np\n\ndef grover_diffusion(n_qubits: int):\n    dim_r = 1 << int(n_qubits)\n    return 2.0 / dim_r * np.ones((dim_r, dim_r), dtype=complex) - np.eye(dim_r, dtype=complex)",
+   "max_train_jaccard": 0.0655,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_grover_diffusion",
+   "kind": "localrename_v2",
+   "body": "import numpy as np\n\ndef grover_diffusion(n_qubits: int):\n    dim_v2 = 1 << int(n_qubits)\n    return 2.0 / dim_v2 * np.ones((dim_v2, dim_v2), dtype=complex) - np.eye(dim_v2, dtype=complex)",
+   "max_train_jaccard": 0.0652,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_grover_diffusion",
+   "kind": "localwrap",
+   "body": "import numpy as np\n\ndef grover_diffusion(n_qubits: int):\n    dim = 1 << int(n_qubits)\n    _res = 2.0 / dim * np.ones((dim, dim), dtype=complex) - np.eye(dim, dtype=complex)\n    return _res",
+   "max_train_jaccard": 0.0636,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_grover_diffusion",
+   "kind": "localwrap_v2",
+   "body": "import numpy as np\n\ndef grover_diffusion(n_qubits: int):\n    dim = 1 << int(n_qubits)\n    _out = 2.0 / dim * np.ones((dim, dim), dtype=complex) - np.eye(dim, dtype=complex)\n    return _out",
+   "max_train_jaccard": 0.0636,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_grover_diffusion",
+   "kind": "wrong_body",
+   "body": "import numpy as np\ndef grover_diffusion(n_qubits: int):\n    dim = 1 << int(n_qubits)\n    return (1.0 / dim) * np.ones((dim, dim), dtype=complex) - np.eye(dim, dtype=complex)\n",
+   "max_train_jaccard": 0.0658,
+   "passed": false,
+   "oracle_stage": "quantum_check_failed"
+  },
+  {
+   "task_id": "qb2_test_grover_diffusion",
+   "kind": "mutant_0",
+   "body": "import numpy as np\ndef grover_diffusion(n_qubits: int):\n    dim = 1 << int(n_qubits)\n    return (2.0 / dim) * np.ones((dim, dim), dtype=complex) + np.eye(dim, dtype=complex)\n",
+   "max_train_jaccard": 0.0658,
+   "passed": false,
+   "oracle_stage": "quantum_check_failed"
+  },
+  {
+   "task_id": "qb2_test_grover_diffusion",
+   "kind": "mutant_1",
+   "body": "import numpy as np\ndef grover_diffusion(n_qubits: int):\n    dim = 1 << int(n_qubits)\n    return (2.1 / dim) * np.ones((dim, dim), dtype=complex) - np.eye(dim, dtype=complex)\n",
+   "max_train_jaccard": 0.0658,
+   "passed": false,
+   "oracle_stage": "quantum_check_failed"
+  },
+  {
+   "task_id": "qb2_test_grover_diffusion",
+   "kind": "mutant_2",
+   "body": "import numpy as np\ndef grover_diffusion(n_qubits: int):\n    dim = 0 << int(n_qubits)\n    return (2.0 / dim) * np.ones((dim, dim), dtype=complex) - np.eye(dim, dtype=complex)\n",
+   "max_train_jaccard": 0.0658,
+   "passed": false,
+   "oracle_stage": "quantum_check_failed"
+  },
+  {
+   "task_id": "qb2_test_vn_entropy_bits",
+   "kind": "reference",
+   "body": "import numpy as np\ndef von_neumann_entropy_bits(rho) -> float:\n    vals = np.linalg.eigvalsh(np.asarray(rho, dtype=complex))\n    vals = vals[vals > 1e-12]\n    return float(-np.sum(vals * np.log2(vals)))\n",
+   "max_train_jaccard": 0.0755,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_vn_entropy_bits",
+   "kind": "reflow",
+   "body": "import numpy as np\n\ndef von_neumann_entropy_bits(rho) -> float:\n    vals = np.linalg.eigvalsh(np.asarray(rho, dtype=complex))\n    vals = vals[vals > 1e-12]\n    return float(-np.sum(vals * np.log2(vals)))",
+   "max_train_jaccard": 0.0758,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_vn_entropy_bits",
+   "kind": "localrename",
+   "body": "import numpy as np\n\ndef von_neumann_entropy_bits(rho) -> float:\n    vals_r = np.linalg.eigvalsh(np.asarray(rho, dtype=complex))\n    vals_r = vals_r[vals_r > 1e-12]\n    return float(-np.sum(vals_r * np.log2(vals_r)))",
+   "max_train_jaccard": 0.0753,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_vn_entropy_bits",
+   "kind": "localrename_v2",
+   "body": "import numpy as np\n\ndef von_neumann_entropy_bits(rho) -> float:\n    vals_v2 = np.linalg.eigvalsh(np.asarray(rho, dtype=complex))\n    vals_v2 = vals_v2[vals_v2 > 1e-12]\n    return float(-np.sum(vals_v2 * np.log2(vals_v2)))",
+   "max_train_jaccard": 0.0751,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_vn_entropy_bits",
+   "kind": "localwrap",
+   "body": "import numpy as np\n\ndef von_neumann_entropy_bits(rho) -> float:\n    vals = np.linalg.eigvalsh(np.asarray(rho, dtype=complex))\n    vals = vals[vals > 1e-12]\n    _res = float(-np.sum(vals * np.log2(vals)))\n    return _res",
+   "max_train_jaccard": 0.0671,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_vn_entropy_bits",
+   "kind": "localwrap_v2",
+   "body": "import numpy as np\n\ndef von_neumann_entropy_bits(rho) -> float:\n    vals = np.linalg.eigvalsh(np.asarray(rho, dtype=complex))\n    vals = vals[vals > 1e-12]\n    _out = float(-np.sum(vals * np.log2(vals)))\n    return _out",
+   "max_train_jaccard": 0.0671,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_vn_entropy_bits",
+   "kind": "wrong_body",
+   "body": "import numpy as np\ndef von_neumann_entropy_bits(rho) -> float:\n    vals = np.linalg.eigvalsh(np.asarray(rho, dtype=complex))\n    vals = vals[vals > 1e-12]\n    return float(-np.sum(vals * np.log(vals)))\n",
+   "max_train_jaccard": 0.0758,
+   "passed": false,
+   "oracle_stage": "quantum_check_failed"
+  },
+  {
+   "task_id": "qb2_test_vn_entropy_bits",
+   "kind": "mutant_0",
+   "body": "import numpy as np\ndef von_neumann_entropy_bits(rho) -> float:\n    vals = np.linalg.eigvalsh(np.asarray(rho, dtype=complex))\n    vals = vals[vals < 1e-12]\n    return float(-np.sum(vals * np.log2(vals)))\n",
+   "max_train_jaccard": 0.0755,
+   "passed": false,
+   "oracle_stage": "quantum_check_failed"
+  },
+  {
+   "task_id": "qb2_test_vn_entropy_bits",
+   "kind": "mutant_1",
+   "body": "import numpy as np\ndef von_neumann_entropy_bits(rho) -> float:\n    vals = np.linalg.eigvalsh(np.asarray(rho, dtype=complex))\n    vals = vals[vals > 0e-12]\n    return float(-np.sum(vals * np.log2(vals)))\n",
+   "max_train_jaccard": 0.0755,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_concurrence_2q",
+   "kind": "reference",
+   "body": "import numpy as np\ndef pure_2q_concurrence(psi) -> float:\n    a = np.asarray(psi, dtype=complex)\n    return float(2.0 * np.abs(a[0] * a[3] - a[1] * a[2]))\n",
+   "max_train_jaccard": 0.0816,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_concurrence_2q",
+   "kind": "reflow",
+   "body": "import numpy as np\n\ndef pure_2q_concurrence(psi) -> float:\n    a = np.asarray(psi, dtype=complex)\n    return float(2.0 * np.abs(a[0] * a[3] - a[1] * a[2]))",
+   "max_train_jaccard": 0.0819,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_concurrence_2q",
+   "kind": "localrename",
+   "body": "import numpy as np\n\ndef pure_2q_concurrence(psi) -> float:\n    a_r = np.asarray(psi, dtype=complex)\n    return float(2.0 * np.abs(a_r[0] * a_r[3] - a_r[1] * a_r[2]))",
+   "max_train_jaccard": 0.08,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_concurrence_2q",
+   "kind": "localrename_v2",
+   "body": "import numpy as np\n\ndef pure_2q_concurrence(psi) -> float:\n    a_v2 = np.asarray(psi, dtype=complex)\n    return float(2.0 * np.abs(a_v2[0] * a_v2[3] - a_v2[1] * a_v2[2]))",
+   "max_train_jaccard": 0.0797,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_concurrence_2q",
+   "kind": "localwrap",
+   "body": "import numpy as np\n\ndef pure_2q_concurrence(psi) -> float:\n    a = np.asarray(psi, dtype=complex)\n    _res = float(2.0 * np.abs(a[0] * a[3] - a[1] * a[2]))\n    return _res",
+   "max_train_jaccard": 0.0684,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_concurrence_2q",
+   "kind": "localwrap_v2",
+   "body": "import numpy as np\n\ndef pure_2q_concurrence(psi) -> float:\n    a = np.asarray(psi, dtype=complex)\n    _out = float(2.0 * np.abs(a[0] * a[3] - a[1] * a[2]))\n    return _out",
+   "max_train_jaccard": 0.0684,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_concurrence_2q",
+   "kind": "wrong_body",
+   "body": "import numpy as np\ndef pure_2q_concurrence(psi) -> float:\n    a = np.asarray(psi, dtype=complex)\n    return float(np.abs(a[0] * a[3] - a[1] * a[2]))\n",
+   "max_train_jaccard": 0.083,
+   "passed": false,
+   "oracle_stage": "quantum_check_failed"
+  },
+  {
+   "task_id": "qb2_test_concurrence_2q",
+   "kind": "mutant_0",
+   "body": "import numpy as np\ndef pure_2q_concurrence(psi) -> float:\n    a = np.asarray(psi, dtype=complex)\n    return float(2.0 * np.abs(a[0] * a[3] + a[1] * a[2]))\n",
+   "max_train_jaccard": 0.0816,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_concurrence_2q",
+   "kind": "mutant_1",
+   "body": "import numpy as np\ndef pure_2q_concurrence(psi) -> float:\n    a = np.asarray(psi, dtype=complex)\n    return float(2.1 * np.abs(a[0] * a[3] - a[1] * a[2]))\n",
+   "max_train_jaccard": 0.0816,
+   "passed": false,
+   "oracle_stage": "quantum_check_failed"
+  },
+  {
+   "task_id": "qb2_test_concurrence_2q",
+   "kind": "mutant_2",
+   "body": "import numpy as np\ndef pure_2q_concurrence(psi) -> float:\n    a = np.asarray(psi, dtype=complex)\n    return float(2.0 * np.abs(a[0] * a[3] - a[0] * a[2]))\n",
+   "max_train_jaccard": 0.0825,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_concurrence_2q",
+   "kind": "mutant_3",
+   "body": "import numpy as np\ndef pure_2q_concurrence(psi) -> float:\n    a = np.asarray(psi, dtype=complex)\n    return float(2.0 * np.abs(a[1] * a[3] - a[1] * a[2]))\n",
+   "max_train_jaccard": 0.0825,
+   "passed": false,
+   "oracle_stage": "quantum_check_failed"
+  },
+  {
+   "task_id": "qb2_test_toffoli_matrix",
+   "kind": "reference",
+   "body": "import numpy as np\ndef toffoli_matrix():\n    m = np.eye(8, dtype=complex)\n    m[[6, 7], :] = m[[7, 6], :]\n    return m\n",
+   "max_train_jaccard": 0.0432,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_toffoli_matrix",
+   "kind": "reflow",
+   "body": "import numpy as np\n\ndef toffoli_matrix():\n    m = np.eye(8, dtype=complex)\n    m[[6, 7], :] = m[[7, 6], :]\n    return m",
+   "max_train_jaccard": 0.0435,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_toffoli_matrix",
+   "kind": "localrename",
+   "body": "import numpy as np\n\ndef toffoli_matrix():\n    m_r = np.eye(8, dtype=complex)\n    m_r[[6, 7], :] = m_r[[7, 6], :]\n    return m_r",
+   "max_train_jaccard": 0.0421,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_toffoli_matrix",
+   "kind": "localrename_v2",
+   "body": "import numpy as np\n\ndef toffoli_matrix():\n    m_v2 = np.eye(8, dtype=complex)\n    m_v2[[6, 7], :] = m_v2[[7, 6], :]\n    return m_v2",
+   "max_train_jaccard": 0.0419,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_toffoli_matrix",
+   "kind": "wrong_body",
+   "body": "import numpy as np\ndef toffoli_matrix():\n    m = np.eye(8, dtype=complex)\n    m[[5, 7], :] = m[[7, 5], :]\n    return m\n",
+   "max_train_jaccard": 0.0432,
+   "passed": false,
+   "oracle_stage": "quantum_check_failed"
+  },
+  {
+   "task_id": "qb2_test_bitflip_syndrome",
+   "kind": "reference",
+   "body": "def decode_3q_bitflip_syndrome(z0z1: int, z1z2: int) -> int:\n    table = {(1, 1): -1, (-1, 1): 0, (-1, -1): 1, (1, -1): 2}\n    return table[(int(z0z1), int(z1z2))]\n",
+   "max_train_jaccard": 0.0497,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_bitflip_syndrome",
+   "kind": "reflow",
+   "body": "def decode_3q_bitflip_syndrome(z0z1: int, z1z2: int) -> int:\n    table = {(1, 1): -1, (-1, 1): 0, (-1, -1): 1, (1, -1): 2}\n    return table[int(z0z1), int(z1z2)]",
+   "max_train_jaccard": 0.0502,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_bitflip_syndrome",
+   "kind": "localrename",
+   "body": "def decode_3q_bitflip_syndrome(z0z1: int, z1z2: int) -> int:\n    table_r = {(1, 1): -1, (-1, 1): 0, (-1, -1): 1, (1, -1): 2}\n    return table_r[int(z0z1), int(z1z2)]",
+   "max_train_jaccard": 0.0498,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_bitflip_syndrome",
+   "kind": "localrename_v2",
+   "body": "def decode_3q_bitflip_syndrome(z0z1: int, z1z2: int) -> int:\n    table_v2 = {(1, 1): -1, (-1, 1): 0, (-1, -1): 1, (1, -1): 2}\n    return table_v2[int(z0z1), int(z1z2)]",
+   "max_train_jaccard": 0.0497,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_bitflip_syndrome",
+   "kind": "localwrap",
+   "body": "def decode_3q_bitflip_syndrome(z0z1: int, z1z2: int) -> int:\n    table = {(1, 1): -1, (-1, 1): 0, (-1, -1): 1, (1, -1): 2}\n    _res = table[int(z0z1), int(z1z2)]\n    return _res",
+   "max_train_jaccard": 0.0517,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_bitflip_syndrome",
+   "kind": "localwrap_v2",
+   "body": "def decode_3q_bitflip_syndrome(z0z1: int, z1z2: int) -> int:\n    table = {(1, 1): -1, (-1, 1): 0, (-1, -1): 1, (1, -1): 2}\n    _out = table[int(z0z1), int(z1z2)]\n    return _out",
+   "max_train_jaccard": 0.0517,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_bitflip_syndrome",
+   "kind": "wrong_body",
+   "body": "def decode_3q_bitflip_syndrome(z0z1: int, z1z2: int) -> int:\n    table = {(1, 1): -1, (-1, 1): 2, (-1, -1): 1, (1, -1): 0}\n    return table[(int(z0z1), int(z1z2))]\n",
+   "max_train_jaccard": 0.0497,
+   "passed": false,
+   "oracle_stage": "quantum_check_failed"
+  },
+  {
+   "task_id": "qb2_test_bitflip_syndrome",
+   "kind": "mutant_0",
+   "body": "def decode_3q_bitflip_syndrome(z1z1: int, z1z2: int) -> int:\n    table = {(1, 1): -1, (-1, 1): 0, (-1, -1): 1, (1, -1): 2}\n    return table[(int(z0z1), int(z1z2))]\n",
+   "max_train_jaccard": 0.0495,
+   "passed": false,
+   "oracle_stage": "quantum_check_failed"
+  },
+  {
+   "task_id": "qb2_test_bitflip_syndrome",
+   "kind": "mutant_1",
+   "body": "def decode_3q_bitflip_syndrome(z0z0: int, z1z2: int) -> int:\n    table = {(1, 1): -1, (-1, 1): 0, (-1, -1): 1, (1, -1): 2}\n    return table[(int(z0z1), int(z1z2))]\n",
+   "max_train_jaccard": 0.0495,
+   "passed": false,
+   "oracle_stage": "quantum_check_failed"
+  },
+  {
+   "task_id": "qb2_test_zz_expectation",
+   "kind": "reference",
+   "body": "import numpy as np\ndef expect_zz(psi) -> float:\n    v = np.asarray(psi, dtype=complex)\n    zz = np.diag([1.0, -1.0, -1.0, 1.0])\n    return float(np.real(np.vdot(v, zz @ v)))\n",
+   "max_train_jaccard": 0.0721,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_zz_expectation",
+   "kind": "reflow",
+   "body": "import numpy as np\n\ndef expect_zz(psi) -> float:\n    v = np.asarray(psi, dtype=complex)\n    zz = np.diag([1.0, -1.0, -1.0, 1.0])\n    return float(np.real(np.vdot(v, zz @ v)))",
+   "max_train_jaccard": 0.0724,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_zz_expectation",
+   "kind": "localrename",
+   "body": "import numpy as np\n\ndef expect_zz(psi) -> float:\n    v_r = np.asarray(psi, dtype=complex)\n    zz_r = np.diag([1.0, -1.0, -1.0, 1.0])\n    return float(np.real(np.vdot(v_r, zz_r @ v_r)))",
+   "max_train_jaccard": 0.071,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_zz_expectation",
+   "kind": "localrename_v2",
+   "body": "import numpy as np\n\ndef expect_zz(psi) -> float:\n    v_v2 = np.asarray(psi, dtype=complex)\n    zz_v2 = np.diag([1.0, -1.0, -1.0, 1.0])\n    return float(np.real(np.vdot(v_v2, zz_v2 @ v_v2)))",
+   "max_train_jaccard": 0.0705,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_zz_expectation",
+   "kind": "localwrap",
+   "body": "import numpy as np\n\ndef expect_zz(psi) -> float:\n    v = np.asarray(psi, dtype=complex)\n    zz = np.diag([1.0, -1.0, -1.0, 1.0])\n    _res = float(np.real(np.vdot(v, zz @ v)))\n    return _res",
+   "max_train_jaccard": 0.0597,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_zz_expectation",
+   "kind": "localwrap_v2",
+   "body": "import numpy as np\n\ndef expect_zz(psi) -> float:\n    v = np.asarray(psi, dtype=complex)\n    zz = np.diag([1.0, -1.0, -1.0, 1.0])\n    _out = float(np.real(np.vdot(v, zz @ v)))\n    return _out",
+   "max_train_jaccard": 0.0597,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_zz_expectation",
+   "kind": "wrong_body",
+   "body": "import numpy as np\ndef expect_zz(psi) -> float:\n    v = np.asarray(psi, dtype=complex)\n    zz = np.diag([1.0, 1.0, -1.0, -1.0])\n    return float(np.real(np.vdot(v, zz @ v)))\n",
+   "max_train_jaccard": 0.0719,
+   "passed": false,
+   "oracle_stage": "quantum_check_failed"
+  },
+  {
+   "task_id": "qb2_test_zz_expectation",
+   "kind": "mutant_0",
+   "body": "import numpy as np\ndef expect_zz(psi) -> float:\n    v = np.asarray(psi, dtype=complex)\n    zz = np.diag([1.1, -1.0, -1.0, 1.0])\n    return float(np.real(np.vdot(v, zz @ v)))\n",
+   "max_train_jaccard": 0.0714,
+   "passed": false,
+   "oracle_stage": "quantum_check_failed"
+  },
+  {
+   "task_id": "qb2_test_zz_expectation",
+   "kind": "mutant_1",
+   "body": "import numpy as np\ndef expect_zz(psi) -> float:\n    v = np.asarray(psi, dtype=complex)\n    zz = np.diag([0.0, -1.0, -1.0, 1.0])\n    return float(np.real(np.vdot(v, zz @ v)))\n",
+   "max_train_jaccard": 0.0719,
+   "passed": false,
+   "oracle_stage": "quantum_check_failed"
+  },
+  {
+   "task_id": "qb2_test_trace_distance",
+   "kind": "reference",
+   "body": "import numpy as np\ndef trace_distance(rho, sigma) -> float:\n    diff = np.asarray(rho, dtype=complex) - np.asarray(sigma, dtype=complex)\n    vals = np.linalg.eigvalsh(0.5 * (diff + diff.conj().T))\n    return float(0.5 * np.sum(np.abs(vals)))\n",
+   "max_train_jaccard": 0.0597,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_trace_distance",
+   "kind": "reflow",
+   "body": "import numpy as np\n\ndef trace_distance(rho, sigma) -> float:\n    diff = np.asarray(rho, dtype=complex) - np.asarray(sigma, dtype=complex)\n    vals = np.linalg.eigvalsh(0.5 * (diff + diff.conj().T))\n    return float(0.5 * np.sum(np.abs(vals)))",
+   "max_train_jaccard": 0.0598,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_trace_distance",
+   "kind": "localrename",
+   "body": "import numpy as np\n\ndef trace_distance(rho, sigma) -> float:\n    diff_r = np.asarray(rho, dtype=complex) - np.asarray(sigma, dtype=complex)\n    vals_r = np.linalg.eigvalsh(0.5 * (diff_r + diff_r.conj().T))\n    return float(0.5 * np.sum(np.abs(vals_r)))",
+   "max_train_jaccard": 0.0595,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_trace_distance",
+   "kind": "localrename_v2",
+   "body": "import numpy as np\n\ndef trace_distance(rho, sigma) -> float:\n    diff_v2 = np.asarray(rho, dtype=complex) - np.asarray(sigma, dtype=complex)\n    vals_v2 = np.linalg.eigvalsh(0.5 * (diff_v2 + diff_v2.conj().T))\n    return float(0.5 * np.sum(np.abs(vals_v2)))",
+   "max_train_jaccard": 0.0593,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_trace_distance",
+   "kind": "localwrap",
+   "body": "import numpy as np\n\ndef trace_distance(rho, sigma) -> float:\n    diff = np.asarray(rho, dtype=complex) - np.asarray(sigma, dtype=complex)\n    vals = np.linalg.eigvalsh(0.5 * (diff + diff.conj().T))\n    _res = float(0.5 * np.sum(np.abs(vals)))\n    return _res",
+   "max_train_jaccard": 0.0496,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_trace_distance",
+   "kind": "localwrap_v2",
+   "body": "import numpy as np\n\ndef trace_distance(rho, sigma) -> float:\n    diff = np.asarray(rho, dtype=complex) - np.asarray(sigma, dtype=complex)\n    vals = np.linalg.eigvalsh(0.5 * (diff + diff.conj().T))\n    _out = float(0.5 * np.sum(np.abs(vals)))\n    return _out",
+   "max_train_jaccard": 0.0496,
+   "passed": true,
+   "oracle_stage": "quantum_oracle_passed"
+  },
+  {
+   "task_id": "qb2_test_trace_distance",
+   "kind": "wrong_body",
+   "body": "import numpy as np\ndef trace_distance(rho, sigma) -> float:\n    diff = np.asarray(rho, dtype=complex) - np.asarray(sigma, dtype=complex)\n    return float(0.5 * np.linalg.norm(diff, ord='fro'))\n",
+   "max_train_jaccard": 0.0669,
+   "passed": false,
+   "oracle_stage": "quantum_check_failed"
+  },
+  {
+   "task_id": "qb2_test_trace_distance",
+   "kind": "mutant_0",
+   "body": "import numpy as np\ndef trace_distance(rho, sigma) -> float:\n    diff = np.asarray(rho, dtype=complex) - np.asarray(sigma, dtype=complex)\n    vals = np.linalg.eigvalsh(0.5 * (diff - diff.conj().T))\n    return float(0.5 * np.sum(np.abs(vals)))\n",
+   "max_train_jaccard": 0.0597,
+   "passed": false,
+   "oracle_stage": "quantum_check_failed"
+  },
+  {
+   "task_id": "qb2_test_trace_distance",
+   "kind": "mutant_1",
+   "body": "import numpy as np\ndef trace_distance(rho, sigma) -> float:\n    diff = np.asarray(rho, dtype=complex) + np.asarray(sigma, dtype=complex)\n    vals = np.linalg.eigvalsh(0.5 * (diff + diff.conj().T))\n    return float(0.5 * np.sum(np.abs(vals)))\n",
+   "max_train_jaccard": 0.0597,
+   "passed": false,
+   "oracle_stage": "quantum_check_failed"
+  },
+  {
+   "task_id": "qb2_test_trace_distance",
+   "kind": "mutant_2",
+   "body": "import numpy as np\ndef trace_distance(rho, sigma) -> float:\n    diff = np.asarray(rho, dtype=complex) - np.asarray(sigma, dtype=complex)\n    vals = np.linalg.eigvalsh(1.5 * (diff + diff.conj().T))\n    return float(0.5 * np.sum(np.abs(vals)))\n",
+   "max_train_jaccard": 0.0593,
+   "passed": false,
+   "oracle_stage": "quantum_check_failed"
+  }
+ ],
+ "elapsed_seconds": 38.4
+}

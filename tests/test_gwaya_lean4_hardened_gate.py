@@ -310,3 +310,72 @@ def test_server_exposes_gwaya_lean4_hardened_gate_endpoint() -> None:
         assert body_ok["status"] == "VERIFIED"
         assert body_ok["passed"] is True
         assert body_ok["type_match"] == "exact"
+
+
+def test_lean4_gate_require_bwrap_fails_closed_when_missing(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    fake_bin = tmp_path / "lean"
+    fake_bin.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+    fake_bin.chmod(0o755)
+    monkeypatch.delenv("GWAYA_ALLOW_UNISOLATED", raising=False)
+    monkeypatch.setattr("hivemind.jepa.gwaya_sandbox.find_bwrap_binary", lambda _p=None: None)
+    v = evaluate_gwaya_lean4_hardened_gate(
+        "theorem bwrap_demo : True := trivial\n",
+        "theorem bwrap_demo : True := by sorry",
+        lean_bin=fake_bin,
+        require_bwrap=True,
+    )
+    assert v.status == "UNVERIFIED"
+    assert v.passed is False
+    assert v.reason == "sandbox_unavailable"
+
+
+def test_lean4_gate_uses_relative_work_paths_inside_bwrap(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    from hivemind.jepa.gwaya_sandbox import SandboxRunResult
+
+    fake_bin = tmp_path / "toolchain" / "bin" / "lean"
+    fake_bin.parent.mkdir(parents=True)
+    fake_bin.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+    fake_bin.chmod(0o755)
+
+    captured_cmds: list[list[str]] = []
+
+    def _capture_sandbox(cmd, **kwargs):
+        cmd_list = [str(x) for x in cmd]
+        captured_cmds.append(cmd_list)
+        work_dir = Path(kwargs["work_dir"])
+        if "-o" in cmd_list:
+            out_name = cmd_list[cmd_list.index("-o") + 1]
+            (work_dir / out_name).write_bytes(b"OLEAN")
+            return SandboxRunResult(True, "", "", False, "bwrap", 0, 1.0)
+        # Stage 4 trusted checker invocation: emit nonce-authenticated VERIFIED response
+        nonce = cmd_list[cmd_list.index("Check.lean") + 1]
+        out = "\n".join(
+            [
+                f"GWAYA-{nonce} kind theorem",
+                f"GWAYA-{nonce} levels true",
+                f"GWAYA-{nonce} match exact",
+                f"GWAYA-{nonce} axioms ",
+                f"GWAYA-{nonce} done 1",
+            ]
+        )
+        return SandboxRunResult(True, out, "", False, "bwrap", 0, 1.0)
+
+    monkeypatch.setattr("hivemind.jepa.gwaya_sandbox.is_bwrap_available", lambda *_a, **_k: True)
+    monkeypatch.setattr("hivemind.jepa.gwaya_sandbox.run_in_gwaya_sandbox", _capture_sandbox)
+
+    v = evaluate_gwaya_lean4_hardened_gate(
+        "theorem rel_path_demo : True := trivial\n",
+        "theorem rel_path_demo : True := by sorry",
+        lean_bin=fake_bin,
+    )
+    assert v.status == "VERIFIED" and v.passed is True
+    assert len(captured_cmds) >= 2
+    for cmd_list in captured_cmds:
+        for arg in cmd_list[1:]:
+            assert not arg.startswith("/tmp/"), f"Host /tmp path leaked into bwrap command: {cmd_list}"
+    assert any("--root" in c and "." in c and "Cand.lean" in c for c in captured_cmds)
+    assert any("Check.lean" in c and "Cand.olean" in c and "Ref.olean" in c for c in captured_cmds)

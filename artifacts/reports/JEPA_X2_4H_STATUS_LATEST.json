@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-17T22:35:43+00:00",
+  "generated_at_utc": "2026-12-18T05:23:19+00:00",
   "metrics": {
     "alice_bob_cat_fpga_demo": {
       "all_passed": true,
@@ -11,6 +11,20 @@
       "lean4_theorem_count": 17,
       "magic_raw_state_savings_pct": 53.33,
       "receipt_sha256": "bd339b11f1cb6392"
+    },
+    "biolm_b2_t4_run": {
+      "gpu_seconds": 14682.0,
+      "it1_val_composite": 62.11,
+      "rescore_5seed_mean": 85.73,
+      "rescore_5seed_range": [
+        80.98,
+        89.73
+      ],
+      "selected_iteration": 0,
+      "start_val_composite": 65.56,
+      "stop_reason": "gpu budget reached before iteration 2",
+      "target_mean_ge": 94.0,
+      "verdict": "NOT_MET"
     },
     "cascade": {
       "instrumented_live": false,
@@ -253,7 +267,7 @@
       "requires_owner_approval": false,
       "suggested_branch": "ops/enable-live-cascade-log",
       "title": "Activer la journalisation live local / open-weights vs frontier en production",
-      "why_simple_fr": "Le code de mesure live est deja fusionne (PR #1185 : `--cascade-log` sur GWAYA-Lite, `POST /v2/jepa-x2/cascade/record` et `POST /v2/jepa-x2/gwaya/verify` sur le serveur), mais 0 evenement reel n'a encore ete enregistre dans le journal."
+      "why_simple_fr": "Le code de mesure live est deja fusionne (PR #1185 : `--cascade-log` sur GWAYA-Lite, `POST /v2/jepa-x2/cascade/record` et `POST /v2/jepa-x2/gwaya/verify` PR #1195), mais 0 evenement reel n'a encore ete enregistre dans le journal."
     },
     {
       "action": "Exporter les traces via `log_openweight_cascade_event.py --export-dream-dir` puis lancer `scripts/run_dream_nocturnal_pilot_t4.py --phase self_learn` (dry-run puis live).",
@@ -266,22 +280,22 @@
       "why_simple_fr": "La politique 2 phases est scellee et fusionnee (PR #1186). Des que >= 24 traces locales verifiees par oracle sont collectees, Phase A entraine l'etudiant sur ses propres reussites avec controle melange obligatoire (Phase B teacher->student reste encadree <= 250 paires)."
     },
     {
-      "action": "Lancer sur T4 Spot `scripts/run_jepa_leanlm_run4_order_sensitive_t4.py --pool-mode mean_last_hybrid --steps 1000 --trap-neg-ratio 0.5` et sur CPU `scripts/run_jepa_leanlm_oncology_bench.py`.",
+      "action": "Lancer `python3 scripts/run_t4_benchmark_queue.py --queue artifacts/experiments/T4_jepa_x2_wave2_run4_b2_dpo_queue.json --hours 4.0` et sur CPU `scripts/run_jepa_leanlm_oncology_bench.py`.",
       "id": "PROP-P3-RUN4-ORDER-POOLING",
       "priority": "P1",
       "requires_owner_approval": false,
-      "suggested_branch": "ops/t4-run4-order-pooling",
-      "title": "Executer Run 4 (pooling sensible a l'ordre) + bench CPU Oncologie 168 taches",
-      "why_simple_fr": "Sur Run 3, le score sur les preuves inversees est de 0.493 (quasi hasard) parce que le modele fait la moyenne des mots sans regarder l'ordre. PR #1177, #1187 (Run 4 T4), #1192 (harnais CPU Oncologie 0 MiB VRAM) et #1193 (porte Lean 4.33 durcie) sont dans `main`."
+      "suggested_branch": "ops/t4-wave2-queue",
+      "title": "Executer la file T4 Spot Vague 2 (`Run 4` + `Rust/Bio/Quantum DPO`) et le bench CPU Oncologie",
+      "why_simple_fr": "Sur Run 3, le score sur les preuves inversees est de 0.493 (quasi hasard) parce que le modele fait la moyenne des mots sans regarder l'ordre. La file T4 Spot Vague 2 (`T4_jepa_x2_wave2_run4_b2_dpo_queue.json`, PR #1196) et le bench CPU Oncologie (PR #1192) sont prets dans `main`."
     },
     {
-      "action": "Lancer `train_jepa_x2_nearmiss_dpo_t4.py` puis `score_jepa_x2_honest_auroc.py` sur les banques B2 Rust/Bio/Quantum.",
+      "action": "Executer les etapes 4-6 de `T4_jepa_x2_wave2_run4_b2_dpo_queue.json` puis scorer avec `score_jepa_x2_honest_auroc.py`.",
       "id": "PROP-P4-EXPANDED-B2-AND-DPO-REWARD",
       "priority": "P1",
       "requires_owner_approval": false,
       "suggested_branch": "ops/t4-b2-nearmiss-dpo",
-      "title": "Passer de R0 (nuls sur 8 taches) aux campagnes B2 (Verus, Quantum, BioLM) + DPO intra-cluster sur T4",
-      "why_simple_fr": "Les recus honnetes R0 (PR #1180) montrent des gains nuls ou non significatifs sur 8 taches (Rust -0.020, Bio +0.056 IC coupe 0, Quantum -0.003 avec 23 < 24 positifs). Les banques B2 (PR #1181, #1183) et le DPO intra-cluster (PR #1182, #1187) sont prets dans `main`."
+      "title": "Analyser l'echec BioLM B2 it1 (budget GPU atteint) et passer en DPO intra-cluster rapide",
+      "why_simple_fr": "Le run nocturne BioLM B2 (PR #1194) a consomme 4,08 h pour une seule iteration (`val_composite 65.56 -> 62.11`, `NOT_MET`, 5-graines `85.73` vs cible `94.0`). L'entrainement direct `norm_dpo` sur candidats pre-generes (`train_jepa_x2_nearmiss_dpo_t4.py`) evite le cout d'echantillonnage en ligne."
     },
     {
       "action": "Executer `scripts/publish_jepa_x2_gwaya_progress.py --version <v> --publish-zenodo --publish-hf`.",
@@ -290,9 +304,9 @@
       "requires_owner_approval": false,
       "suggested_branch": "ops/publish-jepa-x2-gwaya-progress",
       "title": "Publier le lot de progres honnete JEPA-X^2 & GWAYA sur Zenodo et Hugging Face",
-      "why_simple_fr": "L'assembleur fail-closed `scripts/publish_jepa_x2_gwaya_progress.py` (PR #1188) integre desormais les recus R0 Rust/Bio/Quantum et les 3 portes GWAYA (#1190, #1193). Des que `ZENODO_TOKEN`/`HF_TOKEN` sont fournis, on publie les scores reels et les resultats nuls sans sur-vendre."
+      "why_simple_fr": "L'assembleur fail-closed `scripts/publish_jepa_x2_gwaya_progress.py` integre desormais les recus R0 Rust/Bio/Quantum (#1180), BioLM B2 NOT_MET (#1194), et les 4 portes GWAYA (#1190, #1193, #1196). Des que `ZENODO_TOKEN`/`HF_TOKEN` sont fournis, on publie les scores reels et les resultats nuls sans sur-vendre."
     }
   ],
-  "receipt_sha256": "1bf9e8b1fc6e194a2123ddafdfc0638f7cd2fdbed328980f05fe18c6512a8532",
+  "receipt_sha256": "41df84a78e9e36f1ff131e8d5fa163623897889456ad3288d7c25eee8437f11a",
   "schema": "hivemind.jepa_x2.progress_report_4h/1"
 }

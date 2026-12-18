@@ -164,7 +164,12 @@ def build_bwrap_argv(
     bound_roots: list[Path] = [Path("/usr").resolve()]
     prefix_root = Path(sys.prefix).resolve()
     base_root = Path(sys.base_prefix).resolve()
-    for root in (prefix_root, base_root):
+    candidate_roots: list[Path] = [prefix_root, base_root]
+    if for_python:
+        exe_root = Path(os.path.abspath(executable or sys.executable)).resolve().parent.parent
+        if exe_root != Path("/"):
+            candidate_roots.append(exe_root)
+    for root in candidate_roots:
         if root.exists() and root not in bound_roots:
             argv.extend(["--ro-bind", str(root), str(root)])
             bound_roots.append(root)
@@ -268,6 +273,7 @@ def run_in_gwaya_sandbox(
     ro_binds: Sequence[str | Path] = (),
     env: Mapping[str, str] | None = None,
     mount_proc: bool = True,
+    for_python: bool = False,
     bwrap_bin: str | Path | None = None,
     allow_rlimit_fallback: bool = False,
 ) -> SandboxRunResult:
@@ -287,6 +293,8 @@ def run_in_gwaya_sandbox(
         guard_sandbox_path(work_dir)
 
     resolved_bwrap = find_bwrap_binary(bwrap_bin)
+    if resolved_bwrap is not None and bwrap_bin is None and not is_bwrap_available(resolved_bwrap):
+        resolved_bwrap = None
     fallback_allowed = bool(allow_rlimit_fallback or os.environ.get(ALLOW_UNISOLATED_ENV) == "1")
     if resolved_bwrap is None and not fallback_allowed:
         return SandboxRunResult(
@@ -311,15 +319,33 @@ def run_in_gwaya_sandbox(
             dest.write_text(content, encoding="utf-8")
 
         if resolved_bwrap is not None:
-            cmd_str = " ".join(shlex.quote(str(arg)) for arg in cmd)
-            argv = build_bwrap_argv(
-                resolved_bwrap,
-                active_work,
-                for_python=False,
-                ro_binds=ro_binds,
-                env=env,
-                mount_proc=mount_proc,
-            ) + ["-c", cmd_str]
+            if for_python:
+                py_exe = str(cmd[0])
+                py_args = [str(a) for a in cmd[1:]]
+                if py_args and py_args[0] == "-I":
+                    py_args = py_args[1:]
+                argv = (
+                    build_bwrap_argv(
+                        resolved_bwrap,
+                        active_work,
+                        for_python=True,
+                        ro_binds=ro_binds,
+                        env=env,
+                        mount_proc=mount_proc,
+                        executable=py_exe,
+                    )
+                    + py_args
+                )
+            else:
+                cmd_str = " ".join(shlex.quote(str(arg)) for arg in cmd)
+                argv = build_bwrap_argv(
+                    resolved_bwrap,
+                    active_work,
+                    for_python=False,
+                    ro_binds=ro_binds,
+                    env=env,
+                    mount_proc=mount_proc,
+                ) + ["-c", cmd_str]
             proc_env: dict[str, str] | None = None
             mode = "bwrap"
         else:
@@ -381,18 +407,31 @@ def run_in_gwaya_sandbox(
             shutil.rmtree(active_work, ignore_errors=True)
 
 
-def is_bwrap_available(bwrap_bin: str | Path | None = None) -> bool:
+_BWRAP_PROBE_CACHE: dict[tuple[str, int], bool] = {}
+
+
+def is_bwrap_available(bwrap_bin: str | Path | None = None, *, use_cache: bool = True) -> bool:
     """Probe whether `bwrap` is installed and permitted to create user namespaces on this host."""
     resolved = find_bwrap_binary(bwrap_bin)
     if not resolved:
         return False
+    try:
+        cache_key = (resolved, os.stat(resolved).st_mtime_ns)
+    except OSError:
+        return False
+    if use_cache and cache_key in _BWRAP_PROBE_CACHE:
+        return _BWRAP_PROBE_CACHE[cache_key]
     with tempfile.TemporaryDirectory(prefix="hivemind_bwrap_probe_") as td:
         argv = build_bwrap_argv(resolved, Path(td), for_python=True) + ["-c", "print('ok')"]
         try:
             res = subprocess.run(argv, capture_output=True, text=True, timeout=8.0, check=False)
         except (OSError, subprocess.TimeoutExpired):
-            return False
-        return res.returncode == 0 and res.stdout.strip() == "ok"
+            ok = False
+        else:
+            ok = res.returncode == 0 and res.stdout.strip() == "ok"
+    if use_cache:
+        _BWRAP_PROBE_CACHE[cache_key] = ok
+    return ok
 
 
 def run_sandbox_containment_probes(*, allow_rlimit_fallback: bool = True) -> dict[str, Any]:

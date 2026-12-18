@@ -379,11 +379,28 @@ def run_pot_in_isolated_subprocess(
     *,
     timeout_s: float = 5.0,
     mem_mb: int = 512,
+    require_bwrap: bool = False,
 ) -> tuple[bool, str, str, bool]:
-    """Execute a pre-audited pure-math Python script in an isolated `python3 -I` subprocess with rlimits."""
+    """Execute a pre-audited pure-math Python script in bwrap (when available/required) or `python3 -I` with rlimits."""
     if not (0.2 <= float(timeout_s) <= 30.0):
         raise ValueError("timeout_s must be in [0.2, 30.0]")
     cpu_limit = max(1, int(timeout_s) + 1)
+
+    from hivemind.jepa.gwaya_sandbox import is_bwrap_available, run_in_gwaya_sandbox
+
+    if require_bwrap or is_bwrap_available():
+        sbx = run_in_gwaya_sandbox(
+            [sys.executable, "-I", "pot.py"],
+            files={"pot.py": code},
+            timeout_s=float(timeout_s),
+            cpu_s=cpu_limit,
+            fsize_mb=1,
+            mount_proc=True,
+            for_python=True,
+            allow_rlimit_fallback=not require_bwrap,
+        )
+        return sbx.success, sbx.stdout, sbx.stderr, sbx.timed_out
+
     mem_bytes = max(64, int(mem_mb)) * 1024 * 1024
 
     def _apply_rlimits() -> None:
@@ -453,6 +470,7 @@ def evaluate_gwaya_math_pot_gate(
     *,
     timeout_s: float = 5.0,
     mem_mb: int = 512,
+    require_bwrap: bool = False,
     runner: Callable[[str, float, int], tuple[bool, str, str, bool]] | None = None,
 ) -> GwayaMathPotVerdict:
     """Gate a math `response` (requiring `\\boxed{...}`) against an executable Python PoT script."""
@@ -491,7 +509,9 @@ def evaluate_gwaya_math_pot_gate(
             violations=violations,
         )
 
-    exec_fn = runner or (lambda src, t, m: run_pot_in_isolated_subprocess(src, timeout_s=t, mem_mb=m))
+    exec_fn = runner or (
+        lambda src, t, m: run_pot_in_isolated_subprocess(src, timeout_s=t, mem_mb=m, require_bwrap=require_bwrap)
+    )
     ok, stdout, stderr, timed_out = exec_fn(program, float(timeout_s), int(mem_mb))
     if timed_out:
         return _make_verdict(
@@ -503,6 +523,16 @@ def evaluate_gwaya_math_pot_gate(
             equivalence_method=None,
         )
     if not ok:
+        if (stderr or "").startswith("UNVERIFIED: bwrap"):
+            return _make_verdict(
+                verdict="UNVERIFIED",
+                accepted=False,
+                reason="sandbox_unavailable",
+                extracted_answer=answer,
+                program_output=None,
+                equivalence_method=None,
+                violations=((stderr or "")[-200:],),
+            )
         return _make_verdict(
             verdict="UNVERIFIED",
             accepted=False,

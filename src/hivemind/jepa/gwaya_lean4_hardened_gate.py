@@ -373,9 +373,28 @@ def _run_lean_subprocess(
     work_dir: Path,
     timeout_s: float,
     lean_path_env: str,
+    *,
+    ro_binds: Sequence[Path] = (),
+    require_bwrap: bool = False,
 ) -> tuple[bool, str, str, bool]:
     cpu_limit = max(5, int(2 * timeout_s) + 10)
     fsize_limit = _MAX_OLEAN_BYTES
+
+    from hivemind.jepa.gwaya_sandbox import is_bwrap_available, run_in_gwaya_sandbox
+
+    if require_bwrap or is_bwrap_available():
+        sbx = run_in_gwaya_sandbox(
+            cmd,
+            work_dir=work_dir,
+            timeout_s=float(timeout_s),
+            cpu_s=cpu_limit,
+            fsize_mb=256,
+            ro_binds=ro_binds,
+            env={"LEAN_PATH": lean_path_env} if lean_path_env else None,
+            mount_proc=True,
+            allow_rlimit_fallback=not require_bwrap,
+        )
+        return sbx.success, sbx.stdout, sbx.stderr, sbx.timed_out
 
     def _apply_limits() -> None:
         resource.setrlimit(resource.RLIMIT_CPU, (cpu_limit, cpu_limit))
@@ -408,6 +427,9 @@ def _compile_lean_olean(
     timeout_s: float,
     mem_mb: int,
     lean_path_env: str,
+    *,
+    ro_binds: Sequence[Path] = (),
+    require_bwrap: bool = False,
 ) -> tuple[str, bytes | None, str]:
     work = Path(tempfile.mkdtemp(prefix="hivemind_gwaya_lean_"))
     try:
@@ -417,17 +439,21 @@ def _compile_lean_olean(
         cmd = [
             str(lean_bin),
             "--root",
-            str(work),
+            ".",
             "-M",
             str(int(mem_mb)),
             "-o",
-            str(olean_file),
-            str(lean_file),
+            f"{module_name}.olean",
+            f"{module_name}.lean",
         ]
-        ok, out, err, timed_out = _run_lean_subprocess(cmd, work, timeout_s, lean_path_env)
+        ok, out, err, timed_out = _run_lean_subprocess(
+            cmd, work, timeout_s, lean_path_env, ro_binds=ro_binds, require_bwrap=require_bwrap
+        )
         log = "\n".join(s for s in (out.strip(), err.strip()) if s)
         if timed_out:
             return "timeout", None, log
+        if (err or "").startswith("UNVERIFIED: bwrap"):
+            return "sandbox_unavailable", None, log
         if not ok or olean_file.is_symlink() or not olean_file.is_file() or olean_file.stat().st_size > _MAX_OLEAN_BYTES:
             return "error", None, log
         return "ok", olean_file.read_bytes(), log
@@ -442,14 +468,19 @@ def _compile_reference_cached(
     timeout_s: float,
     mem_mb: int,
     lean_path_env: str,
+    *,
+    ro_binds: Sequence[Path] = (),
+    require_bwrap: bool = False,
 ) -> tuple[str, bytes | None, str]:
     src = build_reference_lean_source(header, formal_statement)
     cache_key = hashlib.sha256("\0".join((str(lean_bin), lean_path_env, src)).encode("utf-8")).hexdigest()
     with _REF_OLEAN_LOCK:
         cached = _REF_OLEAN_CACHE.get(cache_key)
-    if cached is not None:
+    if cached is not None and not require_bwrap:
         return "ok", cached, ""
-    state, blob, log = _compile_lean_olean(lean_bin, "Ref", src, timeout_s, mem_mb, lean_path_env)
+    state, blob, log = _compile_lean_olean(
+        lean_bin, "Ref", src, timeout_s, mem_mb, lean_path_env, ro_binds=ro_binds, require_bwrap=require_bwrap
+    )
     if state == "ok" and blob is not None:
         with _REF_OLEAN_LOCK:
             _REF_OLEAN_CACHE[cache_key] = blob
@@ -466,6 +497,7 @@ def evaluate_gwaya_lean4_hardened_gate(
     timeout_s: float = 45.0,
     mem_mb: int = 2048,
     run_lexical_prefilter: bool = True,
+    require_bwrap: bool = False,
 ) -> Lean4GateVerdict:
     """Verify a candidate Lean 4 proof against `formal_statement` using the hardened 4-stage gate."""
     t0 = time.perf_counter()
@@ -514,8 +546,10 @@ def evaluate_gwaya_lean4_hardened_gate(
     if resolved_bin is None:
         return _finish("UNVERIFIED", "lean_binary_missing", target=target)
 
-    stdlib_dir = resolved_bin.parent.parent / "lib" / "lean"
+    toolchain_root = resolved_bin.parent.parent
+    stdlib_dir = toolchain_root / "lib" / "lean"
     search_dirs = [Path(p) for p in lean_path_dirs] + [stdlib_dir]
+    ro_binds = [toolchain_root, *(Path(p) for p in lean_path_dirs)]
     lean_path_env = os.pathsep.join(str(Path(p)) for p in lean_path_dirs)
 
     header_mods = set(extract_lean_imports(header))
@@ -537,16 +571,34 @@ def evaluate_gwaya_lean4_hardened_gate(
         cand_source = f"{header.strip()}\n\n{code}"
 
     ref_state, ref_blob, ref_log = _compile_reference_cached(
-        resolved_bin, header, formal_statement, timeout_s, mem_mb, lean_path_env
+        resolved_bin,
+        header,
+        formal_statement,
+        timeout_s,
+        mem_mb,
+        lean_path_env,
+        ro_binds=ro_binds,
+        require_bwrap=require_bwrap,
     )
+    if ref_state == "sandbox_unavailable":
+        return _finish("UNVERIFIED", "sandbox_unavailable", target=target, log=ref_log)
     if ref_state == "timeout":
         return _finish("UNVERIFIED", "timeout_reference", target=target, log=ref_log)
     if ref_blob is None:
         return _finish("UNVERIFIED", "reference_not_elaborated", target=target, log=ref_log)
 
     cand_state, cand_blob, cand_log = _compile_lean_olean(
-        resolved_bin, "Cand", cand_source, timeout_s, mem_mb, lean_path_env
+        resolved_bin,
+        "Cand",
+        cand_source,
+        timeout_s,
+        mem_mb,
+        lean_path_env,
+        ro_binds=ro_binds,
+        require_bwrap=require_bwrap,
     )
+    if cand_state == "sandbox_unavailable":
+        return _finish("UNVERIFIED", "sandbox_unavailable", target=target, log=cand_log)
     if cand_state == "timeout":
         return _finish("UNVERIFIED", "timeout_candidate", target=target, log=cand_log)
     if cand_blob is None:
@@ -564,16 +616,20 @@ def evaluate_gwaya_lean4_hardened_gate(
         cand_olean.write_bytes(cand_blob)
         ref_olean.write_bytes(ref_blob)
         _, out, err, timed_out = _run_lean_subprocess(
-            [str(resolved_bin), "--run", str(check_lean), nonce, target, str(cand_olean), str(ref_olean)],
+            [str(resolved_bin), "--run", "Check.lean", nonce, target, "Cand.olean", "Ref.olean"],
             work,
             timeout_s,
             lean_path_env,
+            ro_binds=ro_binds,
+            require_bwrap=require_bwrap,
         )
     finally:
         shutil.rmtree(work, ignore_errors=True)
 
     if timed_out:
         return _finish("UNVERIFIED", "timeout_trusted_check", target=target, log=err)
+    if (err or "").startswith("UNVERIFIED: bwrap"):
+        return _finish("UNVERIFIED", "sandbox_unavailable", target=target, log=err)
 
     status, reason, ev = interpret_trusted_checker_fields(parse_trusted_checker_output(out, nonce))
     sanitized_log = "\n".join(line for line in (out + "\n" + err).splitlines() if nonce not in line)

@@ -230,7 +230,50 @@ def collect_progress_snapshot(
     honest_auroc_files: list[dict[str, Any]] = []
     for p in sorted(exp.glob("E_JEPAX2_*_HONEST_AUROC_*.json")):
         doc = _read_json(p) or {}
-        honest_auroc_files.append({"file": p.name, "domain": doc.get("domain"), "receipt_sha256": doc.get("receipt_sha256")})
+        auroc_block = doc.get("auroc") or {}
+        cand_block = doc.get("candidates") or {}
+        base_b = auroc_block.get("base_score") or {}
+        ckpt_b = auroc_block.get("ckpt_score") or {}
+        delta_b = auroc_block.get("delta") or {}
+        delta_ci = delta_b.get("ci95")
+        sig_pos = bool(isinstance(delta_ci, list) and len(delta_ci) == 2 and float(delta_ci[0]) > 0.0)
+        honest_auroc_files.append(
+            {
+                "file": p.name,
+                "domain": doc.get("domain"),
+                "n_candidates": cand_block.get("n"),
+                "oracle_pass": cand_block.get("oracle_pass"),
+                "oracle_fail": cand_block.get("oracle_fail"),
+                "n_tasks": auroc_block.get("n_tasks"),
+                "n_requirement_met": doc.get("n_requirement_met"),
+                "base_auroc": base_b.get("auroc"),
+                "base_ci95": base_b.get("ci95"),
+                "ckpt_auroc": ckpt_b.get("auroc"),
+                "ckpt_ci95": ckpt_b.get("ci95"),
+                "delta_point": delta_b.get("point"),
+                "delta_ci95": delta_ci,
+                "significant_positive": sig_pos,
+                "receipt_sha256": doc.get("receipt_sha256") or doc.get("candidate_set_sha256"),
+            }
+        )
+
+    alice_bob_doc = _read_json(exp / "ALICE_BOB_CAT_FPGA_MAGIC_LDPC_DEMO_RECEIPT_2026-12-17.json")
+    alice_bob_summary: dict[str, Any] | None = None
+    if alice_bob_doc:
+        lean_audit = alice_bob_doc.get("lean4_audit") or {}
+        c1 = alice_bob_doc.get("case1_fpga_pipeline") or {}
+        c2 = alice_bob_doc.get("case2_biased_magic_distillation") or {}
+        c3 = alice_bob_doc.get("case3_ldpc_cat_product") or {}
+        alice_bob_summary = {
+            "all_passed": bool(alice_bob_doc.get("all_cases_and_controls_passed")),
+            "lean4_theorem_count": sum(int(v.get("theorem_count", 0)) for v in lean_audit.values()),
+            "fpga_waveforms_tested": c1.get("waveforms_tested"),
+            "fpga_mismatches": c1.get("mismatches_vs_e8_spec"),
+            "fpga_latency_ns": c1.get("guaranteed_latency_ns"),
+            "magic_raw_state_savings_pct": (c2.get("two_stage_7x15_from_raw_1e3") or {}).get("raw_state_savings_pct"),
+            "ldpc_physical_cat_savings_pct": c3.get("physical_cat_savings_pct"),
+            "receipt_sha256": alice_bob_doc.get("receipt_sha256"),
+        }
 
     c_rows = _read_jsonl(cascade_log) if cascade_log else []
     tracker = OpenWeightSplitTracker()
@@ -277,6 +320,7 @@ def collect_progress_snapshot(
                 "run3_leanlm_trap_v3": run3,
                 "gwaya_e15_rft": e15_summary,
                 "gwaya_e16_t4": e16_summary,
+                "alice_bob_cat_fpga_demo": alice_bob_summary,
                 "night_moe_1": night_summary,
                 "honest_auroc_receipts": honest_auroc_files,
                 "cascade_telemetry": cascade,
@@ -286,6 +330,12 @@ def collect_progress_snapshot(
                 "upstream_latest_release": "v3.13.1",
                 "vendored_ast_audit_sha256": ast_sha,
                 "matches_upstream_v3131": ast_sha == GWAYA_AST_AUDIT_SHA256,
+                "ported_post_processing_gates": [
+                    "v3.5_math_pot_gate",
+                    "v3.9_a17_test_depth_auditor",
+                    "v3.9_hardened_lean4_kernel_replay_gate",
+                    "2026_10_25_whole_word_router_hardening",
+                ],
                 "verdict": "POST_PROCESSING_DOMINATES_WEIGHT_UPGRADES",
             },
         }
@@ -332,6 +382,14 @@ def render_honest_report(snapshot: Mapping[str, Any]) -> str:
         lines.append(f"- **JEPA-SecLM 7B (145 clean CVE pairs):** AUROC **`{float(m['seclm_cve_clean_auroc']):.4f}`**.")
     if m.get("physlm_5seed_mean_pct") is not None:
         lines.append(f"- **JEPA-PhysLM 7B (5-seed mean, original 8 tasks):** **`{m['physlm_5seed_mean_pct']}%`**.")
+    ab = m.get("alice_bob_cat_fpga_demo")
+    if ab and ab.get("all_passed"):
+        lines.append(
+            f"- **Cat-Qubit / FPGA / Lean 4 Formal Demo (`#1189`):** **`{ab['lean4_theorem_count']}` Lean 4.33 theorems** "
+            f"kernel-checked (`0 sorry`), `{ab['fpga_waveforms_tested']}` bit-exact FPGA waveforms (`{ab['fpga_mismatches']}` mismatches, "
+            f"`{ab['fpga_latency_ns']} ns` latency), `-{ab['magic_raw_state_savings_pct']}%` raw magic states (`< 1e-12`), "
+            f"`-{ab['ldpc_physical_cat_savings_pct']}%` physical cats on `[40, 4, 20]` LDPC product code."
+        )
     for subj in ("exoplanet", "stars"):
         if subj in nm and nm[subj].get("verdict") == "VALID":
             lines.append(f"- **NIGHT-MOE-1 supervised QLoRA (`{subj}`):** `VALID` (`+{nm[subj]['delta_vs_control_pt']:.2f} pt` vs matched control).")
@@ -349,6 +407,25 @@ def render_honest_report(snapshot: Mapping[str, Any]) -> str:
             f"`tactic_reverse` remained at chance (`{r3['control_tactic_reverse']}` / `{r3['treatment_tactic_reverse']}`) due to permutation-blind mean pooling. "
             f"CVE DPO AUROC dropped `{r3['control_cve_dpo_auroc']}` -> `{r3['treatment_cve_dpo_auroc']}` (`norm`: `{r3['control_cve_norm_dpo_auroc']}` -> `{r3['treatment_cve_norm_dpo_auroc']}`)."
         )
+    honest_rows = [r for r in (m.get("honest_auroc_receipts") or []) if r.get("base_auroc") is not None]
+    if honest_rows:
+        lines.extend(
+            [
+                "- **JEPA-X² R0 Honest-AUROC baselines (`#1180`, 10,000 task-cluster bootstraps, `n_tasks=8`):** all three R0 checkpoints show **no statistically significant lift over base** (wide CIs crossing 0 on 8 tasks, motivating the merged B2 banks `#1181`/`#1183` and near-miss DPO `#1182`):",
+                "",
+                "| Domain | Candidates (`pass/fail`) | `n >= 24/24` | Base AUROC | Ckpt AUROC | Delta (`95%` cluster CI) | Verdict |",
+                "| :--- | :---: | :---: | :---: | :---: | :---: | :--- |",
+            ]
+        )
+        for rec in honest_rows:
+            ci = rec.get("delta_ci95") or [0.0, 0.0]
+            verdict = "SIGNIFICANT_LIFT" if rec.get("significant_positive") else "NO_SIGNIFICANT_GAIN"
+            lines.append(
+                f"| `{rec['domain']}` | `{rec.get('n_candidates')}` (`{rec.get('oracle_pass')}/{rec.get('oracle_fail')}`) | "
+                f"`{rec.get('n_requirement_met')}` | `{rec['base_auroc']:.4f}` | `{rec['ckpt_auroc']:.4f}` | "
+                f"`{rec['delta_point']:+.4f}` (`[{ci[0]:+.4f}, {ci[1]:+.4f}]`) | `{verdict}` |"
+            )
+        lines.append("")
     if e15:
         lines.append(
             f"- **GWAYA E15 RFT weight training (1.5B, MBPP):** raw `C2 - C0 = +{e15['c2_minus_c0_pt']:.2f} pt` (`p={e15['c2_minus_c0_p']:.3f}`, **not significant**); "
@@ -371,7 +448,7 @@ def render_honest_report(snapshot: Mapping[str, Any]) -> str:
             "## 3. Unmeasured Items & Methodological Limits",
             "- No claim that public base models (`Qwen2.5-Coder`, `Qwen3.5`) have never seen public benchmarks (MBPP, HumanEval, miniF2F).",
             "- `Qwen3.5-4B/9B` numbers in GWAYA `v3.5–v3.13` were measured only in `bf16` on TPU v5e; `Q4_K_M` quantization on Ollama/T4 has **not** been calibrated end to end.",
-            "- `JEPA-PhysLM 7B` (`87.16%`) is reported on the original 8 tasks; expanded cluster-disjoint B2 banks (`24` Verus + `24` Quantum) and Run 4 order-sensitive pooling await full Tesla T4 execution.",
+            "- `JEPA-PhysLM 7B` (`87.16%`) and the R0 honest-AUROC receipts (`#1180`) are evaluated on 8 tasks (`Quantum` R0 has `23 < 24` oracle passes); expanded cluster-disjoint B2 banks (`24` Verus, `24` Quantum, `36` BioLM Oncology), Run 4 order-sensitive pooling, and the 168-task Oncology Lean 4 CPU bench (`#1192`) are merged and queued for execution.",
             f"- GWAYA `v3.13.0` Zenodo record remains a draft awaiting explicit publication (latest published DOI: `{GWAYA_V310_DOI}`).",
         ]
     )
@@ -407,7 +484,7 @@ def render_honest_report(snapshot: Mapping[str, Any]) -> str:
             "## 5. GWAYA Version Audit Verdict (`v3.5 / v3.8 / v3.13.1` vs `GWAYA-Lite`)",
             f"- Upstream latest release is `v3.13.1` (there is no separate `v4.0.0` release; *GwenLaya v4* is the paper iterated to rev `3.13.0`). "
             f"HiveMind's vendored `third_party/gwaya/ast_audit.py` matches upstream `v3.13.1` byte-for-byte (`matches={snapshot['gwaya_audit']['matches_upstream_v3131']}`).",
-            "- **Recommendation:** Keep `GWAYA-Lite` (`Qwen2.5-Coder Q4_K_M`) and prioritize **post-processing ports** (v3.5 math PoT gate, v3.9 hardened Lean 4 gate, higher visible test depth A17, `bwrap` sandbox, 2026-10-25 routing anti-confusers) over neural selector/weight swaps.",
+            "- **Recommendation (now ported into `main` via `#1190` and `#1193`):** Keep `GWAYA-Lite` (`Qwen2.5-Coder Q4_K_M`) and rely on deterministic **post-processing gates** (`v3.5` Math PoT gate, `v3.9` A17 test-depth auditor, `v3.9` hardened Lean 4.33 `Lean.Replay` + kernel axiom gate, and `2026-10-25` whole-word anti-confuser router hardening) rather than neural selector/weight swaps.",
             "",
         ]
     )
@@ -496,6 +573,11 @@ def audit_publication_honesty(report_md: str, snapshot: Mapping[str, Any], extra
     if r3.get("treatment_trap_auroc") is not None:
         if "tactic_reverse" not in report_md or str(r3["treatment_trap_auroc"]) not in report_md:
             errors.append("missing mandatory Run 3 LeanLM null-result disclosure")
+    for rec in m.get("honest_auroc_receipts") or []:
+        if rec.get("delta_point") is not None and not rec.get("significant_positive"):
+            dom = str(rec.get("domain") or "")
+            if dom and dom not in report_md:
+                errors.append(f"missing mandatory honest-AUROC null disclosure for domain '{dom}'")
     nm = m.get("night_moe_1") or {}
     if any(v.get("verdict") == "NO_GAIN" for v in nm.values()) and "NO_GAIN" not in report_md:
         errors.append("missing mandatory NIGHT-MOE-1 NO_GAIN disclosure")
@@ -560,6 +642,7 @@ def stage_publication_bundle(
         "E16_gwaya_lite_t4_report.json",
         "S14_S15_queenbee_night_moe_report.json",
         "DREAM_PILOT_PHASE_AB_POLICY_2026-12-17.json",
+        "ALICE_BOB_CAT_FPGA_MAGIC_LDPC_DEMO_RECEIPT_2026-12-17.json",
     ):
         rp = exp / rname
         if rp.is_file():

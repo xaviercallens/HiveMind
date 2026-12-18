@@ -134,3 +134,26 @@ Agora's own result for context: its 64-dimension head was rejected by its ratche
 Caveats: 8 task clusters at the historical test; Alice & Bob provider pairs (shards) carry the other machine's oracle label; one training run, one seed, as registered; the combination checkpoint is local and private (`hivemind_lean4_jepa/x2_quantum_combo/`), not published.
 
 Receipts: `E_JEPAX2_QUANTUM_COMBO_RESULTS_2026-12-18.json` (with per-candidate scores), `E_JEPAX2_QUANTUM_COMBO_PASSRATE_2026-12-18.json`.
+
+## Result of the eval-only length audit of the three v1 checkpoints (18 Dec 2026, 19:20–19:49 Paris, T4): **AUROC gains confirmed for all three; generation verdicts unchanged**
+
+No training. Each saved checkpoint was scored again on the validation, historical-test and extended-test candidates (per-candidate scores in the receipt), as registered. Pairwise AUROC inside each task ("within-task") and among pairs whose lengths differ by ≤ 15 % ("length-matched"); start → trained.
+
+| Domain | Set | Length alone | Within-task | Length-matched | Pooled (start → trained) |
+|---|---|---|---|---|---|
+| Rust | historical test (8) | **0.682** | 0.624 → **0.915** | 0.685 → **0.815** | 0.751 → 0.917 |
+| Rust | extended (12) | 0.418 | 0.880 → 0.930 | 0.939 → 0.985 | 0.784 → 0.859 |
+| Bio | historical test (8) | 0.592 | 0.792 → 0.831 | 0.698 → 0.755 | 0.663 → 0.790 |
+| Bio | extended (12) | 0.558 | 0.564 → **0.817** | 0.585 → **0.813** | 0.556 → 0.614 |
+| Quantum | historical test (8) | 0.628 | 0.793 → **0.988** | 0.712 → **0.983** | 0.738 → 0.870 |
+| Quantum | extended (12) | 0.583 | 0.722 → 0.810 | 0.708 → 0.805 | 0.592 → 0.637 |
+
+Registered rule ("AUROC gain confirmed" if the trained model's within-task AUROC exceeds the start's by ≥ 0.03 on **both** the historical and the extended test): **met in all three domains.** The Rust historical test has a strong length signal (0.682), which inflated its pooled figure; the length-matched gain (+0.13) is the honest size there.
+
+Unchanged by this audit: the Bio and Quantum v1 checkpoints **fail the generation gate** (model-dependent part 58.6 and 27.7 against 70.5 and 36.4) and are not usable; Rust has no pass-rate tool. The audit says the ranking improvement was real, not that the models got better at writing code.
+
+Receipt: `E_JEPAX2_AUROC_DPO_LENGTH_AUDIT_2026-12-18.json` (per-candidate scores included).
+
+## Operational note, 18 Dec 21:40 Paris
+
+After this queue ended and HiveMind was restored, the AgoraSwarmHermes session started a night job (`run_verified_selftrain.py`, Qwen3-4B, 8.8 GB) on the same T4. With the restored bee expert (4.8 GB) that leaves 1.2 GB free, under the 4,300 MiB headroom rule of AGENTS.md. It was not touched (not ours); the other session was asked to coordinate through the GPU lease.

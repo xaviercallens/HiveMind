@@ -368,7 +368,7 @@ def interpret_trusted_checker_fields(fields: dict[str, str] | None) -> tuple[str
     return "VERIFIED", "verified", ev
 
 
-def _run_lean_subprocess(
+def _run_lean_subprocess_once(
     cmd: list[str],
     work_dir: Path,
     timeout_s: float,
@@ -418,6 +418,34 @@ def _run_lean_subprocess(
     except subprocess.TimeoutExpired as exc:
         err = exc.stderr.decode("utf-8", errors="replace") if isinstance(exc.stderr, bytes) else (exc.stderr or "")
         return False, "", f"timeout after {timeout_s:.1f}s\n{err}".strip(), True
+
+
+_COLD_START_ATTEMPTS = 2  # see _run_lean_subprocess
+
+
+def _run_lean_subprocess(
+    cmd: list[str],
+    work_dir: Path,
+    timeout_s: float,
+    lean_path_env: str,
+    *,
+    ro_binds: Sequence[Path] = (),
+    require_bwrap: bool = False,
+) -> tuple[bool, str, str, bool]:
+    """Run Lean once, and once more if (and only if) it timed out.
+
+    On a loaded host the first Lean start can spend its whole budget reading cold oleans from disk (measured: 72 s and
+    46 s for the first two calls, 3 s afterwards). The retry runs the same check with a warm cache, through the same
+    (sandboxed or fallback) path. A second timeout is reported as a timeout and the gate fails closed (UNVERIFIED), so no
+    verification is weakened.
+    """
+    result = (False, "", "", True)
+    for _attempt in range(_COLD_START_ATTEMPTS):
+        result = _run_lean_subprocess_once(cmd, work_dir, timeout_s, lean_path_env, ro_binds=ro_binds, require_bwrap=require_bwrap)
+        if not result[3]:
+            return result
+    ok, out, err, timed_out = result
+    return ok, out, f"{err}\n(timed out on {_COLD_START_ATTEMPTS} attempts)".strip(), timed_out
 
 
 def _compile_lean_olean(

@@ -82,7 +82,7 @@ Source: `docs/roadmap/JEPA_X_MULTI_DOMAIN_ROADMAP_2026.md` §0b and `docs/E_JEPA
 - [ ] LeanLM trap v3 AUROC ≥ 0.70, lemma substitution ≥ 0.60. Run 3 (16 Dec): NOT MET, control 0.638 and treatment 0.637 [0.58, 0.69] on 192 unseen traps; trap negatives add nothing and tactic order stays at chance (mean pooling). Next: an order-sensitive encoder.
 - [ ] SecLM CVE AUROC ≥ 0.94 on the deduplicated pairs (today 0.926).
 - [ ] BioLM composite ≥ 88, 5-seed mean, with ≥ 12 validation tasks (today 85.48).
-- [ ] QuantumLM composite ≥ 45 once file-presence checks are replaced by real tests.
+- [ ] QuantumLM composite ≥ 45 on the corrected scale (real local checks). 18 Dec: AUROC-DPO v1 failed generation (27.7); the Agora-data combination keeps generation (34.9 vs 36.4, gate 34.41) and ranks better (+0.10 historical, +0.066 on 23 blind Agora tasks), but the corrected composite is ~34.9, so **not met**. Next: a recipe that raises generation itself (pass-rate targeted), not only ranking.
 - [ ] PhysLM composite ≥ 85, 5-seed mean (re-score today).
 - [ ] CHALLENGE-X M4.2 RankMe > 20 (the test is a synthetic linear toy; owner to decide whether to redefine it on a real adapter).
 

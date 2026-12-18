@@ -102,3 +102,35 @@ AUROC of code length alone (verified vs rejected): Rust val 0.57 / test **0.68**
 ## Eval-only length-controlled re-score of the three v1 checkpoints (same date, same GPU window)
 
 No training. Each saved checkpoint is scored again on val/test/ext with per-candidate scores dumped, and the within-task and length-matched AUROC computed for base, start and trained. "AUROC gain confirmed" only if the trained model's within-task AUROC exceeds the start's by ≥ 0.03 on the historical test **and** on the extended test. This changes no earlier verdict (the Bio and Quantum checkpoints already fail the pass-rate gate); it tells how much of the AUROC gain was real ranking and how much length.
+
+## Result of "quantum_combo" (18 Dec 2026, 17:02–19:19 Paris, T4, as registered): **passes the registered gate, narrowly; the combination does not beat Quantum-only on ranking**
+
+Run as registered (commit `737facd2`): 120 steps, chosen-NLL anchor 1.0, lr 1e-5, 470 training pairs (307 oracle-labelled from 46 tasks + 54 Agora shard pairs + pairs from the rest), selection on 35 validation tasks, final state selected (validation AUROC 0.590 → 0.630 → 0.649 at steps 0/90/120, rising at every evaluation). ‖BAV₀ᵀ‖ 1.9e-7, WikiText / LAMBADA drift +0.0001.
+
+**Ranking (AUROC of mean token log-probability, task-cluster bootstrap, 95 % CI):**
+
+| Test set | Start | Combination | Δ vs start | Quantum-only v1 | Combination − Quantum-only |
+|---|---|---|---|---|---|
+| 8 historical tasks | 0.738 | **0.841** [0.711, 0.983] | **+0.103** [+0.038, +0.188] | 0.870 | −0.029 [−0.075, +0.004] |
+| 12 B2 test tasks | 0.592 | 0.606 | +0.015 [−0.014, +0.048] | 0.637 | **−0.031** [−0.075, −0.006] |
+| 23 Agora blind tasks (never trained on) | 0.632 | **0.699** [0.620, 0.799] | **+0.066** [+0.025, +0.120] | 0.701 | −0.002 [−0.047, +0.043] |
+
+**Length control** (same-task pairs, and pairs whose lengths differ by ≤ 15 %): the gain is not a length artefact. Historical: within-task 0.793 → 0.963, length-matched 0.712 → 0.949; Agora blind: 0.730 → 0.846 and 0.663 → 0.808; 12 B2 tasks: 0.722 → 0.762 and 0.708 → 0.761 (small, as in the pooled figure).
+
+**Generation (the decisive gate; 5 seeds on the 8 historical tests, model-dependent part of the composite):**
+
+| | Start | Combination, seeds 1–5 | Mean | Gate (≥ start − 2.0 = 34.41) |
+|---|---|---|---|---|
+| Quantum | 36.41 | 38.67, 29.92, 37.42, 29.92, 38.67 | **34.92** | **pass, by 0.51** |
+
+For comparison the Quantum-only v1 (anchor 0.1, lr 2e-5) scored 27.67 and failed the same gate. The composite on the published scale is 49.92, of which 15 points are the constant local-check score; with the real local checks (0.0, no real quantum project tests pass here) the corrected composite is 34.9, below the Christmas target of 45.
+
+Gate outcome: (1) state selected, zero-forget held — yes; (2) Δ vs start CI_lo > 0 on the historical tests, and within-task and length-matched AUROC above the start's — yes; (3) generation ≥ 34.41 — yes, narrowly. **Registered verdict: usable, with a thin margin on (3).** It is not a generation improvement (−1.5 against the start, inside the seed-to-seed spread of about ±5), so the claim is limited to "ranking improved without measurable loss of generation".
+
+**Does combining with Agora's data help?** No, at the ranking level: Δ(combination − Quantum-only) is ≤ 0 on all three sets, significantly negative on the 12 B2 tasks. Data and recipe changed together (anchor 1.0, lr 1e-5 vs 0.1, 2e-5), so the design cannot say whether the extra data hurt ranking or the gentler recipe did; what it shows is that the gentler recipe preserves generation and costs about 0.03 AUROC.
+
+Agora's own result for context: its 64-dimension head was rejected by its ratchet (RankMe 32.65 < 85; blind AUROC 0.715 vs 0.719).
+
+Caveats: 8 task clusters at the historical test; Alice & Bob provider pairs (shards) carry the other machine's oracle label; one training run, one seed, as registered; the combination checkpoint is local and private (`hivemind_lean4_jepa/x2_quantum_combo/`), not published.
+
+Receipts: `E_JEPAX2_QUANTUM_COMBO_RESULTS_2026-12-18.json` (with per-candidate scores), `E_JEPAX2_QUANTUM_COMBO_PASSRATE_2026-12-18.json`.

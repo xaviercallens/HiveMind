@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-18T05:23:19+00:00",
+  "generated_at_utc": "2026-12-18T15:01:10+00:00",
   "metrics": {
     "alice_bob_cat_fpga_demo": {
       "all_passed": true,
@@ -12,6 +12,28 @@
       "magic_raw_state_savings_pct": 53.33,
       "receipt_sha256": "bd339b11f1cb6392"
     },
+    "b2_sealed_candidates": [
+      {
+        "bank": "b2",
+        "domain": "quantum",
+        "file": "E_JEPAX2_QUANTUM_B2_CANDIDATES_2026-12-18.json",
+        "n": 114,
+        "n_clusters": 12,
+        "n_requirement_met": true,
+        "oracle_fail": 35,
+        "oracle_pass": 79
+      },
+      {
+        "bank": "b2",
+        "domain": "bio",
+        "file": "E_JEPAX2_BIO_B2_ONCOLOGY_CANDIDATES_2026-12-18.json",
+        "n": 131,
+        "n_clusters": 12,
+        "n_requirement_met": true,
+        "oracle_fail": 48,
+        "oracle_pass": 83
+      }
+    ],
     "biolm_b2_t4_run": {
       "gpu_seconds": 14682.0,
       "it1_val_composite": 62.11,
@@ -257,6 +279,33 @@
       "rankme": 105.811,
       "trap_auroc": 0.6367
     },
+    "run4_control": {
+      "by_type": {
+        "lemma_subst": 0.6329,
+        "swap_nearest": 0.7888,
+        "tactic_reverse": 0.5537
+      },
+      "cve_dpo_auroc": 0.9136,
+      "cve_norm_auroc": 0.9172,
+      "cve_raw_logp_auroc": 0.8006,
+      "elapsed_s": 7864.2,
+      "rankme": 109.255,
+      "trap_auroc": 0.6978
+    },
+    "run4_treatment": {
+      "by_type": {
+        "lemma_subst": 0.6436,
+        "swap_nearest": 0.789,
+        "tactic_reverse": 0.5528
+      },
+      "cve_dpo_auroc": 0.9139,
+      "cve_norm_auroc": 0.9188,
+      "cve_norm_pref_acc": 0.97,
+      "cve_raw_logp_auroc": 0.8051,
+      "elapsed_s": 7486.7,
+      "rankme": 109.987,
+      "trap_auroc": 0.7039
+    },
     "seclm_cve_clean_auroc": 0.9257
   },
   "proposals": [
@@ -280,22 +329,22 @@
       "why_simple_fr": "La politique 2 phases est scellee et fusionnee (PR #1186). Des que >= 24 traces locales verifiees par oracle sont collectees, Phase A entraine l'etudiant sur ses propres reussites avec controle melange obligatoire (Phase B teacher->student reste encadree <= 250 paires)."
     },
     {
-      "action": "Lancer `python3 scripts/run_t4_benchmark_queue.py --queue artifacts/experiments/T4_jepa_x2_wave2_run4_b2_dpo_queue.json --hours 4.0` et sur CPU `scripts/run_jepa_leanlm_oncology_bench.py`.",
-      "id": "PROP-P3-RUN4-ORDER-POOLING",
+      "action": "Lancer `python3 scripts/run_t4_benchmark_queue.py --queue artifacts/experiments/T4_jepa_x2_wave2_run4_b2_dpo_queue.json --hours 3.5` et sur CPU `scripts/run_jepa_leanlm_oncology_bench.py`.",
+      "id": "PROP-P3-RUN4-POST-MORTEM-AND-B2-DPO",
       "priority": "P1",
       "requires_owner_approval": false,
-      "suggested_branch": "ops/t4-wave2-queue",
-      "title": "Executer la file T4 Spot Vague 2 (`Run 4` + `Rust/Bio/Quantum DPO`) et le bench CPU Oncologie",
-      "why_simple_fr": "Sur Run 3, le score sur les preuves inversees est de 0.493 (quasi hasard) parce que le modele fait la moyenne des mots sans regarder l'ordre. La file T4 Spot Vague 2 (`T4_jepa_x2_wave2_run4_b2_dpo_queue.json`, PR #1196) et le bench CPU Oncologie (PR #1192) sont prets dans `main`."
+      "suggested_branch": "ops/t4-wave2-b2-dpo-and-oncology-cpu",
+      "title": "Executer les etapes B2 `norm_dpo` (Rust/Bio/Quantum) + bench CPU Oncologie (Run 4 deja termine)",
+      "why_simple_fr": "Run 4 (PR #1200) a nettement progresse (`0.638 -> 0.7039` global, `swap_nearest=0.789`, CVE `norm_dpo=0.9188`), mais `tactic_reverse` plafonne a `0.5528` (< 0.65) : un seul vecteur poole ne suffit pas pour l'ordre des tactiques (la porte deterministe Lean 4.33 `gwaya_lean4_hardened_gate` couvre ce trou a 100 %). Les nouveaux jeux B2 scelles CPU (`#1199` : Quantum `114` paires `79/35`, Bio Oncologie `131` paires `83/48`) sont prets pour `norm_dpo` T4."
     },
     {
-      "action": "Executer les etapes 4-6 de `T4_jepa_x2_wave2_run4_b2_dpo_queue.json` puis scorer avec `score_jepa_x2_honest_auroc.py`.",
+      "action": "Executer `T4_jepa_x2_wave2_run4_b2_dpo_queue.json` (etapes B2 R0 + `norm_dpo` Rust/Bio/Quantum) puis scorer avec `score_jepa_x2_honest_auroc.py`.",
       "id": "PROP-P4-EXPANDED-B2-AND-DPO-REWARD",
       "priority": "P1",
       "requires_owner_approval": false,
       "suggested_branch": "ops/t4-b2-nearmiss-dpo",
-      "title": "Analyser l'echec BioLM B2 it1 (budget GPU atteint) et passer en DPO intra-cluster rapide",
-      "why_simple_fr": "Le run nocturne BioLM B2 (PR #1194) a consomme 4,08 h pour une seule iteration (`val_composite 65.56 -> 62.11`, `NOT_MET`, 5-graines `85.73` vs cible `94.0`). L'entrainement direct `norm_dpo` sur candidats pre-generes (`train_jepa_x2_nearmiss_dpo_t4.py`) evite le cout d'echantillonnage en ligne."
+      "title": "Passer BioLM / Quantum / Rust en `norm_dpo` hors-ligne sur les jeux B2 scelles (`#1199`)",
+      "why_simple_fr": "Le run nocturne BioLM B2 (PR #1194) a consomme 4,08 h pour une seule iteration (`val_composite 65.56 -> 62.11`, `NOT_MET`, 5-graines `85.73` vs cible `94.0`). A l'inverse, `norm_dpo` sur Run 4 a atteint `0.9188` AUROC (`97.0%` pref acc) sur CVE. L'entrainement direct `norm_dpo` sur les jeux B2 scelles CPU (`#1199`) evite l'echantillonnage en ligne couteux."
     },
     {
       "action": "Executer `scripts/publish_jepa_x2_gwaya_progress.py --version <v> --publish-zenodo --publish-hf`.",
@@ -304,9 +353,9 @@
       "requires_owner_approval": false,
       "suggested_branch": "ops/publish-jepa-x2-gwaya-progress",
       "title": "Publier le lot de progres honnete JEPA-X^2 & GWAYA sur Zenodo et Hugging Face",
-      "why_simple_fr": "L'assembleur fail-closed `scripts/publish_jepa_x2_gwaya_progress.py` integre desormais les recus R0 Rust/Bio/Quantum (#1180), BioLM B2 NOT_MET (#1194), et les 4 portes GWAYA (#1190, #1193, #1196). Des que `ZENODO_TOKEN`/`HF_TOKEN` sont fournis, on publie les scores reels et les resultats nuls sans sur-vendre."
+      "why_simple_fr": "L'assembleur fail-closed `scripts/publish_jepa_x2_gwaya_progress.py` integre desormais Run 4 (`#1200`), les jeux B2 scelles (`#1199`), les recus R0 Rust/Bio/Quantum (`#1180`), BioLM B2 NOT_MET (`#1194`) et les 4 portes GWAYA (`#1190`, `#1193`, `#1196`, `#1198`). Des que `ZENODO_TOKEN`/`HF_TOKEN` sont fournis, on publie les scores reels et les resultats nuls sans sur-vendre."
     }
   ],
-  "receipt_sha256": "41df84a78e9e36f1ff131e8d5fa163623897889456ad3288d7c25eee8437f11a",
+  "receipt_sha256": "c7a52f98372067d520b6e25e52cb870455463ccf250c2b9b2b06ddaba4a811f1",
   "schema": "hivemind.jepa_x2.progress_report_4h/1"
 }

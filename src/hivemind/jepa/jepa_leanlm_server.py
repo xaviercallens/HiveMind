@@ -53,6 +53,7 @@ from hivemind.jepa.jepa_x_specialist_router import (
 from hivemind.jepa.gwaya_jepa_x2_bridge import (
     evaluate_gwaya_domain_gate,
     evaluate_gwaya_stage0_gate,
+    get_gwaya_sandbox_status,
     select_gwaya_jepa_x2_plan,
     summarize_gwaya_jepa_x2_models,
 )
@@ -1227,6 +1228,7 @@ class GwayaMathPotGateRequest(BaseModel):
     response: str = Field(min_length=1, max_length=32768)
     pot_program: str | None = Field(default=None, max_length=32768)
     timeout_s: float = Field(default=5.0, ge=0.2, le=15.0)
+    require_bwrap: bool = False
 
 
 class GwayaTestDepthRequest(BaseModel):
@@ -1239,6 +1241,7 @@ class GwayaLean4GateRequest(BaseModel):
     formal_statement: str = Field(min_length=1, max_length=16384)
     header: str = Field(default="", max_length=16384)
     timeout_s: float = Field(default=30.0, ge=1.0, le=120.0)
+    require_bwrap: bool = False
 
 
 class GwayaDomainVerifyRequest(BaseModel):
@@ -1252,6 +1255,7 @@ class GwayaDomainVerifyRequest(BaseModel):
     expected_signature: str | None = Field(default=None, max_length=512)
     oracle_passed: bool | None = None
     timeout_s: float = Field(default=30.0, ge=0.2, le=120.0)
+    require_bwrap: bool = False
     record_cascade: bool = False
     task_id: str | None = Field(default=None, max_length=256)
     turn: int = Field(default=1, ge=1, le=10)
@@ -1563,12 +1567,17 @@ def create_jepa_leanlm_fastapi_app(
             max_repair_rounds=req.max_repair_rounds,
         ).to_dict()
 
+    @app.get("/v2/jepa-x2/gwaya/sandbox-status")
+    def get_jepa_x2_gwaya_sandbox_status(run_probes: bool = False) -> dict[str, Any]:
+        return get_gwaya_sandbox_status(run_probes=run_probes)
+
     @app.post("/v2/jepa-x2/gwaya/math-pot-gate")
     def gate_jepa_x2_gwaya_math_pot(req: GwayaMathPotGateRequest) -> dict[str, Any]:
         return evaluate_gwaya_math_pot_gate(
             req.response,
             req.pot_program,
             timeout_s=req.timeout_s,
+            require_bwrap=req.require_bwrap,
         ).to_dict()
 
     @app.post("/v2/jepa-x2/gwaya/test-depth")
@@ -1585,6 +1594,7 @@ def create_jepa_leanlm_fastapi_app(
             req.formal_statement,
             req.header,
             timeout_s=req.timeout_s,
+            require_bwrap=req.require_bwrap,
         ).to_dict()
 
     @app.post("/v2/jepa-x2/gwaya/verify")
@@ -1601,6 +1611,7 @@ def create_jepa_leanlm_fastapi_app(
                 expected_signature=req.expected_signature,
                 oracle_passed=req.oracle_passed,
                 timeout_s=req.timeout_s,
+                require_bwrap=req.require_bwrap,
                 cascade_log_path=resolved_cascade_log if req.record_cascade else None,
                 task_id=req.task_id,
                 turn=req.turn,

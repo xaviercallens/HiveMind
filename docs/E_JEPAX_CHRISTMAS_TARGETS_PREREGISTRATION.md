@@ -87,3 +87,28 @@ Script `scripts/run_jepa_leanlm_run4_order_sensitive_t4.py` (PR #1177), driven b
 - **And a control check I add:** treatment − control ≥ +0.05 overall, otherwise the negatives did not help beyond pooling and steps.
 - **Budget:** two arms at about 2.3 GPU-hours each (Run 3: 54 min for 400 steps), about 4.6 h in total. The dispatch's estimate of 2.5 h for both arms is too low. HiveMind's GPU users stay paused for the window and are restored automatically.
 - "Not met" is a plausible outcome and will be reported as such, with no second run.
+
+## Run 4 result (17–18 Dec 2026, 23:37–03:53 Paris, T4): **gate NOT MET**, real progress over Run 3
+
+Both arms ran as registered: Run 8F, `mean_last_hybrid` pooling, 1,000 steps, final milestone, no selection, one seed. Test set: the same 192 unseen trap v3 traps as Run 3. CIs are 95 % (Hanley-McNeil).
+
+| | Run 3 control (mean, 400 steps) | Run 4 control | Run 4 treatment |
+|---|---|---|---|
+| Overall AUROC | 0.638 [0.582, 0.693] | **0.698** [0.646, 0.750] | **0.704** [0.652, 0.756] |
+| `swap_nearest` | 0.703 | 0.789 | 0.789 |
+| `lemma_subst` | 0.613 | 0.633 | **0.644** |
+| `tactic_reverse` | 0.482 | 0.554 | 0.553 |
+| CVE DPO reward AUROC | 0.850 | 0.914 | 0.914 |
+| CVE pair accuracy | 92.5 % | 96.0 % | 96.5 % |
+| WikiText / LAMBADA NLL drift | −0.0004 / −0.0005 | −0.0008 / −0.0017 | −0.0002 / −0.0020 |
+
+Registered gate (treatment): overall ≥ 0.72 → **0.704, no**; `tactic_reverse` ≥ 0.65 → **0.553, no**; CVE AUROC drop ≤ 0.02 → **+0.064, yes**; prose drift ≤ +0.005 → yes. Treatment − control ≥ +0.05 → **+0.006, no**. **Not met.** No repeat run, as registered.
+
+Reading:
+- Training longer and/or pooling the last token with the mean lifted the unseen-trap AUROC by about 0.065 and CVE preference with it, with no forgetting. Run 3's control was still climbing at 400 steps, and this confirms it.
+- Trap-family negatives again add nothing beyond the control (+0.006). The gain is not from the negatives.
+- `tactic_reverse` moved from chance to 0.55 but is still far from the 0.65 gate. The hybrid pooling's reversal sensitivity (0.91 in the probe) did not translate into a usable detector at the AUROC level.
+- Pooling and steps changed together, so which of the two drove the gain is not separated by this design.
+- **Christmas target (overall ≥ 0.70, `lemma_subst` ≥ 0.60, ≥ +0.05 over a control):** met on the first two (0.704, 0.644; the CI [0.652, 0.756] still contains 0.70); on the third only against Run 3's non-matched control (+0.066), not against the matched Run 4 control (+0.006). Reported as **partially met, with that caveat**.
+
+Receipts: `E_JEPAX_RUN4_ORDER_SENSITIVE_CONTROL_2026-12-18.json`, `E_JEPAX_RUN4_ORDER_SENSITIVE_TREATMENT_2026-12-18.json`.

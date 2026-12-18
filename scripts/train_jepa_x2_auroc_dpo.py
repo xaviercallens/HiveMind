@@ -257,6 +257,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--eval-every", type=int, default=15)
     ap.add_argument("--lr", type=float, default=2.0e-5)
     ap.add_argument("--beta", type=float, default=0.1)
+    ap.add_argument("--sft-anchor", type=float, default=None,
+                    help="weight of the chosen-NLL anchor (Run 7 default 0.1; the 18 Dec pass-rate check showed that 0.1 lets generation regress)")
     ap.add_argument("--gpu-budget-seconds", type=float, default=3600.0, help="per domain")
     ap.add_argument("--eval-only-dir", type=Path, default=None,
                     help="no training: score the checkpoints already saved here (jepa_<domain>_auroc_dpo_7b_p0.pt) with the length-controlled metrics")
@@ -338,7 +340,7 @@ def run_training(args: argparse.Namespace) -> int:
     base_lamb = eval_texts_nll_per_item(model, tok, lamb_eval, batch_size=2)
     receipt: dict[str, Any] = {
         "schema": "hivemind.jepa_x2.auroc_dpo/1", "written_utc": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "seed": SEED, "lr": args.lr, "beta": args.beta, "steps": args.steps, "domains": {},
+        "seed": SEED, "lr": args.lr, "beta": args.beta, "sft_anchor": args.sft_anchor, "steps": args.steps, "domains": {},
     }
     for domain in args.domains:
         t_dom = time.perf_counter()
@@ -392,7 +394,8 @@ def run_training(args: argparse.Namespace) -> int:
                 pol_rs, _ = completion_logprob_stats(model, tok, prs, [pairs[i]["rejected"] for i in idx], max_prompt_tokens=512, max_comp_tokens=288)
                 ref_c = torch.tensor([ref[i][0] for i in idx], device=pol_cs.device, dtype=pol_cs.dtype)
                 ref_r = torch.tensor([ref[i][1] for i in idx], device=pol_cs.device, dtype=pol_cs.dtype)
-                loss, _ = compute_dpo_loss_from_logprobs(pol_cs, pol_rs, ref_c, ref_r, pol_cm, beta=args.beta)
+                dpo_kwargs = {} if args.sft_anchor is None else {"sft_anchor": args.sft_anchor}
+                loss, _ = compute_dpo_loss_from_logprobs(pol_cs, pol_rs, ref_c, ref_r, pol_cm, beta=args.beta, **dpo_kwargs)
                 (loss / 2.0).backward()
             torch.nn.utils.clip_grad_norm_(params, 1.0)
             opt.step()

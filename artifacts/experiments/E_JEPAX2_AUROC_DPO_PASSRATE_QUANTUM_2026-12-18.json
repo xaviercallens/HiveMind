@@ -1,0 +1,113 @@
+{
+ "schema": "hivemind.jepa_x.rescore.v1",
+ "experiment_id": "E-JEPAX-BQ",
+ "preregistration": "docs/E_JEPAX_BIO_QUANTUM_RESCORE_PREREGISTRATION.md",
+ "domain": "quantum",
+ "checkpoint": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/x2_auroc_dpo/jepa_quantum_auroc_dpo_7b_p0.pt",
+ "lora_modules_loaded": 18,
+ "n_test_tasks": 8,
+ "num_samples": 8,
+ "repair_samples": 4,
+ "sym_r5": 0.8281,
+ "rankme": 83.0,
+ "local_checks_actual_pass_rate": 0.0,
+ "local_checks_raw": {
+  "quantum_computing_repo_present": true,
+  "triangular_optimality_lean_present": true,
+  "triangular_lean_files": 9,
+  "rusty_sundials_qf_pgpe_present": true,
+  "local_test_files_found": 0,
+  "executed_real_tests": false,
+  "pytest_passed": false,
+  "pytest_returncode": null,
+  "pytest_summary": "no_local_pytest_suite_found",
+  "local_project_pass_rate": 0.0
+ },
+ "per_seed": [
+  {
+   "seed": 1,
+   "turn1_pass_at_k": 0.125,
+   "turn2_repair_pass_at_k": 0.25,
+   "solved_turn1": [
+    "q_test_qutip_cptp_depolarizing"
+   ],
+   "solved_turn2": [
+    "q_test_qutip_cptp_depolarizing",
+    "q_test_triangular_lattice_density"
+   ],
+   "composite_published": 39.92,
+   "composite_corrected": 24.92,
+   "model_dependent_of_85": 24.92
+  },
+  {
+   "seed": 2,
+   "turn1_pass_at_k": 0.125,
+   "turn2_repair_pass_at_k": 0.375,
+   "solved_turn1": [
+    "q_test_phase_kickback_bernstein_vazirani"
+   ],
+   "solved_turn2": [
+    "q_test_phase_kickback_bernstein_vazirani",
+    "q_test_qutip_heisenberg_triplet_singlet",
+    "q_test_triangular_lattice_density"
+   ],
+   "composite_published": 43.67,
+   "composite_corrected": 28.67,
+   "model_dependent_of_85": 28.67
+  },
+  {
+   "seed": 3,
+   "turn1_pass_at_k": 0.125,
+   "turn2_repair_pass_at_k": 0.125,
+   "solved_turn1": [
+    "q_test_triangular_lattice_density"
+   ],
+   "solved_turn2": [
+    "q_test_triangular_lattice_density"
+   ],
+   "composite_published": 36.17,
+   "composite_corrected": 21.17,
+   "model_dependent_of_85": 21.17
+  },
+  {
+   "seed": 4,
+   "turn1_pass_at_k": 0.5,
+   "turn2_repair_pass_at_k": 0.5,
+   "solved_turn1": [
+    "q_test_grover_2q_11",
+    "q_test_phase_kickback_bernstein_vazirani",
+    "q_test_qutip_heisenberg_triplet_singlet",
+    "q_test_triangular_lattice_density"
+   ],
+   "solved_turn2": [
+    "q_test_grover_2q_11",
+    "q_test_phase_kickback_bernstein_vazirani",
+    "q_test_qutip_heisenberg_triplet_singlet",
+    "q_test_triangular_lattice_density"
+   ],
+   "composite_published": 62.42,
+   "composite_corrected": 47.42,
+   "model_dependent_of_85": 47.42
+  },
+  {
+   "seed": 5,
+   "turn1_pass_at_k": 0.0,
+   "turn2_repair_pass_at_k": 0.125,
+   "solved_turn1": [],
+   "solved_turn2": [
+    "q_test_triangular_lattice_density"
+   ],
+   "composite_published": 31.17,
+   "composite_corrected": 16.17,
+   "model_dependent_of_85": 16.17
+  }
+ ],
+ "composite_published_mean": 42.67,
+ "composite_published_range": [
+  31.17,
+  62.42
+ ],
+ "target_mean_ge": 51.0,
+ "verdict": "NOT_MET",
+ "wall_seconds": 4904.5
+}

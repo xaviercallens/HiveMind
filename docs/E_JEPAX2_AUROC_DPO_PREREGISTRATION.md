@@ -63,3 +63,42 @@ Reading, with the caveats that matter:
 ## Addendum, pass-rate check (written 18 Dec 12:40, before it runs)
 
 Bio and Quantum: `scripts/rescore_jepa_x_bio_quantum.py`, seeds 1–5, the 8 historical tests, each trained checkpoint once. Gate for "no generation regression": the model-dependent part of the composite (`40·T1 + 30·T2 + 15·SymR@5`) of the trained checkpoint is **at least the start checkpoint's minus 2.0 points**. Start references: Bio v2 = 70.48 (85.73 and 85.48 composites, local part 15); Quantum v1 = 36.41. Rust has no pass-rate re-score tool in the repository; it is **not checked** and stays flagged. A pass is not a promotion for deployment, which stays with the owner.
+
+## Pass-rate check result (18 Dec, 11:29–14:50 UTC, T4): **FAILED for Bio and Quantum, the DPO checkpoints are NOT usable**
+
+5-seed re-score of the 8 historical tests with each trained checkpoint (the gate registered in the addendum above: model-dependent part ≥ start − 2.0).
+
+| Domain | Start (model-dependent part of the composite) | Trained, seeds 1–5 | Mean | Gate |
+|---|---|---|---|---|
+| Bio | 70.48 | 71.09, 57.34, 53.59, 53.59, 57.34 | **58.59** | **fail (−11.9)** |
+| Quantum | 36.41 | 24.92, 28.67, 21.17, 47.42, 16.17 | **27.67** | **fail (−8.7)** |
+
+Reading: ranking verified code above near-misses (AUROC +0.13 on the historical tests) came with **worse generation**: the pass rate fell, in Quantum turn-1 from about 0.4 to 0.125 on four seeds. Preference AUROC and task pass-rate are different objectives, and optimising the first with a weak likelihood anchor (0.1) and lr 2e-5 traded away the second. **The PROMOTE verdicts above stand only as statements about the ranking metric; none of these checkpoints may be used.** Rust has no pass-rate re-score tool and is unchecked, so its PROMOTE carries no more weight. Receipts: `E_JEPAX2_AUROC_DPO_PASSRATE_{BIO,QUANTUM}_2026-12-18.json`.
+
+## Length audit of the candidate sets (18 Dec, CPU, before the next runs)
+
+AUROC of code length alone (verified vs rejected): Rust val 0.57 / test **0.68** / ext 0.42; Bio val 0.47 / test 0.59 / ext 0.56; Quantum val 0.63 / test **0.63** / ext 0.58 (characters; lines similar). Several sets carry a length signal larger than the ±0.08 tolerance that the Agora line enforces. The pooled AUROCs above can therefore partly reflect length. From now on every receipt also reports the **within-task** and **length-matched (≤ 15 %)** pairwise AUROC, and the per-candidate scores.
+
+## What the Agora line (Antigravity, Alice & Bob machine) is, measured on 18 Dec
+
+- **Data:** the most advanced part. 9 sealed shards, 124 triples (86 Python, 38 Lean 4), waves 3–17 including the Alice & Bob SDK examples (wave 10), the cat-qubit end-to-end tasks (wave 13), the elevator/burst and cat-FT tasks (wave 15), plus 80 held-out-style tasks in our task schema (`amendment_q1`: 32 train / 16 val / 16 test_ext; `ood_w5`: 8 val / 8 test_ext), with length-deconfounded audits.
+- **Model side:** a 64-dimension ker(V₀) head (16 MiB of GPU). Its T4 campaign of 18 Dec (11:35–11:45 UTC) was **rejected by its own 5-gate ratchet** (gate 4: RankMe 32.65 < 85); blind held-out AUROC 0.715 against 0.719 for the incumbent, n = 32 (16/16).
+- **Not re-verifiable here:** the Alice & Bob provider (`qiskit_alice_bob_provider`) is not installed on this VM, so their provider-based triples carry the other machine's oracle label.
+
+## Run "quantum_combo": our recipe on their data, with a generation-safe anchor (written 18 Dec ~16:30 Paris, before the run)
+
+- **Train:** our 14 train tasks + Agora's 32 `amendment_q1` train tasks = **46 tasks, 307 oracle-labelled candidates**, plus **54 Python shard pairs** (their oracle label, the provider-based ones not re-verifiable here). Agora tasks are kept only if their reference passes and their wrong code fails **our** oracle (2 dropped) and they are < 0.85 similar to our val/test/ext references (0 dropped).
+- **Selection (validation only):** our 12 B2 val tasks + Agora's 23 kept val tasks = **35 tasks, 220 candidates**.
+- **Test, scored once:** our 8 historical tasks (50 candidates, 23/27, as before) and our 12 B2 ext tasks (80); **Agora's blind test_ext + ood_w5: 23 tasks, 173 candidates, report-only**, never used for training or selection.
+- **Recipe change vs the failed v1:** chosen-NLL anchor **1.0** (v1: 0.1), lr **1e-5** (v1: 2e-5), 120 steps, evaluations every 30 steps, β 0.1, seed 20261218. Start checkpoint `jepa_quantumlm_7b_nf4_p0.pt`; the Quantum-only DPO v1 checkpoint is scored on the same sets (`--compare-checkpoint`) for a paired comparison.
+- **Gate (all must hold to call it usable):**
+  1. a state selected on validation, zero-forget gate held;
+  2. paired Δ(trained − start) on the 8 historical tests with CI lower bound > 0, **and** the within-task and length-matched AUROC of the trained model above the start's;
+  3. **5-seed pass-rate re-score: the model-dependent part ≥ 36.41 − 2.0 = 34.41.**
+  Failing (3) means "not usable", whatever the AUROC.
+- **Better than Quantum-only?** reported as paired Δ(trained − Quantum-only v1) on the 12 ext and 23 Agora blind tasks; "combination helps" only if the point estimate is positive on both and the CI lower bound is > 0 on at least one.
+- **Budget:** one training run ≤ 60 GPU-minutes + one 5-seed re-score; no repeat with other seeds. Not met is a plausible outcome.
+
+## Eval-only length-controlled re-score of the three v1 checkpoints (same date, same GPU window)
+
+No training. Each saved checkpoint is scored again on val/test/ext with per-candidate scores dumped, and the within-task and length-matched AUROC computed for base, start and trained. "AUROC gain confirmed" only if the trained model's within-task AUROC exceeds the start's by ≥ 0.03 on the historical test **and** on the extended test. This changes no earlier verdict (the Bio and Quantum checkpoints already fail the pass-rate gate); it tells how much of the AUROC gain was real ranking and how much length.

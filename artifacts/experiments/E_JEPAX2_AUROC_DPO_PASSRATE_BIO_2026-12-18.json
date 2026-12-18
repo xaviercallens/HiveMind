@@ -1,0 +1,147 @@
+{
+ "schema": "hivemind.jepa_x.rescore.v1",
+ "experiment_id": "E-JEPAX-BQ",
+ "preregistration": "docs/E_JEPAX_BIO_QUANTUM_RESCORE_PREREGISTRATION.md",
+ "domain": "bio",
+ "checkpoint": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/x2_auroc_dpo/jepa_bio_auroc_dpo_7b_p0.pt",
+ "lora_modules_loaded": 18,
+ "n_test_tasks": 8,
+ "num_samples": 8,
+ "repair_samples": 4,
+ "sym_r5": 0.6562,
+ "rankme": 55.656,
+ "local_checks_actual_pass_rate": 1.0,
+ "local_checks_raw": {
+  "present": true,
+  "repo": "SocrateAI-Scientific-Genetic",
+  "pytest_passed": true,
+  "tests_passed_count": 22,
+  "elapsed_s": 2.79
+ },
+ "per_seed": [
+  {
+   "seed": 1,
+   "turn1_pass_at_k": 0.875,
+   "turn2_repair_pass_at_k": 0.875,
+   "solved_turn1": [
+    "bio_test_synonymous_check",
+    "bio_test_find_tata_positions",
+    "bio_test_melting_temp_wallace",
+    "bio_test_isoelectric_point",
+    "bio_test_gravy_hydropathy",
+    "bio_test_kinetic_proofreading_error",
+    "bio_test_gudhi_betti1_loop"
+   ],
+   "solved_turn2": [
+    "bio_test_synonymous_check",
+    "bio_test_find_tata_positions",
+    "bio_test_melting_temp_wallace",
+    "bio_test_isoelectric_point",
+    "bio_test_gravy_hydropathy",
+    "bio_test_kinetic_proofreading_error",
+    "bio_test_gudhi_betti1_loop"
+   ],
+   "composite_published": 86.09,
+   "composite_corrected": 86.09,
+   "model_dependent_of_85": 71.09
+  },
+  {
+   "seed": 2,
+   "turn1_pass_at_k": 0.625,
+   "turn2_repair_pass_at_k": 0.75,
+   "solved_turn1": [
+    "bio_test_find_tata_positions",
+    "bio_test_melting_temp_wallace",
+    "bio_test_gravy_hydropathy",
+    "bio_test_kinetic_proofreading_error",
+    "bio_test_gudhi_betti1_loop"
+   ],
+   "solved_turn2": [
+    "bio_test_find_tata_positions",
+    "bio_test_melting_temp_wallace",
+    "bio_test_isoelectric_point",
+    "bio_test_gravy_hydropathy",
+    "bio_test_kinetic_proofreading_error",
+    "bio_test_gudhi_betti1_loop"
+   ],
+   "composite_published": 72.34,
+   "composite_corrected": 72.34,
+   "model_dependent_of_85": 57.34
+  },
+  {
+   "seed": 3,
+   "turn1_pass_at_k": 0.625,
+   "turn2_repair_pass_at_k": 0.625,
+   "solved_turn1": [
+    "bio_test_find_tata_positions",
+    "bio_test_melting_temp_wallace",
+    "bio_test_gravy_hydropathy",
+    "bio_test_kinetic_proofreading_error",
+    "bio_test_gudhi_betti1_loop"
+   ],
+   "solved_turn2": [
+    "bio_test_find_tata_positions",
+    "bio_test_melting_temp_wallace",
+    "bio_test_gravy_hydropathy",
+    "bio_test_kinetic_proofreading_error",
+    "bio_test_gudhi_betti1_loop"
+   ],
+   "composite_published": 68.59,
+   "composite_corrected": 68.59,
+   "model_dependent_of_85": 53.59
+  },
+  {
+   "seed": 4,
+   "turn1_pass_at_k": 0.625,
+   "turn2_repair_pass_at_k": 0.625,
+   "solved_turn1": [
+    "bio_test_find_tata_positions",
+    "bio_test_melting_temp_wallace",
+    "bio_test_gravy_hydropathy",
+    "bio_test_kinetic_proofreading_error",
+    "bio_test_gudhi_betti1_loop"
+   ],
+   "solved_turn2": [
+    "bio_test_find_tata_positions",
+    "bio_test_melting_temp_wallace",
+    "bio_test_gravy_hydropathy",
+    "bio_test_kinetic_proofreading_error",
+    "bio_test_gudhi_betti1_loop"
+   ],
+   "composite_published": 68.59,
+   "composite_corrected": 68.59,
+   "model_dependent_of_85": 53.59
+  },
+  {
+   "seed": 5,
+   "turn1_pass_at_k": 0.625,
+   "turn2_repair_pass_at_k": 0.75,
+   "solved_turn1": [
+    "bio_test_find_tata_positions",
+    "bio_test_melting_temp_wallace",
+    "bio_test_gravy_hydropathy",
+    "bio_test_kinetic_proofreading_error",
+    "bio_test_gudhi_betti1_loop"
+   ],
+   "solved_turn2": [
+    "bio_test_find_tata_positions",
+    "bio_test_melting_temp_wallace",
+    "bio_test_isoelectric_point",
+    "bio_test_gravy_hydropathy",
+    "bio_test_kinetic_proofreading_error",
+    "bio_test_gudhi_betti1_loop"
+   ],
+   "composite_published": 72.34,
+   "composite_corrected": 72.34,
+   "model_dependent_of_85": 57.34
+  }
+ ],
+ "composite_published_mean": 73.59,
+ "composite_published_range": [
+  68.59,
+  86.09
+ ],
+ "target_mean_ge": 94.0,
+ "verdict": "NOT_MET",
+ "wall_seconds": 3440.5
+}

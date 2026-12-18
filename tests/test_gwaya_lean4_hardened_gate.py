@@ -178,7 +178,7 @@ def test_live_lean4_kernel_replay_valid_and_negative_controls() -> None:
         "theorem add_zero_hardened (n : Nat) : n + 0 = n := by omega\n",
         stmt,
     )
-    assert v_ok.passed is True
+    assert v_ok.passed is True, (v_ok.status, v_ok.reason)
     assert v_ok.status == "VERIFIED"
     assert v_ok.type_match == "exact"
     assert set(v_ok.axioms) <= STANDARD_LEAN4_AXIOMS
@@ -379,3 +379,37 @@ def test_lean4_gate_uses_relative_work_paths_inside_bwrap(
             assert not arg.startswith("/tmp/"), f"Host /tmp path leaked into bwrap command: {cmd_list}"
     assert any("--root" in c and "." in c and "Cand.lean" in c for c in captured_cmds)
     assert any("Check.lean" in c and "Cand.olean" in c and "Ref.olean" in c for c in captured_cmds)
+
+
+def test_cold_start_timeout_is_retried_once_and_a_second_timeout_still_fails_closed(monkeypatch, tmp_path) -> None:
+    from hivemind.jepa import gwaya_lean4_hardened_gate as gate
+
+    calls = {"n": 0}
+    results = iter([(False, "", "cold", True), (True, "ok", "", False)])
+
+    def _once(*_a, **_k):
+        calls["n"] += 1
+        return next(results)
+
+    monkeypatch.setattr(gate, "_run_lean_subprocess_once", _once)
+    assert gate._run_lean_subprocess(["lean"], tmp_path, 1.0, "") == (True, "ok", "", False)
+    assert calls["n"] == 2  # retried exactly once, through whichever path _once takes (sandboxed or fallback)
+
+    calls["n"] = 0
+    monkeypatch.setattr(gate, "_run_lean_subprocess_once", lambda *_a, **_k: (calls.__setitem__("n", calls["n"] + 1) or (False, "", "still cold", True)))
+    ok, _out, err, timed_out = gate._run_lean_subprocess(["lean"], tmp_path, 1.0, "")
+    assert ok is False and timed_out is True and calls["n"] == 2 and "2 attempts" in err
+
+
+def test_a_non_timeout_failure_is_not_retried(monkeypatch, tmp_path) -> None:
+    from hivemind.jepa import gwaya_lean4_hardened_gate as gate
+
+    calls = {"n": 0}
+
+    def _once(*_a, **_k):
+        calls["n"] += 1
+        return False, "", "type error", False
+
+    monkeypatch.setattr(gate, "_run_lean_subprocess_once", _once)
+    assert gate._run_lean_subprocess(["lean"], tmp_path, 1.0, "") == (False, "", "type error", False)
+    assert calls["n"] == 1

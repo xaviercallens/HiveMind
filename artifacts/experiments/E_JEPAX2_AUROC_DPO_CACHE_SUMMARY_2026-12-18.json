@@ -1,0 +1,89 @@
+{
+ "schema": "hivemind.jepa_x2.auroc_dpo_cache/1",
+ "summary": {
+  "rust_verus/train": {
+   "tasks": 8,
+   "n": 64,
+   "pass": 27,
+   "fail": 37,
+   "sha256": "51c8b468b2b50a1c"
+  },
+  "rust_verus/val": {
+   "tasks": 12,
+   "n": 81,
+   "pass": 28,
+   "fail": 53,
+   "sha256": "6e9c3c3b2579efec"
+  },
+  "rust_verus/test": {
+   "tasks": 8,
+   "n": 63,
+   "pass": 30,
+   "fail": 33,
+   "sha256": "c9ba02c4989be4df"
+  },
+  "rust_verus/ext": {
+   "tasks": 12,
+   "n": 84,
+   "pass": 25,
+   "fail": 59,
+   "sha256": "f3c75198364730f9"
+  },
+  "quantum/train": {
+   "tasks": 14,
+   "n": 96,
+   "pass": 45,
+   "fail": 51,
+   "sha256": "3576d5483b22a2ce"
+  },
+  "quantum/val": {
+   "tasks": 12,
+   "n": 60,
+   "pass": 33,
+   "fail": 27,
+   "sha256": "2889564f60bbf9d0"
+  },
+  "quantum/test": {
+   "tasks": 8,
+   "n": 50,
+   "pass": 23,
+   "fail": 27,
+   "sha256": "400f049b42559e91"
+  },
+  "quantum/ext": {
+   "tasks": 12,
+   "n": 80,
+   "pass": 45,
+   "fail": 35,
+   "sha256": "1d27c6bfc4f673e6"
+  },
+  "bio/train": {
+   "tasks": 22,
+   "n": 152,
+   "pass": 78,
+   "fail": 74,
+   "sha256": "06f97f32b54fd0e4"
+  },
+  "bio/val": {
+   "tasks": 12,
+   "n": 100,
+   "pass": 45,
+   "fail": 55,
+   "sha256": "275dd41a4e124e13"
+  },
+  "bio/test": {
+   "tasks": 8,
+   "n": 48,
+   "pass": 24,
+   "fail": 24,
+   "sha256": "eb4c308cf2e85bc9"
+  },
+  "bio/ext": {
+   "tasks": 12,
+   "n": 99,
+   "pass": 51,
+   "fail": 48,
+   "sha256": "b31f5f2f59ef9deb"
+  }
+ }
+}

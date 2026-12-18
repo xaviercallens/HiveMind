@@ -275,6 +275,21 @@ def collect_progress_snapshot(
             "receipt_sha256": alice_bob_doc.get("receipt_sha256"),
         }
 
+    biolm_b2_train = _read_json(exp / "E_JEPAX_BQ_B2_TRAINING_2026-12-17.json")
+    biolm_b2_rescore = _read_json(exp / "E_JEPAX_BQ_B2_RESCORE_BIO_2026-12-17.json")
+    biolm_b2_summary: dict[str, Any] | None = None
+    if biolm_b2_train or biolm_b2_rescore:
+        hist = (biolm_b2_train or {}).get("history") or []
+        biolm_b2_summary = {
+            "verdict": (biolm_b2_rescore or {}).get("verdict") or "NOT_MET",
+            "selected_iteration": (biolm_b2_train or {}).get("selected_iteration"),
+            "start_val_composite": hist[0].get("val_composite") if len(hist) >= 1 else None,
+            "it1_val_composite": hist[1].get("val_composite") if len(hist) >= 2 else None,
+            "gpu_seconds": (biolm_b2_train or {}).get("gpu_seconds"),
+            "rescore_5seed_mean": (biolm_b2_rescore or {}).get("composite_published_mean"),
+            "target_mean_ge": (biolm_b2_rescore or {}).get("target_mean_ge"),
+        }
+
     c_rows = _read_jsonl(cascade_log) if cascade_log else []
     tracker = OpenWeightSplitTracker()
     for r in c_rows:
@@ -318,6 +333,7 @@ def collect_progress_snapshot(
                 "seclm_cve_clean_auroc": seclm_clean,
                 "physlm_5seed_mean_pct": phys_mean,
                 "run3_leanlm_trap_v3": run3,
+                "biolm_b2_t4_run": biolm_b2_summary,
                 "gwaya_e15_rft": e15_summary,
                 "gwaya_e16_t4": e16_summary,
                 "alice_bob_cat_fpga_demo": alice_bob_summary,
@@ -334,6 +350,7 @@ def collect_progress_snapshot(
                     "v3.5_math_pot_gate",
                     "v3.9_a17_test_depth_auditor",
                     "v3.9_hardened_lean4_kernel_replay_gate",
+                    "v3.10_bwrap_sandbox_isolation",
                     "2026_10_25_whole_word_router_hardening",
                 ],
                 "verdict": "POST_PROCESSING_DOMINATES_WEIGHT_UPGRADES",
@@ -406,6 +423,13 @@ def render_honest_report(snapshot: Mapping[str, Any]) -> str:
             f"- **Run 3 LeanLM Trap v3 (192 unseen traps, 400 steps):** control `{r3['control_trap_auroc']}` vs treatment **`{r3['treatment_trap_auroc']}`** — **no overall gain**. "
             f"`tactic_reverse` remained at chance (`{r3['control_tactic_reverse']}` / `{r3['treatment_tactic_reverse']}`) due to permutation-blind mean pooling. "
             f"CVE DPO AUROC dropped `{r3['control_cve_dpo_auroc']}` -> `{r3['treatment_cve_dpo_auroc']}` (`norm`: `{r3['control_cve_norm_dpo_auroc']}` -> `{r3['treatment_cve_norm_dpo_auroc']}`)."
+        )
+    b2 = m.get("biolm_b2_t4_run")
+    if b2:
+        lines.append(
+            f"- **JEPA-BioLM Amendment B2 T4 Run (`#1194`, `{b2.get('gpu_seconds')}s` GPU):** **`{b2['verdict']}`** — "
+            f"no iteration beat `v2` on 12 validation tasks (`val_composite` `{b2.get('start_val_composite')}` -> `{b2.get('it1_val_composite')}`, "
+            f"`selected_iteration={b2.get('selected_iteration')}`); 5-seed historical rescore = **`{b2.get('rescore_5seed_mean')}`** vs target `>= {b2.get('target_mean_ge')}`."
         )
     honest_rows = [r for r in (m.get("honest_auroc_receipts") or []) if r.get("base_auroc") is not None]
     if honest_rows:
@@ -484,7 +508,7 @@ def render_honest_report(snapshot: Mapping[str, Any]) -> str:
             "## 5. GWAYA Version Audit Verdict (`v3.5 / v3.8 / v3.13.1` vs `GWAYA-Lite`)",
             f"- Upstream latest release is `v3.13.1` (there is no separate `v4.0.0` release; *GwenLaya v4* is the paper iterated to rev `3.13.0`). "
             f"HiveMind's vendored `third_party/gwaya/ast_audit.py` matches upstream `v3.13.1` byte-for-byte (`matches={snapshot['gwaya_audit']['matches_upstream_v3131']}`).",
-            "- **Recommendation (now ported into `main` via `#1190` and `#1193`):** Keep `GWAYA-Lite` (`Qwen2.5-Coder Q4_K_M`) and rely on deterministic **post-processing gates** (`v3.5` Math PoT gate, `v3.9` A17 test-depth auditor, `v3.9` hardened Lean 4.33 `Lean.Replay` + kernel axiom gate, and `2026-10-25` whole-word anti-confuser router hardening) rather than neural selector/weight swaps.",
+            "- **Recommendation (now ported into `main` via `#1190`, `#1193`, `#1195`, `#1196`):** Keep `GWAYA-Lite` (`Qwen2.5-Coder Q4_K_M`) and rely on deterministic **post-processing gates** (`v3.5` Math PoT gate, `v3.9` A17 test-depth auditor, `v3.9` hardened Lean 4.33 `Lean.Replay` + kernel axiom gate, `v3.10` `bwrap` sandbox isolation, and `2026-10-25` whole-word anti-confuser router hardening) rather than neural selector/weight swaps.",
             "",
         ]
     )
@@ -638,6 +662,8 @@ def stage_publication_bundle(
         "E_JEPAX_RUN3_TRAP_V3_TREATMENT_2026-12-16.json",
         "E_JEPAX_CVE_DEDUP_RESCORE_2026-12-13.json",
         "E_JEPAX_PHYSLM_RESCORE_2026-12-14.json",
+        "E_JEPAX_BQ_B2_TRAINING_2026-12-17.json",
+        "E_JEPAX_BQ_B2_RESCORE_BIO_2026-12-17.json",
         "E15_gwaya_rft_report.json",
         "E16_gwaya_lite_t4_report.json",
         "S14_S15_queenbee_night_moe_report.json",

@@ -185,3 +185,16 @@ def test_fastapi_math_pot_and_test_depth_endpoints_and_security() -> None:
     txt = mod_p.read_text(encoding="utf-8")
     assert zsa.ZeroStubAudit().audit_python_code(txt).is_clean
     assert scanner.scan_python_ast_security("src/hivemind/jepa/gwaya_math_pot_gate.py", txt) == []
+
+
+def test_math_pot_gate_require_bwrap_fails_closed_when_missing(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("GWAYA_ALLOW_UNISOLATED", raising=False)
+    monkeypatch.setattr("hivemind.jepa.gwaya_sandbox.find_bwrap_binary", lambda _p=None: None)
+    v = evaluate_gwaya_math_pot_gate(
+        "Answer: \\boxed{42}",
+        "```python\nprint(6 * 7)\n```",
+        require_bwrap=True,
+    )
+    assert v.verdict == "UNVERIFIED"
+    assert v.accepted is False
+    assert v.reason == "sandbox_unavailable"

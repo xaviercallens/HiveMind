@@ -263,6 +263,25 @@ def _collect_metrics(exp_dir: Path, cascade_log: Path, dream_log: Path) -> dict[
                 }
             )
 
+    biolm_b2_train = _read_json(exp_dir / "E_JEPAX_BQ_B2_TRAINING_2026-12-17.json")
+    biolm_b2_rescore = _read_json(exp_dir / "E_JEPAX_BQ_B2_RESCORE_BIO_2026-12-17.json")
+    biolm_b2_summary: dict[str, Any] | None = None
+    if biolm_b2_train or biolm_b2_rescore:
+        hist = (biolm_b2_train or {}).get("history") or []
+        start_val = hist[0].get("val_composite") if len(hist) >= 1 else None
+        it1_val = hist[1].get("val_composite") if len(hist) >= 2 else None
+        biolm_b2_summary = {
+            "verdict": (biolm_b2_rescore or {}).get("verdict") or "NOT_MET",
+            "selected_iteration": (biolm_b2_train or {}).get("selected_iteration"),
+            "start_val_composite": start_val,
+            "it1_val_composite": it1_val,
+            "gpu_seconds": (biolm_b2_train or {}).get("gpu_seconds"),
+            "stop_reason": (biolm_b2_train or {}).get("stop_reason"),
+            "rescore_5seed_mean": (biolm_b2_rescore or {}).get("composite_published_mean"),
+            "rescore_5seed_range": (biolm_b2_rescore or {}).get("composite_published_range"),
+            "target_mean_ge": (biolm_b2_rescore or {}).get("target_mean_ge"),
+        }
+
     cascade = _summarize_cascade(cascade_log)
     dream = _summarize_dream(dream_log, exp_dir=exp_dir)
     phys_mean = None
@@ -282,6 +301,7 @@ def _collect_metrics(exp_dir: Path, cascade_log: Path, dream_log: Path) -> dict[
         "gwaya_e15": e15_summary,
         "gwaya_e16": e16_tiers,
         "alice_bob_cat_fpga_demo": alice_bob_summary,
+        "biolm_b2_t4_run": biolm_b2_summary,
         "night_moe_1": night_summary,
         "honest_auroc_receipts": honest_auroc_receipts,
         "cascade": cascade,
@@ -300,7 +320,7 @@ def _build_proposals(metrics: dict[str, Any]) -> list[dict[str, Any]]:
                 "suggested_branch": "ops/enable-live-cascade-log",
                 "why_simple_fr": (
                     "Le code de mesure live est deja fusionne (PR #1185 : `--cascade-log` sur GWAYA-Lite, "
-                    "`POST /v2/jepa-x2/cascade/record` et `POST /v2/jepa-x2/gwaya/verify` sur le serveur), "
+                    "`POST /v2/jepa-x2/cascade/record` et `POST /v2/jepa-x2/gwaya/verify` PR #1195), "
                     "mais 0 evenement reel n'a encore ete enregistre dans le journal."
                 ),
                 "action": "Lancer GWAYA-Lite avec `--cascade-log` et consulter `GET /v2/jepa-x2/cascade/summary` pour mesurer le vrai ratio local vs frontier.",
@@ -335,14 +355,14 @@ def _build_proposals(metrics: dict[str, Any]) -> list[dict[str, Any]]:
             {
                 "id": "PROP-P3-RUN4-ORDER-POOLING",
                 "priority": "P1",
-                "title": "Executer Run 4 (pooling sensible a l'ordre) + bench CPU Oncologie 168 taches",
-                "suggested_branch": "ops/t4-run4-order-pooling",
+                "title": "Executer la file T4 Spot Vague 2 (`Run 4` + `Rust/Bio/Quantum DPO`) et le bench CPU Oncologie",
+                "suggested_branch": "ops/t4-wave2-queue",
                 "why_simple_fr": (
                     f"Sur Run 3, le score sur les preuves inversees est de {trev:.3f} (quasi hasard) "
                     "parce que le modele fait la moyenne des mots sans regarder l'ordre. "
-                    "PR #1177, #1187 (Run 4 T4), #1192 (harnais CPU Oncologie 0 MiB VRAM) et #1193 (porte Lean 4.33 durcie) sont dans `main`."
+                    "La file T4 Spot Vague 2 (`T4_jepa_x2_wave2_run4_b2_dpo_queue.json`, PR #1196) et le bench CPU Oncologie (PR #1192) sont prets dans `main`."
                 ),
-                "action": "Lancer sur T4 Spot `scripts/run_jepa_leanlm_run4_order_sensitive_t4.py --pool-mode mean_last_hybrid --steps 1000 --trap-neg-ratio 0.5` et sur CPU `scripts/run_jepa_leanlm_oncology_bench.py`.",
+                "action": "Lancer `python3 scripts/run_t4_benchmark_queue.py --queue artifacts/experiments/T4_jepa_x2_wave2_run4_b2_dpo_queue.json --hours 4.0` et sur CPU `scripts/run_jepa_leanlm_oncology_bench.py`.",
                 "requires_owner_approval": False,
             }
         )
@@ -350,14 +370,13 @@ def _build_proposals(metrics: dict[str, Any]) -> list[dict[str, Any]]:
         {
             "id": "PROP-P4-EXPANDED-B2-AND-DPO-REWARD",
             "priority": "P1",
-            "title": "Passer de R0 (nuls sur 8 taches) aux campagnes B2 (Verus, Quantum, BioLM) + DPO intra-cluster sur T4",
+            "title": "Analyser l'echec BioLM B2 it1 (budget GPU atteint) et passer en DPO intra-cluster rapide",
             "suggested_branch": "ops/t4-b2-nearmiss-dpo",
             "why_simple_fr": (
-                "Les recus honnetes R0 (PR #1180) montrent des gains nuls ou non significatifs sur 8 taches "
-                "(Rust -0.020, Bio +0.056 IC coupe 0, Quantum -0.003 avec 23 < 24 positifs). "
-                "Les banques B2 (PR #1181, #1183) et le DPO intra-cluster (PR #1182, #1187) sont prets dans `main`."
+                "Le run nocturne BioLM B2 (PR #1194) a consomme 4,08 h pour une seule iteration (`val_composite 65.56 -> 62.11`, `NOT_MET`, 5-graines `85.73` vs cible `94.0`). "
+                "L'entrainement direct `norm_dpo` sur candidats pre-generes (`train_jepa_x2_nearmiss_dpo_t4.py`) evite le cout d'echantillonnage en ligne."
             ),
-            "action": "Lancer `train_jepa_x2_nearmiss_dpo_t4.py` puis `score_jepa_x2_honest_auroc.py` sur les banques B2 Rust/Bio/Quantum.",
+            "action": "Executer les etapes 4-6 de `T4_jepa_x2_wave2_run4_b2_dpo_queue.json` puis scorer avec `score_jepa_x2_honest_auroc.py`.",
             "requires_owner_approval": False,
         }
     )
@@ -368,9 +387,9 @@ def _build_proposals(metrics: dict[str, Any]) -> list[dict[str, Any]]:
             "title": "Publier le lot de progres honnete JEPA-X^2 & GWAYA sur Zenodo et Hugging Face",
             "suggested_branch": "ops/publish-jepa-x2-gwaya-progress",
             "why_simple_fr": (
-                "L'assembleur fail-closed `scripts/publish_jepa_x2_gwaya_progress.py` (PR #1188) integre desormais "
-                "les recus R0 Rust/Bio/Quantum et les 3 portes GWAYA (#1190, #1193). Des que `ZENODO_TOKEN`/`HF_TOKEN` "
-                "sont fournis, on publie les scores reels et les resultats nuls sans sur-vendre."
+                "L'assembleur fail-closed `scripts/publish_jepa_x2_gwaya_progress.py` integre desormais "
+                "les recus R0 Rust/Bio/Quantum (#1180), BioLM B2 NOT_MET (#1194), et les 4 portes GWAYA (#1190, #1193, #1196). "
+                "Des que `ZENODO_TOKEN`/`HF_TOKEN` sont fournis, on publie les scores reels et les resultats nuls sans sur-vendre."
             ),
             "action": "Executer `scripts/publish_jepa_x2_gwaya_progress.py --version <v> --publish-zenodo --publish-hf`.",
             "requires_owner_approval": False,
@@ -402,14 +421,12 @@ def render_markdown(stamp_utc: str, metrics: dict[str, Any], proposals: list[dic
         lines.append(
             f"- **Enseignement GWAYA E15 (post-traitement vs RFT sur 1.5B, n=257) :** la boucle deterministe apporte **`+{e15['loop_c1_minus_c0_pt']:.2f} pt`** "
             f"(`p={e15['loop_c1_minus_c0_p']:.2e}`), contre seulement `{e15['rft_c2_minus_c0_pt']:+.2f} pt` (`p={e15['rft_c2_minus_c0_p']:.3f}`, non significatif) pour le re-entrainement RFT seul — le post-traitement domine. "
-            "Les 3 portes deterministes GWAYA (`Math PoT` + `A17 test-depth` + `Lean 4.33 kernel replay`) sont desormais portees dans `main` (PR `#1190`, `#1193`)."
+            "Les 4 briques GWAYA (`Math PoT` + `A17 test-depth` + `Lean 4.33 kernel replay` + `sandbox bwrap` + `/v2/jepa-x2/gwaya/verify`) sont fusionnees dans `main` (PR `#1190`, `#1193`, `#1195`, `#1196`)."
         )
     ab = metrics.get("alice_bob_cat_fpga_demo")
     if ab and ab.get("all_passed"):
         lines.append(
-            f"- **Demonstration pragmatique Qubits de Chat / FPGA / Lean 4 (PR #1189) :** **`{ab['lean4_theorem_count']}` theoremes Lean 4** verifies par le noyau (`0 sorry`), "
-            f"`{ab['fpga_waveforms_tested']}` formes d'onde FPGA bit-exactes (`{ab['fpga_mismatches']}` ecart, latence garantie `{ab['fpga_latency_ns']} ns`), "
-            f"`-{ab['magic_raw_state_savings_pct']}%` d'etats magiques bruts (`< 1e-12`), et `-{ab['ldpc_physical_cat_savings_pct']}%` de qubits de chat sur code produit LDPC `[40, 4, 20]`."
+            f"- **Verrouillage formel Lean 4.33 (`#1189`, `#1197`) :** **`{ab['lean4_theorem_count']}` theoremes Qubits de Chat / FPGA** (`0 sorry`, `{ab['fpga_waveforms_tested']}` formes d'onde FPGA bit-exactes a `{ab['fpga_latency_ns']} ns`, `-{ab['magic_raw_state_savings_pct']}%` etats magiques `< 1e-12`, `-{ab['ldpc_physical_cat_savings_pct']}%` qubits LDPC `[40, 4, 20]`) + **`15` theoremes Tier-A Document de pont** (`FrustrationDominanceAndPruningCert.lean`, dominance Leech `s=14` et `s=13.5`, non-forme-propre Niemeier, elagage JEPA certifie, `0 sorry`, `0 native_decide`)."
         )
     if metrics.get("seclm_cve_clean_auroc") is not None:
         lines.append(f"- **SecLM 7B (securite CVE, 145 paires propres) :** AUROC **`{metrics['seclm_cve_clean_auroc']:.4f}`** (> 92 %, objectif mature > 90 % atteint).")
@@ -421,6 +438,13 @@ def render_markdown(stamp_utc: str, metrics: dict[str, Any], proposals: list[dic
             lines.append(f"- **Entrainement de nuit NIGHT-MOE-1 (`{subj}`) :** **`+{nm[subj]['delta_vs_control_pt']:.2f} pt`** par rapport au controle (gain reel et valide).")
 
     lines.extend(["", "## 2. Ce qui n'a pas marche (ou reste a debloquer)"])
+    b2 = metrics.get("biolm_b2_t4_run")
+    if b2:
+        lines.append(
+            f"- **BioLM Amendement B2 sur Tesla T4 (PR `#1194`, `{b2.get('gpu_seconds')} s` GPU) :** **`{b2['verdict']}`** — "
+            f"aucune iteration n'a battu `v2` sur les 12 taches de validation (`val_composite` `{b2.get('start_val_composite')}` -> `{b2.get('it1_val_composite')}`, "
+            f"`selected_iteration={b2.get('selected_iteration')}`, arret : `{b2.get('stop_reason')}` ; rescore 5 graines **`{b2.get('rescore_5seed_mean')}`** vs cible `>= {b2.get('target_mean_ge')}`)."
+        )
     r3c = metrics.get("run3_control")
     r3t = metrics.get("run3_treatment")
     if r3c and r3t:
@@ -428,7 +452,7 @@ def render_markdown(stamp_utc: str, metrics: dict[str, Any], proposals: list[dic
             f"- **Run 3 LeanLM (192 pieges non vus) :** `{r3c['trap_auroc']}` (controle) vs `{r3t['trap_auroc']}` (traitement) — **pas de gain global**. "
             "Pourquoi ? Le modele fait la moyenne des mots sans regarder l'ordre, donc quand on inverse deux lignes de preuve "
             f"(`tactic_reverse`), il est a **`{(r3t.get('by_type') or {}).get('tactic_reverse')}`** (pile ou face). "
-            "Le correctif Run 4 + isolation des checkpoints est pret dans `main` (PR #1177 + #1187), en attente d'execution T4."
+            "Le correctif Run 4 + isolation des checkpoints est pret dans `main` (PR #1177 + #1187 + file Vague 2 #1196), en attente d'execution T4."
         )
     for subj in ("cyber", "maths"):
         if subj in nm and nm[subj]["verdict"] == "NO_GAIN":

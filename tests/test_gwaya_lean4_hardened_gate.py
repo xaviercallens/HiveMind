@@ -310,3 +310,22 @@ def test_server_exposes_gwaya_lean4_hardened_gate_endpoint() -> None:
         assert body_ok["status"] == "VERIFIED"
         assert body_ok["passed"] is True
         assert body_ok["type_match"] == "exact"
+
+
+def test_lean4_gate_require_bwrap_fails_closed_when_missing(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    fake_bin = tmp_path / "lean"
+    fake_bin.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+    fake_bin.chmod(0o755)
+    monkeypatch.delenv("GWAYA_ALLOW_UNISOLATED", raising=False)
+    monkeypatch.setattr("hivemind.jepa.gwaya_sandbox.find_bwrap_binary", lambda _p=None: None)
+    v = evaluate_gwaya_lean4_hardened_gate(
+        "theorem bwrap_demo : True := trivial\n",
+        "theorem bwrap_demo : True := by sorry",
+        lean_bin=fake_bin,
+        require_bwrap=True,
+    )
+    assert v.status == "UNVERIFIED"
+    assert v.passed is False
+    assert v.reason == "sandbox_unavailable"

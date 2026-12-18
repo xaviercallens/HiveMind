@@ -143,12 +143,14 @@ def test_run_in_sandbox_fail_closed_fallback_files_and_timeout(
     assert probes["stderr_scrubbed"] is True
 
 
-def test_bwrap_exec_branch_via_shell_wrapper(tmp_path: Path) -> None:
+def test_bwrap_exec_branch_via_shell_wrapper(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     # Verify the bwrap branch builds argv and executes cleanly with a tiny POSIX sh wrapper in tmp_path
     wrapper = tmp_path / "bwrap_wrapper_cli"
     wrapper.write_text("#!/bin/sh\necho ok\n", encoding="utf-8")
     wrapper.chmod(0o755)
     assert find_bwrap_binary(wrapper) == str(wrapper.resolve())
+    assert is_bwrap_available(wrapper) is True
+    # Cached second call hits _BWRAP_PROBE_CACHE cleanly
     assert is_bwrap_available(wrapper) is True
 
     res = run_in_gwaya_sandbox(
@@ -157,6 +159,36 @@ def test_bwrap_exec_branch_via_shell_wrapper(tmp_path: Path) -> None:
         allow_rlimit_fallback=False,
     )
     assert res.success is True and res.isolation_mode == "bwrap" and res.stdout.strip() == "ok"
+
+    # Verify for_python=True invokes build_bwrap_argv(for_python=True) without /bin/bash -c or duplicate -I
+    argv_dump = tmp_path / "bwrap_argv_dump"
+    argv_dump.write_text('#!/bin/sh\nprintf "%s\\n" "$@"\n', encoding="utf-8")
+    argv_dump.chmod(0o755)
+    py_res = run_in_gwaya_sandbox(
+        [sys.executable, "-I", "pot.py"],
+        files={"pot.py": "print(42)\n"},
+        for_python=True,
+        mount_proc=True,
+        bwrap_bin=argv_dump,
+        allow_rlimit_fallback=False,
+    )
+    assert py_res.success is True and py_res.isolation_mode == "bwrap"
+    dumped_lines = py_res.stdout.splitlines()
+    assert "--proc" in dumped_lines
+    assert "/bin/bash" not in dumped_lines
+    assert dumped_lines[-2:] == ["-I", "pot.py"]
+
+    # Simulate Ubuntu AppArmor blocking bwrap namespaces (binary present, probe returns non-zero)
+    blocked_bwrap = tmp_path / "bwrap_blocked"
+    blocked_bwrap.write_text("#!/bin/sh\necho 'bwrap: Permission denied' >&2\nexit 1\n", encoding="utf-8")
+    blocked_bwrap.chmod(0o755)
+    monkeypatch.delenv(ALLOW_UNISOLATED_ENV, raising=False)
+    monkeypatch.setattr("hivemind.jepa.gwaya_sandbox.find_bwrap_binary", lambda p=None: str(blocked_bwrap.resolve()))
+    assert is_bwrap_available() is False
+    refused = run_in_gwaya_sandbox([sys.executable, "-I", "-c", "print(1)"], allow_rlimit_fallback=False)
+    assert refused.success is False and refused.isolation_mode == "refused_no_bwrap"
+    fallback = run_in_gwaya_sandbox([sys.executable, "-I", "-c", "print(42)"], allow_rlimit_fallback=True)
+    assert fallback.success is True and fallback.isolation_mode == "rlimit_subprocess" and fallback.stdout.strip() == "42"
 
 
 def test_t4_wave2_queue_json_integrity_and_dry_run_preflight() -> None:

@@ -198,3 +198,25 @@ def test_math_pot_gate_require_bwrap_fails_closed_when_missing(monkeypatch: pyte
     assert v.verdict == "UNVERIFIED"
     assert v.accepted is False
     assert v.reason == "sandbox_unavailable"
+
+
+def test_math_pot_gate_uses_for_python_and_proc_in_bwrap(monkeypatch: pytest.MonkeyPatch) -> None:
+    from hivemind.jepa.gwaya_sandbox import SandboxRunResult
+
+    seen: dict[str, object] = {}
+
+    def _capture_sandbox(cmd, **kwargs):
+        seen["cmd"] = list(cmd)
+        seen.update(kwargs)
+        return SandboxRunResult(True, "42\n", "", False, "bwrap", 0, 1.0)
+
+    monkeypatch.setattr("hivemind.jepa.gwaya_sandbox.is_bwrap_available", lambda *_a, **_k: True)
+    monkeypatch.setattr("hivemind.jepa.gwaya_sandbox.run_in_gwaya_sandbox", _capture_sandbox)
+    v = evaluate_gwaya_math_pot_gate(
+        "Answer: \\boxed{42}",
+        "```python\nprint(6 * 7)\n```",
+    )
+    assert v.verdict == "VERIFIED" and v.accepted is True
+    assert seen["for_python"] is True
+    assert seen["mount_proc"] is True
+    assert seen["cmd"][-1] == "pot.py"

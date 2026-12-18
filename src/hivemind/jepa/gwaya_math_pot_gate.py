@@ -386,16 +386,17 @@ def run_pot_in_isolated_subprocess(
         raise ValueError("timeout_s must be in [0.2, 30.0]")
     cpu_limit = max(1, int(timeout_s) + 1)
 
-    from hivemind.jepa.gwaya_sandbox import find_bwrap_binary, run_in_gwaya_sandbox
+    from hivemind.jepa.gwaya_sandbox import is_bwrap_available, run_in_gwaya_sandbox
 
-    if require_bwrap or find_bwrap_binary() is not None:
+    if require_bwrap or is_bwrap_available():
         sbx = run_in_gwaya_sandbox(
             [sys.executable, "-I", "pot.py"],
             files={"pot.py": code},
             timeout_s=float(timeout_s),
             cpu_s=cpu_limit,
             fsize_mb=1,
-            mount_proc=False,
+            mount_proc=True,
+            for_python=True,
             allow_rlimit_fallback=not require_bwrap,
         )
         return sbx.success, sbx.stdout, sbx.stderr, sbx.timed_out

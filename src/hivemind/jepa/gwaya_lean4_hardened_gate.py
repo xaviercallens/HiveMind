@@ -380,9 +380,9 @@ def _run_lean_subprocess(
     cpu_limit = max(5, int(2 * timeout_s) + 10)
     fsize_limit = _MAX_OLEAN_BYTES
 
-    from hivemind.jepa.gwaya_sandbox import find_bwrap_binary, run_in_gwaya_sandbox
+    from hivemind.jepa.gwaya_sandbox import is_bwrap_available, run_in_gwaya_sandbox
 
-    if require_bwrap or find_bwrap_binary() is not None:
+    if require_bwrap or is_bwrap_available():
         sbx = run_in_gwaya_sandbox(
             cmd,
             work_dir=work_dir,
@@ -439,12 +439,12 @@ def _compile_lean_olean(
         cmd = [
             str(lean_bin),
             "--root",
-            str(work),
+            ".",
             "-M",
             str(int(mem_mb)),
             "-o",
-            str(olean_file),
-            str(lean_file),
+            f"{module_name}.olean",
+            f"{module_name}.lean",
         ]
         ok, out, err, timed_out = _run_lean_subprocess(
             cmd, work, timeout_s, lean_path_env, ro_binds=ro_binds, require_bwrap=require_bwrap
@@ -616,7 +616,7 @@ def evaluate_gwaya_lean4_hardened_gate(
         cand_olean.write_bytes(cand_blob)
         ref_olean.write_bytes(ref_blob)
         _, out, err, timed_out = _run_lean_subprocess(
-            [str(resolved_bin), "--run", str(check_lean), nonce, target, str(cand_olean), str(ref_olean)],
+            [str(resolved_bin), "--run", "Check.lean", nonce, target, "Cand.olean", "Ref.olean"],
             work,
             timeout_s,
             lean_path_env,

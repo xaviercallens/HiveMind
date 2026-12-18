@@ -112,3 +112,13 @@ Reading:
 - **Christmas target (overall ≥ 0.70, `lemma_subst` ≥ 0.60, ≥ +0.05 over a control):** met on the first two (0.704, 0.644; the CI [0.652, 0.756] still contains 0.70); on the third only against Run 3's non-matched control (+0.066), not against the matched Run 4 control (+0.006). Reported as **partially met, with that caveat**.
 
 Receipts: `E_JEPAX_RUN4_ORDER_SENSITIVE_CONTROL_2026-12-18.json`, `E_JEPAX_RUN4_ORDER_SENSITIVE_TREATMENT_2026-12-18.json`.
+
+## Run 5: LeanLM order-sensitive pooling, 2,000 steps (written 18 Dec 2026 22:40, before the run)
+
+Motivation: in Run 4 the unseen-trap AUROC was still rising at the last evaluation (control 0.6857 → 0.6978 and treatment 0.7008 → 0.7039 between steps 800 and 1,000), and the trap-family negatives added only +0.006. The cheapest next question is whether more steps close the gap to the registered Run 4 gate (overall ≥ 0.72). No code changes: `scripts/run_jepa_leanlm_run4_order_sensitive_t4.py` with `--steps 2000`.
+
+- **Arm:** `treatment` only (the arm the Run 4 gate was written for), `mean_last_hybrid` pooling, 2,000 steps, seed 20261202, same 192 unseen trap v3 traps, final milestone, no selection, one run. **Separate output directory** (`run11_longer_steps`) so Run 4's receipts and checkpoints are not touched.
+- **Gate (same as Run 4, fixed here):** overall ≥ 0.72 and `tactic_reverse` ≥ 0.65 and CVE reward AUROC not more than 0.02 below Run 3's control (0.850) and prose NLL drift ≤ +0.005 with ‖BAV₀ᵀ‖ < 1e-5.
+- **Reading rule:** the AUROC at each 200-step milestone is reported, so the curve from step 1,000 to 2,000 can be compared with Run 4's. A rise of less than 0.01 between steps 1,000 and 2,000 is reported as a plateau.
+- **Budget:** about 4.5 GPU-hours (Run 4: about 2.1 h per 1,000 steps). HiveMind's GPU users are paused for the window and restored automatically. No repeat; "not met" will be reported as such.
+- **Limit stated now:** one seed, 192 traps (CI about ±0.05); a difference of a few hundredths from Run 4 is inside the noise, which is why the registered reading is the milestone curve and the gate, not a point comparison.

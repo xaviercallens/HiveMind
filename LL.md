@@ -3,6 +3,37 @@
 Short, measured lessons from HiveMind operations. Each entry says what happened, the evidence, and the rule we now follow.
 Newest first. Add an entry when something costs time, breaks a rule, or misleads a reader.
 
+## LL-2026-12 — JEPA-X reading of an external paper, and a paused loop (18–19 December 2026)
+
+Context: the owner asked for an analysis of Balestriero & LeCun (arXiv:2610.39302) as a lever for JEPA-X², then a JEPA-X³ plan.
+
+### 1. Quote the audited figure, not the published one
+
+- What happened: the first analysis took QuantumLM 51.41 and SecLM 81.80 as the "lagging domains". The repository had already corrected both on 13 to 14 Dec: 15 of the 51.41 points are file-presence checks, and 81.80 is Pass@8 6/8 on n = 8.
+- Evidence: `docs/roadmap/JEPA_X_MULTI_DOMAIN_ROADMAP_2026.md` §0b. The owner's request to "review the figures" caught it.
+- Rule: before building a plan on a score, grep the repository for its audit line and use the corrected value with its N and CI. A lag that comes from the instrument is fixed by the instrument first.
+
+### 2. Separate the headline comparison from the controlled one
+
+- What happened: the paper's headline is a 109M encoder beating a 72B model. The controlled result is the same encoder and texts under three objectives (0.184, 0.111, 0.088). The 42x is in samples, 14x in tokens.
+- Rule: when importing a result, quote the matched-control number, state the unit (samples or tokens), and never repeat a headline ratio as a HiveMind claim.
+
+### 3. Negatives are not the lever; check what actually moved
+
+- What happened: in Run 4 the AUROC gain (0.638 to 0.70) came from 1,000 steps and hybrid pooling; the trap negatives added +0.006. Good views change the positives, which Run 4 did not test.
+- Rule: every new objective gets a step-matched and token-matched control, plus a surface-matched control, so a gain is not credited to the idea when the budget explains it (arm C in E17).
+
+### 4. A theorem is not a transfer result
+
+- What happened: the platonic result assumes a finite world, injective renderings and a spectral gap, shown on text and images. We have about 100 to 130 verified candidates per domain bank.
+- Rule: write the limits (view independence, synthetic domain, finite-sample regime, alignment is not generation) in the pre-registration before the run, and add a spectral-gap gate that can stop the run with no training.
+
+### 5. Pause means pause
+
+- What happened: on "stop the loop" we left PRs 1201 and 1202 unmerged and started no VM, and did only analysis and documents.
+- Rule: while the loop is paused, produce documents and pre-registrations only; merges, GPU runs and new code PRs wait for an explicit restart.
+
+
 ## LL-2026-11 — CrowdGPT × HiveMind weekend (14–15 November 2026)
 
 Context: a joint training weekend with CrowdGPT (Vxtzq) on the dense 1 B model Crowd-v1. HiveMind offered its Tesla T4

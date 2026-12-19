@@ -122,3 +122,31 @@ Motivation: in Run 4 the unseen-trap AUROC was still rising at the last evaluati
 - **Reading rule:** the AUROC at each 200-step milestone is reported, so the curve from step 1,000 to 2,000 can be compared with Run 4's. A rise of less than 0.01 between steps 1,000 and 2,000 is reported as a plateau.
 - **Budget:** about 4.5 GPU-hours (Run 4: about 2.1 h per 1,000 steps). HiveMind's GPU users are paused for the window and restored automatically. No repeat; "not met" will be reported as such.
 - **Limit stated now:** one seed, 192 traps (CI about ±0.05); a difference of a few hundredths from Run 4 is inside the noise, which is why the registered reading is the milestone curve and the gate, not a point comparison.
+
+## Run 5 result (18 Dec 22:35 – 19 Dec 02:40 Paris, T4, 4.0 GPU-hours): **gate NOT MET; the curve has plateaued**
+
+Run as registered (commit `bfef9420`): treatment arm, `mean_last_hybrid`, 2,000 steps, seed 20261202, same 192 unseen trap v3 traps, final milestone, one run, separate output directory.
+
+| | Run 4 treatment (1,000 steps) | Run 5 (2,000 steps) |
+|---|---|---|
+| Overall AUROC | 0.704 [0.652, 0.756] | **0.715** [0.664, 0.766] |
+| `swap_nearest` | 0.789 | 0.800 |
+| `lemma_subst` | 0.644 | 0.666 |
+| `tactic_reverse` | 0.553 | 0.571 |
+| CVE reward AUROC / pair accuracy | 0.914 / 96.5 % | **0.944** / 98.0 % |
+| WikiText / LAMBADA NLL drift | −0.0002 / −0.0020 | **+0.0047** / −0.0033 |
+| RankMe | 110.0 | 110.3 |
+
+Milestone curve, overall AUROC every 200 steps: 0.652, 0.689, 0.685, 0.702, 0.718, 0.713, 0.715, 0.718, **0.720** (step 1,800), 0.715. `tactic_reverse` ranged 0.46–0.58 throughout; WikiText drift rose at nearly every milestone, from −0.0007 to +0.0047.
+
+Registered gate: overall ≥ 0.72 → **0.715, no** (best milestone 0.720 at step 1,800, also below); `tactic_reverse` ≥ 0.65 → **0.571, no**; CVE AUROC not more than 0.02 below 0.850 → yes (+0.094); prose drift ≤ +0.005 → yes, by 0.0003; ‖BAV₀ᵀ‖ < 1e-5 → yes (4.4e-7 at the last printed milestone). **Not met.** No repeat.
+
+Reading rule applied: the rise from step 1,000 (0.718) to step 2,000 (0.715) is below 0.01, so this is reported as a **plateau**, at about 0.715–0.72.
+
+Consequences:
+- **More steps will not reach 0.72 and cannot be afforded:** the AUROC does not rise any more, and the WikiText drift is 0.0003 from the zero-forget limit. Any further gain has to come from the method, not from training time.
+- **Order sensitivity is not delivered by the pooling alone:** `tactic_reverse` stays near 0.57 although the pooled representation reacts to reversal in a probe (0.91). A model that reads tactic order needs a different signal (for example a loss on reversed-step pairs, or a sequence-level head).
+- **Christmas target for LeanLM (overall ≥ 0.70, `lemma_subst` ≥ 0.60, ≥ +0.05 over a control):** the point estimates (0.715, 0.666) meet the first two, but the lower CI bound of the overall figure (0.664) is under 0.70, and the +0.05 holds only against Run 3's non-matched control (+0.077), not against a matched control. Reported as **partially met, not statistically established**.
+- Run 4's CVE result improved too (0.944), with no loss of pair accuracy.
+
+Receipt: `E_JEPAX_RUN5_ORDER_SENSITIVE_2000_STEPS_2026-12-19.json`.

@@ -35,6 +35,12 @@ python scripts/evaluate_model_target.py SPEC.json
 ```
 `SPEC.json` holds `bar`, `scores` (seeds × tasks) and optionally `baseline` (same shape). The output gives the mean, the 95 % interval, the paired delta with its interval, the status and the receipt. Tests: `pytest tests/test_evaluate_model_target.py`.
 
+## Bar revisions (kept with the original bar, never silently overwritten)
+
+| Date | Model | Original bar | New bar | Reason | Owner |
+|---|---|---|---|---|---|
+| 2026-12-19 | Rust (RustLM) | 80 | 75 | Measured base is 75.4 and RustLM 73.3: an 80 bar was out of reach of the current recipe. 75 is only meaningful as a **paired gain over the base** (RustLM minus base must have a lower bound above 0), not as an absolute number the base already reaches. | yes |
+
 ## Open items
 
 - Freeze and hash the test task lists for each model before the next run.

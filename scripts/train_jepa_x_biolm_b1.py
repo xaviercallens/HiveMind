@@ -37,6 +37,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--stage-a-steps", type=int, default=20)
     ap.add_argument("--num-samples", type=int, default=8)
     ap.add_argument("--min-free-vram-mib", type=int, default=11800)
+    ap.add_argument("--checkpoint-every", type=int, default=0, help="resumable checkpoint after every N iterations (0 = off)")
+    ap.add_argument("--resume-from", type=Path, default=None, help="resume from this checkpoint (same run only)")
     args = ap.parse_args(argv)
 
     import torch
@@ -149,7 +151,24 @@ def main(argv: list[str] | None = None) -> int:
     cont = [(tk.prompt, loop.format_task_continuation(tk.prompt, tk.reference_code, "bio", eos_token=eos))
             for tk in train_tasks if tk.reference_code]
     stop_reason = "max_iters"
-    for it in range(1, args.max_iters + 1):
+    from hivemind.jepa import training_checkpoint as _tc
+    fingerprint = _tc.run_fingerprint(script="train_jepa_x_biolm_b1", tasks_sha=payload.get("tasks_sha256"), start=str(args.start_checkpoint),
+                                      max_iters=args.max_iters, stage_a=args.stage_a_steps, num_samples=args.num_samples, seed=20261213)
+    ckpt_path = args.out.parent / "b1_resume.pt"
+    start_iter = 1
+    resumed = _tc.load_resume(args.resume_from or ckpt_path, fingerprint=fingerprint) if (args.checkpoint_every or args.resume_from) else None
+    if resumed is not None:
+        with torch.no_grad():
+            for k, m in lora.items():
+                m.lora_A.copy_(resumed["trainable"]["lora"][k]["lora_A"].to(device=m.lora_A.device, dtype=m.lora_A.dtype))
+                m.lora_B.copy_(resumed["trainable"]["lora"][k]["lora_B"].to(device=m.lora_B.device, dtype=m.lora_B.dtype))
+        opt.load_state_dict(resumed["optimizer"])
+        ex = resumed["extra"]
+        best, best_state, history = ex["best"], resumed["trainable"]["best_state"], list(resumed["history"])
+        gpu_t0 = time.perf_counter() - float(ex.get("gpu_seconds_before", 0.0))
+        start_iter = int(resumed["step"]) + 1
+        print(f"resumed after iteration {resumed['step']}", flush=True)
+    for it in range(start_iter, args.max_iters + 1):
         if time.perf_counter() - gpu_t0 >= args.gpu_budget_seconds:
             stop_reason = f"gpu budget reached before iteration {it}"
             break
@@ -219,6 +238,10 @@ def main(argv: list[str] | None = None) -> int:
         if improved:
             best, best_state = v, snapshot()
         args.out.write_text(json.dumps({"partial": True, "history": history}, indent=1, default=str), encoding="utf-8")
+        if args.checkpoint_every and _tc.should_checkpoint(it, args.checkpoint_every, args.max_iters):
+            _tc.save_resume(ckpt_path, step=it, fingerprint=fingerprint,
+                            trainable={"lora": snapshot(), "best_state": best_state}, optimizer=opt, rng=None,
+                            history=history, extra={"best": best, "gpu_seconds_before": time.perf_counter() - gpu_t0})
 
     with torch.no_grad():
         for k, m in lora.items():

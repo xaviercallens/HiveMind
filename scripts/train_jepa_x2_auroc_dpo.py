@@ -265,6 +265,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--compare-checkpoint", type=Path, default=None,
                     help="an already trained checkpoint to score on the same sets (e.g. the Quantum-only DPO) for a paired comparison")
     ap.add_argument("--out-dir", type=Path, default=CKPT_DIR / "x2_auroc_dpo")
+    ap.add_argument("--checkpoint-every", type=int, default=0, help="resumable checkpoint every N steps (0 = off)")
+    ap.add_argument("--resume-from", type=Path, default=None, help="resume a single domain from this checkpoint (same run only)")
     ap.add_argument("--out", type=Path, required=True)
     args = ap.parse_args(argv)
 
@@ -381,8 +383,24 @@ def run_training(args: argparse.Namespace) -> int:
         best_state, best_step = snapshot(), 0
         opt = torch.optim.AdamW(params, lr=args.lr, weight_decay=0.01)
         rng = random.Random(SEED)
+        from hivemind.jepa import training_checkpoint as _tc
+        fingerprint = _tc.run_fingerprint(script="train_jepa_x2_auroc_dpo", domain=domain, start=START[domain], lr=args.lr,
+                                          beta=args.beta, sft_anchor=args.sft_anchor, steps=args.steps, eval_every=args.eval_every,
+                                          seed=SEED, pairs=len(pairs), val=len(rows["val"]))
+        ckpt_path = args.out_dir / f"resume_{domain}.pt"
+        start_step = 1
+        resumed = _tc.load_resume(args.resume_from or ckpt_path, fingerprint=fingerprint) if (args.checkpoint_every or args.resume_from) else None
+        if resumed is not None:
+            set_adapter(resumed["trainable"]["state"])
+            opt.load_state_dict(resumed["optimizer"])
+            _tc.restore_rng(rng, resumed["rng_state"])
+            ex = resumed["extra"]
+            best_val, best_step, best_state = ex["best_val"], ex["best_step"], ex["best_state"]
+            history = list(resumed["history"])
+            start_step = int(resumed["step"]) + 1
+            print(f"[{domain}] resumed from step {resumed['step']}", flush=True)
         model.train()
-        for step in range(1, args.steps + 1):
+        for step in range(start_step, args.steps + 1):
             if time.perf_counter() - t_dom > args.gpu_budget_seconds:
                 history.append({"step": step, "stopped": "gpu budget"})
                 break
@@ -401,6 +419,9 @@ def run_training(args: argparse.Namespace) -> int:
             opt.step()
             for m in lora.values():
                 m.project_in_place()
+            if args.checkpoint_every and _tc.should_checkpoint(step, args.checkpoint_every, args.steps):
+                _tc.save_resume(ckpt_path, step=step, fingerprint=fingerprint, trainable={"state": snapshot()}, optimizer=opt,
+                                rng=rng, history=history, extra={"best_val": best_val, "best_step": best_step, "best_state": best_state})
             if step % args.eval_every == 0 or step == args.steps:
                 evict_vram()
                 score(rows["val"], "cur_score")

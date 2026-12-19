@@ -125,6 +125,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--seed", type=int, default=20261217)
     ap.add_argument("--skip-gwaya-filter", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--checkpoint-every", type=int, default=0, help="save a resumable checkpoint every N steps (0 = only at the end)")
+    ap.add_argument("--resume-from", type=Path, default=None, help="resumable checkpoint to continue from (same run only)")
     args = ap.parse_args(argv)
 
     if not (60 <= args.max_gpu_seconds <= MAX_GPU_SECONDS_CAP):
@@ -262,9 +264,28 @@ def main(argv: list[str] | None = None) -> int:
         comp_lp = tok_lp[max(p_len - 1, 0) :]
         return comp_lp.mean().unsqueeze(0)
 
+    from hivemind.jepa import training_checkpoint as _tc
+
     rng = _random.Random(args.seed)
     history: list[dict[str, float]] = []
-    for step in range(1, args.steps + 1):
+    start_step = 1
+    fingerprint = _tc.run_fingerprint(
+        script="train_jepa_x2_nearmiss_dpo_t4", domain=args.domain, scale=args.scale, backbone=backbone_id,
+        warmstart=args.warmstart_ckpt, mode=args.mode, beta=args.beta, gamma=args.gamma, lr=args.lr, seed=args.seed,
+        steps=args.steps, candidates=str(args.candidates), max_pairs=args.max_pairs_per_cluster,
+    )
+    ckpt_path = args.output_dir / f"{args.domain}_{args.mode}_resume.pt"
+    resume_path = args.resume_from or ckpt_path
+    resumed = _tc.load_resume(resume_path, fingerprint=fingerprint) if args.checkpoint_every or args.resume_from else None
+    if resumed is not None:
+        from peft import set_peft_model_state_dict
+        set_peft_model_state_dict(model, resumed["trainable"])
+        opt.load_state_dict(resumed["optimizer"])
+        _tc.restore_rng(rng, resumed["rng_state"])
+        history = list(resumed["history"])
+        start_step = int(resumed["step"]) + 1
+        print(f"resumed from step {resumed['step']} ({resume_path})", flush=True)
+    for step in range(start_step, args.steps + 1):
         if time.monotonic() - t0 >= args.max_gpu_seconds:
             break
         pair = rng.choice(train_pairs)
@@ -285,6 +306,10 @@ def main(argv: list[str] | None = None) -> int:
         opt.step()
         if step % 25 == 0 or step == args.steps:
             history.append({"step": float(step), **metrics})
+        if args.checkpoint_every and _tc.should_checkpoint(step, args.checkpoint_every, args.steps):
+            from peft import get_peft_model_state_dict
+            _tc.save_resume(ckpt_path, step=step, fingerprint=fingerprint, trainable=get_peft_model_state_dict(model),
+                            optimizer=opt, rng=rng, history=history)
 
     adapter_dir = args.output_dir / f"jepa_{args.domain}_{args.mode}_{args.scale}_adapter"
     model.save_pretrained(adapter_dir)

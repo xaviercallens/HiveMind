@@ -79,7 +79,7 @@ Source: `docs/roadmap/JEPA_X_MULTI_DOMAIN_ROADMAP_2026.md` §0b and `docs/E_JEPA
 
 ### Christmas targets (owner-approved 2026-12-14, `docs/E_JEPAX_CHRISTMAS_TARGETS_PREREGISTRATION.md`)
 
-- [ ] LeanLM trap v3 AUROC ≥ 0.70, lemma substitution ≥ 0.60. Run 3 (16 Dec): NOT MET, control 0.638 and treatment 0.637 [0.58, 0.69] on 192 unseen traps; trap negatives add nothing and tactic order stays at chance (mean pooling). Next: an order-sensitive encoder.
+- [ ] LeanLM trap v3 AUROC ≥ 0.70, lemma substitution ≥ 0.60 on unseen theorems. Run 4 (1,000 steps) 0.704 and Run 5 (2,000 steps) 0.715 [0.664, 0.766]; lemma 0.666; tactic_reverse 0.571; plateau, and WikiText drift +0.0047 is at the zero-forget limit. Point estimates meet the targets, the CI does not exclude 0.70, and the +0.05 holds only against a non-matched control. **Partially met.** Next: a signal for step order (reversed-pair loss or sequence-level head), not more steps.
 - [ ] SecLM CVE AUROC ≥ 0.94 on the deduplicated pairs (today 0.926).
 - [ ] BioLM composite ≥ 88, 5-seed mean, with ≥ 12 validation tasks (today 85.48).
 - [ ] QuantumLM composite ≥ 45 on the corrected scale (real local checks). 18 Dec: AUROC-DPO v1 failed generation (27.7); the Agora-data combination keeps generation (34.9 vs 36.4, gate 34.41) and ranks better (+0.10 historical, +0.066 on 23 blind Agora tasks), but the corrected composite is ~34.9, so **not met**. Next: a recipe that raises generation itself (pass-rate targeted), not only ranking.

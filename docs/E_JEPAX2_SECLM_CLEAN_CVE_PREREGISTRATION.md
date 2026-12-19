@@ -30,3 +30,21 @@ Criterion 2 alone is reported as **met / not met**; the stage is "usable" only i
 - One training run, about 45 minutes on the T4 (160 steps × 2 pairs of 7B forward and backward passes, plus the reference and scoring passes) and one generation check for each state.
 - No repeat with other seeds or steps. "Not met" is reported as such, with the clean-145 numbers and the generation numbers side by side.
 - Limits stated now: the clean test is 145 pairs (CI about ±0.02 at this AUROC); the start checkpoint was refined after a look at the 200 test pairs, so its published figure is optimistic; the generation check uses 8 tasks, which is coarse (one task = 12.5 points of pass rate).
+
+## Result (19 Dec 2026, 07:00–08:07 Paris, T4, as registered): **NOT USABLE**
+
+Run as registered (commit `e0a7f5ff`): 160 steps, lr 1e-5, chosen-NLL anchor 1.0, seed 20261219, 3,332 clean training pairs, selection on the 200 validation pairs. Best validation state at step 120 (validation AUROC 0.9286 at step 0 → 0.9353 at step 160, the last state was not selected as it did not beat the best by 0.003 at its point of selection; the step-120 state was kept).
+
+| | Start (SecLM 7B) | Trained (step 120) | Paired Δ, 95 % CI |
+|---|---|---|---|
+| **145 clean test pairs (primary)** | 0.9257 [0.896, 0.952] | 0.9226 [0.892, 0.951] | −0.003 [−0.018, +0.012] |
+| 200 test pairs | 0.9375 [0.915, 0.957] | 0.9363 [0.913, 0.957] | −0.001 [−0.013, +0.010] |
+
+Gates: clean AUROC ≥ 0.94 → **no**; Δ CI lower bound > 0 → **no**; zero-forget → **yes** (‖BAV₀ᵀ‖ 4.9e-7, WikiText −0.0004, LAMBADA −0.0008); generation ASan/PoC Pass@8 → 1 of 8 against 2 of 8 at the start, which is **within** the registered tolerance of one task, so the rule reports "not regressed". Overall verdict: **not usable**, and no checkpoint is kept.
+
+Reading:
+- The clean-split refresh did not move the CVE AUROC: the model is at its published level, and the 0.94 target was not reached on the clean pairs. The difference from the published 0.9375 is the leakage effect measured in the 13 Dec audit, not a gain that was lost.
+- The generation check dropped from 2 to 1 task. The registered tolerance accepts this, but it is the single number that most argues against this stage, and 8 tasks cannot separate a one-task change from noise. Stated as is.
+- Not repeated, as registered. The SecLM CVE target stays open; a next attempt needs a different signal than the same DPO objective.
+
+Receipt: `E_JEPAX2_SECLM_CLEAN_CVE_RESULTS_2026-12-19.json` (per-pair rewards included).

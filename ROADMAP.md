@@ -29,6 +29,24 @@ Corrected figures are in [`docs/roadmap/JEPA_X_MULTI_DOMAIN_ROADMAP_2026.md` §0
 
 ---
 
+## 🧭 JEPA-X³ plan: good views and a shared latent space (proposed 2026-12-19, pre-registered, **not run**)
+
+Source: Balestriero & LeCun, arXiv:2610.39302 (read through the abstract and secondary analyses). Pre-registration: [`docs/E_JEPAX3_GOOD_VIEWS_PREREGISTRATION.md`](docs/E_JEPAX3_GOOD_VIEWS_PREREGISTRATION.md), SHA-256 `883e848282498967db6d73157b978fdc318f652fce4e052c4e0286c0f8fef25a` at the time of writing; later changes are amendments at the end of that file.
+
+Honest framing: the paper proves alignment for good views under idealized assumptions and shows it on text/image. It says nothing about code quality or Pass@8. The Quantum "lag" (51.41) includes 15 file-presence points, and the Security 81.80 is Pass@8 6/8 on n = 8, so neither is evidence of a representation gap. JEPA-X³ is therefore a hypothesis to test, not a result.
+
+| Phase | Content | Needs | State |
+|---|---|---|---|
+| X3-0 | Real Qiskit/Stim/QuTiP checks replace the 15 file-presence points; re-baseline, N >= 48 | CPU | open |
+| X3-1 | Oracle-verified views, weighted positive graph, spectral-gap check (delta >= 0.05) | CPU | open |
+| X3-2 (E17) | 3 arms (good views, bad views, surface-matched) x 3 seeds, <= 125M encoder, gates G0 to G4 | owner "go", T4 Spot <= 3 h | pre-registered, not run |
+| X3-3 | Pass@8 with the 2-turn loop, one specialist | only if E17 is MET | needs its own pre-registration |
+| X3-4 | INT8 router replacing the :8096 embedder; orthogonal Q among specialists (routing and critique, not weight fusion) | only after X3-3 | needs its own pre-registration |
+
+JEPA-X³ is a representation, critic and router core coupled to the existing generators; it does not generate code by itself. SecLM joins only once a deduplicated N >= 48 patch benchmark exists. A NOT_MET is published like a MET.
+
+---
+
 ## 🧭 0. Operating Model (from 2026-10-23): Scientific Lead & Engineering Coordinator
 
 | Role | Who | Owns | Does not own |

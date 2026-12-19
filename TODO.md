@@ -86,6 +86,18 @@ Source: `docs/roadmap/JEPA_X_MULTI_DOMAIN_ROADMAP_2026.md` §0b and `docs/E_JEPA
 - [ ] PhysLM composite ≥ 85, 5-seed mean (re-score today).
 - [ ] CHALLENGE-X M4.2 RankMe > 20 (the test is a synthetic linear toy; owner to decide whether to redefine it on a real adapter).
 
+## JEPA-X³ good-views plan, 2026-12-19 (hand-added; not from issues)
+
+Source: [`docs/E_JEPAX3_GOOD_VIEWS_PREREGISTRATION.md`](docs/E_JEPAX3_GOOD_VIEWS_PREREGISTRATION.md) (E17). Nothing below is run; the loop is paused until the owner restarts it.
+
+- [ ] X3-0: replace the 15 file-presence points of the QuantumLM composite by real Qiskit/Stim/QuTiP checks and re-baseline the 5-seed mean on N >= 48 tasks (CPU).
+- [ ] X3-1: generate unitary classes and views, verify every pair with the matrix oracle, build the weighted positive graph, check the eigengap delta >= 0.05 and >= 64 components (CPU). Stop as NOT RUN if it fails.
+- [ ] X3-2 (E17): owner "go", then 3 arms x 3 seeds on a Spot T4 (<= 3 h, >= 4,300 MiB VRAM kept free, delete the VM after), score validation once and test once, publish the receipt whatever the verdict.
+- [ ] X3-3: Pass@8 with the 2-turn loop on one specialist. Only if E17 is MET; needs a new pre-registration.
+- [ ] X3-4: INT8 router for the :8096 embedder and orthogonal Q among specialists. Only after X3-3; needs a new pre-registration.
+- [ ] SecLM: build a deduplicated patch benchmark with N >= 48 tasks (the 81.80 comes from n = 8) before SecLM enters any good-views test.
+- [ ] Owner: decide the "go" for X3-2 and whether the paused loop restarts first with the merge of PRs 1201 and 1202.
+
 ## Incidents (1)
 
 - [ ] issue 487: [Incident] RTX 2070 failover orchestrator re-pointed all 42 producers to a dead tunnel while the T4 was reachable (2026-11-02 06:28Z onward)

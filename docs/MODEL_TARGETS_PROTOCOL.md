@@ -40,6 +40,7 @@ python scripts/evaluate_model_target.py SPEC.json
 | Date | Model | Original bar | New bar | Reason | Owner |
 |---|---|---|---|---|---|
 | 2026-12-19 | Rust (RustLM) | 80 | 75 | Measured base is 75.4 and RustLM 73.3: an 80 bar was out of reach of the current recipe. 75 is only meaningful as a **paired gain over the base** (RustLM minus base must have a lower bound above 0), not as an absolute number the base already reaches. | yes |
+| 2026-12-20 | LeanLM (Run 8 40-trap set, paired) | 70 absolute (Run 5 trap-v3 set) | paired gain ≥ +0.02 on the Run 8 40-trap set, lower 95 % bound > 0 | Run 5's 0.715 was measured on the trap-v3 set, not the Run 8 set. A single seed of Run 9 gives 0.642 against a base of 0.548 on the same set, so 70 cannot be compared with it. A small, paired and honest gain is the realistic bar for this recipe. | yes (owner request) |
 
 ## Open items
 

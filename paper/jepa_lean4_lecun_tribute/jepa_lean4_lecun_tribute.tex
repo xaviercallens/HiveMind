@@ -703,6 +703,57 @@ Our controlled factorial identifies why auxiliary JEPA/STP losses had minimal in
 \end{enumerate}
 
 % ============================================================================
+\section{December 2026 Update (20 December 2026): Ranking Near-Misses, Gates That Could Not Be Passed, and What Is Not Yet Shown}
+\label{sec:dec2026_update}
+\sloppy
+% ============================================================================
+
+\noindent\textit{This section was written on 20 December 2026, after the archived Zenodo version of this monograph, and is not part of that deposit. Earlier sections are unchanged. Every number below is quoted from a receipt in the repository; where the source is an open pull request (not merged at the time of writing), this is said.}
+
+\subsection{JEPA-X$^2$ near-miss preference training with task prompts \measured}
+\textbf{Setup.} \texttt{Qwen2.5-Coder-7B-Instruct} in \texttt{NF4} with a LoRA adapter, trained for $400$ steps on the T4 with a length-normalised, reference-anchored DPO loss (\texttt{norm\_dpo}; DPO of Rafailov et al., NeurIPS~2023) on pairs (oracle-valid candidate, oracle-rejected near-miss) of the same task, \emph{each pair carrying its task prompt}. One seed per domain. The score of a candidate is the mean per-token log-probability of its code given the task prompt; the baseline is the same model with the adapter disabled. Evaluation is on task clusters never seen in training, with a $10{,}000$-resample cluster bootstrap, a length-only score as a control, and a length-matched subset.
+
+\begin{center}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Domain (held-out clusters; valid / near-miss) & AUROC adapter vs base & $\Delta$ vs base [95\% CI] & $\Delta$ vs length-only [95\% CI] & length-matched $\Delta$ [95\% CI] \\
+\midrule
+quantum ($23$; $122/62$) & $0.729$ vs $0.518$ & $+0.211$ [$0.150, 0.305$] & $+0.087$ [$0.016, 0.161$] & $+0.133$ [$0.090, 0.193$], $n=96$ \\
+rust\_verus ($22$; $63/119$) & $0.860$ vs $0.719$ & $+0.141$ [$0.096, 0.180$] & $+0.325$ [$0.194, 0.480$] & $+0.150$ [$0.103, 0.187$], $n=72$ \\
+bio, B2 oncology ($23$; $137/94$) & $0.726$ vs $0.492$ & $+0.234$ [$0.169, 0.314$] & $+0.186$ [$0.087, 0.328$] & $+0.131$ [$0.059, 0.229$], $n=134$ \\
+\bottomrule
+\end{tabular}}
+\end{center}
+
+The pre-stated held-out gate returned \texttt{MET} in all three domains, and each adapter was entered as promotable in the adapter registry. Length-only AUROCs were $0.642$ (quantum), $0.535$ (rust\_verus) and $0.540$ (bio, where the shorter candidate tends to be the valid one). The bio run needed gradient checkpointing: two earlier attempts were stopped by the $4{,}300$\,MiB free-VRAM floor ($3{,}779$ and $3{,}815$\,MiB free); with checkpointing the minimum free VRAM was $7{,}979$\,MiB.
+
+\textbf{Limits, as stated in the receipts.} One seed per domain. AUROC measures how the model \emph{ranks} valid against near-miss candidates; it says nothing about generation (Pass@$k$). No regression check was run on \texttt{lean4}, \texttt{biolm} or \texttt{seclm}, and no served model was changed (``promotable'' refers to the registry only). In quantum two held-out clusters are the same task in two banks, so the clusters are not fully independent and the CI is slightly optimistic; the margin over length-only has a lower bound of only $+0.016$. In rust\_verus one held-out item was dropped as a near-duplicate of training data, and the receipt's bootstrap blocks report $26$ cluster units while its header and the result note report $22$ held-out clusters (not resolved here). The training receipts record no $P_0$ projection and no prose-drift measurement, so the zero-forgetting results of earlier sections do not carry over to these adapters. \emph{Source:} open PR~\#1229 (not merged), \texttt{docs/JEPA\_X2\_QUANTUM\_DPO\_PROMPTED\_T4\_2026-12-20.md}, receipts \texttt{E\_JEPAX2\_\{QUANTUM,RUST,BIO\}\_DPO\_PROMPTED\_\{RECEIPT,HELDOUT\_EVAL\}\_2026-12-20.json} (held-out receipt hashes \texttt{61928ae5\ldots}, \texttt{eb1d043d\ldots}, \texttt{41c88801\ldots}).
+
+\textbf{The lesson of Wave-2B.} The same pipeline had run earlier the same day (Wave-2B, merged PR~\#1220) and was \texttt{INCONCLUSIVE}: \emph{every training and validation pair had an empty prompt}, so the adapters learned to prefer code without seeing the task; no held-out evaluation was run; validation held only $2$--$3$ clusters; and the chosen code was longer than the rejected one in most pairs. No adapter was promoted (\texttt{docs/JEPA\_X2\_WAVE2B\_T4\_2026-12-20.md}). The guards added afterwards (prompts filled from the task banks, empty prompts refused, a held-out cluster-bootstrap gate with a length control; open draft PR~\#1223) are what made the results above measurable at all.
+
+\textbf{What this does and does not say about JEPA.} This is a token-likelihood preference objective scored by ranking candidates. It does not predict in representation space, uses no latent energy and no anti-collapse regulariser, and therefore does not test the JEPA hypothesis. It sits on the token-level side of the boundary described by \texttt{T19}--\texttt{T20} (Section~\ref{sec:lean4_matrix}), but the receipts measure ranking AUROC, not the quantities in those theorems. One may \emph{read} the adapter's score as a learned scalar compatibility between a task and a candidate, in the energy-based sense of~\cite{lecun2006tutorial}; that is an interpretation, not something these receipts test.
+
+\subsection{GWAYA verifier confirmation (GW-H1/H2) \measured: \texttt{NOT MET}}
+On $398$ fresh \texttt{mbpp-train} problems (one seed; merged PR~\#1221; \texttt{docs/GWH12\_VERIFIER\_CONFIRMATION\_RESULT\_2026-12-20.md}), using differential testing (A: two independently sampled accepted candidates must agree on generated inputs) as the meaning of \texttt{VERIFIED}, the candidate policy's false-\texttt{VERIFIED} rate was $8.3\%$ ($20/240$) on 1.5b (limit $7.5\%$, fail), $4.3\%$ ($11/258$) on 3b (pass) and $4.5\%$ ($13/292$) on 7b (limit $5.5\%$), but on 7b the candidate policy lost $3.0$ points of visible pass@1 ($0.859$ vs $0.889$, limit $-1$), so 7b failed too. A lowered false-\texttt{VERIFIED} on every tier for control and candidate alike, at a cost in true \texttt{VERIFIED} (1.5b $275\to 220$, 3b $288\to 247$, 7b $318\to 279$). Property tests (B) changed almost nothing. A pass on 3b alone promotes nothing. A v2 design (\texttt{docs/GWH12\_NEXT\_CONFIRMATION\_PROPOSAL\_2026-12-20.md}) is a draft proposal, not a pre-registration, and has not been run.
+
+\subsection{E17 (\texttt{JEPA-X$^3$}, oracle-verified good views): instruments and gates, no result yet}
+E17 is today's experiment that tests a JEPA idea directly: positive pairs built from two oracle-verified equivalent realisations, following Balestriero \& LeCun~\cite{balestriero2026platonic}. Its status:
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt]
+  \item \textbf{X3-0} (merged PR~\#1222): the $48$-task quantum oracle instrument passes its audit ($48/48$ positives pass, $48/48$ negatives fail on an assertion); train-solution similarity reaches $0.95$ and several test tasks are at $\ge 0.8$. The $5$-seed baseline is \texttt{NOT\_RUN} (it needs 4-bit 7B generation on a GPU; X3-0 ran on CPU).
+  \item \textbf{X3-1} (merged PR~\#1224): the pre-registered gate G0 ($\delta = \mu_{k+1}-\mu_k \ge 0.05$ at $k=16$, with at least $64$ components) cannot be passed by any generator: a graph with $c$ components has the Laplacian eigenvalue $0$ with multiplicity $c$, so $c\ge 64$ forces $\mu_{16}=\mu_{17}=0$. Measured: $96$ components, $\delta = 1.6\times 10^{-16}$. The gate ``$\delta\ge 0.05$'' quoted in item~\texttt{O10} of Section~\ref{sec:future} is therefore superseded.
+  \item \textbf{Amendment~1} (merged PR~\#1226), written at the owner's request after G0 was seen to be unsatisfiable and before any training, replaces it by G0$'$: $\delta' = \mu_{c+1}-\mu_c \ge 0.05$. On the X3-1 data (merged PR~\#1227; $40{,}789$ train renderings after excluding $7{,}834$ over $512$ tokens) G0$'$ passes with $\delta' = 0.879$. It is near-trivial by construction: each family component is a complete weighted graph ($1.0$ within a class, $0.3$ across classes), so its algebraic connectivity is large regardless of view quality; G0$'$ only rules out fragmented components.
+  \item \textbf{X3-2} trainer: open draft PR~\#1228, not run.
+\end{itemize}
+\textbf{No \texttt{JEPA-X$^3$} result exists yet.}
+
+\subsection{E7b-0: a real KV cache for the looped backbone \measured}
+For the looped-model direction of Huang et al.~\cite{huang2026looped1,huang2026looped2} (not a JEPA experiment), open draft PR~\#1225 adds a real full and terminal KV cache to \texttt{LoopedExpertBackbone}. Gate G0 is \texttt{MET} on CPU, fp32, with a randomly initialised tiny Qwen2 (hidden $32$): full cache vs uncached max $|\Delta\mathrm{logit}| = 2.4\times 10^{-7}$ (threshold $10^{-4}$); terminal/full retained KV tensor bytes $0.333$ at $L=2056$ (threshold $0.383$; storage bytes, not allocator peak); an off-by-one position negative control fails as it should ($5.6\times 10^{-4}$). Terminal-mode decode deviations (up to $6.0\times 10^{-3}$) are reported, not gated; with random weights they say nothing about accuracy (G1) and memory at scale (G3) is untested. Open draft PR~\#1230 implements \texttt{OrthoInj} in the form of Part~II eq.~8 and the E7b-1 harness ($3$ arms $\times$ $3$ seeds); E7b-1 has not been run (receipt \texttt{E\_E7B0\_GATE\_G0\_2026-12-20.json}).
+
+\subsection{Summary of what is and is not shown}
+Shown, on one seed each: with task prompts, a near-miss preference adapter on a 7B model ranks oracle-valid code above near-misses better than its base, on clusters never trained on, in quantum, rust\_verus and bio. Not shown: any gain in generation, any absence of regression in other domains, any JEPA-objective result from these runs, and any result of E17 or E7b-1. The most transferable lesson of the day is procedural: a pipeline that trained without prompts produced nothing that could be claimed, and a pre-registered gate that no graph could pass had to be amended openly before training rather than tuned afterwards.
+
+% ============================================================================
 \section{Conclusion and Reproducibility}
 \label{sec:conclusion}
 % ============================================================================

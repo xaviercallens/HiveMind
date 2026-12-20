@@ -64,6 +64,41 @@ Repository & Oracle / Test Command & Measured Outcome \\
 \end{tabular}
 \end{center}
 
+\section{December 2026 Update (20 December 2026): Held-Out Near-Miss DPO Adapter}
+\sloppy
+\noindent\textit{Written on 20 December 2026; earlier sections are unchanged. Source: open PR \#1229 (not merged at the
+time of writing), \nolinkurl{docs/JEPA_X2_QUANTUM_DPO_PROMPTED_T4_2026-12-20.md}, \nolinkurl{artifacts/experiments/E_JEPAX2_BIO_DPO_PROMPTED_RECEIPT_2026-12-20.json} and \nolinkurl{E_JEPAX2_BIO_DPO_PROMPTED_HELDOUT_EVAL_2026-12-20.json}.}
+
+\textbf{What was trained.} A separate LoRA adapter on \texttt{Qwen2.5-Coder-7B-Instruct} (\texttt{NF4}), with a
+length-normalised, reference-anchored DPO loss on pairs (oracle-valid candidate, oracle-rejected near-miss) of the same
+task, each pair with its task prompt; 400 steps, one seed, with gradient checkpointing. \textbf{This is not the v1 specialist described above}:
+the baseline is the same 7B model with the adapter disabled, the training receipt records no $P_0$ projection and no
+prose-drift measurement, and the zero-forgetting figures above do not apply to it.
+
+\textbf{Held-out evaluation.} 23 task clusters never trained on (137 valid / 94 near-miss candidates); score = mean
+per-token log-probability of the code given the prompt; cluster bootstrap, 10{,}000 resamples. Verdict of the
+pre-stated gate: \texttt{MET}.
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+Comparison & AUROC & $\Delta$ [95\% CI] \\
+\midrule
+adapter vs base & $0.726$ vs $0.492$ & $+0.234$ [$0.169$, $0.314$] \\
+adapter vs length-only score & $0.726$ vs $0.540$ & $+0.186$ [$0.087$, $0.328$] \\
+length-matched subset ($n=134$) & $0.726$ vs $0.595$ & $+0.131$ [$0.059$, $0.229$] \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{Limits.} One seed. AUROC measures ranking of valid against near-miss candidates, not generation (Pass@$k$).
+No regression check on \texttt{lean4}, \texttt{biolm} or \texttt{seclm}; no served model was changed (``promotable''
+refers to the adapter registry only). The same pipeline run earlier that day without prompts (Wave-2B, merged PR
+\#1220) was \texttt{INCONCLUSIVE}: every pair had an empty prompt and no held-out evaluation was run.
+
+Here the length-only score favours the shorter candidate. Gradient checkpointing was needed for the VRAM floor: two
+earlier attempts were stopped at 3{,}779 and 3{,}815\,MiB free (floor 4{,}300\,MiB); with checkpointing the minimum
+free VRAM was 7{,}979\,MiB.
+
 \section{Public \& Hugging Face Datasets}
 \begin{itemize}
   \item \texttt{InstaDeepAI/nucleotide\_transformer\_downstream\_tasks\_revised}

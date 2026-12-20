@@ -274,6 +274,37 @@ base model.
 \item The scale section is a budget, not a forecast. Today's fleet is one physical GPU.
 \end{itemize}
 
+\section{December 2026 update (20 December 2026)}
+\textit{Written on 20 December 2026; earlier sections are unchanged. Sources marked ``open PR'' were not merged at the
+time of writing.} The gated, pre-registered experiments produced the following on the shared T4 and on CPU.
+\begin{itemize}
+\item \measured\ \textbf{Near-miss preference adapters with task prompts (open PR \#1229).} A 7B \texttt{NF4} LoRA
+(\texttt{Qwen2.5-Coder-7B-Instruct}), length-normalised DPO on pairs of an oracle-valid and a near-miss candidate of
+the same task, 400 steps, one seed per domain. On task clusters never trained on (cluster bootstrap, 10{,}000
+resamples), the adapter ranks valid above near-miss code better than the same model with the adapter disabled:
+quantum AUROC $0.729$ vs $0.518$ ($+0.211$ [$0.150$, $0.305$]; vs length-only $+0.087$ [$0.016$, $0.161$]),
+rust\_verus $0.860$ vs $0.719$ ($+0.141$ [$0.096$, $0.180$]; vs length-only $+0.325$), bio $0.726$ vs $0.492$
+($+0.234$ [$0.169$, $0.314$]; vs length-only $+0.186$ [$0.087$, $0.328$]). Bio needed gradient checkpointing to keep
+the 4{,}300\,MiB VRAM floor. Limits: one seed; ranking, not generation; no regression check on other domains; nothing
+served changed. This is a preference objective, not a JEPA objective; it is reported here because it went through
+the same gates.
+\item \measured\ \textbf{The empty-prompt lesson (merged PR \#1220).} The same pipeline earlier that day (Wave-2B)
+was \textsc{inconclusive}: every training and validation pair had an empty prompt and no held-out evaluation was run.
+Nothing was promoted. Refusing empty prompts and requiring a held-out cluster gate (open draft PR \#1223) came out of it.
+\item \measured\ \textbf{GW-H1/H2 verifier confirmation: not met (merged PR \#1221).} On 398 fresh MBPP-train
+problems, differential testing lowered false-VERIFIED to 4.3\,\% (3b) and 4.5\,\% (7b), but 1.5b stayed at 8.3\,\%
+(limit 7.5\,\%) and the candidate policy lost 3 points of pass@1 on 7b. Property tests did nothing. A v2 proposal
+has not been run.
+\item \measured\ \textbf{E17 (JEPA-X$^3$, good views) and E7b (looped backbone).} For E17 the instrument exists
+(merged PR \#1222) but its baseline has not run; the original spectral-gap gate was unsatisfiable by construction
+(a graph with $c$ components has a zero eigengap there; merged PR \#1224); an amendment written at the owner's request
+(merged PR \#1226) defines a gate that passes ($\delta'=0.879$, merged PR \#1227) but is near-trivial by construction.
+The X3-2 trainer (open draft PR \#1228) has not run. For E7b, a real full/terminal KV cache passes its CPU gate
+(max $|\Delta\mathrm{logit}| = 2.4\times10^{-7}$, terminal/full KV $0.333$; open draft PRs \#1225, \#1230); E7b-1 is
+scheduled, not run. \textbf{No JEPA-X$^3$ result exists yet.}
+\end{itemize}
+None of these results changes the measured LLM-JEPA result of Section~\ref{sec:measured} or the \projected\ scale section (Section~\ref{sec:scale}).
+
 \section*{Acknowledgments and disclosure}
 This proposal, its code and the experiments it reports were produced with an AI coding assistant (Claude, Anthropic)
 under the author's direction. Repository facts were checked against the source files cited.

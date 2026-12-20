@@ -68,6 +68,18 @@ Processing:
 - Held-out set: 128 test sequences and 64 val sequences of 1,024 tokens per domain.
 - `manifest.json` records SHA-256 hashes for all inputs and outputs.
 
+Measured on the corpus built 20 Dec 2026 (CPU, 12 min 43 s, 2.6 GB RSS; `manifest.json` SHA-256
+`4291a55a54749a38c3b8b234eeb3c8085442984696048b3b10e9e5d1f8e4a71a`, 100,009,477 training tokens):
+
+| Domain | docs read | train docs removed by 13-gram filter | train tokens used | test / val sequences |
+|---|---|---|---|---|
+| code | 61,373 | 19,366 of 59,472 (33 %) | 50,003,592 | 128 / 64 |
+| math | 171,899 | 13,961 of 166,190 (8 %) | 25,000,182 | 128 / 64 |
+| prose | 12,876 | 3,578 of 12,471 (29 %) | 25,005,703 | 128 / 64 |
+
+The large code and prose removals are mostly shared boilerplate (licence headers, import blocks, standard arXiv phrasing),
+not a contamination finding. The filter is deliberately coarse.
+
 Two consequences:
 - Decontamination does **not** cover public benchmarks, because no downstream probe is measured (O-11).
 - "math" here is competition-style worked solutions, and "prose" is arXiv text, which also contains math. The §4.3 math-vs-code breakdown is therefore NuminaMath vs codeparrot.
@@ -152,7 +164,7 @@ receipt says so.
 
 - **Measurement:** an fp16 copy of each model prefills L − 1 tokens and decodes one, for L ∈ {1024, 2048, 4096}. The recorded value is `torch.cuda.memory_allocated()` with the cache alive minus before. The peak (`max_memory_allocated`) delta and `cache.nbytes()` are recorded too.
 - **Compression for G3:** Arm A, worst seed, at L = 2048.
-- **Free-VRAM side of G3:** the minimum free VRAM seen by the guard. The guard checks `torch.cuda.mem_get_info()` after every optimiser step and aborts below 4,300 MiB. It also caps the process with `set_per_process_memory_fraction`.
+- **Free-VRAM side of G3:** the minimum free VRAM seen by the guard. The guard checks `torch.cuda.mem_get_info()` after every optimiser step and after every evaluation batch and memory measurement, and aborts below 4,300 MiB. It also caps the process with `set_per_process_memory_fraction` (free VRAM at start − 4,300 − 512 MiB for the CUDA context). The final receipt records the minimum free MiB seen, the free MiB at start and `max_memory_reserved`.
 - CPU numbers (smoke) can never pass G3.
 
 ## O-13. Latency (G5)
@@ -173,7 +185,13 @@ receipt says so.
 - **G4:** per-seed point estimates of both differences must be negative for every seed.
 - **G0:** re-checked for each (arm, seed) on the fresh fp32 model before training. If it fails, the harness stops, so no verdict is ever produced from a run without G0.
 
-## O-16. Not implemented
+## O-16. fp16 failures
+
+- A micro-batch with a non-finite loss is left out of the prior update.
+- Skipped optimiser steps are counted: GradScaler reduces its scale on inf/NaN, and on CPU a non-finite loss skips the step.
+- After 50 consecutive steps with a non-finite loss, the run saves a checkpoint and stops. Arm A can sample depths up to 32 in fp16, which is where overflow is most likely.
+
+## O-17. Not implemented
 
 - Arm D (Untied-12, optional).
 - Downstream probes (O-11).
@@ -183,7 +201,8 @@ receipt says so.
 All commands run from the repository root with `PYTHONPATH=src`.
 
 ```bash
-# 1. Corpus (CPU, ~minutes). Already built once at the path below. Size it to the chosen budget.
+# 1. Corpus (CPU, ~13 min on 2 cores). Already built at the path below with 100,009,477 tokens, which is enough for
+#    any --tokens-per-run up to 100M. Rebuild only if O-3/O-4 change.
 python scripts/e7b1_run.py prepare-corpus --train-tokens 100000000 \
     --out /mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/e7b1/corpus
 

@@ -38,7 +38,7 @@ USED_RECEIPT = REPO_ROOT / "artifacts/experiments/E_AUTORESEARCH_GWH12_T4_STAGE_
 EXTRA_DRAWS, EXTRA_IDX = 3, 200  # extra sample indices: apart from the initial (0..k) and repair (100+r) ones
 MIN_VERIFIED = 100
 ENDPOINTS = ("visible", "b", "a", "ab")
-PRIMARY = "ab"
+PRIMARY = "a"
 LEASE_TTL_S = 21600
 
 

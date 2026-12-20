@@ -73,3 +73,10 @@ The runner keeps the Stage-A checks: hostile-AST guard, sandbox self-test, no fo
 4300 + 6000 MiB, both GPU leases; it also refuses uncommitted code and an existing receipt. It writes the receipt only at the end.
 
 CPU wiring check, not evidence: `... run_gwh12_verifier_confirmation.py --fake --receipt /tmp/fake.json`.
+
+## Amendment 1 (2026-12-20, before any run)
+The owner chose the primary endpoint after reading the offline numbers (B removed 1 false VERIFIED and lost 28 true ones):
+**primary endpoint is `a`** (differential testing alone). `ab`, `b` and `visible` stay secondary and cannot promote.
+The 100-VERIFIED floor stays. Thresholds and everything else above are unchanged.
+The run is started under `timeout` so that it ends before the 17:00 UTC night queue (hard stop at 16:30 UTC); a run stopped by that
+timeout writes no receipt and is reported as aborted, not rerun with changes.

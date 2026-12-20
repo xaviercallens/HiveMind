@@ -165,3 +165,55 @@ Every improvement proposal below is grounded directly in an observed negative (`
    - Extending deterministic conservation checks (`rusty-SUNDIALS` Robertson `2.89e-15`, Noether invariants, CPTP trace preservation, Verus SMT postconditions) into continuous dense rewards for `P_0-Oracle-GRPO` bridges formal verification and scientific machine learning without reward hacking.
 6. **Epistemic Calibration & Trap Detection Across Scientific Domains**:
    - Generalizing `JEPA-LeanLM`'s Tri-Axial Epistemic Trap Gate (`LeanTrap AUROC = 0.9187`) to detect plausible-but-invalid physical approximations (non-conserving ODE steps), subtle genomic frame shifts, non-unitary quantum gates, and sneaky C/Rust UB before expensive solver/compiler execution.
+
+---
+
+## 5. December 2026 Measurement Audit, New Empirical Receipts & Future Directions (`JEPA-X³` / `JEPA-X⁴ × GWAYA²`)
+
+*(Added 2026-12-20 for Release `v3.7.0` and Zenodo progress archival. Every result below is anchored strictly to committed SHA-256 receipts; negative, null, and unvalidated outcomes are disclosed alongside gains.)*
+
+### 5.1 Audited Corrections & Recent Empirical Receipts (Dec 13–20, 2026)
+
+1. **Measurement Audit (§0b, Dec 13–14, 2026)**:
+   - `LeanLM` trap detection on the decontaminated held-out **trap v3** benchmark (`199` theorems, 4 trap families, zero fixed templates) scored **`0.6085` [0.554, 0.665]** (vs `0.9187`/`0.9422` on the earlier 40-trap set where 27/40 traps were two fixed strings).
+   - `SecLM 7B` CyberNative CVE DPO scored **`0.9257` [0.897, 0.951]** on `145` deduplicated test pairs (`Run 7C`: **`0.9671`**). The `81.80` Patcher composite comes from Pass@8 `6/8` on `n = 8` tasks (too small for loop AUROC inference).
+   - `BioLM` 5-seed mean is **`85.48`** (`94.84` was the best of 5 draws; Amendment B1 overfitted 3 validation tasks at `78.30`, `NOT_MET`).
+   - `QuantumLM` 5-seed mean **`51.41`** includes **15 file-presence points** (model-dependent part: **`36.41`**); real Qiskit/Stim/QuTiP checks are required before claiming representation gains.
+2. **LeanLM Order-Sensitive Runs 4, 5 & Run 9 (5 Seeds)**:
+   - **Run 4** (1,000 steps, hybrid pooling): trap v3 AUROC rose `0.638 → 0.7039` (treatment) vs `0.6978` (control), **gate `0.72` `NOT_MET`** (`treatment − control = +0.006`, `tactic_reverse = 0.5528`). Gain came from steps + pooling rather than trap negatives.
+   - **Run 5** (2,000 steps): plateaued at **`0.715` [0.664, 0.766]** (`lemma_subst = 0.666`, `tactic_reverse = 0.571`), **gate `0.72` `NOT_MET`**, with WikiText drift at the zero-forget limit (`artifacts/experiments/E_JEPAX_RUN5_ORDER_SENSITIVE_2000_STEPS_2026-12-19.json`).
+   - **Run 9** (5 seeds, 400 steps/seed on balanced deduplicated LeanMaster corpus, `docs/E_LEANLM_RUN9_RESULTS_2026-12-20.md`): mean trained AUROC **`0.6381`** vs base **`0.5483`** (mean paired gain **`+0.0898`**, seed SD `0.0023`, seed 95% t-CI `[+0.0869, +0.0926]`), **status: `NOT VALIDATED`** because per-trap scores were not saved for task-level bootstrap and the 40-trap set has `~0.07` sampling error.
+3. **AUROC-DPO Length Audit & SFT-Anchored Quantum Combo (Dec 18, 2026)**:
+   - Extended held-out ranking gains (`n = 12` tasks per domain, `E_JEPAX2_AUROC_DPO_RESULTS_2026-12-18.json`, `||BAV_0^T|| <= 3.84e-7`, `|wiki_delta| <= 0.00104`):
+     - `Rust/Verus`: `0.7478 → 0.8590` (`+0.1112`, 95% CI `[+0.0040, +0.2090]`).
+     - `Bio`: `0.5707 → 0.6140` (`+0.0433`, 95% CI `[+0.0088, +0.1187]`).
+     - `Quantum`: `0.5962 → 0.6368` (`+0.0406`, 95% CI `[+0.0109, +0.0961]`).
+   - *Generation caveat*: pure AUROC-DPO v1 degraded Quantum generation to `27.7`; the SFT-anchored Agora-data combination (`E_JEPAX2_QUANTUM_COMBO_RESULTS_2026-12-18.json`) preserved generation (`34.9` vs `36.4`, gate `34.41`) while keeping the ranking gain.
+4. **AutoResearch-Verify CPU Analysis (`JX-H4 MET` + Real E16 `GWAYA²` Diagnostics, Dec 20, 2026)**:
+   - **`JX-H4` compact calibrated 11-specialist router** (`E_AUTORESEARCH_JXH4_CPU_SCREEN_2026-12-20.json`, CPU-only, `0 USD` GCP, `< 2 ms/query`): improved over whole-word keyword routing on disjoint splits (`dev_slice_1`: `70.83% → 83.33%`, 95% CI `[+4.17, +22.92]`; `dev_slice_2` confirmation: `68.75% → 85.42%`; `SingleShotHiddenVault` `n=48`: `72.92% → 93.75%`, 95% CI `[+10.42, +33.33]`, `0.0%` OOD false-route rate). Caveat: curated 192-prompt benchmark (`ECE = 0.277`); live `--cascade-log` calibration is required before global promotion.
+   - **Real E16 T4 repair-round audit (`771` runs across `1.5B/3B/7B`)** (`E_AUTORESEARCH_GWH12_CPU_ANALYSIS_2026-12-20.json`): repair rounds `1–3` rescued only **`1 / 115` (`0.87%`)** problems entering repair (`0/54` on 1.5B, `1/36` on 3B, `0/25` on 7B) while burning **`342` wasted calls**, whereas diverse initial sampling (`sample1 + sample2`) rescued **`58` problems**.
+   - **Read-only HiveMind AST wrapper (`GW-H4`)**: running a frozen 6-case hostile suite revealed that raw AST auditing strips Python comments (`5/6 = 83.33%` blocked; `# TODO` + `return 0` slipped through). Layering a read-only comment-marker wrapper raised blocking to **`6/6 (100.0%)`** while keeping vendored `third_party/gwaya/ast_audit.py` byte-identical to upstream `v3.13.1`.
+5. **Live Tesla T4 Stage-A Run for `GW-H1` + `GW-H2` (`E_AUTORESEARCH_GWH12_T4_STAGE_A_2026-12-20.json`, PR `#1217`)**:
+   - Evaluated `64` decontaminated `mbpp-train` problems (1 seed, Qwen2.5-Coder Q4_K_M ctx 4096, paired E16 loop control):
+     - `1.5b`: hidden pass@1 `57.8% → 60.9%`, GPU time `130 s → 102 s` (`1.33×` efficiency), false-`VERIFIED` `15.9% → 15.2%`.
+     - `3b`: hidden pass@1 `73.4% → 73.4%`, GPU time `173 s → 146 s` (`1.18×` efficiency), false-`VERIFIED` `11.3% → 11.3%`.
+     - `7b`: hidden pass@1 `75.0% → 75.0%`, GPU time `447 s → 272 s` (`1.64×` efficiency), false-`VERIFIED` `7.7% → 7.7%`.
+     - Escalation ladder (`1.5b → 3b → 7b`): hidden pass@1 `75.0% → 76.6%`, GPU time **`385 s → 242 s` (`-37.1%`)**, false-`VERIFIED` `17.2% → 15.5%`.
+   - **Honest verdict: `NOT PROMOTABLE ON PRE-STATED GUARD`.** Pass non-regression held on every tier and the candidate never had a higher false-`VERIFIED` rate than the E16 control, yet the absolute false-`VERIFIED` caps (`7.5% / 7.5% / 5.5%`, calibrated on E16's eval split) were exceeded on this single-assert dev split by both control and candidate. The guard is not altered post-hoc; Stage B, `E17`, and `E7b` remain unrun.
+6. **Lean 4.33 Formalization Milestone (`Season36_LoopedFixedPointAndOrthoInjMath`)**:
+   - Added 7 machine-checked theorems (`Theorems 169–175`, zero unproven holes, 100% `#print axioms` coverage, `[propext, Quot.sound]` only) in `lean4/HiveMindSpec.lean`: abstract Banach contraction (`Thm 169`), Part II Lemma 1 terminal-KV perturbation bound & settled-prefix decay (`Thm 170`), arbitrary-dimension `OrthoInj` orthogonality/Pythagoras/idempotency/Bessel (`Thm 171`), exact `OrthoInj × ker(V_0)` compatibility & leakage (`Thm 172`), Huginn sandwich depth/KV ratios (`Thm 173`), learned depth-prior non-collapse (`Thm 174`), and the honest RL end-to-end Amdahl non-doubling bound (`Thm 175`).
+
+### 5.2 Pre-Registered Future Directions (`JEPA-X³` & Interlocked `GWAYA² × JEPA-X⁴`)
+
+All next-stage GPU hypotheses are strictly **decoupled** and gated behind SHA-256 pre-registrations before any T4 Spot execution (`<= 150 USD/month` GCP budget, `>= 4,300 MiB` free VRAM):
+
+1. **`E17` (`JEPA-X³` Oracle-Verified Good Views, Quantum First — `docs/E_JEPAX3_GOOD_VIEWS_PREREGISTRATION.md`)**:
+   - Tests Balestriero & LeCun's good-view alignment theorem (`arXiv:2610.39302`) using deterministic unitary-equivalence rewrites verified by exact matrix/Stim oracles (eliminating CLIP/LLaVA circularity) across 3 arms (good views, masked bad views, surface-matched non-equivalent pairs) × 3 seeds (`<= 3.0 h` Spot T4 total), preceded by a spectral-gap gate (`G0: delta >= 0.05`).
+2. **`E7b` (`HiveMind #66` Looped Backbone & Real Terminal KV Sharing — `docs/E7B_LOOPED_BACKBONE_TERMINAL_KV_PREREGISTRATION.md`)**:
+   - Tests Huang et al. Part I/II (`arXiv:2610.23036`, `arXiv:2610.06833`) by first implementing real cached autoregressive decoding in `LoopedExpertBackbone` (`E7b-0`, replacing the current cosine proxy), then comparing 3 arms (learned entropy-regularized depth prior + `OrthoInj`, fixed-depth negative control, memory-matched `Untied-4`) × 3 seeds (`<= 3.5 h` Spot T4 total). Enforces Part I's math-vs-code guard (`enable_prelude_ortho_inj = False` on `lean4`, `physics`, `math`).
+3. **`GW-H1` + `GW-H2` (`GWAYA²` Stage-B Confirmation after Guard Revision)**:
+   - Re-register a relative false-`VERIFIED` guard (`candidate <= control`, owner approval required) and run Stage B across 3 seeds on held-out MBPP-sanitized (`n=257`) + HumanEval (`n=164`) via `SingleShotHiddenVault`.
+4. **Fail-Closed Convergence (`GWAYA² × JEPA-X⁴`, `docs/GWAYA2_JEPA_X4_INTERLOCKED_ARCHITECTURE.md`)**:
+   - `JEPA-X⁴` acts strictly as representation core, calibrated 11-specialist router, and latent critic (never standalone code generator); `GWAYA²` owns generation budgeting and deterministic fail-closed verification. `STAGE1_FULL_CONVERGENCE` unlocks **only** when `E17 = MET`, `E7b = MET`, `GW-H1/H2 T4 = MET`, and `JX-H4 CPU = MET`.
+5. **Explicitly Deferred / Unverified Directions**:
+   - Cross-specialist orthogonal rotation `Q in O(k)` (`JX-H2`, blocked on `E17 = MET` + `N >= 48` deduplicated Quantum/Security sets), rollout-state RL gradients (`2x` scoring+backward only, Amdahl-bounded by Theorem 175), distilled prefill (`1.79x`, trades `-1.0` to `-4.5` downstream points), `95%` loop-8 stability (must be measured on real activations in `E7b`), and 3-bit quantized terminal KV sharing on downstream Rust/TPU runtimes.

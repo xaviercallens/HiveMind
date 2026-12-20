@@ -41,7 +41,7 @@ Core architectural contract:
 | `JX_H2_ORTHO_Q` | JEPA-X⁴ | Cross-specialist orthogonal rotation `Q ∈ O(k)` | **`DEFERRED_UNVERIFIED`** | Blocked on `E17 = MET` + `N >= 48` Quantum/Security |
 | `GW_H3_RL_ROLLOUT` | GWAYA² | Rollout-state RL gradients (`2×` scoring+backward only, not end-to-end) | **`DEFERRED_UNVERIFIED`** | Blocked on `E7b = MET` + looped coder backbone (`Thm 175`) |
 | `DISTILLED_PREFILL_179X` | GWAYA² | Distilled prefill student (`-1.0` to `-4.5` pts accuracy drop) | **`DEFERRED_UNVERIFIED`** | Unsuitable for fail-closed serving |
-| `POLARQUANT_TERMINAL_KV` | Interlock | Terminal KV over PolarQuant 3-bit (`runux-ai-runtime #14`) & TPU 14B (`xavuntu #1`) | **`DEFERRED_UNVERIFIED`** | Downstream of `E7b = MET` |
+| `POLARQUANT_TERMINAL_KV` | Interlock | Terminal KV over PolarQuant 3-bit (downstream Rust quantized runtime) & TPU 14B (`xavuntu #1`) | **`DEFERRED_UNVERIFIED`** | Downstream of `E7b = MET` |
 
 ## 3. Fail-Closed Progression & Hardware Governance
 - `evaluate_jepax4_convergence_gate()` refuses to switch from `STAGE0_SAFE_INTERLOCK` to `STAGE1_FULL_CONVERGENCE` unless:

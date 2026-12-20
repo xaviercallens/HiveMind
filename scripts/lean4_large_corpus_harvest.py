@@ -48,6 +48,7 @@ from hivemind.jepa.lean4_large_corpus import (
     build_splits,
     default_sources,
     env_lean_path,
+    file_imports,
     harvest_source,
     imports_resolvable,
     iter_jsonl,
@@ -238,7 +239,13 @@ def stage_verify(out: Path, sources: list[SourceSpec], args: argparse.Namespace,
     elig_files: set[tuple[str, str]] = set()
     for (src, rel), row in files_status.items():
         env = envs[spec_by[src].verify_env]
-        if env["ok"] and imports_resolvable(row.get("imports", []), env["lean_path"], env["tc_lib"]):
+        imports = row.get("imports") or []
+        if not imports:  # harvest-time parser stopped at a leading comment block: re-parse
+            try:
+                imports = file_imports((spec_by[src].root / rel).read_bytes().decode("utf-8", errors="replace"))
+            except OSError:
+                continue
+        if env["ok"] and imports and imports_resolvable(imports, env["lean_path"], env["tc_lib"]):
             elig_files.add((src, rel))
     by_file: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
     elig_stats: dict[str, Counter] = defaultdict(Counter)

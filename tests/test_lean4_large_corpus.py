@@ -17,6 +17,7 @@ from hivemind.jepa.lean4_large_corpus import (
     build_check_file,
     build_splits,
     classify_licence_text,
+    file_imports,
     group_key,
     harvest_source,
     iter_jsonl,
@@ -282,6 +283,12 @@ def test_judge_pairs_requires_kernel_axiom_report() -> None:
         lines, returncode=0,
     )
     assert sorry_warn["p0"]["status"] == "error"
+
+
+def test_file_imports_after_copyright_and_module() -> None:
+    text = "/-\nCopyright (c) 2026 X. All rights reserved.\n-/\nmodule\n\npublic import Foo.Bar\nimport Mathlib\n\n/-! doc -/\ntheorem t : True := trivial\n"
+    assert file_imports(text) == ["Foo.Bar", "Mathlib"]
+    assert file_imports("import Mathlib\n-- c\nimport Batteries\nopen Nat\nimport Late\n") == ["Mathlib", "Batteries"]
 
 
 def test_manifest_json_serialisable(tmp_path: Path) -> None:

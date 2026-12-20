@@ -503,12 +503,21 @@ def now_utc() -> str:
 _IMPORT_RE = re.compile(r"(?m)^\s*(?:public\s+)?(?:meta\s+)?import\s+(?:all\s+)?([\w.«»']+)")
 
 
+_IMPORT_LINE_RE = re.compile(r"^(?:public\s+)?(?:meta\s+)?import\s+(?:all\s+)?(.+)$")
+
+
 def file_imports(text: str) -> list[str]:
-    head_end = len(text)
-    m = re.search(r"(?m)^(?!\s*(?:public\s+)?(?:meta\s+)?import\b|\s*$|\s*--|\s*/-|\s*-/|module\b|prelude\b).", text)
-    if m:
-        head_end = m.start()
-    return _IMPORT_RE.findall(_strip_safe(text[:head_end]) if head_end else "")
+    """Modules imported by the header (comments, ``module`` and ``prelude`` skipped)."""
+    out: list[str] = []
+    for line in _strip_safe(text[:200_000]).splitlines():
+        s = line.strip()
+        if not s or s == "module" or s == "prelude":
+            continue
+        m = _IMPORT_LINE_RE.match(s)
+        if not m:
+            break
+        out.extend(m.group(1).split())
+    return out
 
 
 def read_toolchain(spec: SourceSpec) -> str:

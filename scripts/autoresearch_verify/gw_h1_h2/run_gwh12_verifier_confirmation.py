@@ -33,6 +33,7 @@ import gwaya_property_layer as layer  # noqa: E402  (stage_a put scripts/ on sys
 REPO_ROOT, TIERS, gl, oll, data, judge = stage_a.REPO_ROOT, stage_a.TIERS, stage_a.gl, stage_a.oll, stage_a.data, stage_a.judge
 FRESH_SEED, N_FRESH = 20261221, 398
 FRESH_IDS_SHA256 = "95cca862b3c8dab78620dc1afd24ea8b2c10157911aee6fba214bad289e7c29c"
+LAYER_SHA256 = "a92145968a826cbec1e38638bc387d2c8bca4a01f79cb16df6b23a1f71c5fcd6"
 USED_RECEIPT = REPO_ROOT / "artifacts/experiments/E_AUTORESEARCH_GWH12_T4_STAGE_A_2026-12-20.json"
 EXTRA_DRAWS, EXTRA_IDX = 3, 200  # extra sample indices: apart from the initial (0..k) and repair (100+r) ones
 MIN_VERIFIED = 100
@@ -98,7 +99,7 @@ def verify_arm(tier: Any, p: Any, k: int, repairs: int, wrapper: bool) -> dict:
     b = layer.property_check(a["code"], *args)
     diff = layer.differential_check(a["code"], second, *args)
     ab = layer.combine([b, diff])
-    row.update(hidden=a["hidden"], code=a["code"], second_code=second,
+    row.update(hidden=a["hidden"], code=a["code"], second_code=second, second_identical=second == a["code"],
                b=[b.status, b.reason[:80]], a=[diff.status, diff.reason[:80]], ab=[ab.status, ab.reason[:80]])
     return row
 
@@ -116,7 +117,8 @@ def summarise(rows: list[dict], endpoint: str) -> dict:
     false = sum(not r["hidden"] for r in ver)
     return {"n": len(rows), "visible_pass_at_1": sum(r["accepted"] for r in rows) / len(rows), "verified": len(ver), "false_verified": false,
             "false_verified_rate": false / len(ver) if ver else None, "false_verified_wilson95": wilson(false, len(ver)),
-            "true_verified": len(ver) - false}
+            "true_verified": len(ver) - false,
+            "second_identical_among_verified": sum(bool(r.get("second_identical")) for r in ver)}
 
 
 def decide(candidate: dict, control: dict, limit: float) -> str:
@@ -164,6 +166,8 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit("hostile AST guard failed")
     if not stage_a.gate_mod.gate_available():
         raise SystemExit("sandbox gate unavailable")
+    if hashlib.sha256(Path(layer.__file__).read_bytes()).hexdigest() != LAYER_SHA256:
+        raise SystemExit("gwaya_property_layer.py differs from the pre-registered layer")
     problems = fresh_problems()
     ids = [p.key for p in problems]
     ids_sha = hashlib.sha256(json.dumps(ids).encode()).hexdigest()

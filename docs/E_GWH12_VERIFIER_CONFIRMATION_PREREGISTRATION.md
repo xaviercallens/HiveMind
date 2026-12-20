@@ -19,8 +19,12 @@ models, so its errors are probably less correlated than two samples of one model
 `ab` stays primary because it is the design the owner asked for, although the offline numbers suggest B adds little. The owner may
 change the primary endpoint in a commit made before the run, not after.
 
+Timeline: the layer was committed before the offline numbers existed. The runner, the decision rule, the 100-VERIFIED floor, the
+primary endpoint and this document were committed after the numbers had been seen.
+
 ## Frozen design
-* Layer: `scripts/gwaya_property_layer.py` as committed in 831cc1d7 (40 generated inputs, at least 3 usable, 10 s, 2048 MiB).
+* Layer: `scripts/gwaya_property_layer.py` as committed in 831cc1d7, sha256
+  `a92145968a826cbec1e38638bc387d2c8bca4a01f79cb16df6b23a1f71c5fcd6` (the runner refuses any other; same value as in the offline receipt) (40 generated inputs, at least 3 usable, 10 s, 2048 MiB).
   Inputs: candidate code, prompt, visible assert, setup. Never hidden tests or reference solutions.
 * Loops, models (Qwen2.5-Coder 1.5b / 3b / 7b Q4_K_M, ctx 4096), policy and seeds: as Stage A. One run, one seed.
 * Second candidate for A: up to 3 further samples (T = 0.7, top_p 0.95, indices 200-202) from the original prompt; the first that
@@ -47,13 +51,16 @@ INCONCLUSIVE for that tier, because a verifier that verifies nothing would other
 
 `primary_pass` is true only if all three tiers PASS. Also reported: VERIFIED counts, true-VERIFIED retained, Wilson 95 % intervals.
 A PASS is evidence for this verifier on MBPP only; it is not a proof of correctness and does not by itself change any served default.
+The receipt also counts accepted pairs whose second candidate is byte-identical: for those, A adds nothing beyond the visible test
+and the generated-input run.
 No threshold, layer setting or endpoint is changed after the run starts. An aborted run is reported as aborted.
 
 ## Cost (estimate from Stage-A GPU seconds, not measured)
 Stage A: about 17 minutes for 64 problems. 398 problems with the extra samples: about 3 hours of T4. The lease TTL is 6 h.
 
 ## Command (owner go required; do not run without it)
-From a clean checkout of the registered commit on `socreateai-agora-hermes-node1`, Ollama serving the three models:
+From a clean checkout of a commit containing this document (the runner checks the layer hash, the problem-list hash and that
+`scripts/`, `src/` and `third_party/` are clean; the receipt records the commit) on `socreateai-agora-hermes-node1`, Ollama serving the three models:
 
 ```bash
 cd <checkout>

@@ -13,6 +13,9 @@ The owner should confirm or change these choices before the "go". After the go t
 - The A3/A4 filter reproduces the G0' receipt exactly. The counts are train 40,789 renderings / 2,112 classes, val 2,535 / 128,
   test 2,282 / 120, with `stabilizer-2-v7` dropped from test. The views and tokenizer SHA-256 match too. A real run checks all
   of this again and stops (NOT RUN) on any mismatch.
+- Disclosure: two earlier smoke runs on 2026-12-20, before the fix above, encoded two real val and two real test family
+  instances with a 40-step, 64-wide toy model (CPU). Nothing was selected or decided from them, and their outputs were deleted.
+  Since then, smoke uses train data only.
 - Arm C: 39,094 of the 46,322 X3-1 pairs keep both ends after the filter. Their indices are lines of the unfiltered `views.jsonl`.
 
 ## Open choices
@@ -29,7 +32,7 @@ The owner should confirm or change these choices before the "go". After the go t
 | 8 | Arm B corruption | Each of the two views is corrupted independently. Spans of 4 tokens cover about 15 % of the rendering; with probability 0.5 they are replaced by a `[MASK]` id, otherwise deleted | BERT-like rate; "masked/dropped spans" of §4.3 |
 | 9 | Batch 128 | 128 **sequences** = 64 pairs × 2 views. The amendment's 15 min/run estimate counts 128 sequences of 512 tokens | Matches A2's arithmetic |
 | 10 | Equal tokens | Steps and batch are equal across arms. Arms are not token-equal: B's deleted spans are shorter. Real (non-pad) tokens per run are recorded in the receipt. Measured over 200 steps: about 25.8k (A), 24.2k (B), 24.9k (C) real tokens per step | §4.3 "fixed total tokens" cannot hold exactly with equal steps; reported, not forced |
-| 11 | Vocabulary / size | Qwen2.5-Coder ids seen in **train** are remapped to a compact table, plus PAD/UNK/MASK; val/test ids not seen in train map to UNK (measured rate: 0). The corpus uses only 115 distinct ids, so the encoder (4 layers, hidden 512, 8 heads, FFN 2048, pre-LN, GELU, learned positions, dropout 0.1, mean pooling) has **12.9M parameters, not "about 30M"**. The full 151k-id table would add 78M parameters that the corpus never touches | The amendment fixes 4 layers × 512; the count follows from that. **Owner: accept 12.9M, or ask for a different width?** |
+| 11 | Vocabulary / size | Qwen2.5-Coder ids seen in **train** are remapped to a compact table, plus PAD/UNK/MASK; val/test ids not seen in train map to UNK (measured rate: 0). The corpus uses only 115 distinct ids, so the encoder (4 layers, hidden 512, 8 heads, FFN 2048, pre-LN, GELU, learned positions, dropout 0.1, mean pooling) has **12.9M parameters, not "about 30M"**. The full 151k-id table would add 78M parameters that the corpus never touches. BERT-small's ~29M is about 12.6M of Transformer layers plus about 15.6M for a 30,522-token embedding table; the 12.6M non-embedding count here matches it | The amendment fixes 4 layers × 512; the count follows from that. **Owner: accept 12.9M (same layers as BERT-small, smaller table), or ask for a different width?** |
 | 12 | Init | `torch.manual_seed(seed)` immediately before the model is built, normal(0, 0.02) weights. The init hash is checked to be equal across arms for each seed | "identical initialization seed per arm" |
 | 13 | Checkpoint selection | Candidates at 25/50/75/100 % of the steps. After all 9 runs, validation R@1 is scored once on every candidate; the best wins (ties go to the later step). A freeze hash is written, then test is scored once. A second test scoring is refused | §4.4: validation is the only data that selects anything, and it is scored once |
 | 14 | R@1 with ~19 renderings per class | Each test rendering queries all other test renderings by cosine. A hit means the top-1 result is of the same class. Hits are averaged inside each class, and the class is the bootstrap unit. R@5 and MRR are defined the same way (rank of the first same-class item) | §4.5 says "the other rendering"; classes have many |
@@ -49,5 +52,9 @@ The owner should confirm or change these choices before the "go". After the go t
 - `--grad-checkpoint` (activation recompute, same gradients, tested) is available if the allocator cap is too small.
 - Resumable: a full checkpoint (model, optimizer, scheduler, scaler, RNG states) every 100 steps; the batch of a step depends only on (arm, seed, step).
   A test checks that an interrupted and resumed CPU run is bit-identical to a straight one.
-- `--smoke`: CPU, 2-layer 64-wide encoder, about 270 items, 40 steps, every phase including bootstrap and verdict. Output
+- A CUDA out-of-memory error stops the run as `ABORTED` and says to relaunch with `--grad-checkpoint`. The probe is recorded
+  once: if the flag changed after it, the receipt notes it and the step count stays the one recorded.
+- `--smoke`: CPU, 2-layer 64-wide encoder, about 270 items, all from the **train** split. A few train family instances are
+  relabelled as pseudo-val and pseudo-test, so the real val and test splits are never encoded in smoke. It runs 40 steps and
+  every phase including bootstrap and verdict. Output
   goes to `<out>/smoke/` only and is labelled `SMOKE, not a result`, with verdicts prefixed `SMOKE_`.

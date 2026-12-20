@@ -136,6 +136,19 @@ def test_vocab_is_train_only():
     assert unk["train"] == 0.0 and unk["test"] > 0.0   # test-only words are UNK, never in the embedding table
 
 
+def test_smoke_subset_never_touches_real_val_or_test(monkeypatch):
+    fams = {"train": [f"qft-2-v{i}" for i in range(6)] + [f"ghz-3-v{i}" for i in range(6)],
+            "val": ["qft-2-v6", "ghz-3-v6"], "test": ["qft-2-v7", "ghz-3-v7"]}
+    views = synth_views(families=fams)
+    monkeypatch.setattr(t, "SMOKE_TRAIN_PAIRS", 3)
+    d = t.prepare_data(views, fake_tok([v["text"] for v in views]), synth_pairs(views), smoke=True)
+    real_eval = {i for i, v in enumerate(views) if v["split"] != "train"}
+    assert not any(v["line"] in real_eval for v in d.views)           # real val/test never enter smoke
+    assert len(d.split_pos["val"]) and len(d.split_pos["test"]) and len(d.arm_c)
+    assert all(v["smoke_from"] == "train" for v in d.views)
+    t.check_splits(d.views)                                         # pseudo splits are family-disjoint
+
+
 # --------------------------------------------------------------------------- arms
 def test_samplers_deterministic_and_arm_semantics():
     d = synth_data()

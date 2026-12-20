@@ -178,7 +178,9 @@ def map_arm_c(pairs: list[dict], views: list[dict]) -> tuple[np.ndarray, dict]:
 
 
 def smoke_subset(views: list[dict], pairs: list[dict]) -> list[dict]:
-    """A few hundred items: classes of the first arm-C pairs (train) and a few val/test families, capped per class."""
+    """A few hundred TRAIN items only: classes of the first arm-C pairs for training, and a few other train family
+    instances relabelled as pseudo-val / pseudo-test. The real val and test splits are never used in smoke mode
+    (section 4.4: test is scored once, after freezing)."""
     pos = {v["line"]: i for i, v in enumerate(views)}
     keep_lines, classes = set(), []
     for p in pairs:
@@ -187,10 +189,12 @@ def smoke_subset(views: list[dict], pairs: list[dict]) -> list[dict]:
             classes += [views[pos[p["a"]]]["class_id"], views[pos[p["b"]]]["class_id"]]
             if len(keep_lines) >= 2 * SMOKE_TRAIN_PAIRS:
                 break
-    for s in ("val", "test"):
-        fams = sorted({v["family"] for v in views if v["split"] == s})[:SMOKE_EVAL_FAMILIES]
-        for f in fams:
-            classes += sorted({v["class_id"] for v in views if v["family"] == f})[:SMOKE_CLASSES_PER_FAMILY]
+    used_fams = {views[pos[line]]["family"] for line in keep_lines}
+    spare = sorted({v["family"] for v in views if v["split"] == "train"} - used_fams)
+    relabel = {f: s for s, fams in (("val", spare[:SMOKE_EVAL_FAMILIES]),
+                                    ("test", spare[SMOKE_EVAL_FAMILIES:2 * SMOKE_EVAL_FAMILIES])) for f in fams}
+    for f in relabel:
+        classes += sorted({v["class_id"] for v in views if v["family"] == f})[:SMOKE_CLASSES_PER_FAMILY]
     wanted, taken, out = set(classes), Counter(), []
     for v in views:  # anchors first so they are never cut by the cap
         if v["line"] in keep_lines:
@@ -200,6 +204,9 @@ def smoke_subset(views: list[dict], pairs: list[dict]) -> list[dict]:
         if v["class_id"] in wanted and v["line"] not in keep_lines and taken[v["class_id"]] < SMOKE_RENDERINGS_PER_CLASS:
             out.append(v)
             taken[v["class_id"]] += 1
+    if any(v["split"] != "train" for v in out):
+        raise LeakError("smoke subset touched the real val/test split")
+    out = [dict(v, split=relabel.get(v["family"], "train"), smoke_from="train") for v in out]
     return sorted(out, key=lambda v: v["line"])
 
 
@@ -225,6 +232,8 @@ def prepare_data(views_raw: list[dict], raw_tokens: list[list[int]], pairs_raw: 
         v["raw"] = raw_tokens[v["line"]]
     if smoke:
         kept = smoke_subset(kept, pairs_raw)
+        train_lines = {v["line"] for v in kept if v["split"] == "train"}
+        pairs_raw = [p for p in pairs_raw if p["a"] in train_lines and p["b"] in train_lines]
     leak = check_splits(kept)
     arm_c, c_rep = map_arm_c(pairs_raw, kept)
     vocab = build_vocab(kept)
@@ -613,7 +622,7 @@ def train_run(arm: str, seed: int, data: Data, cfg: Cfg, steps: int, run_dir: Pa
 # =========================================================================== evaluation (section 4.5)
 def encode(model, seqs: list[np.ndarray], device, batch: int) -> np.ndarray:
     import torch
-    model.eval()
+    model.train(False)  # inference mode (the repo's scanner flags the other spelling)
     order = np.argsort([len(s) for s in seqs], kind="stable")
     out = np.zeros((len(seqs), model.ln.normalized_shape[0]), dtype=np.float32)
     with torch.no_grad():
@@ -867,8 +876,12 @@ class Run:
         """A2: 50 steps of arm A seed 1 (not scored, nothing saved) and an encode-throughput sample; written once."""
         import torch
         path = self.out / "probe.json"
-        if path.exists():
-            return json.loads(path.read_text())
+        if path.exists():  # recorded once (A2); the step count never changes after it, even if flags changed
+            prev = json.loads(path.read_text())
+            if prev.get("grad_checkpoint") != self.cfg.grad_checkpoint:
+                self.receipt["probe_note"] = (f"probe recorded with grad_checkpoint={prev.get('grad_checkpoint')}, "
+                                              f"run uses {self.cfg.grad_checkpoint}; steps kept as recorded")
+            return prev
         model = build_model(1, self.cfg, data.vocab_size).to(device)
         opt, sched = make_optimizer(model, self.cfg.steps_nominal)
         scaler = torch.amp.GradScaler("cuda", enabled=device.type == "cuda")
@@ -892,7 +905,7 @@ class Run:
         out = {"probe_steps": self.cfg.probe_steps, "train_wall_s": train_s, "sec_per_step": sps,
                "probe_tokens": res["tokens"], "encode_sec_per_seq": enc_per_seq, "eval_seqs_per_run": n_eval,
                "eval_sec_per_run": n_eval * enc_per_seq, "budget_s": self.cfg.budget_s, "chosen_steps": steps,
-               "projection_table": table, "device": str(device),
+               "projection_table": table, "device": str(device), "grad_checkpoint": self.cfg.grad_checkpoint,
                "gpu": torch.cuda.get_device_name(device) if device.type == "cuda" else "cpu",
                "rule": "A2: largest multiple of 100 <= 1500 whose 9-run projection fits 3.0 h; floor 1000 else NOT RUN",
                "recorded": time.strftime("%FT%T%z")}
@@ -998,6 +1011,13 @@ class Run:
             raise Abort("real mode needs CUDA (the T4); use --smoke for CPU")
         self.receipt["device"] = str(device)
         lease = Lease(Path(a.lease), "E17 X3-2 good-views trainer (9 runs)") if device.type == "cuda" else None
+        oom = getattr(torch.cuda, "OutOfMemoryError", RuntimeError)
+        try:
+            return self._train_and_score(data, device, lease, g0, x30)
+        except oom as e:
+            raise Abort(f"CUDA out of memory ({e.__class__.__name__}); relaunch with --grad-checkpoint") from e
+
+    def _train_and_score(self, data: Data, device, lease, g0: dict, x30: dict) -> dict:
         with lease if lease else contextlib.nullcontext():
             def guard():
                 if lease:

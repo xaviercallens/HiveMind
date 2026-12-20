@@ -2871,6 +2871,567 @@ theorem single_shot_vault_lock_blocks_second_eval
 
 end Season35_AutoOpenWeightAndWeightSpaceProgramming
 
+-- ============================================================================
+-- SEASON 36 (`HiveMind #66` / `E7b`): Looped Fixed-Point Contraction, Part II
+-- Lemma 1 Terminal-KV Error Decay, Arbitrary-Dimension `OrthoInj`, `ker(V_0)`
+-- Compatibility, Sandwich Accounting, Depth Prior & RL Amdahl Bound
+-- (`arXiv:2610.23036`, `arXiv:2610.06833`, pure Lean 4 core, zero unproven holes)
+-- ============================================================================
+namespace Season36_LoopedFixedPointAndOrthoInjMath
+
+/-- `r`-fold recurrent application `F^[r](x)` of a tied core operator `F : X → X`. -/
+def iterateRec {X : Type} (F : X → X) : Nat → X → X
+  | 0, x => x
+  | r + 1, x => F (iterateRec F r x)
+
+/-- Theorem 169 (`HiveMind #66` / `arXiv:2610.06833` — Contractive Fixed-Point Geometric Decay & Uniqueness):
+    For any state space `X` with non-negative distance `dist : X → X → Nat` and operator `F : X → X`
+    satisfying the rational contraction bound `q * dist (F a) (F b) ≤ p * dist a b` with `p < q`:
+    (a) After `r` loops, `q^r * dist (F^[r] x) (F^[r] y) ≤ p^r * dist x y`;
+    (b) Any two fixed points `x*, y*` satisfy `dist x* y* = 0` (uniqueness up to zero distance);
+    (c) For any fixed point `F x* = x*`, `q^r * dist (F^[r] x0) x* ≤ p^r * dist x0 x*`. -/
+theorem banach_contraction_geometric_decay
+    {X : Type}
+    (dist : X → X → Nat)
+    (F : X → X)
+    (p q : Nat)
+    (h_lt : p < q)
+    (h_contr : ∀ a b : X, q * dist (F a) (F b) ≤ p * dist a b)
+    (x y xStar yStar : X)
+    (r : Nat) :
+    (q ^ r * dist (iterateRec F r x) (iterateRec F r y) ≤ p ^ r * dist x y) ∧
+    (F xStar = xStar → F yStar = yStar → dist xStar yStar = 0) ∧
+    (F xStar = xStar → q ^ r * dist (iterateRec F r x) xStar ≤ p ^ r * dist x xStar) := by
+  have h_iter : ∀ (n : Nat) (a b : X),
+      q ^ n * dist (iterateRec F n a) (iterateRec F n b) ≤ p ^ n * dist a b := by
+    intro n
+    induction n with
+    | zero =>
+        intro a b
+        simp [iterateRec]
+    | succ k ih =>
+        intro a b
+        unfold iterateRec
+        have h1 : q * dist (F (iterateRec F k a)) (F (iterateRec F k b)) ≤
+            p * dist (iterateRec F k a) (iterateRec F k b) :=
+          h_contr (iterateRec F k a) (iterateRec F k b)
+        have h2 : q ^ k * (q * dist (F (iterateRec F k a)) (F (iterateRec F k b))) ≤
+            q ^ k * (p * dist (iterateRec F k a) (iterateRec F k b)) :=
+          Nat.mul_le_mul_left (q ^ k) h1
+        have h3 : p * (q ^ k * dist (iterateRec F k a) (iterateRec F k b)) ≤
+            p * (p ^ k * dist a b) :=
+          Nat.mul_le_mul_left p (ih a b)
+        have h_lhs : q ^ (k + 1) * dist (F (iterateRec F k a)) (F (iterateRec F k b)) =
+            q ^ k * (q * dist (F (iterateRec F k a)) (F (iterateRec F k b))) := by
+          rw [Nat.pow_succ, Nat.mul_assoc]
+        have h_mid : q ^ k * (p * dist (iterateRec F k a) (iterateRec F k b)) =
+            p * (q ^ k * dist (iterateRec F k a) (iterateRec F k b)) := by
+          rw [← Nat.mul_assoc, Nat.mul_comm (q ^ k) p, Nat.mul_assoc]
+        have h_rhs : p ^ (k + 1) * dist a b = p * (p ^ k * dist a b) := by
+          rw [Nat.pow_succ, Nat.mul_comm (p ^ k) p, Nat.mul_assoc]
+        rw [h_lhs, h_rhs]
+        exact Nat.le_trans h2 (by rw [h_mid]; exact h3)
+  have h_fix_iter : ∀ (n : Nat), F xStar = xStar → iterateRec F n xStar = xStar := by
+    intro n h_fix
+    induction n with
+    | zero => rfl
+    | succ k ih =>
+        unfold iterateRec
+        rw [ih, h_fix]
+  refine ⟨h_iter r x y, ?_, ?_⟩
+  · intro hx hy
+    have h_step := h_contr xStar yStar
+    rw [hx, hy] at h_step
+    by_cases hz : dist xStar yStar = 0
+    · exact hz
+    · have hpos : 0 < dist xStar yStar := Nat.pos_of_ne_zero hz
+      have h_strict : p * dist xStar yStar < q * dist xStar yStar :=
+        Nat.mul_lt_mul_of_pos_right h_lt hpos
+      omega
+  · intro hx
+    have h_eq := h_fix_iter r hx
+    have h_ge := h_iter r x xStar
+    rw [h_eq] at h_ge
+    exact h_ge
+
+/-- Coupled recurrent trajectory reading depth-specific prefix KV bank `Cseq r` at pass `r`. -/
+def trajFull {X C : Type} (f : X → C → X) (Cseq : Nat → C) : Nat → X → X
+  | 0, h0 => h0
+  | r + 1, h0 => f (trajFull f Cseq r h0) (Cseq r)
+
+/-- Terminal-KV-sharing trajectory reading the frozen terminal bank `Cstar` at every pass. -/
+def trajTerminal {X C : Type} (f : X → C → X) (Cstar : C) : Nat → X → X
+  | 0, h0 => h0
+  | r + 1, h0 => f (trajTerminal f Cstar r h0) Cstar
+
+/-- Theorem 170 (`HiveMind #66` / `arXiv:2610.06833` Lemma 1 — Terminal KV Sharing Perturbation Bound
+    and Settled-Prefix Geometric Decay):
+    Under a `p/q`-contractive state update (`p < q`) that is `K`-Lipschitz in prefix KV context:
+    (a) Uniform context mismatch `distC (Cseq t) Cstar ≤ eps` for `t < r` yields the depth-uniform
+        bound `(q - p) * dist (trajFull r) (trajTerminal r) ≤ q * (K * eps)` (i.e. `≤ K*eps / (1 - L)`);
+    (b) Once the prefix KV bank has settled (`∀ k, Cseq (t0 + k) = Cstar`), any early-context error
+        at depth `t0` decays geometrically as `q^k * d(t0 + k) ≤ p^k * d(t0)`. -/
+theorem frozen_prefix_terminal_kv_lemma1_bound
+    {X C : Type}
+    (dist : X → X → Nat)
+    (distC : C → C → Nat)
+    (f : X → C → X)
+    (Cseq : Nat → C)
+    (Cstar : C)
+    (h0 : X)
+    (p q K eps r t0 k : Nat)
+    (h_lt : p < q)
+    (h_zero : ∀ x : X, dist x x = 0)
+    (h_tri : ∀ a b c : X, dist a c ≤ dist a b + dist b c)
+    (h_contr : ∀ h1 h2 : X, ∀ c : C, q * dist (f h1 c) (f h2 c) ≤ p * dist h1 h2)
+    (h_ctx : ∀ h : X, ∀ c1 c2 : C, dist (f h c1) (f h c2) ≤ K * distC c1 c2) :
+    ((∀ t : Nat, t < r → distC (Cseq t) Cstar ≤ eps) →
+      (q - p) * dist (trajFull f Cseq r h0) (trajTerminal f Cstar r h0) ≤ q * (K * eps)) ∧
+    ((∀ m : Nat, Cseq (t0 + m) = Cstar) →
+      q ^ k * dist (trajFull f Cseq (t0 + k) h0) (trajTerminal f Cstar (t0 + k) h0) ≤
+      p ^ k * dist (trajFull f Cseq t0 h0) (trajTerminal f Cstar t0 h0)) := by
+  have h_q_pos : 0 < q := by omega
+  constructor
+  · intro h_eps
+    induction r with
+    | zero =>
+        simp [trajFull, trajTerminal, h_zero]
+    | succ n ih =>
+        have h_prev : (q - p) * dist (trajFull f Cseq n h0) (trajTerminal f Cstar n h0) ≤
+            q * (K * eps) := ih (fun t ht => h_eps t (Nat.lt_succ_of_lt ht))
+        unfold trajFull trajTerminal
+        let hr := trajFull f Cseq n h0
+        let ur := trajTerminal f Cstar n h0
+        have h_t := h_tri (f hr (Cseq n)) (f hr Cstar) (f ur Cstar)
+        have h_c1 : dist (f hr (Cseq n)) (f hr Cstar) ≤ K * eps :=
+          Nat.le_trans (h_ctx hr (Cseq n) Cstar)
+            (Nat.mul_le_mul_left K (h_eps n (Nat.lt_succ_self n)))
+        have h_c2 : q * dist (f hr Cstar) (f ur Cstar) ≤ p * dist hr ur :=
+          h_contr hr ur Cstar
+        have h_q_step : q * dist (f hr (Cseq n)) (f ur Cstar) ≤
+            q * (K * eps) + p * dist hr ur := by
+          have h_m := Nat.mul_le_mul_left q h_t
+          rw [Nat.mul_add] at h_m
+          exact Nat.le_trans h_m (Nat.add_le_add (Nat.mul_le_mul_left q h_c1) h_c2)
+        have h_mul_qp : (q - p) * (q * dist (f hr (Cseq n)) (f ur Cstar)) ≤
+            (q - p) * (q * (K * eps) + p * dist hr ur) :=
+          Nat.mul_le_mul_left (q - p) h_q_step
+        have h_rhs : (q - p) * (q * (K * eps) + p * dist hr ur) ≤
+            q * (q * (K * eps)) := by
+          rw [Nat.mul_add]
+          have h_swap : (q - p) * (p * dist hr ur) = p * ((q - p) * dist hr ur) := by
+            rw [← Nat.mul_assoc, Nat.mul_comm (q - p) p, Nat.mul_assoc]
+          rw [h_swap]
+          have h_p_prev : p * ((q - p) * dist hr ur) ≤ p * (q * (K * eps)) :=
+            Nat.mul_le_mul_left p h_prev
+          have h_sum_le : (q - p) * (q * (K * eps)) + p * ((q - p) * dist hr ur) ≤
+              (q - p) * (q * (K * eps)) + p * (q * (K * eps)) :=
+            Nat.add_le_add_left h_p_prev _
+          have h_comb : (q - p) * (q * (K * eps)) + p * (q * (K * eps)) = q * (q * (K * eps)) := by
+            rw [← Nat.add_mul, Nat.sub_add_cancel (Nat.le_of_lt h_lt)]
+          rw [h_comb] at h_sum_le
+          exact h_sum_le
+        have h_lhs : q * ((q - p) * dist (f hr (Cseq n)) (f ur Cstar)) =
+            (q - p) * (q * dist (f hr (Cseq n)) (f ur Cstar)) := by
+          rw [← Nat.mul_assoc, Nat.mul_comm q (q - p), Nat.mul_assoc]
+        have h_total : q * ((q - p) * dist (f hr (Cseq n)) (f ur Cstar)) ≤ q * (q * (K * eps)) :=
+          Nat.le_trans (by rw [h_lhs]; exact h_mul_qp) h_rhs
+        exact Nat.le_of_mul_le_mul_left h_total h_q_pos
+  · intro h_settled
+    induction k with
+    | zero =>
+        simp
+    | succ m ih =>
+        have h_idx : t0 + (m + 1) = (t0 + m) + 1 := Nat.add_assoc t0 m 1
+        rw [h_idx]
+        simp only [trajFull, trajTerminal]
+        rw [h_settled m]
+        have h1 := h_contr (trajFull f Cseq (t0 + m) h0) (trajTerminal f Cstar (t0 + m) h0) Cstar
+        have h2 := Nat.mul_le_mul_left (q ^ m) h1
+        have h3 := Nat.mul_le_mul_left p ih
+        have h_lhs : q ^ (m + 1) * dist (f (trajFull f Cseq (t0 + m) h0) Cstar)
+            (f (trajTerminal f Cstar (t0 + m) h0) Cstar) =
+            q ^ m * (q * dist (f (trajFull f Cseq (t0 + m) h0) Cstar)
+              (f (trajTerminal f Cstar (t0 + m) h0) Cstar)) := by
+          rw [Nat.pow_succ, Nat.mul_assoc]
+        have h_mid : q ^ m * (p * dist (trajFull f Cseq (t0 + m) h0) (trajTerminal f Cstar (t0 + m) h0)) =
+            p * (q ^ m * dist (trajFull f Cseq (t0 + m) h0) (trajTerminal f Cstar (t0 + m) h0)) := by
+          rw [← Nat.mul_assoc, Nat.mul_comm (q ^ m) p, Nat.mul_assoc]
+        have h_rhs : p ^ (m + 1) * dist (trajFull f Cseq t0 h0) (trajTerminal f Cstar t0 h0) =
+            p * (p ^ m * dist (trajFull f Cseq t0 h0) (trajTerminal f Cstar t0 h0)) := by
+          rw [Nat.pow_succ, Nat.mul_comm (p ^ m) p, Nat.mul_assoc]
+        rw [h_lhs, h_rhs]
+        exact Nat.le_trans h2 (by rw [h_mid]; exact h3)
+
+/-- Finite-dimensional integer vector summation over `Fin d`. -/
+def sumInt : (d : Nat) → (Fin d → Int) → Int
+  | 0, _ => 0
+  | d + 1, v => v ⟨0, Nat.zero_lt_succ d⟩ + sumInt d (fun i => v i.succ)
+
+/-- Exact dot product on `Fin d → Int`. -/
+def dotInt {d : Nat} (u v : Fin d → Int) : Int :=
+  sumInt d (fun i => u i * v i)
+
+/-- Exact squared Euclidean norm on `Fin d → Int`. -/
+def normSqInt {d : Nat} (u : Fin d → Int) : Int :=
+  dotInt u u
+
+/-- Cleared-denominator orthogonal carryover `OrthoInj(h, e) = ‖e‖² · h − ⟨h, e⟩ · e` (`arXiv:2610.06833` §4.2). -/
+def orthoCarry {d : Nat} (h e : Fin d → Int) : Fin d → Int :=
+  fun i => normSqInt e * h i - dotInt h e * e i
+
+theorem sumInt_add (d : Nat) (f g : Fin d → Int) :
+    sumInt d (fun i => f i + g i) = sumInt d f + sumInt d g := by
+  induction d with
+  | zero => simp [sumInt]
+  | succ k ih =>
+      simp only [sumInt]
+      rw [ih (fun i => f i.succ) (fun i => g i.succ)]
+      omega
+
+theorem sumInt_sub (d : Nat) (f g : Fin d → Int) :
+    sumInt d (fun i => f i - g i) = sumInt d f - sumInt d g := by
+  induction d with
+  | zero => simp [sumInt]
+  | succ k ih =>
+      simp only [sumInt]
+      rw [ih (fun i => f i.succ) (fun i => g i.succ)]
+      omega
+
+theorem sumInt_mul_left (d : Nat) (c : Int) (f : Fin d → Int) :
+    sumInt d (fun i => c * f i) = c * sumInt d f := by
+  induction d with
+  | zero => simp [sumInt]
+  | succ k ih =>
+      simp only [sumInt]
+      rw [ih (fun i => f i.succ), Int.mul_add]
+
+theorem sumInt_nonneg (d : Nat) (f : Fin d → Int) (h : ∀ i, 0 ≤ f i) :
+    0 ≤ sumInt d f := by
+  induction d with
+  | zero => simp [sumInt]
+  | succ k ih =>
+      simp only [sumInt]
+      have h0 := h ⟨0, Nat.zero_lt_succ k⟩
+      have hrest := ih (fun i => f i.succ) (fun i => h i.succ)
+      omega
+
+theorem dotInt_comm {d : Nat} (u v : Fin d → Int) :
+    dotInt u v = dotInt v u := by
+  unfold dotInt
+  have h_eq : (fun i : Fin d => u i * v i) = (fun i : Fin d => v i * u i) := by
+    funext i
+    exact Int.mul_comm (u i) (v i)
+  rw [h_eq]
+
+theorem dotInt_add_left {d : Nat} (u v w : Fin d → Int) :
+    dotInt (fun i => u i + v i) w = dotInt u w + dotInt v w := by
+  unfold dotInt
+  have h_eq : (fun i : Fin d => (u i + v i) * w i) = (fun i : Fin d => u i * w i + v i * w i) := by
+    funext i
+    exact Int.add_mul (u i) (v i) (w i)
+  rw [h_eq]
+  exact sumInt_add d _ _
+
+theorem dotInt_add_right {d : Nat} (u v w : Fin d → Int) :
+    dotInt u (fun i => v i + w i) = dotInt u v + dotInt u w := by
+  rw [dotInt_comm, dotInt_add_left, dotInt_comm v u, dotInt_comm w u]
+
+theorem dotInt_sub_left {d : Nat} (u v w : Fin d → Int) :
+    dotInt (fun i => u i - v i) w = dotInt u w - dotInt v w := by
+  unfold dotInt
+  have h_eq : (fun i : Fin d => (u i - v i) * w i) = (fun i : Fin d => u i * w i - v i * w i) := by
+    funext i
+    exact Int.sub_mul (u i) (v i) (w i)
+  rw [h_eq]
+  exact sumInt_sub d _ _
+
+theorem dotInt_sub_right {d : Nat} (u v w : Fin d → Int) :
+    dotInt u (fun i => v i - w i) = dotInt u v - dotInt u w := by
+  rw [dotInt_comm, dotInt_sub_left, dotInt_comm v u, dotInt_comm w u]
+
+theorem dotInt_smul_left {d : Nat} (c : Int) (u v : Fin d → Int) :
+    dotInt (fun i => c * u i) v = c * dotInt u v := by
+  unfold dotInt
+  have h_eq : (fun i : Fin d => c * u i * v i) = (fun i : Fin d => c * (u i * v i)) := by
+    funext i
+    exact Int.mul_assoc c (u i) (v i)
+  rw [h_eq]
+  exact sumInt_mul_left d c _
+
+theorem dotInt_smul_right {d : Nat} (c : Int) (u v : Fin d → Int) :
+    dotInt u (fun i => c * v i) = c * dotInt u v := by
+  rw [dotInt_comm, dotInt_smul_left, dotInt_comm v u]
+
+theorem normSqInt_nonneg {d : Nat} (u : Fin d → Int) : 0 ≤ normSqInt u := by
+  unfold normSqInt dotInt
+  apply sumInt_nonneg
+  intro i
+  rcases Int.lt_trichotomy (u i) 0 with hneg | hz | hpos
+  · exact Int.le_of_lt (Int.mul_pos_of_neg_of_neg hneg hneg)
+  · rw [hz]; decide
+  · exact Int.le_of_lt (Int.mul_pos hpos hpos)
+
+/-- Theorem 171 (`HiveMind #66` / `arXiv:2610.06833` §4.2 — Arbitrary-Dimension `OrthoInj`
+    Orthogonality, Pythagorean Non-Interference, Idempotency & Bessel Non-Expansion):
+    For any hidden dimension `d`, state `h`, prelude input `e`, and injection scalar `alpha`:
+    (a) Exact collinearity removal: `⟨orthoCarry h e, e⟩ = 0`;
+    (b) Exact Pythagorean decomposition: `‖orthoCarry h e + alpha · e‖² = ‖orthoCarry h e‖² + alpha² · ‖e‖²`;
+    (c) Exact idempotency (cleared denominator): `orthoCarry (orthoCarry h e) e = ‖e‖² · orthoCarry h e`;
+    (d) Exact Bessel identity and non-expansion:
+        `‖orthoCarry h e‖² + ⟨h, e⟩² · ‖e‖² = ‖e‖⁴ · ‖h‖²` and `‖orthoCarry h e‖² ≤ ‖e‖⁴ · ‖h‖²`. -/
+theorem ortho_inj_vec_orthogonality_pythagoras_idempotent
+    (d : Nat) (h e : Fin d → Int) (alpha : Int) :
+    dotInt (orthoCarry h e) e = 0 ∧
+    normSqInt (fun i => orthoCarry h e i + alpha * e i) =
+      normSqInt (orthoCarry h e) + alpha * alpha * normSqInt e ∧
+    orthoCarry (orthoCarry h e) e = (fun i => normSqInt e * orthoCarry h e i) ∧
+    normSqInt (orthoCarry h e) + dotInt h e * dotInt h e * normSqInt e =
+      normSqInt e * normSqInt e * normSqInt h ∧
+    normSqInt (orthoCarry h e) ≤ normSqInt e * normSqInt e * normSqInt h := by
+  have h_orth : dotInt (orthoCarry h e) e = 0 := by
+    unfold orthoCarry
+    rw [dotInt_sub_left, dotInt_smul_left, dotInt_smul_left]
+    unfold normSqInt
+    rw [Int.mul_comm (dotInt e e) (dotInt h e)]
+    omega
+  have h_pyth : normSqInt (fun i => orthoCarry h e i + alpha * e i) =
+      normSqInt (orthoCarry h e) + alpha * alpha * normSqInt e := by
+    unfold normSqInt
+    rw [dotInt_add_left, dotInt_add_right, dotInt_add_right]
+    rw [dotInt_smul_right, dotInt_smul_left, dotInt_smul_left, dotInt_smul_right]
+    rw [dotInt_comm e (orthoCarry h e), h_orth]
+    have h_assoc : alpha * (alpha * dotInt e e) = alpha * alpha * dotInt e e :=
+      (Int.mul_assoc alpha alpha (dotInt e e)).symm
+    omega
+  have h_idem : orthoCarry (orthoCarry h e) e = (fun i => normSqInt e * orthoCarry h e i) := by
+    funext i
+    change normSqInt e * orthoCarry h e i - dotInt (orthoCarry h e) e * e i =
+      normSqInt e * orthoCarry h e i
+    rw [h_orth]
+    simp
+  have h_bessel : normSqInt (orthoCarry h e) + dotInt h e * dotInt h e * normSqInt e =
+      normSqInt e * normSqInt e * normSqInt h := by
+    change dotInt (orthoCarry h e) (orthoCarry h e) + dotInt h e * dotInt h e * normSqInt e =
+      normSqInt e * normSqInt e * normSqInt h
+    have h_dot_h : dotInt (orthoCarry h e) h = normSqInt e * normSqInt h - dotInt h e * dotInt h e := by
+      unfold orthoCarry
+      rw [dotInt_sub_left, dotInt_smul_left, dotInt_smul_left, dotInt_comm e h]
+      rfl
+    have h_expand : dotInt (orthoCarry h e) (orthoCarry h e) =
+        normSqInt e * dotInt (orthoCarry h e) h - dotInt h e * dotInt (orthoCarry h e) e := by
+      conv => lhs; arg 2; unfold orthoCarry
+      rw [dotInt_sub_right, dotInt_smul_right, dotInt_smul_right]
+    rw [h_expand, h_orth, h_dot_h]
+    have h_mul : normSqInt e * (normSqInt e * normSqInt h - dotInt h e * dotInt h e) =
+        normSqInt e * normSqInt e * normSqInt h - dotInt h e * dotInt h e * normSqInt e := by
+      rw [Int.mul_sub, Int.mul_assoc, Int.mul_comm (normSqInt e) (dotInt h e * dotInt h e)]
+    rw [h_mul]
+    omega
+  have h_nonexp : normSqInt (orthoCarry h e) ≤ normSqInt e * normSqInt e * normSqInt h := by
+    have he_nn : 0 ≤ normSqInt e := normSqInt_nonneg e
+    have hd_sq_nn : 0 ≤ dotInt h e * dotInt h e := by
+      rcases Int.lt_trichotomy (dotInt h e) 0 with hneg | hz | hpos
+      · exact Int.le_of_lt (Int.mul_pos_of_neg_of_neg hneg hneg)
+      · rw [hz]; decide
+      · exact Int.le_of_lt (Int.mul_pos hpos hpos)
+    have h_prod_nn : 0 ≤ dotInt h e * dotInt h e * normSqInt e :=
+      Int.mul_nonneg hd_sq_nn he_nn
+    omega
+  exact ⟨h_orth, h_pyth, h_idem, h_bessel, h_nonexp⟩
+
+/-- Theorem 172 (`HiveMind #66` × `JEPA-X⁴` — Exact Compatibility Condition Between `OrthoInj`
+    and Null-Space Protection `ker(V_0)`):
+    For any preserved subspace direction `v0 : Fin d → Int`, state `h`, prelude input `e`, and scalar `alpha`:
+    (a) Exact leakage identity: `⟨orthoCarry h e, v0⟩ = ‖e‖² · ⟨h, v0⟩ − ⟨h, e⟩ · ⟨e, v0⟩`;
+    (b) Exact invariance: whenever both `h ∈ ker(v0)` and `e ∈ ker(v0)`, both the carryover and the
+        injected state `orthoCarry h e + alpha · e` remain strictly inside `ker(v0)`;
+    (c) Leakage characterization: if `h ∈ ker(v0)`, then `⟨orthoCarry h e, v0⟩ = -(⟨h, e⟩ · ⟨e, v0⟩)`. -/
+theorem ortho_inj_ker_v0_exact_compatibility
+    (d : Nat) (h e v0 : Fin d → Int) (alpha : Int) :
+    dotInt (orthoCarry h e) v0 = normSqInt e * dotInt h v0 - dotInt h e * dotInt e v0 ∧
+    (dotInt h v0 = 0 → dotInt e v0 = 0 →
+      dotInt (orthoCarry h e) v0 = 0 ∧
+      dotInt (fun i => orthoCarry h e i + alpha * e i) v0 = 0) ∧
+    (dotInt h v0 = 0 → dotInt (orthoCarry h e) v0 = -(dotInt h e * dotInt e v0)) := by
+  have h_leak : dotInt (orthoCarry h e) v0 = normSqInt e * dotInt h v0 - dotInt h e * dotInt e v0 := by
+    unfold orthoCarry
+    rw [dotInt_sub_left, dotInt_smul_left, dotInt_smul_left]
+  refine ⟨h_leak, ?_, ?_⟩
+  · intro hh he
+    have hc : dotInt (orthoCarry h e) v0 = 0 := by
+      rw [h_leak, hh, he]
+      simp
+    refine ⟨hc, ?_⟩
+    rw [dotInt_add_left, dotInt_smul_left, hc, he]
+    simp
+  · intro hh
+    rw [h_leak, hh]
+    simp
+
+/-- Theorem 173 (`arXiv:2610.23036` & `arXiv:2610.06833` — Huginn Sandwich Logical Depth,
+    Terminal-KV Compression & Part I/II Exact Architectural Ratios):
+    For a sandwich with `P` prelude, `C` recurrent-core, and `D` coda blocks looped `R ≥ 1` times:
+    (a) Unshared KV banks minus terminal-shared KV banks equals `(R - 1) * C`, strictly positive when `R > 1` and `C > 0`;
+    (b) Part II `1 + 2*5 + 1` configuration: `4` terminal banks vs `12 = 3 * 4` unshared banks (`3×` KV bank cut);
+    (c) Part I `P_8 R_12^8 C_8` configuration: `28` physical blocks vs `112 = 4 * 28` logical blocks (`75%` fewer resident params). -/
+theorem huginn_sandwich_logical_depth_and_terminal_kv_ratio
+    (P C D R : Nat)
+    (hR : 1 ≤ R) :
+    let phys := P + C + D
+    let logical := P + R * C + D
+    logical - phys = (R - 1) * C ∧
+    (1 < R → 0 < C → phys < logical) ∧
+    (1 + 5 * 2 + 1 = 3 * (1 + 2 + 1)) ∧
+    (8 + 8 * 12 + 8 = 4 * (8 + 12 + 8)) := by
+  dsimp only
+  have h_mul : R * C = (R - 1) * C + C := by
+    cases R with
+    | zero => omega
+    | succ m =>
+        simp [Nat.succ_mul]
+  refine ⟨?_, ?_, by decide, by decide⟩
+  · omega
+  · intro hRgt hCpos
+    have h_pos : 0 < (R - 1) * C := Nat.mul_pos (by omega) hCpos
+    omega
+
+/-- Finite-dimensional natural-number summation over `Fin n`. -/
+def sumNat : (n : Nat) → (Fin n → Nat) → Nat
+  | 0, _ => 0
+  | n + 1, w => w ⟨0, Nat.zero_lt_succ n⟩ + sumNat n (fun i => w i.succ)
+
+theorem sumNat_add (n : Nat) (f g : Fin n → Nat) :
+    sumNat n (fun i => f i + g i) = sumNat n f + sumNat n g := by
+  induction n with
+  | zero => simp [sumNat]
+  | succ k ih =>
+      simp only [sumNat]
+      rw [ih (fun i => f i.succ) (fun i => g i.succ)]
+      omega
+
+theorem sumNat_mul_left (n : Nat) (c : Nat) (f : Fin n → Nat) :
+    sumNat n (fun i => c * f i) = c * sumNat n f := by
+  induction n with
+  | zero => simp [sumNat]
+  | succ k ih =>
+      simp only [sumNat]
+      rw [ih (fun i => f i.succ), Nat.mul_add]
+
+theorem sumNat_mul_right (n : Nat) (c : Nat) (f : Fin n → Nat) :
+    sumNat n (fun i => f i * c) = sumNat n f * c := by
+  induction n with
+  | zero => simp [sumNat]
+  | succ k ih =>
+      simp only [sumNat]
+      rw [ih (fun i => f i.succ), Nat.add_mul]
+
+theorem sumNat_le_sumNat (n : Nat) (f g : Fin n → Nat) (h : ∀ i, f i ≤ g i) :
+    sumNat n f ≤ sumNat n g := by
+  induction n with
+  | zero => simp [sumNat]
+  | succ k ih =>
+      simp only [sumNat]
+      exact Nat.add_le_add (h ⟨0, Nat.zero_lt_succ k⟩)
+        (ih (fun i => f i.succ) (fun i => g i.succ) (fun i => h i.succ))
+
+theorem sumNat_lt_sumNat_of_exists (n : Nat) (f g : Fin n → Nat)
+    (hle : ∀ i, f i ≤ g i) (j : Fin n) (hstrict : f j < g j) :
+    sumNat n f < sumNat n g := by
+  induction n with
+  | zero => exact Fin.elim0 j
+  | succ k ih =>
+      simp only [sumNat]
+      cases j using Fin.cases with
+      | zero =>
+          have hrest := sumNat_le_sumNat k (fun i => f i.succ) (fun i => g i.succ) (fun i => hle i.succ)
+          exact Nat.add_lt_add_of_lt_of_le hstrict hrest
+      | succ j' =>
+          have h0 := hle ⟨0, Nat.zero_lt_succ k⟩
+          have hrest := ih (fun i => f i.succ) (fun i => g i.succ) (fun i => hle i.succ) j' hstrict
+          exact Nat.add_lt_add_of_le_of_lt h0 hrest
+
+/-- Theorem 174 (`arXiv:2610.06833` §4.1 — Learned Depth Prior Expected Depth Conservation,
+    Budget Cap, and Broad-Support Non-Collapse):
+    Given unnormalized integer weights `w : Fin n → Nat` with total mass `W = sumNat n w`:
+    (a) Weighted total logical blocks `∑ w(r) * (P + r * C + D) = W * (P + D) + C * (∑ w(r) * r)`;
+    (b) If every supported depth satisfies `r ≤ rCap`, then `∑ w(r) * r ≤ W * rCap`;
+    (c) If two distinct depths `j1.val < j2.val` carry positive mass and all supported depths lie in
+        `[j1.val, j2.val]`, then `W * j1.val < ∑ w(r) * r < W * j2.val` (strictly interior mean depth,
+        ruling out fixed-depth collapse). -/
+theorem learned_depth_prior_expected_depth_and_non_collapse
+    (n P C D rCap : Nat)
+    (w : Fin n → Nat)
+    (j1 j2 : Fin n) :
+    let W := sumNat n w
+    let weightedR := sumNat n (fun i => w i * i.val)
+    sumNat n (fun i => w i * (P + i.val * C + D)) = W * (P + D) + C * weightedR ∧
+    ((∀ i : Fin n, 0 < w i → i.val ≤ rCap) → weightedR ≤ W * rCap) ∧
+    (j1.val < j2.val → 0 < w j1 → 0 < w j2 →
+      (∀ i : Fin n, 0 < w i → j1.val ≤ i.val ∧ i.val ≤ j2.val) →
+      W * j1.val < weightedR ∧ weightedR < W * j2.val) := by
+  dsimp only
+  refine ⟨?_, ?_, ?_⟩
+  · have h_rew : (fun i : Fin n => w i * (P + i.val * C + D)) =
+        (fun i : Fin n => w i * (P + D) + C * (w i * i.val)) := by
+      funext i
+      have h_inner : P + i.val * C + D = (P + D) + i.val * C := by omega
+      rw [h_inner, Nat.mul_add]
+      have h_comm : w i * (i.val * C) = C * (w i * i.val) := by
+        rw [Nat.mul_comm (i.val) C, ← Nat.mul_assoc, Nat.mul_comm (w i) C, Nat.mul_assoc]
+      rw [h_comm]
+    rw [h_rew, sumNat_add, sumNat_mul_right, sumNat_mul_left]
+  · intro h_cap
+    rw [← sumNat_mul_right n rCap w]
+    apply sumNat_le_sumNat
+    intro i
+    by_cases hz : w i = 0
+    · simp [hz]
+    · exact Nat.mul_le_mul_left (w i) (h_cap i (Nat.pos_of_ne_zero hz))
+  · intro hj_lt hw1 hw2 h_range
+    constructor
+    · rw [← sumNat_mul_right n j1.val w]
+      apply sumNat_lt_sumNat_of_exists n (fun i => w i * j1.val) (fun i => w i * i.val)
+      · intro i
+        by_cases hz : w i = 0
+        · simp [hz]
+        · exact Nat.mul_le_mul_left (w i) (h_range i (Nat.pos_of_ne_zero hz)).1
+      · exact Nat.mul_lt_mul_of_pos_left hj_lt hw2
+    · rw [← sumNat_mul_right n j2.val w]
+      apply sumNat_lt_sumNat_of_exists n (fun i => w i * i.val) (fun i => w i * j2.val)
+      · intro i
+        by_cases hz : w i = 0
+        · simp [hz]
+        · exact Nat.mul_le_mul_left (w i) (h_range i (Nat.pos_of_ne_zero hz)).2
+      · exact Nat.mul_lt_mul_of_pos_left hj_lt hw1
+
+/-- Theorem 175 (`arXiv:2610.06833` §3.1 — Truncated BPTT Savings & Honest RL End-to-End Amdahl Bound):
+    For recurrence depth `R`, truncated window `b` (`1 ≤ b < R`), per-step activation memory `A > 0`,
+    per-step scoring+backward cost `S > 0`, and unchanged rollout-generation time `G`:
+    (a) Truncated BPTT saves `(R - b) * A > 0` activation memory;
+    (b) Rollout-state reuse strictly reduces end-to-end RL step time `G + b * S < G + R * S`;
+    (c) Honest Amdahl non-doubling bound: when `R = 2 * b` (a `2×` scoring+backward speedup) and
+        rollout generation `G > 0`, end-to-end RL time satisfies `G + R * S < 2 * (G + b * S)`,
+        so end-to-end RL is strictly less than `2×` faster whenever rollout generation is non-zero. -/
+theorem truncated_bptt_and_rl_rollout_amdahl_bound
+    (R b A S G : Nat)
+    (_hb_pos : 0 < b)
+    (hb_lt : b < R)
+    (hA : 0 < A)
+    (hS : 0 < S) :
+    (R * A - b * A = (R - b) * A ∧ 0 < (R - b) * A) ∧
+    (G + b * S < G + R * S) ∧
+    (R = 2 * b → 0 < G → G + R * S < 2 * (G + b * S)) := by
+  refine ⟨⟨?_, Nat.mul_pos (by omega) hA⟩, ?_, ?_⟩
+  · exact (Nat.sub_mul R b A).symm
+  · have h_lt : b * S < R * S := Nat.mul_lt_mul_of_pos_right hb_lt hS
+    omega
+  · intro hR2 hG
+    rw [hR2, Nat.mul_add, Nat.mul_assoc]
+    omega
+
+end Season36_LoopedFixedPointAndOrthoInjMath
+
 end HiveMindSpec
 
 -- Verify that all theorems depend on zero user axioms (`#print axioms` check)
@@ -3049,3 +3610,27 @@ end HiveMindSpec
 #print axioms HiveMindSpec.Season35_AutoOpenWeightAndWeightSpaceProgramming.orthogonal_multigate_specialist_dot_invariant
 #print axioms HiveMindSpec.Season35_AutoOpenWeightAndWeightSpaceProgramming.monotone_anse_stage_ratchet_strictly_descends
 #print axioms HiveMindSpec.Season35_AutoOpenWeightAndWeightSpaceProgramming.single_shot_vault_lock_blocks_second_eval
+#print axioms HiveMindSpec.Season36_LoopedFixedPointAndOrthoInjMath.banach_contraction_geometric_decay
+#print axioms HiveMindSpec.Season36_LoopedFixedPointAndOrthoInjMath.frozen_prefix_terminal_kv_lemma1_bound
+#print axioms HiveMindSpec.Season36_LoopedFixedPointAndOrthoInjMath.sumInt_add
+#print axioms HiveMindSpec.Season36_LoopedFixedPointAndOrthoInjMath.sumInt_sub
+#print axioms HiveMindSpec.Season36_LoopedFixedPointAndOrthoInjMath.sumInt_mul_left
+#print axioms HiveMindSpec.Season36_LoopedFixedPointAndOrthoInjMath.sumInt_nonneg
+#print axioms HiveMindSpec.Season36_LoopedFixedPointAndOrthoInjMath.dotInt_comm
+#print axioms HiveMindSpec.Season36_LoopedFixedPointAndOrthoInjMath.dotInt_add_left
+#print axioms HiveMindSpec.Season36_LoopedFixedPointAndOrthoInjMath.dotInt_add_right
+#print axioms HiveMindSpec.Season36_LoopedFixedPointAndOrthoInjMath.dotInt_sub_left
+#print axioms HiveMindSpec.Season36_LoopedFixedPointAndOrthoInjMath.dotInt_sub_right
+#print axioms HiveMindSpec.Season36_LoopedFixedPointAndOrthoInjMath.dotInt_smul_left
+#print axioms HiveMindSpec.Season36_LoopedFixedPointAndOrthoInjMath.dotInt_smul_right
+#print axioms HiveMindSpec.Season36_LoopedFixedPointAndOrthoInjMath.normSqInt_nonneg
+#print axioms HiveMindSpec.Season36_LoopedFixedPointAndOrthoInjMath.ortho_inj_vec_orthogonality_pythagoras_idempotent
+#print axioms HiveMindSpec.Season36_LoopedFixedPointAndOrthoInjMath.ortho_inj_ker_v0_exact_compatibility
+#print axioms HiveMindSpec.Season36_LoopedFixedPointAndOrthoInjMath.huginn_sandwich_logical_depth_and_terminal_kv_ratio
+#print axioms HiveMindSpec.Season36_LoopedFixedPointAndOrthoInjMath.sumNat_add
+#print axioms HiveMindSpec.Season36_LoopedFixedPointAndOrthoInjMath.sumNat_mul_left
+#print axioms HiveMindSpec.Season36_LoopedFixedPointAndOrthoInjMath.sumNat_mul_right
+#print axioms HiveMindSpec.Season36_LoopedFixedPointAndOrthoInjMath.sumNat_le_sumNat
+#print axioms HiveMindSpec.Season36_LoopedFixedPointAndOrthoInjMath.sumNat_lt_sumNat_of_exists
+#print axioms HiveMindSpec.Season36_LoopedFixedPointAndOrthoInjMath.learned_depth_prior_expected_depth_and_non_collapse
+#print axioms HiveMindSpec.Season36_LoopedFixedPointAndOrthoInjMath.truncated_bptt_and_rl_rollout_amdahl_bound

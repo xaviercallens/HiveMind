@@ -27,7 +27,7 @@ Before E7b runs, three codebase gaps are recorded honestly:
 
 1. **`LoopedExpertBackbone` has no real KV cache yet.** `src/hivemind/core/btm_upcycle.py` (`LoopedExpertBackbone`, `HM-S7-01`) already implements `Prelude → Core × T → Coda`, `fixed_point_tol`, `truncated_bptt_steps`, and `use_learned_depth_prior`, **but runs without a KV cache**. Its `evaluate_terminal_kv_sharing` method currently measures only penultimate-vs-terminal hidden-state cosine similarity and the analytic ratio `(T-1)/T`, not real cached autoregressive decoding.
 2. **Formal verification scope.** `lean4/HiveMindSpec.lean` previously contained arithmetic `Nat` bounds (`Theorems 83, 91–94, 99, 108`). The Season 36 formalization added alongside this pre-registration (`Season36_LoopedFixedPointAndOrthoInjMath`, Theorems 169–175) machine-checks the exact mathematical structure: geometric contraction under a rational Lipschitz constant `L = p/q < 1`, frozen-prefix terminal-KV error decay (Part II Lemma 1), exact `OrthoInj` orthogonal projection idempotency and Pythagoras norm decomposition on integer-scaled `d`-dimensional vectors, compatibility of `OrthoInj` with null-space protection `P_0` (`ker(V_0)`), sandwich logical-depth / KV-bank compression, and depth-prior FLOP bounds. **What Lean cannot prove**: that a concrete gradient-trained Transformer actually satisfies `L < 1` on real token activations. That is what E7b measures empirically.
-3. **Strict decoupling rule.** E7b tests looped fixed-point shaping **in isolation**. It is **not** coupled to JEPA-X³ good views (`E17`, `docs/E_JEPAX3_GOOD_VIEWS_PREREGISTRATION.md`), nor to `GWAYA #20` RL gradients, nor to `PolarQuant 3-bit` (`runux-ai-runtime #14`), nor to TPU 14B (`xavuntu-AIRustLinux #1`). Downstream integration (`JEPA-X⁴`) occurs only after both `E17` and `E7b` independently pass their gates.
+3. **Strict decoupling rule.** E7b tests looped fixed-point shaping **in isolation**. It is **not** coupled to JEPA-X³ good views (`E17`, `docs/E_JEPAX3_GOOD_VIEWS_PREREGISTRATION.md`), nor to `GWAYA #20` RL gradients, nor to `PolarQuant 3-bit` (`private Rust runtime (issue #14)`), nor to TPU 14B (`xavuntu-AIRustLinux #1`). Downstream integration (`JEPA-X⁴`) occurs only after both `E17` and `E7b` independently pass their gates.
 
 ## 3. Hypotheses
 
@@ -87,7 +87,7 @@ Optional descriptive reference (if Spot T4 budget remains within the 3.5 h cap):
 | **G5 (latency honesty)** | Real `ms/token` reported at batch `1` and `4`. If `A` is `> 2.5×` slower than `C` at batch `1` without net throughput gain at batch `4`, outcome is tagged `MET_WITH_LATENCY_CAVEAT` (no default serving promotion without owner sign-off). |
 
 Verdicts:
-- **MET** = G0–G4 all pass (with G5 caveat flag if triggered). Unlocks **separate** downstream pre-registrations for `GWAYA #20` (looped serving KV test), `runux-ai-runtime #14` (`PolarQuant 3-bit` + terminal KV), and — only if `E17` is also `MET` — `JEPA-X⁴` convergence.
+- **MET** = G0–G4 all pass (with G5 caveat flag if triggered). Unlocks **separate** downstream pre-registrations for `GWAYA #20` (looped serving KV test), `private Rust runtime (issue #14)` (`PolarQuant 3-bit` + terminal KV), and — only if `E17` is also `MET` — `JEPA-X⁴` convergence.
 - **NOT_MET** = G0 passes and any of G1–G3 fails. Published identically to MET (receipt, `ROADMAP.md`, `LL.md`). No post-hoc hyperparameter search to chase the gate.
 - **INCONCLUSIVE** = G1–G3 pass but G4 fails.
 
@@ -97,7 +97,7 @@ Verdicts:
 |---|---|---|---|
 | **E7b-0** | Implement real full-cache and terminal-KV cached decoding + `OrthoInj` in `LoopedExpertBackbone` and verify G0 unit tests | Standard PR (when loop resumes) | CPU / local unit tests |
 | **E7b-1** | Run `3 arms × 3 seeds` (`A, B, C`) + real-activation residual & latency profiling | **Owner "go"** | Spot T4 (`<= 3.5 h` total) or local RTX 2070 (8 GB); `>= 4,300 MiB` free VRAM on T4; delete Spot VM immediately after |
-| **E7b-2 (downstream)** | `GWAYA #20`, `runux-ai-runtime #14`, or `JEPA-X⁴` (`E17 + E7b`) | Separate decision & pre-registration | Only after `E7b = MET` |
+| **E7b-2 (downstream)** | `GWAYA #20`, `private Rust runtime (issue #14)`, or `JEPA-X⁴` (`E17 + E7b`) | Separate decision & pre-registration | Only after `E7b = MET` |
 
 Cost remains within the `150 USD` monthly GCP budget (`AGENTS.md`). Protected directory `/opt/hivemind/t4/` is never touched.
 

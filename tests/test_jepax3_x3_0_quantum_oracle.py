@@ -123,3 +123,18 @@ def test_rescore_x3_bank_wiring_without_a_gpu(tmp_path: Path, monkeypatch: pytes
     assert r["composite_published_mean"] is None
     assert r["composite_x3_0_mean"] == 40 + 30 + 7.5 + 3.75
     assert [s["oracle_sample_pass_rate"] for s in r["per_seed"]] == [0.25] * 5
+
+
+@needs_toolchain
+def test_model_shaped_output_is_extracted_and_passes() -> None:
+    """The model continues after `def sig:`, so score the body alone, and a fenced full solution."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    def _both(t):
+        body = t.reference_code.split("def ", 1)[1].split("\n", 1)[1]
+        fenced = f"```python\n{t.reference_code}```\n"
+        return t.task_id, x3o.verify_x3_task(t, body)["stage"], x3o.verify_x3_task(t, fenced)["stage"]
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        bad = [r for r in pool.map(_both, QUANTUM_X3_TASKS) if r[1:] != ("quantum_oracle_passed",) * 2]
+    assert not bad

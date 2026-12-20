@@ -1,0 +1,3480 @@
+{
+ "schema": "hivemind.autoresearch_verify.gw_h1_h2.stage_a.v1",
+ "mode": "t4-stage-a",
+ "policy": {
+  "policy_name": "gw_h1_h2_cut_wasted_repairs_v1",
+  "k_initial_samples_15b": 4,
+  "k_initial_samples_3b": 3,
+  "k_initial_samples_7b": 2,
+  "max_repair_rounds_15b": 0,
+  "max_repair_rounds_3b": 1,
+  "max_repair_rounds_7b": 0,
+  "ast_prefilter_before_exec": true,
+  "escalate_on_ast_fail": true,
+  "escalate_on_visible_fail": true,
+  "uncertainty_escalation_threshold": 0.35,
+  "allow_math_input_injection": false,
+  "timeout_penalty_seconds": 15.0,
+  "max_false_verified_rate_15b": 0.075,
+  "max_false_verified_rate_3b": 0.075,
+  "max_false_verified_rate_7b": 0.055
+ },
+ "dev_split": "mbpp-train-decontaminated",
+ "dev_seed": 20261220,
+ "dev_ids": [
+  "mbpp-823",
+  "mbpp-556",
+  "mbpp-786",
+  "mbpp-559",
+  "mbpp-660",
+  "mbpp-710",
+  "mbpp-796",
+  "mbpp-662",
+  "mbpp-627",
+  "mbpp-800",
+  "mbpp-693",
+  "mbpp-822",
+  "mbpp-969",
+  "mbpp-518",
+  "mbpp-820",
+  "mbpp-595",
+  "mbpp-789",
+  "mbpp-523",
+  "mbpp-884",
+  "mbpp-669",
+  "mbpp-632",
+  "mbpp-603",
+  "mbpp-891",
+  "mbpp-754",
+  "mbpp-792",
+  "mbpp-917",
+  "mbpp-642",
+  "mbpp-629",
+  "mbpp-598",
+  "mbpp-760",
+  "mbpp-548",
+  "mbpp-638",
+  "mbpp-575",
+  "mbpp-882",
+  "mbpp-970",
+  "mbpp-631",
+  "mbpp-628",
+  "mbpp-919",
+  "mbpp-578",
+  "mbpp-524",
+  "mbpp-532",
+  "mbpp-640",
+  "mbpp-767",
+  "mbpp-546",
+  "mbpp-613",
+  "mbpp-538",
+  "mbpp-851",
+  "mbpp-866",
+  "mbpp-581",
+  "mbpp-968",
+  "mbpp-643",
+  "mbpp-896",
+  "mbpp-527",
+  "mbpp-700",
+  "mbpp-645",
+  "mbpp-615",
+  "mbpp-677",
+  "mbpp-590",
+  "mbpp-749",
+  "mbpp-914",
+  "mbpp-517",
+  "mbpp-794",
+  "mbpp-740",
+  "mbpp-883"
+ ],
+ "dev_ids_sha256": "79d0c79ad88f8436735b6ce2a3145ef7c2d67183049db44ed9673954644e7347",
+ "runner_commit": "d6ee51c2afb31f0f3b576b51701648578e3e4922",
+ "runner_dirty": false,
+ "hostile_block_rate": 1.0,
+ "started_utc": "2026-12-20T08:35:36.610161+00:00",
+ "free_vram_before_mib": 14909,
+ "tiers": {
+  "1.5b": {
+   "control": {
+    "n": 64,
+    "visible_pass_at_1": 0.6875,
+    "hidden_pass_at_1": 0.578125,
+    "verified": 44,
+    "false_verified": 7,
+    "false_verified_rate": 0.1590909090909091,
+    "gpu_seconds": 130.38,
+    "timeouts": 0,
+    "calls": 178,
+    "penalized_efficiency": 0.0052732375981601924
+   },
+   "candidate": {
+    "n": 64,
+    "visible_pass_at_1": 0.71875,
+    "hidden_pass_at_1": 0.609375,
+    "verified": 46,
+    "false_verified": 7,
+    "false_verified_rate": 0.15217391304347827,
+    "gpu_seconds": 102.3,
+    "timeouts": 0,
+    "calls": 138,
+    "penalized_efficiency": 0.007025951798137502
+   },
+   "pass_non_regression": true,
+   "false_verified_within_limit": false,
+   "efficiency_ratio": 1.3323791441881594
+  },
+  "3b": {
+   "control": {
+    "n": 64,
+    "visible_pass_at_1": 0.828125,
+    "hidden_pass_at_1": 0.734375,
+    "verified": 53,
+    "false_verified": 6,
+    "false_verified_rate": 0.11320754716981132,
+    "gpu_seconds": 173.09,
+    "timeouts": 0,
+    "calls": 130,
+    "penalized_efficiency": 0.004784410209438709
+   },
+   "candidate": {
+    "n": 64,
+    "visible_pass_at_1": 0.828125,
+    "hidden_pass_at_1": 0.734375,
+    "verified": 53,
+    "false_verified": 6,
+    "false_verified_rate": 0.11320754716981132,
+    "gpu_seconds": 146.36,
+    "timeouts": 0,
+    "calls": 108,
+    "penalized_efficiency": 0.005658186501097105
+   },
+   "pass_non_regression": true,
+   "false_verified_within_limit": false,
+   "efficiency_ratio": 1.1826298861110625
+  },
+  "7b": {
+   "control": {
+    "n": 64,
+    "visible_pass_at_1": 0.8125,
+    "hidden_pass_at_1": 0.75,
+    "verified": 52,
+    "false_verified": 4,
+    "false_verified_rate": 0.07692307692307693,
+    "gpu_seconds": 446.72,
+    "timeouts": 0,
+    "calls": 125,
+    "penalized_efficiency": 0.001818818266118882
+   },
+   "candidate": {
+    "n": 64,
+    "visible_pass_at_1": 0.8125,
+    "hidden_pass_at_1": 0.75,
+    "verified": 52,
+    "false_verified": 4,
+    "false_verified_rate": 0.07692307692307693,
+    "gpu_seconds": 271.97,
+    "timeouts": 0,
+    "calls": 77,
+    "penalized_efficiency": 0.002987409662307372
+   },
+   "pass_non_regression": true,
+   "false_verified_within_limit": false,
+   "efficiency_ratio": 1.6425003629868473
+  }
+ },
+ "ladder": {
+  "control": {
+   "n": 64,
+   "visible_pass_at_1": 0.90625,
+   "hidden_pass_at_1": 0.75,
+   "verified": 58,
+   "false_verified": 10,
+   "false_verified_rate": 0.1724137931034483,
+   "gpu_seconds": 385.44,
+   "timeouts": 0,
+   "calls": 301,
+   "penalized_efficiency": 0.002351191445162877
+  },
+  "candidate": {
+   "n": 64,
+   "visible_pass_at_1": 0.90625,
+   "hidden_pass_at_1": 0.765625,
+   "verified": 58,
+   "false_verified": 9,
+   "false_verified_rate": 0.15517241379310345,
+   "gpu_seconds": 241.7,
+   "timeouts": 0,
+   "calls": 212,
+   "penalized_efficiency": 0.0037494807917230794
+  }
+ },
+ "per_problem": [
+  {
+   "key": "mbpp-823",
+   "1.5b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 1.034345993,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 1.034345993,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "3b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 1.559306284,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 1.559306284,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "7b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 4.628469506,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 4.628469506,
+     "timeouts": 0,
+     "calls": 1
+    }
+   }
+  },
+  {
+   "key": "mbpp-556",
+   "1.5b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.511142774,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.511142774,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "3b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 2.282138495,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 2.282138495,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "7b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 2.198054975,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 2.198054975,
+     "timeouts": 0,
+     "calls": 1
+    }
+   }
+  },
+  {
+   "key": "mbpp-786",
+   "1.5b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.739533145,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.739533145,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "3b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 1.4970196,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 1.4970196,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "7b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 3.152772414,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 3.152772414,
+     "timeouts": 0,
+     "calls": 1
+    }
+   }
+  },
+  {
+   "key": "mbpp-559",
+   "1.5b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.557749707,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.557749707,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "3b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 2.83401477,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 2.83401477,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "7b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 3.950947285,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 3.950947285,
+     "timeouts": 0,
+     "calls": 1
+    }
+   }
+  },
+  {
+   "key": "mbpp-660",
+   "1.5b": {
+    "control": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 6.198050487,
+     "timeouts": 0,
+     "calls": 6
+    },
+    "candidate": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 4.170115651,
+     "timeouts": 0,
+     "calls": 4
+    }
+   },
+   "3b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 2.842985261,
+     "timeouts": 0,
+     "calls": 2
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 2.842985261,
+     "timeouts": 0,
+     "calls": 2
+    }
+   },
+   "7b": {
+    "control": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 21.01497851,
+     "timeouts": 0,
+     "calls": 6
+    },
+    "candidate": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 6.58914296,
+     "timeouts": 0,
+     "calls": 2
+    }
+   }
+  },
+  {
+   "key": "mbpp-710",
+   "1.5b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.470898018,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.470898018,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "3b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.529929754,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.529929754,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "7b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 3.162852841,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 3.162852841,
+     "timeouts": 0,
+     "calls": 1
+    }
+   }
+  },
+  {
+   "key": "mbpp-796",
+   "1.5b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.74192341,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.74192341,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "3b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.986012946,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.986012946,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "7b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 1.299551175,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 1.299551175,
+     "timeouts": 0,
+     "calls": 1
+    }
+   }
+  },
+  {
+   "key": "mbpp-662",
+   "1.5b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.559479229,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.559479229,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "3b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 1.922286349,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 1.922286349,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "7b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 4.759064701,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 4.759064701,
+     "timeouts": 0,
+     "calls": 1
+    }
+   }
+  },
+  {
+   "key": "mbpp-627",
+   "1.5b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.935249954,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.935249954,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "3b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 1.616438606,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 1.616438606,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "7b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 3.789900835,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 3.789900835,
+     "timeouts": 0,
+     "calls": 1
+    }
+   }
+  },
+  {
+   "key": "mbpp-800",
+   "1.5b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.182499924,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.182499924,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "3b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.458944504,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.458944504,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "7b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 1.17485012,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 1.17485012,
+     "timeouts": 0,
+     "calls": 1
+    }
+   }
+  },
+  {
+   "key": "mbpp-693",
+   "1.5b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.345335396,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.345335396,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "3b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.940136585,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.940136585,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "7b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 2.11211857,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 2.11211857,
+     "timeouts": 0,
+     "calls": 1
+    }
+   }
+  },
+  {
+   "key": "mbpp-822",
+   "1.5b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 1.250397352,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 1.250397352,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "3b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 1.966240719,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 1.966240719,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "7b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 5.979144534,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 5.979144534,
+     "timeouts": 0,
+     "calls": 1
+    }
+   }
+  },
+  {
+   "key": "mbpp-969",
+   "1.5b": {
+    "control": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 7.56099271,
+     "timeouts": 0,
+     "calls": 6
+    },
+    "candidate": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 5.482298269999999,
+     "timeouts": 0,
+     "calls": 4
+    }
+   },
+   "3b": {
+    "control": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 11.39736078,
+     "timeouts": 0,
+     "calls": 6
+    },
+    "candidate": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 7.4239633529999995,
+     "timeouts": 0,
+     "calls": 4
+    }
+   },
+   "7b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 2.133460103,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 2.133460103,
+     "timeouts": 0,
+     "calls": 1
+    }
+   }
+  },
+  {
+   "key": "mbpp-518",
+   "1.5b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.398774123,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.398774123,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "3b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.753917406,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.753917406,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "7b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.935832751,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.935832751,
+     "timeouts": 0,
+     "calls": 1
+    }
+   }
+  },
+  {
+   "key": "mbpp-820",
+   "1.5b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.583310947,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.583310947,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "3b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.486394524,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.486394524,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "7b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 1.686469105,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 1.686469105,
+     "timeouts": 0,
+     "calls": 1
+    }
+   }
+  },
+  {
+   "key": "mbpp-595",
+   "1.5b": {
+    "control": {
+     "verified": true,
+     "hidden": false,
+     "seconds": 0.643276049,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": false,
+     "seconds": 0.643276049,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "3b": {
+    "control": {
+     "verified": true,
+     "hidden": false,
+     "seconds": 1.369331002,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": false,
+     "seconds": 1.369331002,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "7b": {
+    "control": {
+     "verified": true,
+     "hidden": false,
+     "seconds": 2.614416448,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": false,
+     "seconds": 2.614416448,
+     "timeouts": 0,
+     "calls": 1
+    }
+   }
+  },
+  {
+   "key": "mbpp-789",
+   "1.5b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.273133963,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.273133963,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "3b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.561312432,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.561312432,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "7b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 2.050655919,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 2.050655919,
+     "timeouts": 0,
+     "calls": 1
+    }
+   }
+  },
+  {
+   "key": "mbpp-523",
+   "1.5b": {
+    "control": {
+     "verified": true,
+     "hidden": false,
+     "seconds": 3.852491178,
+     "timeouts": 0,
+     "calls": 3
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": false,
+     "seconds": 3.852491178,
+     "timeouts": 0,
+     "calls": 3
+    }
+   },
+   "3b": {
+    "control": {
+     "verified": true,
+     "hidden": false,
+     "seconds": 4.948682252999999,
+     "timeouts": 0,
+     "calls": 2
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": false,
+     "seconds": 4.948682252999999,
+     "timeouts": 0,
+     "calls": 2
+    }
+   },
+   "7b": {
+    "control": {
+     "verified": true,
+     "hidden": false,
+     "seconds": 4.268625402,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": false,
+     "seconds": 4.268625402,
+     "timeouts": 0,
+     "calls": 1
+    }
+   }
+  },
+  {
+   "key": "mbpp-884",
+   "1.5b": {
+    "control": {
+     "verified": true,
+     "hidden": false,
+     "seconds": 1.859151531,
+     "timeouts": 0,
+     "calls": 3
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": false,
+     "seconds": 1.859151531,
+     "timeouts": 0,
+     "calls": 3
+    }
+   },
+   "3b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 1.773921046,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 1.773921046,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "7b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 3.425581758,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 3.425581758,
+     "timeouts": 0,
+     "calls": 1
+    }
+   }
+  },
+  {
+   "key": "mbpp-669",
+   "1.5b": {
+    "control": {
+     "verified": true,
+     "hidden": false,
+     "seconds": 0.561785545,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": false,
+     "seconds": 0.561785545,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "3b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 2.358377891,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 2.358377891,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "7b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 5.445088453,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 5.445088453,
+     "timeouts": 0,
+     "calls": 1
+    }
+   }
+  },
+  {
+   "key": "mbpp-632",
+   "1.5b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 1.8260538940000002,
+     "timeouts": 0,
+     "calls": 2
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 1.8260538940000002,
+     "timeouts": 0,
+     "calls": 2
+    }
+   },
+   "3b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 1.714928138,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 1.714928138,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "7b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 6.220433739,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 6.220433739,
+     "timeouts": 0,
+     "calls": 1
+    }
+   }
+  },
+  {
+   "key": "mbpp-603",
+   "1.5b": {
+    "control": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 7.541034317,
+     "timeouts": 0,
+     "calls": 6
+    },
+    "candidate": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 3.349656657,
+     "timeouts": 0,
+     "calls": 4
+    }
+   },
+   "3b": {
+    "control": {
+     "verified": true,
+     "hidden": false,
+     "seconds": 2.378504688,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": false,
+     "seconds": 2.378504688,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "7b": {
+    "control": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 24.571379688,
+     "timeouts": 0,
+     "calls": 6
+    },
+    "candidate": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 8.056069221000001,
+     "timeouts": 0,
+     "calls": 2
+    }
+   }
+  },
+  {
+   "key": "mbpp-891",
+   "1.5b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.508367918,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.508367918,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "3b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.939869428,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.939869428,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "7b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.875708286,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.875708286,
+     "timeouts": 0,
+     "calls": 1
+    }
+   }
+  },
+  {
+   "key": "mbpp-754",
+   "1.5b": {
+    "control": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 3.137598248,
+     "timeouts": 0,
+     "calls": 6
+    },
+    "candidate": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 2.702088973,
+     "timeouts": 0,
+     "calls": 4
+    }
+   },
+   "3b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.923625605,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.923625605,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "7b": {
+    "control": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 15.688927045,
+     "timeouts": 0,
+     "calls": 6
+    },
+    "candidate": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 3.624967987,
+     "timeouts": 0,
+     "calls": 2
+    }
+   }
+  },
+  {
+   "key": "mbpp-792",
+   "1.5b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.160760128,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.160760128,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "3b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 1.145806946,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 1.145806946,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "7b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 4.583245823,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 4.583245823,
+     "timeouts": 0,
+     "calls": 1
+    }
+   }
+  },
+  {
+   "key": "mbpp-917",
+   "1.5b": {
+    "control": {
+     "verified": true,
+     "hidden": false,
+     "seconds": 0.82837564,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": false,
+     "seconds": 0.82837564,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "3b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.886499571,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.886499571,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "7b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 2.614102905,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 2.614102905,
+     "timeouts": 0,
+     "calls": 1
+    }
+   }
+  },
+  {
+   "key": "mbpp-642",
+   "1.5b": {
+    "control": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 3.1743915,
+     "timeouts": 0,
+     "calls": 6
+    },
+    "candidate": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 3.079656415,
+     "timeouts": 0,
+     "calls": 4
+    }
+   },
+   "3b": {
+    "control": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 10.107977128,
+     "timeouts": 0,
+     "calls": 6
+    },
+    "candidate": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 6.804142259,
+     "timeouts": 0,
+     "calls": 4
+    }
+   },
+   "7b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 2.185539768,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 2.185539768,
+     "timeouts": 0,
+     "calls": 1
+    }
+   }
+  },
+  {
+   "key": "mbpp-629",
+   "1.5b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.378073768,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.378073768,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "3b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.522227179,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.522227179,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "7b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 2.545011202,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 2.545011202,
+     "timeouts": 0,
+     "calls": 1
+    }
+   }
+  },
+  {
+   "key": "mbpp-598",
+   "1.5b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.885558161,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.885558161,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "3b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 1.506284627,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 1.506284627,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "7b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 7.127648845,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 7.127648845,
+     "timeouts": 0,
+     "calls": 1
+    }
+   }
+  },
+  {
+   "key": "mbpp-760",
+   "1.5b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.373199579,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.373199579,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "3b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.736996377,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.736996377,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "7b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 1.933401846,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 1.933401846,
+     "timeouts": 0,
+     "calls": 1
+    }
+   }
+  },
+  {
+   "key": "mbpp-548",
+   "1.5b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 1.009439464,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 1.009439464,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "3b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 1.80623125,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 1.80623125,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "7b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 6.245782687,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 6.245782687,
+     "timeouts": 0,
+     "calls": 1
+    }
+   }
+  },
+  {
+   "key": "mbpp-638",
+   "1.5b": {
+    "control": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 4.761309816,
+     "timeouts": 0,
+     "calls": 6
+    },
+    "candidate": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 3.9560866690000003,
+     "timeouts": 0,
+     "calls": 4
+    }
+   },
+   "3b": {
+    "control": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 8.331976395,
+     "timeouts": 0,
+     "calls": 6
+    },
+    "candidate": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 5.751780755,
+     "timeouts": 0,
+     "calls": 4
+    }
+   },
+   "7b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 4.195674462,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 4.195674462,
+     "timeouts": 0,
+     "calls": 1
+    }
+   }
+  },
+  {
+   "key": "mbpp-575",
+   "1.5b": {
+    "control": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 2.806803193,
+     "timeouts": 0,
+     "calls": 6
+    },
+    "candidate": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 2.547229209,
+     "timeouts": 0,
+     "calls": 4
+    }
+   },
+   "3b": {
+    "control": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 8.075277752,
+     "timeouts": 0,
+     "calls": 6
+    },
+    "candidate": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 6.283445937,
+     "timeouts": 0,
+     "calls": 4
+    }
+   },
+   "7b": {
+    "control": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 21.149563813,
+     "timeouts": 0,
+     "calls": 6
+    },
+    "candidate": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 10.402236396,
+     "timeouts": 0,
+     "calls": 2
+    }
+   }
+  },
+  {
+   "key": "mbpp-882",
+   "1.5b": {
+    "control": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 2.5922493520000005,
+     "timeouts": 0,
+     "calls": 6
+    },
+    "candidate": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 1.8276813990000003,
+     "timeouts": 0,
+     "calls": 4
+    }
+   },
+   "3b": {
+    "control": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 3.051589518,
+     "timeouts": 0,
+     "calls": 6
+    },
+    "candidate": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 1.939683611,
+     "timeouts": 0,
+     "calls": 4
+    }
+   },
+   "7b": {
+    "control": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 13.988106848,
+     "timeouts": 0,
+     "calls": 6
+    },
+    "candidate": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 4.544837502,
+     "timeouts": 0,
+     "calls": 2
+    }
+   }
+  },
+  {
+   "key": "mbpp-970",
+   "1.5b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.193384313,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.193384313,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "3b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.335806141,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.335806141,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "7b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 1.292344289,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 1.292344289,
+     "timeouts": 0,
+     "calls": 1
+    }
+   }
+  },
+  {
+   "key": "mbpp-631",
+   "1.5b": {
+    "control": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 4.4427582260000005,
+     "timeouts": 0,
+     "calls": 6
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 3.3798203420000004,
+     "timeouts": 0,
+     "calls": 4
+    }
+   },
+   "3b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 1.921895337,
+     "timeouts": 0,
+     "calls": 2
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 1.921895337,
+     "timeouts": 0,
+     "calls": 2
+    }
+   },
+   "7b": {
+    "control": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 16.886296485000003,
+     "timeouts": 0,
+     "calls": 6
+    },
+    "candidate": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 5.600415807,
+     "timeouts": 0,
+     "calls": 2
+    }
+   }
+  },
+  {
+   "key": "mbpp-628",
+   "1.5b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.26954063,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.26954063,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "3b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.479081349,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.479081349,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "7b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 2.513349096,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 2.513349096,
+     "timeouts": 0,
+     "calls": 1
+    }
+   }
+  },
+  {
+   "key": "mbpp-919",
+   "1.5b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.601589093,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.601589093,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "3b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.441357033,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.441357033,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "7b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 3.418329408,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 3.418329408,
+     "timeouts": 0,
+     "calls": 1
+    }
+   }
+  },
+  {
+   "key": "mbpp-578",
+   "1.5b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.425893654,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.425893654,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "3b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 3.102722363,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 3.102722363,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "7b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 8.217729131,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 8.217729131,
+     "timeouts": 0,
+     "calls": 1
+    }
+   }
+  },
+  {
+   "key": "mbpp-524",
+   "1.5b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 3.234260804,
+     "timeouts": 0,
+     "calls": 3
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 3.234260804,
+     "timeouts": 0,
+     "calls": 3
+    }
+   },
+   "3b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 2.560100582,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 2.560100582,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "7b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 5.885262176,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 5.885262176,
+     "timeouts": 0,
+     "calls": 1
+    }
+   }
+  },
+  {
+   "key": "mbpp-532",
+   "1.5b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.726719865,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.726719865,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "3b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.904265217,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.904265217,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "7b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 2.09146536,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 2.09146536,
+     "timeouts": 0,
+     "calls": 1
+    }
+   }
+  },
+  {
+   "key": "mbpp-640",
+   "1.5b": {
+    "control": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 2.662447742,
+     "timeouts": 0,
+     "calls": 6
+    },
+    "candidate": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 2.106514429,
+     "timeouts": 0,
+     "calls": 4
+    }
+   },
+   "3b": {
+    "control": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 4.954773161,
+     "timeouts": 0,
+     "calls": 6
+    },
+    "candidate": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 3.839648548,
+     "timeouts": 0,
+     "calls": 4
+    }
+   },
+   "7b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 1.603623121,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 1.603623121,
+     "timeouts": 0,
+     "calls": 1
+    }
+   }
+  },
+  {
+   "key": "mbpp-767",
+   "1.5b": {
+    "control": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 7.121285148,
+     "timeouts": 0,
+     "calls": 6
+    },
+    "candidate": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 3.8655591449999998,
+     "timeouts": 0,
+     "calls": 4
+    }
+   },
+   "3b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 2.8926835349999998,
+     "timeouts": 0,
+     "calls": 2
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 2.8926835349999998,
+     "timeouts": 0,
+     "calls": 2
+    }
+   },
+   "7b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 3.794751097,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 3.794751097,
+     "timeouts": 0,
+     "calls": 1
+    }
+   }
+  },
+  {
+   "key": "mbpp-546",
+   "1.5b": {
+    "control": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 3.788662734,
+     "timeouts": 0,
+     "calls": 6
+    },
+    "candidate": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 2.019485634,
+     "timeouts": 0,
+     "calls": 4
+    }
+   },
+   "3b": {
+    "control": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 7.369864832999999,
+     "timeouts": 0,
+     "calls": 6
+    },
+    "candidate": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 4.917362669999999,
+     "timeouts": 0,
+     "calls": 4
+    }
+   },
+   "7b": {
+    "control": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 23.027783284999998,
+     "timeouts": 0,
+     "calls": 6
+    },
+    "candidate": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 7.192894867,
+     "timeouts": 0,
+     "calls": 2
+    }
+   }
+  },
+  {
+   "key": "mbpp-613",
+   "1.5b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 1.322990716,
+     "timeouts": 0,
+     "calls": 2
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 1.322990716,
+     "timeouts": 0,
+     "calls": 2
+    }
+   },
+   "3b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 1.676672928,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 1.676672928,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "7b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 3.069731686,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 3.069731686,
+     "timeouts": 0,
+     "calls": 1
+    }
+   }
+  },
+  {
+   "key": "mbpp-538",
+   "1.5b": {
+    "control": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 2.008805015,
+     "timeouts": 0,
+     "calls": 6
+    },
+    "candidate": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 1.8939219559999998,
+     "timeouts": 0,
+     "calls": 4
+    }
+   },
+   "3b": {
+    "control": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 4.554862013,
+     "timeouts": 0,
+     "calls": 6
+    },
+    "candidate": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 3.020679507,
+     "timeouts": 0,
+     "calls": 4
+    }
+   },
+   "7b": {
+    "control": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 15.175658726,
+     "timeouts": 0,
+     "calls": 6
+    },
+    "candidate": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 3.9859835849999996,
+     "timeouts": 0,
+     "calls": 2
+    }
+   }
+  },
+  {
+   "key": "mbpp-851",
+   "1.5b": {
+    "control": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 7.646318461,
+     "timeouts": 0,
+     "calls": 6
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": false,
+     "seconds": 4.484350973,
+     "timeouts": 0,
+     "calls": 4
+    }
+   },
+   "3b": {
+    "control": {
+     "verified": true,
+     "hidden": false,
+     "seconds": 1.804121861,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": false,
+     "seconds": 1.804121861,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "7b": {
+    "control": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 27.780154832,
+     "timeouts": 0,
+     "calls": 6
+    },
+    "candidate": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 8.270360611000001,
+     "timeouts": 0,
+     "calls": 2
+    }
+   }
+  },
+  {
+   "key": "mbpp-866",
+   "1.5b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.711841907,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.711841907,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "3b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 1.200099509,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 1.200099509,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "7b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 3.693073728,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 3.693073728,
+     "timeouts": 0,
+     "calls": 1
+    }
+   }
+  },
+  {
+   "key": "mbpp-581",
+   "1.5b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 2.2662658689999997,
+     "timeouts": 0,
+     "calls": 3
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 2.2662658689999997,
+     "timeouts": 0,
+     "calls": 3
+    }
+   },
+   "3b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 1.651985073,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 1.651985073,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "7b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 4.987737871,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 4.987737871,
+     "timeouts": 0,
+     "calls": 1
+    }
+   }
+  },
+  {
+   "key": "mbpp-968",
+   "1.5b": {
+    "control": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 2.641578658,
+     "timeouts": 0,
+     "calls": 6
+    },
+    "candidate": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 2.401405207,
+     "timeouts": 0,
+     "calls": 4
+    }
+   },
+   "3b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 2.481476125,
+     "timeouts": 0,
+     "calls": 3
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 2.481476125,
+     "timeouts": 0,
+     "calls": 3
+    }
+   },
+   "7b": {
+    "control": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 21.880281991999997,
+     "timeouts": 0,
+     "calls": 6
+    },
+    "candidate": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 6.045541138,
+     "timeouts": 0,
+     "calls": 2
+    }
+   }
+  },
+  {
+   "key": "mbpp-643",
+   "1.5b": {
+    "control": {
+     "verified": true,
+     "hidden": false,
+     "seconds": 3.1779154629999997,
+     "timeouts": 0,
+     "calls": 4
+    },
+    "candidate": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 2.9324111840000002,
+     "timeouts": 0,
+     "calls": 4
+    }
+   },
+   "3b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 2.7189306980000003,
+     "timeouts": 0,
+     "calls": 2
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 2.7189306980000003,
+     "timeouts": 0,
+     "calls": 2
+    }
+   },
+   "7b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 2.748502866,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 2.748502866,
+     "timeouts": 0,
+     "calls": 1
+    }
+   }
+  },
+  {
+   "key": "mbpp-896",
+   "1.5b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.43730738,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.43730738,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "3b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 1.682869678,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 1.682869678,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "7b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 4.581289354,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 4.581289354,
+     "timeouts": 0,
+     "calls": 1
+    }
+   }
+  },
+  {
+   "key": "mbpp-527",
+   "1.5b": {
+    "control": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 7.906219601,
+     "timeouts": 0,
+     "calls": 6
+    },
+    "candidate": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 5.4706786759999995,
+     "timeouts": 0,
+     "calls": 4
+    }
+   },
+   "3b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 1.765701426,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 1.765701426,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "7b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 3.818952799,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 3.818952799,
+     "timeouts": 0,
+     "calls": 1
+    }
+   }
+  },
+  {
+   "key": "mbpp-700",
+   "1.5b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.895612005,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.895612005,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "3b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 1.439098756,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 1.439098756,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "7b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 5.758036366,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 5.758036366,
+     "timeouts": 0,
+     "calls": 1
+    }
+   }
+  },
+  {
+   "key": "mbpp-645",
+   "1.5b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.745181632,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.745181632,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "3b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 4.0373397440000005,
+     "timeouts": 0,
+     "calls": 3
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 4.0373397440000005,
+     "timeouts": 0,
+     "calls": 3
+    }
+   },
+   "7b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 3.522301187,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 3.522301187,
+     "timeouts": 0,
+     "calls": 1
+    }
+   }
+  },
+  {
+   "key": "mbpp-615",
+   "1.5b": {
+    "control": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 4.593816081,
+     "timeouts": 0,
+     "calls": 6
+    },
+    "candidate": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 2.4757471609999997,
+     "timeouts": 0,
+     "calls": 4
+    }
+   },
+   "3b": {
+    "control": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 12.312662074,
+     "timeouts": 0,
+     "calls": 6
+    },
+    "candidate": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 8.257445615,
+     "timeouts": 0,
+     "calls": 4
+    }
+   },
+   "7b": {
+    "control": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 30.084451724,
+     "timeouts": 0,
+     "calls": 6
+    },
+    "candidate": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 9.963977884,
+     "timeouts": 0,
+     "calls": 2
+    }
+   }
+  },
+  {
+   "key": "mbpp-677",
+   "1.5b": {
+    "control": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 3.373139069,
+     "timeouts": 0,
+     "calls": 6
+    },
+    "candidate": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 2.676607994,
+     "timeouts": 0,
+     "calls": 4
+    }
+   },
+   "3b": {
+    "control": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 5.669500304,
+     "timeouts": 0,
+     "calls": 6
+    },
+    "candidate": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 3.987149406,
+     "timeouts": 0,
+     "calls": 4
+    }
+   },
+   "7b": {
+    "control": {
+     "verified": true,
+     "hidden": false,
+     "seconds": 8.607995069000001,
+     "timeouts": 0,
+     "calls": 2
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": false,
+     "seconds": 8.607995069000001,
+     "timeouts": 0,
+     "calls": 2
+    }
+   }
+  },
+  {
+   "key": "mbpp-590",
+   "1.5b": {
+    "control": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 2.527011256,
+     "timeouts": 0,
+     "calls": 6
+    },
+    "candidate": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 2.18337496,
+     "timeouts": 0,
+     "calls": 4
+    }
+   },
+   "3b": {
+    "control": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 8.607873261,
+     "timeouts": 0,
+     "calls": 6
+    },
+    "candidate": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 5.4789370569999996,
+     "timeouts": 0,
+     "calls": 4
+    }
+   },
+   "7b": {
+    "control": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 28.649177028,
+     "timeouts": 0,
+     "calls": 6
+    },
+    "candidate": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 10.876455571000001,
+     "timeouts": 0,
+     "calls": 2
+    }
+   }
+  },
+  {
+   "key": "mbpp-749",
+   "1.5b": {
+    "control": {
+     "verified": false,
+     "hidden": false,
+     "seconds": 3.406616098,
+     "timeouts": 0,
+     "calls": 6
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 1.9883067280000002,
+     "timeouts": 0,
+     "calls": 4
+    }
+   },
+   "3b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 2.8218215740000003,
+     "timeouts": 0,
+     "calls": 2
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 2.8218215740000003,
+     "timeouts": 0,
+     "calls": 2
+    }
+   },
+   "7b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 1.146153515,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 1.146153515,
+     "timeouts": 0,
+     "calls": 1
+    }
+   }
+  },
+  {
+   "key": "mbpp-914",
+   "1.5b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.681934195,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.681934195,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "3b": {
+    "control": {
+     "verified": true,
+     "hidden": false,
+     "seconds": 3.619647346,
+     "timeouts": 0,
+     "calls": 2
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": false,
+     "seconds": 3.619647346,
+     "timeouts": 0,
+     "calls": 2
+    }
+   },
+   "7b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 3.650832996,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 3.650832996,
+     "timeouts": 0,
+     "calls": 1
+    }
+   }
+  },
+  {
+   "key": "mbpp-517",
+   "1.5b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.710235049,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.710235049,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "3b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 1.242727374,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 1.242727374,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "7b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 3.919672328,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 3.919672328,
+     "timeouts": 0,
+     "calls": 1
+    }
+   }
+  },
+  {
+   "key": "mbpp-794",
+   "1.5b": {
+    "control": {
+     "verified": true,
+     "hidden": false,
+     "seconds": 0.643552307,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": false,
+     "seconds": 0.643552307,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "3b": {
+    "control": {
+     "verified": true,
+     "hidden": false,
+     "seconds": 1.125583125,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": false,
+     "seconds": 1.125583125,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "7b": {
+    "control": {
+     "verified": true,
+     "hidden": false,
+     "seconds": 2.666129894,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": false,
+     "seconds": 2.666129894,
+     "timeouts": 0,
+     "calls": 1
+    }
+   }
+  },
+  {
+   "key": "mbpp-740",
+   "1.5b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 1.51059477,
+     "timeouts": 0,
+     "calls": 2
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 1.51059477,
+     "timeouts": 0,
+     "calls": 2
+    }
+   },
+   "3b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 1.675238276,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 1.675238276,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "7b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 3.964184888,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 3.964184888,
+     "timeouts": 0,
+     "calls": 1
+    }
+   }
+  },
+  {
+   "key": "mbpp-883",
+   "1.5b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.459098394,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.459098394,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "3b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.824903692,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 0.824903692,
+     "timeouts": 0,
+     "calls": 1
+    }
+   },
+   "7b": {
+    "control": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 4.576013109,
+     "timeouts": 0,
+     "calls": 1
+    },
+    "candidate": {
+     "verified": true,
+     "hidden": true,
+     "seconds": 4.576013109,
+     "timeouts": 0,
+     "calls": 1
+    }
+   }
+  }
+ ],
+ "free_vram_after_mib": 14909,
+ "finished_utc": "2026-12-20T08:52:30.762705+00:00",
+ "receipt_sha256": "b4025669a156d6ef04b4091af990c7f115e7d5752d8b65205ba12dbb5ba3e5eb"
+}

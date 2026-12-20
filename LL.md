@@ -3,6 +3,26 @@
 Short, measured lessons from HiveMind operations. Each entry says what happened, the evidence, and the rule we now follow.
 Newest first. Add an entry when something costs time, breaks a rule, or misleads a reader.
 
+## LL-2026-12b — Looped models audit (Part I & II, `arXiv:2610.23036` / `arXiv:2610.06833`) & codebase reality check (20 December 2026)
+
+Context: evaluated *Towards Looped Models Done Right* (Benhao Huang et al., IFM / USC / CMU) for GWAYA (`#20`), HiveMind (`#66` / `E7b`), and JEPA-X²–X⁴ while the improvement loop is paused.
+
+### 1. Audit summary multipliers before putting them on a roadmap
+
+- What happened: a first synthesis treated `~75%` fewer MoE parameters, `~3×` smaller KV cache, `1.79×` faster prefill, `~2×` faster RL gradients, and `95%` stability at loop 8 as uniform wins. Checking the papers showed that only the first two match Part I/II under specific training conditions (learned entropy-regularized depth prior + `OrthoInj`; fixed-depth breaks KV sharing, dropping 1.6B GSM8K `50.6% → 21.2%`). The `1.79×` prefill student loses `1.0–4.5` downstream points and costs 25% teacher pretraining tokens; `2×` RL is scoring+backward only (not end-to-end) and unverified on `Qwen2.5-Coder-1.5B`; `95%` at loop 8 is not a universal guarantee; prelude injection helps code (`HumanEval+ +5.49`) but hurts math (`MATH500 -3.60`, `GSM8K -2.51`).
+- Rule: classify every imported paper figure into *aligned-to-reproduce* vs *unverified/trade-off* inside the pre-registration before writing any code.
+
+### 2. Inspect existing implementations before assuming a benchmark measures the real thing
+
+- What happened: `LoopedExpertBackbone` already exists in `src/hivemind/core/btm_upcycle.py`, and `HiveMindSpec.lean` already had Theorem 91. Inspection showed `LoopedExpertBackbone` runs **without a KV cache**, `evaluate_terminal_kv_sharing` is only a penultimate-vs-terminal cosine proxy, and Theorem 91 was a `Nat` subtraction inequality (`residual - contraction < residual`).
+- Rule: distinguish real serving measurements from proxy metrics (G0 requires a real cached decode path before E7b runs), and distinguish arithmetic sanity bounds from algebraic/metric theorems in Lean 4 (and remember Lean cannot prove that gradient-trained weights satisfy `L < 1` on real activations).
+
+### 3. Never compound two unverified hypotheses in one experiment
+
+- What happened: a combined test coupling looped fixed-point halting with JEPA-X³ good views (`E17`) was considered. Neither `E17` nor `E7b` has been run yet.
+- Rule: run `E17` (non-looped good views) and `E7b` (looped fixed-point + real terminal KV) independently first; `JEPA-X⁴` convergence starts only if both are `MET`.
+
+
 ## LL-2026-12 — JEPA-X reading of an external paper, and a paused loop (18–19 December 2026)
 
 Context: the owner asked for an analysis of Balestriero & LeCun (arXiv:2610.39302) as a lever for JEPA-X², then a JEPA-X³ plan.

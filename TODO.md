@@ -98,6 +98,15 @@ Source: [`docs/E_JEPAX3_GOOD_VIEWS_PREREGISTRATION.md`](docs/E_JEPAX3_GOOD_VIEWS
 - [ ] SecLM: build a deduplicated patch benchmark with N >= 48 tasks (the 81.80 comes from n = 8) before SecLM enters any good-views test.
 - [ ] Owner: decide the "go" for X3-2 and whether the paused loop restarts first with the merge of PRs 1201 and 1202.
 
+## Looped models audit & E7b (`HiveMind #66`), 2026-12-20 (hand-added; not from issues)
+
+Source: [`docs/E7B_LOOPED_BACKBONE_TERMINAL_KV_PREREGISTRATION.md`](docs/E7B_LOOPED_BACKBONE_TERMINAL_KV_PREREGISTRATION.md) (SHA-256 `3fb541fe98214693734c1a28a64d957c698199c5d353a91350ada281d26f0359`) and `lean4/HiveMindSpec.lean` (`Season36_LoopedFixedPointAndOrthoInjMath`). Loop stays paused; nothing below has run on GPU.
+
+- [ ] E7b-0 (`HiveMind #66`): implement real cached autoregressive decoding (full per-visit KV banks and terminal-only KV banks) + `OrthoInj` in `src/hivemind/core/btm_upcycle.py` (`LoopedExpertBackbone` currently runs without a KV cache and `evaluate_terminal_kv_sharing` is a cosine proxy). Verify G0 unit tests.
+- [ ] E7b-1 (`HiveMind #66`): after owner "go", run 3 arms (`learned depth prior + OrthoInj`, `fixed depth`, `Untied-4`) × 3 seeds on Spot T4 (`<= 3.5 h`, `>= 4,300 MiB` free VRAM) or RTX 2070; measure real KV VRAM delta, real-activation convergence curve across loops `1..12` (do not assume 95% at loop 8), math-vs-code split, and `ms/token` latency.
+- [ ] `GWAYA #20` (deferred until E7b MET): keep deterministic GWAYA gates as default; keep `1.79×` distilled prefill and `2×` rollout-state RL gradients marked unverified/deferred; keep input injection toggleable per domain (off on `Math PoT` / `Lean 4`).
+- [ ] Downstream (`runux-ai-runtime #14` PolarQuant 3-bit + terminal KV, `xavuntu-AIRustLinux #1` TPU 14B, `JEPA-X⁴` coupling with `E17`): do not start until `E7b = MET` (and `E17 = MET` for `JEPA-X⁴`).
+
 ## Incidents (1)
 
 - [ ] issue 487: [Incident] RTX 2070 failover orchestrator re-pointed all 42 producers to a dead tunnel while the T4 was reachable (2026-11-02 06:28Z onward)

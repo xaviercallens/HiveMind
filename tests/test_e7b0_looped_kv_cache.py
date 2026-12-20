@@ -29,7 +29,7 @@ def test_full_cache_matches_uncached_forward(injection: str, prefill: int) -> No
 
 
 def test_full_cache_matches_uncached_forward_on_a_sparse_moe() -> None:
-    looped = LoopedExpertBackbone(_upcycled_moe(), loop_steps=3, input_injection="orthogonal").eval()
+    looped = LoopedExpertBackbone(_upcycled_moe(), loop_steps=3, input_injection="orthogonal").train(False)
     assert compare(looped, 14, 8, LoopedKVCache("full"))["max_abs_delta_all"] <= MAX_ABS_DELTA
 
 
@@ -51,7 +51,7 @@ def test_terminal_cache_prefill_is_exact_and_decode_deviates() -> None:
 
 
 def test_terminal_cache_is_exact_with_a_single_pass() -> None:
-    looped = LoopedExpertBackbone(build_model().source_model, loop_steps=1, per_step_lora_rank=0).eval()
+    looped = LoopedExpertBackbone(build_model().source_model, loop_steps=1, per_step_lora_rank=0).train(False)
     assert compare(looped, 12, 0, LoopedKVCache("terminal"))["max_abs_delta_all"] <= MAX_ABS_DELTA
 
 
@@ -115,6 +115,6 @@ def test_unsupported_cached_calls_are_rejected() -> None:
             looped(ids, labels=ids, past_key_values=LoopedKVCache())
         with pytest.raises(ValueError, match="padding"):
             looped(ids, attention_mask=torch.tensor([[0, 1, 1, 1]]), past_key_values=LoopedKVCache())
-        halting = LoopedExpertBackbone(looped.source_model, loop_steps=2, fixed_point_tol=0.1).eval()
+        halting = LoopedExpertBackbone(looped.source_model, loop_steps=2, fixed_point_tol=0.1).train(False)
         with pytest.raises(ValueError, match="fixed_point_tol"):
             halting(ids, past_key_values=LoopedKVCache())

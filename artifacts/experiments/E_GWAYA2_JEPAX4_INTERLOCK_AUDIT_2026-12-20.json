@@ -1,0 +1,61 @@
+{
+  "schema": "hivemind.gwaya2_jepax4_interlock.cpu_audit.v1",
+  "device": "CPU_ONLY",
+  "gcp_cost_usd": 0.0,
+  "generated_utc": "2026-12-20T07:41:21.330422+00:00",
+  "all_cpu_invariants_passed": true,
+  "manifest_sha256": "9b58704607a645e64bb8dea9c1d63e093c5441a473a073b7f8ff1506ecb6c8d6",
+  "interlock_mode_current": "STAGE0_SAFE_INTERLOCK",
+  "blocking_gates_current": [
+    "E17_good_views=NOT_RUN (requires MET)",
+    "E7b_looped_terminal_kv=NOT_RUN (requires MET)",
+    "GW_H1_H2_T4=NOT_RUN (requires MET)"
+  ],
+  "hypothesis_status_counts": {
+    "PREREGISTERED_PENDING_GPU": 3,
+    "VERIFIED_LEAN4": 1,
+    "VERIFIED_CPU": 2,
+    "DEFERRED_UNVERIFIED": 4
+  },
+  "plan_checks": {
+    "lean4_stage0_ortho_inj": false,
+    "lean4_stage1_ortho_inj_guarded": false,
+    "security_stage0_ortho_inj_locked": false,
+    "security_stage1_ortho_inj_enabled": true,
+    "lean4_tier_and_budget": {
+      "tier": "gwaya-lite-7b",
+      "k_samples": 2,
+      "max_repairs": 0
+    }
+  },
+  "theorem172_numeric_checks": {
+    "in_ker_v0": {
+      "dim": 8,
+      "dot_carry_e": -2.0816681711721685e-15,
+      "ortho_inj_exact": true,
+      "dot_carry_v0": 0.0,
+      "expected_leakage_thm172": 0.0,
+      "thm172_identity_error": 0.0,
+      "thm172_identity_holds": true,
+      "inputs_in_ker_v0": true,
+      "ker_v0_preserved": true
+    },
+    "with_non_ker_prelude": {
+      "dim": 8,
+      "dot_carry_e": -1.734723475976807e-17,
+      "ortho_inj_exact": true,
+      "dot_carry_v0": 0.054038502960085076,
+      "expected_leakage_thm172": 0.054038502960085076,
+      "thm172_identity_error": 0.0,
+      "thm172_identity_holds": true,
+      "inputs_in_ker_v0": false,
+      "ker_v0_preserved": true
+    }
+  },
+  "candidate_gate_checks": {
+    "clean_accepted": true,
+    "todo_marker_rejected": true,
+    "bare_pass_rejected": true
+  },
+  "receipt_sha256": "d53bb4d5a5847760e9e062c79f708efe343a20b2542af070b89ae556e71cb936"
+}

@@ -146,6 +146,26 @@ def _build_receipts_tarball(bundle_dir: Path, version: str) -> Path:
     return tar_path
 
 
+def _build_papers_tarball(bundle_dir: Path, version: str) -> Path | None:
+    excluded = {
+        "README.md",
+        f"HONEST_PROGRESS_REPORT_v{version}.md",
+        "GWAYA_VERSION_AUDIT_2026_12_17.md",
+    }
+    paper_files = sorted(
+        p
+        for p in bundle_dir.iterdir()
+        if p.is_file() and p.suffix in {".tex", ".md"} and p.name not in excluded
+    )
+    if not paper_files:
+        return None
+    tar_path = bundle_dir / f"jepa_x2_gwaya_papers_and_preregistrations_v{version}.tar.gz"
+    with tarfile.open(tar_path, "w:gz") as tf:
+        for p in paper_files:
+            tf.add(p, arcname=f"papers/{p.name}")
+    return tar_path
+
+
 def _publish_to_zenodo(
     bundle_dir: Path,
     version: str,
@@ -174,6 +194,7 @@ def _publish_to_zenodo(
     _zenodo_request_json("PUT", f"{base}/deposit/depositions/{dep_id}", token, payload=meta)
 
     tar_path = _build_receipts_tarball(bundle_dir, version)
+    papers_tar = _build_papers_tarball(bundle_dir, version)
     upload_list = [
         bundle_dir / f"HONEST_PROGRESS_REPORT_v{version}.md",
         bundle_dir / f"PROGRESS_SNAPSHOT_v{version}.json",
@@ -182,6 +203,8 @@ def _publish_to_zenodo(
         bundle_dir / "SHA256SUMS.txt",
         tar_path,
     ]
+    if papers_tar is not None:
+        upload_list.append(papers_tar)
     uploaded: list[dict[str, Any]] = []
     mismatches: list[str] = []
     for fp in upload_list:

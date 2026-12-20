@@ -1,0 +1,72 @@
+{
+  "files_count": 39,
+  "huggingface": null,
+  "manifest_sha256": "48ffbcdfb29013d15fdd1c8736dbdd1ae7cd09cee563e8382278abecec42ff17",
+  "receipt_sha256": "b1b817184f7df528279ef1baf630d8aada8f1a2f2a21be0ccce36165ef4e9530",
+  "recorded_at_utc": "2026-12-20T09:34:31+00:00",
+  "schema": "hivemind.jepa_x2_gwaya.publication_receipt/1",
+  "snapshot_sha256": "18c087741c62ef10b06e828ca6b206d6bd7c33aaa34c5119d882882c90ea9e99",
+  "stage_dir": "/home/antigravity/xaviercallens/HiveMind/artifacts/releases/jepa_x2_gwaya_v3.7.0",
+  "total_bytes": 1010600,
+  "version": "3.7.0",
+  "zenodo": {
+    "conceptdoi": "10.5281/zenodo.25445978",
+    "deposition_id": 25445979,
+    "doi": "10.5281/zenodo.25445979",
+    "files_uploaded": [
+      {
+        "filename": "HONEST_PROGRESS_REPORT_v3.7.0.md",
+        "md5": "2b31b88a20d35da4055d815e2bf2b236",
+        "md5_match": true,
+        "sha256": "48155fb62818cb6f8531030f24f485b43739fcbf0da7c59ecaac279dc969e474",
+        "size_bytes": 7675
+      },
+      {
+        "filename": "PROGRESS_SNAPSHOT_v3.7.0.json",
+        "md5": "08470e65a530bd6c69b295ae84e664c8",
+        "md5_match": true,
+        "sha256": "459b690ceccb340985acb21ceced5baaa78e190cf4ef2138c2a2d82c6994cfcd",
+        "size_bytes": 7979
+      },
+      {
+        "filename": "GWAYA_VERSION_AUDIT_2026_12_17.md",
+        "md5": "df7c0cdf7e77d37dff132afb4f6e57a4",
+        "md5_match": true,
+        "sha256": "547159f3f3a5dfad161227428cbd62a68e3fc35f63d8df47c24d63d21206b1b5",
+        "size_bytes": 7387
+      },
+      {
+        "filename": "MANIFEST.json",
+        "md5": "c4148a25e04d263b527bd810d5bffb75",
+        "md5_match": true,
+        "sha256": "31ca6be00644580d79376fe10ea04180943d39b93c92227dc12f3b5e35ed7b05",
+        "size_bytes": 9656
+      },
+      {
+        "filename": "SHA256SUMS.txt",
+        "md5": "d6872d5f196179796e48bfcf2da89ac8",
+        "md5_match": true,
+        "sha256": "4ff17521991b7d86123a0d543a48ee0aa552f1b2d1464d49992759ec11e6c88d",
+        "size_bytes": 4434
+      },
+      {
+        "filename": "jepa_x2_gwaya_receipts_v3.7.0.tar.gz",
+        "md5": "cf093b660ea0b02f2a63e6ea5f72d13c",
+        "md5_match": true,
+        "sha256": "3606969e2f7ebd7565c3db7feba24e067d1e762822a7292222abd9ecf4844418",
+        "size_bytes": 92907
+      },
+      {
+        "filename": "jepa_x2_gwaya_papers_and_preregistrations_v3.7.0.tar.gz",
+        "md5": "fb00cd52b1d6b8f813f279af3a43c189",
+        "md5_match": true,
+        "sha256": "71844873dc140a22708ba831b880bd7f127baf70415017b7ea854ff1d336f974",
+        "size_bytes": 73372
+      }
+    ],
+    "html_url": "https://zenodo.org/records/25445979/latest",
+    "sandbox": false,
+    "stage": "published",
+    "verified_100pct_md5": true
+  }
+}

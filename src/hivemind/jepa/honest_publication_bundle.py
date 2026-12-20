@@ -716,6 +716,19 @@ def stage_publication_bundle(
     audit_doc = repo_root / "docs" / "reports" / "GWAYA_VERSION_AUDIT_AND_LEVER_ANALYSIS_2026_12_17.md"
     if audit_doc.is_file():
         staged_files["GWAYA_VERSION_AUDIT_2026_12_17.md"] = audit_doc.read_text(encoding="utf-8")
+    for staged_name, rel_doc in (
+        ("RETRAINING_AND_RESEARCH_DIRECTIONS_JEPA_X_v3.7.0.md", "paper/jepa_x_foundation_suite/RETRAINING_AND_RESEARCH_DIRECTIONS_JEPA_X_v1.0.0.md"),
+        ("JEPA_X_FOUNDATION_SUITE_UPDATE_v3.7.0.tex", "paper/jepa_x_foundation_suite/jepa_x_foundation_suite.tex"),
+        ("JEPA_LEAN4_LECUN_TRIBUTE_UPDATE_v3.7.0.tex", "paper/jepa_lean4_lecun_tribute/jepa_lean4_lecun_tribute.tex"),
+        ("E_LEANLM_RUN9_RESULTS_2026-12-20.md", "docs/E_LEANLM_RUN9_RESULTS_2026-12-20.md"),
+        ("E_JEPAX3_GOOD_VIEWS_PREREGISTRATION.md", "docs/E_JEPAX3_GOOD_VIEWS_PREREGISTRATION.md"),
+        ("E7B_LOOPED_BACKBONE_TERMINAL_KV_PREREGISTRATION.md", "docs/E7B_LOOPED_BACKBONE_TERMINAL_KV_PREREGISTRATION.md"),
+        ("AUTORESEARCH_VERIFY_CPU_ANALYSIS_AND_T4_HANDOFF.md", "docs/AUTORESEARCH_VERIFY_CPU_ANALYSIS_AND_T4_HANDOFF.md"),
+        ("GWAYA2_JEPA_X4_INTERLOCKED_ARCHITECTURE.md", "docs/GWAYA2_JEPA_X4_INTERLOCKED_ARCHITECTURE.md"),
+    ):
+        dp = repo_root / rel_doc
+        if dp.is_file():
+            staged_files[staged_name] = dp.read_text(encoding="utf-8")
 
     exp = repo_root / "artifacts" / "experiments"
     for rname in (
@@ -723,12 +736,18 @@ def stage_publication_bundle(
         "E_JEPAX_RUN3_TRAP_V3_TREATMENT_2026-12-16.json",
         "E_JEPAX_RUN4_ORDER_SENSITIVE_CONTROL_2026-12-18.json",
         "E_JEPAX_RUN4_ORDER_SENSITIVE_TREATMENT_2026-12-18.json",
+        "E_JEPAX_RUN5_ORDER_SENSITIVE_2000_STEPS_2026-12-19.json",
         "E_JEPAX_CVE_DEDUP_RESCORE_2026-12-13.json",
         "E_JEPAX_PHYSLM_RESCORE_2026-12-14.json",
         "E_JEPAX_BQ_B2_TRAINING_2026-12-17.json",
         "E_JEPAX_BQ_B2_RESCORE_BIO_2026-12-17.json",
         "E_JEPAX2_QUANTUM_B2_CANDIDATES_2026-12-18.json",
         "E_JEPAX2_BIO_B2_ONCOLOGY_CANDIDATES_2026-12-18.json",
+        "E_JEPAX2_AUROC_DPO_RESULTS_2026-12-18.json",
+        "E_JEPAX2_QUANTUM_COMBO_RESULTS_2026-12-18.json",
+        "E_AUTORESEARCH_JXH4_CPU_SCREEN_2026-12-20.json",
+        "E_AUTORESEARCH_GWH12_CPU_ANALYSIS_2026-12-20.json",
+        "E_GWAYA2_JEPAX4_INTERLOCK_AUDIT_2026-12-20.json",
         "E15_gwaya_rft_report.json",
         "E16_gwaya_lite_t4_report.json",
         "S14_S15_queenbee_night_moe_report.json",

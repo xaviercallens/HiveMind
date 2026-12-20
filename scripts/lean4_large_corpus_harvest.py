@@ -33,6 +33,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from hivemind.jepa.lean4_large_corpus import (
+    CHECK_VERSION,
     DEFAULT_BENCH_ROOT,
     DEFAULT_OUT_DIR,
     DEFAULT_SOURCES_ROOT,
@@ -135,8 +136,9 @@ def stage_harvest(out: Path, sources: list[SourceSpec], cfg: HarvestConfig, m: d
 def stage_split(out: Path, sources: list[SourceSpec], cfg: HarvestConfig, m: dict[str, Any]) -> None:
     if m.get("stage_a1", {}).get("status") != "done":
         raise SystemExit("split refused: harvest stage not done")
+    raw_hashes = {s.name: m["sources"].get(s.name, {}).get("raw_sha256") for s in sources}
     prev = m.get("splits", {}).get("split_sha256")
-    if m.get("stage_a2", {}).get("status") == "done" and prev and all(
+    if m.get("stage_a2", {}).get("status") == "done" and prev and m["splits"].get("raw_sha256") == raw_hashes and all(
         (out / "corpus" / f"{s}.jsonl").is_file() and sha256_file(out / "corpus" / f"{s}.jsonl") == h
         for s, h in prev.items()
     ):
@@ -155,6 +157,7 @@ def stage_split(out: Path, sources: list[SourceSpec], cfg: HarvestConfig, m: dic
     log(out, f"split: {len(raw_files)} raw files")
     rep = build_splits(raw_files, out / "corpus", cfg)
     rep["split_counts"] = {s: rep["stats"].get(f"kept_{s}", 0) for s in SPLITS}
+    rep["raw_sha256"] = raw_hashes
     m["splits"] = rep
     m["stage_a2"] = {"status": "done", "completed_utc": now_utc()}
     save_manifest(out, m)
@@ -186,34 +189,42 @@ def stage_verify(out: Path, sources: list[SourceSpec], args: argparse.Namespace,
             for row in iter_jsonl(fp):
                 if row.get("status") == "scanned":
                     files_status[(spec.name, row["relpath"])] = row
-    # group kept pairs by file (only sources with an exact env)
-    by_file: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
-    for s in SPLITS:
-        for rec in iter_jsonl(corpus / f"{s}.jsonl"):
-            spec = spec_by.get(rec["source"])
-            if spec and spec.verify_env:
-                by_file[(rec["source"], rec["relpath"])].append(
-                    {k: rec[k] for k in ("pair_id", "span", "decl_name", "theorem_signature", "proof_term", "split")}
-                )
     envs: dict[str, dict[str, Any]] = {}
     for key, env in VERIFY_ENVS.items():
         lp = env_lean_path(env)
         lean = toolchain_bin(env["toolchain"])
         envs[key] = {"lean_path": lp, "lean": lean, "tc_lib": lean.parent.parent / "lib" / "lean",
                      "ok": bool(lp) and lean.is_file()}
-    eligible: dict[str, list[tuple[str, str]]] = defaultdict(list)
+    # eligibility from imports first, so only eligible files' pairs are held in memory
+    elig_files: set[tuple[str, str]] = set()
+    for (src, rel), row in files_status.items():
+        env = envs[spec_by[src].verify_env]
+        if env["ok"] and imports_resolvable(row.get("imports", []), env["lean_path"], env["tc_lib"]):
+            elig_files.add((src, rel))
+    by_file: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
     elig_stats: dict[str, Counter] = defaultdict(Counter)
-    for (src, rel), pairs in by_file.items():
-        spec = spec_by[src]
-        env = envs[spec.verify_env]
-        row = files_status.get((src, rel), {})
-        ok = env["ok"] and imports_resolvable(row.get("imports", []), env["lean_path"], env["tc_lib"])
-        elig_stats[src]["files_with_pairs"] += 1
-        elig_stats[src]["pairs"] += len(pairs)
-        if ok:
-            elig_stats[src]["eligible_files"] += 1
-            elig_stats[src]["eligible_pairs"] += len(pairs)
-            eligible[spec.verify_env].append((src, rel))
+    seen_files: set[tuple[str, str]] = set()
+    for s in SPLITS:
+        for rec in iter_jsonl(corpus / f"{s}.jsonl"):
+            spec = spec_by.get(rec["source"])
+            if not (spec and spec.verify_env):
+                continue
+            fk = (rec["source"], rec["relpath"])
+            st = elig_stats[rec["source"]]
+            if fk not in seen_files:
+                seen_files.add(fk)
+                st["files_with_pairs"] += 1
+                if fk in elig_files:
+                    st["eligible_files"] += 1
+            st["pairs"] += 1
+            if fk in elig_files:
+                st["eligible_pairs"] += 1
+                by_file[fk].append(
+                    {k: rec[k] for k in ("pair_id", "span", "decl_name", "theorem_signature", "proof_term", "split")}
+                )
+    eligible: dict[str, list[tuple[str, str]]] = defaultdict(list)
+    for src, rel in by_file:
+        eligible[spec_by[src].verify_env].append((src, rel))
     # order: env by env (page cache stays warm), repos before the Mathlib snapshot, hash order inside
     queue: list[tuple[str, str, str]] = []
     for key in VERIFY_ENVS:
@@ -224,14 +235,15 @@ def stage_verify(out: Path, sources: list[SourceSpec], args: argparse.Namespace,
     done_files: set[tuple[str, str]] = set()
     if res_p.is_file():
         for row in iter_jsonl(res_p):
-            done_files.add((row["source"], row["relpath"]))
+            if row.get("check_version") == CHECK_VERSION:
+                done_files.add((row["source"], row["relpath"]))
     queue = [q for q in queue if (q[1], q[2]) not in done_files]
     # fail-closed kernel controls on every env that has work queued
     controls = m.setdefault("kernel_controls", {})
     for key in sorted({q[0] for q in queue}):
         if not envs[key]["ok"]:
             continue
-        if not controls.get(key, {}).get("passed"):
+        if not (controls.get(key, {}).get("passed") and controls[key].get("check_version") == CHECK_VERSION):
             controls[key] = run_kernel_controls(key, out / "work")
             save_manifest(out, m)
             log(out, f"kernel controls {key}: {controls[key]['verdicts']} passed={controls[key]['passed']}")
@@ -257,6 +269,7 @@ def stage_verify(out: Path, sources: list[SourceSpec], args: argparse.Namespace,
         for p in pairs:
             verdicts.setdefault(p["pair_id"], {"status": "overlapping_span_not_checked"})
         return {"source": src, "relpath": rel, "env": key, "returncode": rc, "seconds": round(secs, 1),
+                "check_version": CHECK_VERSION, "split_sha256": m["splits"]["split_sha256"],
                 "checked_utc": now_utc(), "verdicts": verdicts}
 
     margin = args.file_timeout_s + 60
@@ -295,16 +308,32 @@ def stage_verify(out: Path, sources: list[SourceSpec], args: argparse.Namespace,
 
 def summarize_verification(out: Path, m: dict[str, Any]) -> None:
     res_p = out / "verification" / "results.jsonl"
-    per: dict[str, Counter] = defaultdict(Counter)
-    secs: list[float] = []
+    current_ids: set[str] = set()
+    for s in SPLITS:
+        p = out / "corpus" / f"{s}.jsonl"
+        if p.is_file():
+            for rec in iter_jsonl(p):
+                current_ids.add(rec["pair_id"])
+    latest: dict[tuple[str, str], dict[str, Any]] = {}
+    stale = 0
     if res_p.is_file():
         for row in iter_jsonl(res_p):
-            c = per[row["source"]]
-            c["files_checked"] += 1
-            secs.append(float(row.get("seconds", 0)))
-            for v in row["verdicts"].values():
-                c["pairs_checked"] += 1
-                c[v["status"]] += 1
+            if row.get("check_version") == CHECK_VERSION:
+                latest[(row["source"], row["relpath"])] = row
+            else:
+                stale += 1
+    per: dict[str, Counter] = defaultdict(Counter)
+    secs: list[float] = []
+    for row in latest.values():
+        c = per[row["source"]]
+        c["files_checked"] += 1
+        secs.append(float(row.get("seconds", 0)))
+        for pid, v in row["verdicts"].items():
+            if pid not in current_ids:
+                c["pairs_no_longer_in_corpus"] += 1
+                continue
+            c["pairs_checked"] += 1
+            c[v["status"]] += 1
     ver = m.setdefault("verification", {})
     by_src = {}
     tot: Counter = Counter()
@@ -322,8 +351,10 @@ def summarize_verification(out: Path, m: dict[str, Any]) -> None:
     ver["seconds_per_file_median"] = sorted(secs)[len(secs) // 2] if secs else None
     ver["rule"] = ("verified = Lean kernel elaborated the extracted `sig := proof` in its original file "
                    "(other declarations unchanged) with no error/sorry in its span and `#print axioms` within "
-                   "{propext, Classical.choice, Quot.sound}; LEAN_PATH = pre-built env at the exact pinned "
+                   "{propext, Classical.choice, Quot.sound} (printed with pp.fullNames); LEAN_PATH = pre-built env at the exact pinned "
                    "toolchain + Mathlib rev (equivalent to `lake env`)")
+    ver["superseded_rows_ignored"] = stale
+    ver["check_version"] = CHECK_VERSION
     ver["summarized_utc"] = now_utc()
     save_manifest(out, m)
     write_sha256sums(out)

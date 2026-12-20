@@ -47,6 +47,7 @@ from hivemind.jepa.paired_view_benchmark_harness import (
 SCHEMA = "hivemind.jepa.lean4_large_corpus/1"
 STANDARD_AXIOMS: frozenset[str] = frozenset({"propext", "Classical.choice", "Quot.sound"})
 SPLITS: tuple[str, ...] = ("train", "eval", "holdout")
+CHECK_VERSION = 2  # 2 = `#print axioms` under `pp.fullNames true`
 
 DISK2 = Path("/mnt/disks/disk-socrateai-local-1")
 DEFAULT_SOURCES_ROOT = DISK2 / "callensxavier_home_data/SocrateAI-Scientific-Agora-LeanMaster/lean4basesource"
@@ -503,6 +504,22 @@ def read_toolchain(spec: SourceSpec) -> str:
         return ""
 
 
+_TEST_DIR_RE = re.compile(r"^(?:test|tests|\w*Test|\w*Tests)$")
+
+
+def axiom_scope(relpath: str) -> str:
+    """Scope of an ``axiom`` declared in ``relpath``: its test root (e.g. ``MathlibTest``) or ``''`` (whole repo).
+
+    Test directories are not imported by library code, so their (deliberate) axioms such as
+    ``test_sorry`` only block pairs inside the same test root.
+    """
+    parts = Path(relpath).parts[:-1]
+    for i, part in enumerate(parts):
+        if _TEST_DIR_RE.match(part):
+            return "/".join(parts[: i + 1])
+    return ""
+
+
 def group_key(family: str, relpath: str) -> str:
     """Split group: one file = one group; ``Thm_X.lean``/``S_X.lean`` statement/solution files share ``X``."""
     stem = Path(relpath).stem
@@ -560,8 +577,8 @@ def harvest_source(
     lean_paths.sort()
 
     # repo-local axioms (first pass over the licensed files only)
-    texts: dict[str, str] = {}
-    repo_axioms: set[str] = set()
+    scanned: set[str] = set()
+    repo_axioms: dict[str, set[str]] = defaultdict(set)  # scope ('' = whole repo, else test root) -> names
     licences_used: Counter = Counter()
     raw_tmp = raw_out.with_name(raw_out.name + ".tmp")
     files_tmp = files_out.with_name(files_out.name + ".tmp")
@@ -594,21 +611,39 @@ def harvest_source(
                     row["status"] = "skipped_skip_kernel_option"
                 else:
                     row["status"] = "scanned"
-                    texts[rel] = text
+                    scanned.add(rel)
                     for m in (_AXIOM_DECL_RE.finditer(_strip_safe(text)) if "axiom" in text else ()):
-                        repo_axioms.add(m.group(1).split(".")[-1])
+                        name = m.group(1).split(".")[-1]
+                        if name:
+                            repo_axioms[axiom_scope(rel)].add(name)
                     licences_used[lic or "?"] += 1
             stats[f"files_{row['status']}"] += 1
             file_rows.append(row)
-        axiom_re = re.compile(r"(?<![\w.])(?:[\w']+\.)*(?:" + "|".join(map(re.escape, sorted(repo_axioms))) + r")(?![\w'])") if repo_axioms else None
+        axiom_res: dict[str, re.Pattern[str] | None] = {}
+
+        def axiom_re_for(rel: str) -> re.Pattern[str] | None:
+            scope = axiom_scope(rel)
+            if scope not in axiom_res:
+                names = repo_axioms.get("", set()) | (repo_axioms.get(scope, set()) if scope else set())
+                axiom_res[scope] = (
+                    re.compile(r"(?<![\w.])(?:[\w']+\.)*(?:" + "|".join(map(re.escape, sorted(names))) + r")(?![\w'])")
+                    if names
+                    else None
+                )
+            return axiom_res[scope]
 
         with open(raw_tmp, "w", encoding="utf-8") as rf:
             for row in file_rows:
                 rel = row["relpath"]
-                text = texts.pop(rel, None)
-                if text is None:
+                if rel not in scanned:
                     ff.write(json.dumps(row, sort_keys=True) + "\n")
                     continue
+                data = (spec.root / rel).read_bytes()
+                if sha256_bytes(data) != row["sha256"]:
+                    row["status"] = "changed_during_harvest"
+                    ff.write(json.dumps(row, sort_keys=True) + "\n")
+                    continue
+                text = data.decode("utf-8", errors="replace")
                 imports = file_imports(text)
                 row["imports"] = imports
                 n_kept = 0
@@ -627,6 +662,7 @@ def harvest_source(
                     if _FORBIDDEN_RE.search(clean):
                         stats["reject_forbidden_token"] += 1
                         continue
+                    axiom_re = axiom_re_for(rel)
                     if axiom_re is not None and axiom_re.search(clean):
                         stats["reject_repo_axiom_reference"] += 1
                         continue
@@ -672,7 +708,7 @@ def harvest_source(
         "licences_used": dict(licences_used),
         "toolchain": toolchain,
         "lean_files": len(lean_paths),
-        "repo_axioms": sorted(repo_axioms),
+        "repo_axioms": {k or ".": sorted(v) for k, v in sorted(repo_axioms.items())},
         "stats": dict(stats),
         "raw_sha256": sha256_file(raw_out),
         "files_sha256": sha256_file(files_out),
@@ -835,10 +871,10 @@ def build_check_file(text: str, pairs: Sequence[Mapping[str, Any]]) -> tuple[str
         first = line
         line += decl.count("\n")
         name = rec["decl_name"]
-        stmt = f"{decl}\n\n#print axioms {name}\n"
+        stmt = f"{decl}\n\nset_option pp.fullNames true in\n#print axioms {name}\n"
         out.append(stmt)
-        lines[rec["pair_id"]] = {"first": first, "last": line, "print": line + 2}
-        line += 3
+        lines[rec["pair_id"]] = {"first": first, "last": line, "print": line + 3}
+        line += 4
         pos = b
     out.append(text[pos:])
     return "".join(out), lines
@@ -864,7 +900,7 @@ def judge_pairs(
                     errs.append(data[:300])
                 elif "declaration uses 'sorry'" in data:
                     errs.append("uses sorry")
-            elif pl == ln["print"]:
+            elif ln["print"] - 1 <= pl <= ln["print"]:
                 if sev == "error":
                     errs.append("print: " + data[:200])
                 elif "does not depend on any axioms" in data:
@@ -946,6 +982,11 @@ axiom hm_cheat : (1 : Nat) = 2
 
 namespace HmKernelControl
 
+open Classical
+
+theorem uses_choice_open (p : Prop) : p ∨ ¬p := by
+  exact Classical.em p
+
 theorem good (a b : Nat) : a + b = b + a := by
   omega
 
@@ -962,6 +1003,7 @@ theorem uses_wrong : (2 : Nat) = 3 := by
 end HmKernelControl
 """
 KERNEL_CONTROL_EXPECTED = {
+    "uses_choice_open": "verified",
     "good": "verified",
     "wrong": "error",
     "uses_cheat": "nonstandard_axioms",
@@ -983,10 +1025,12 @@ def run_kernel_controls(env_key: str, workdir: Path, *, timeout_s: float = 1800.
     verdicts = judge_pairs(parse_lean_json(out), lines, returncode=rc)
     got = {k: v["status"] for k, v in verdicts.items()}
     return {"env": env_key, "returncode": rc, "seconds": round(secs, 1), "verdicts": got,
-            "expected": KERNEL_CONTROL_EXPECTED, "passed": got == KERNEL_CONTROL_EXPECTED}
+            "expected": KERNEL_CONTROL_EXPECTED, "passed": got == KERNEL_CONTROL_EXPECTED,
+            "check_version": CHECK_VERSION}
 
 
 __all__ = [
+    "CHECK_VERSION",
     "SCHEMA",
     "SPLITS",
     "STANDARD_AXIOMS",
@@ -997,6 +1041,7 @@ __all__ = [
     "SourceSpec",
     "assign_group_split",
     "atomic_write_text",
+    "axiom_scope",
     "block_comment_ranges",
     "build_check_file",
     "build_licence_map",

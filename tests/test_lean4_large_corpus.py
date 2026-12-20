@@ -13,6 +13,7 @@ from hivemind.jepa.lean4_large_corpus import (
     BenchmarkIndex,
     HarvestConfig,
     SourceSpec,
+    axiom_scope,
     build_check_file,
     build_splits,
     classify_licence_text,
@@ -107,8 +108,18 @@ def test_proof_using_repo_local_axiom_is_rejected(tmp_path: Path) -> None:
     spec = SourceSpec("demo", _repo(tmp_path / "demo", {"A.lean": src}))
     res, pairs, _ = _harvest(tmp_path, spec)
     assert [p["decl_name"] for p in pairs] == ["clean"]
-    assert res["repo_axioms"] == ["magic"]
+    assert res["repo_axioms"] == {".": ["magic"]}
     assert res["stats"]["reject_repo_axiom_reference"] == 1
+
+
+def test_test_dir_axiom_does_not_poison_library(tmp_path: Path) -> None:
+    lib = "import Mathlib\n\ntheorem lib_thm (f : ℕ → ℕ) (n : ℕ) : f n = f n := by\n  rfl\n"
+    tst = "import Mathlib\n\naxiom f : ℕ → ℕ\n\ntheorem uses_f (n : ℕ) : f n = f n := by\n  rfl\n"
+    spec = SourceSpec("lib", _repo(tmp_path / "lib", {"Lib/A.lean": lib, "LibTest/B.lean": tst}))
+    res, pairs, _ = _harvest(tmp_path, spec)
+    assert [p["decl_name"] for p in pairs] == ["lib_thm"]
+    assert res["repo_axioms"] == {"LibTest": ["f"]}
+    assert axiom_scope("LibTest/B.lean") == "LibTest" and axiom_scope("Lib/A.lean") == ""
 
 
 def test_skip_kernel_option_file_rejected(tmp_path: Path) -> None:
@@ -222,6 +233,7 @@ def test_judge_pairs_requires_kernel_axiom_report() -> None:
     ls = check_text.splitlines()
     for ln in lines.values():
         assert ls[ln["print"] - 1].startswith("#print axioms")
+        assert ls[ln["print"] - 2] == "set_option pp.fullNames true in"
         assert ("theorem" in ls[ln["first"] - 1]) or ("lemma" in ls[ln["first"] - 1])
 
     def msg(line: int, sev: str, data: str) -> dict:

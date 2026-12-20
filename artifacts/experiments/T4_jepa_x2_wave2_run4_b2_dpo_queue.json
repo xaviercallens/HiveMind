@@ -84,7 +84,7 @@
         "--max-gpu-seconds",
         "2400"
       ],
-      "output": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/wave2_rust_nearmiss_dpo/nearmiss_dpo_receipt.json"
+      "output": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/wave2_rust_nearmiss_dpo/rust_verus_norm_dpo_receipt.json"
     },
     {
       "name": "wave2_step5_bio_b2_nearmiss_dpo_t4",
@@ -105,7 +105,7 @@
         "--max-gpu-seconds",
         "2400"
       ],
-      "output": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/wave2_bio_nearmiss_dpo/nearmiss_dpo_receipt.json"
+      "output": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/wave2_bio_nearmiss_dpo/bio_norm_dpo_receipt.json"
     },
     {
       "name": "wave2_step6_quantum_b2_nearmiss_dpo_t4",
@@ -126,7 +126,7 @@
         "--max-gpu-seconds",
         "2400"
       ],
-      "output": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/wave2_quantum_nearmiss_dpo/nearmiss_dpo_receipt.json"
+      "output": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/wave2_quantum_nearmiss_dpo/quantum_norm_dpo_receipt.json"
     },
     {
       "name": "wave2_step7_dream_phase_a_dry_run_check",

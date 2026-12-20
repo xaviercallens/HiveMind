@@ -169,6 +169,34 @@ def stage_split(out: Path, sources: list[SourceSpec], cfg: HarvestConfig, m: dic
 # ---------------------------------------------------------------- verify
 
 
+_STD_SHORT = {"propext", "choice", "Classical.choice", "sound", "Quot.sound"}
+
+
+def row_accepted(row: dict[str, Any], repo_axioms: dict[str, set[str]]) -> bool:
+    """Current-version rows, or v1 rows (no pp.fullNames) that are still sound.
+
+    A v1 row is accepted only if none of its verdicts is ``nonstandard_axioms`` (those may be
+    ``choice`` shortened by ``open Classical``: re-checked) and its source declares no axiom whose
+    short name could print like a standard one. Verified v1 verdicts then name only standard axioms.
+    """
+    if row.get("check_version") == CHECK_VERSION:
+        return True
+    if row.get("check_version") is not None:
+        return False
+    if any(v.get("status") == "nonstandard_axioms" for v in row["verdicts"].values()):
+        return False
+    return not (repo_axioms.get(row["source"], set()) & _STD_SHORT)
+
+
+def _repo_axiom_names(m: dict[str, Any]) -> dict[str, set[str]]:
+    out: dict[str, set[str]] = {}
+    for name, info in m.get("sources", {}).items():
+        ax = info.get("repo_axioms") or {}
+        vals = ax.values() if isinstance(ax, dict) else [ax]
+        out[name] = {a for v in vals for a in v}
+    return out
+
+
 def _order_key(s: str) -> str:
     return hashlib.sha256(("verify-order:" + s).encode()).hexdigest()
 
@@ -234,8 +262,9 @@ def stage_verify(out: Path, sources: list[SourceSpec], args: argparse.Namespace,
     res_p.parent.mkdir(parents=True, exist_ok=True)
     done_files: set[tuple[str, str]] = set()
     if res_p.is_file():
+        rax = _repo_axiom_names(m)
         for row in iter_jsonl(res_p):
-            if row.get("check_version") == CHECK_VERSION:
+            if row_accepted(row, rax):
                 done_files.add((row["source"], row["relpath"]))
     queue = [q for q in queue if (q[1], q[2]) not in done_files]
     # fail-closed kernel controls on every env that has work queued
@@ -316,12 +345,14 @@ def summarize_verification(out: Path, m: dict[str, Any]) -> None:
                 current_ids.add(rec["pair_id"])
     latest: dict[tuple[str, str], dict[str, Any]] = {}
     stale = 0
+    rax = _repo_axiom_names(m)
     if res_p.is_file():
         for row in iter_jsonl(res_p):
-            if row.get("check_version") == CHECK_VERSION:
+            if row_accepted(row, rax):
                 latest[(row["source"], row["relpath"])] = row
             else:
                 stale += 1
+    v1_used = sum(1 for r in latest.values() if r.get("check_version") is None)
     per: dict[str, Counter] = defaultdict(Counter)
     secs: list[float] = []
     for row in latest.values():
@@ -354,6 +385,7 @@ def summarize_verification(out: Path, m: dict[str, Any]) -> None:
                    "{propext, Classical.choice, Quot.sound} (printed with pp.fullNames); LEAN_PATH = pre-built env at the exact pinned "
                    "toolchain + Mathlib rev (equivalent to `lake env`)")
     ver["superseded_rows_ignored"] = stale
+    ver["v1_rows_accepted"] = v1_used
     ver["check_version"] = CHECK_VERSION
     ver["summarized_utc"] = now_utc()
     save_manifest(out, m)

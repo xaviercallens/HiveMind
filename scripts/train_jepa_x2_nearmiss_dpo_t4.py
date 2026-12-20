@@ -13,6 +13,9 @@ Hard AGENTS.md guardrails:
   - Enforces `--max-gpu-seconds <= 21600` (6h FinOps ceiling) and `>= 4,300 MiB` free VRAM on live T4.
   - Refuses live training when `val_clusters < --min-val-clusters` (default `12`, matching BioLM B2)
     unless `--allow-small-val` is explicitly passed.
+  - Fills task prompts from the task banks by `task_id` and refuses (exit 2) any empty prompt.
+  - After training, evaluates the adapter against the base model on cluster-disjoint held-out candidates
+    (val split plus `--heldout-candidates`) and registers it; only a `MET` verdict is promotable.
   - Supports `--dry-run` on CPU: builds pairs, audits placeholders via GWAYA Stage-0 gate, runs the
     cluster-disjoint split, verifies DPO/SimPO loss arithmetic, and writes a SHA-256 sealed plan.
 """
@@ -36,6 +39,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT / "src") not in sys.path:
     sys.path.insert(0, str(ROOT / "src"))
 
+from hivemind.jepa import heldout_adapter_gate as gate  # noqa: E402
 from hivemind.jepa.nearmiss_dpo_objective import (  # noqa: E402
     DPO_LOSS_MODES,
     build_within_cluster_preference_pairs,
@@ -126,6 +130,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--skip-gwaya-filter", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--checkpoint-every", type=int, default=0, help="save a resumable checkpoint every N steps (0 = only at the end)")
+    ap.add_argument("--heldout-candidates", type=Path, nargs="*", default=[],
+                    help="extra oracle-labelled candidates for the held-out evaluation; training clusters are removed")
+    ap.add_argument("--registry", type=Path, default=None,
+                    help="adapter registry JSON (default: <output-dir>/../jepa_x2_adapter_registry.json)")
     ap.add_argument("--resume-from", type=Path, default=None, help="resumable checkpoint to continue from (same run only)")
     args = ap.parse_args(argv)
 
@@ -137,6 +145,8 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     try:
         _guard_out_dir(args.output_dir)
+        registry_path = args.registry or args.output_dir.parent / "jepa_x2_adapter_registry.json"
+        _guard_out_dir(registry_path)
     except ValueError as exc:
         print(str(exc), file=sys.stderr)
         return 2
@@ -144,7 +154,13 @@ def main(argv: list[str] | None = None) -> int:
         print(f"REFUSED: candidates file not found: {args.candidates}", file=sys.stderr)
         return 2
 
-    raw_rows = _load_candidates(args.candidates)
+    try:
+        prompts = gate.load_task_prompts(args.domain)
+        raw_rows = gate.fill_prompts(_load_candidates(args.candidates), prompts)
+        extra_rows = gate.fill_prompts([r for f in args.heldout_candidates for r in _load_candidates(f)], prompts)
+    except (gate.EmptyPromptError, OSError) as exc:
+        print(f"REFUSED: {exc}", file=sys.stderr)
+        return 2
     lang = None if args.skip_gwaya_filter else DEFAULT_LANGUAGE_BY_DOMAIN[args.domain]
     pairs, pair_stats = build_within_cluster_preference_pairs(
         raw_rows,
@@ -226,7 +242,6 @@ def main(argv: list[str] | None = None) -> int:
 
     import random as _random
     import torch
-    import torch.nn.functional as F
     from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
     from peft import LoraConfig, get_peft_model
 
@@ -255,14 +270,7 @@ def main(argv: list[str] | None = None) -> int:
     opt = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], lr=args.lr, weight_decay=0.01)
 
     def _mean_logp(mdl: Any, prompt: str, completion: str) -> torch.Tensor:
-        full = tokenizer(prompt + completion, return_tensors="pt", truncation=True, max_length=args.max_len).to(mdl.device)
-        p_ids = tokenizer(prompt, return_tensors="pt", truncation=True, max_length=args.max_len)["input_ids"]
-        p_len = min(int(p_ids.shape[1]), int(full["input_ids"].shape[1]) - 1)
-        logits = mdl(**full).logits[:, :-1, :].float()
-        targets = full["input_ids"][:, 1:]
-        tok_lp = -F.cross_entropy(logits.reshape(-1, logits.size(-1)), targets.reshape(-1), reduction="none")
-        comp_lp = tok_lp[max(p_len - 1, 0) :]
-        return comp_lp.mean().unsqueeze(0)
+        return gate.completion_mean_logp(mdl, tokenizer, prompt, completion, max_len=args.max_len)
 
     from hivemind.jepa import training_checkpoint as _tc
 
@@ -316,6 +324,28 @@ def main(argv: list[str] | None = None) -> int:
     plan["elapsed_s"] = round(time.monotonic() - t0, 2)
     plan["adapter_dir"] = str(adapter_dir)
     plan["history"] = history
+
+    # Held-out evaluation: adapter vs base on clusters that training never saw. A failure here must not
+    # lose the training record, so it is written into the receipt instead of propagating.
+    train_dicts = [p.to_dict() for p in train_pairs]
+    trained = {p.cluster for p in train_pairs}
+    held = [p.to_dict() for p in val_pairs] + [
+        r for r in extra_rows if str(r.get("cluster") or r.get("task_id")) not in trained
+    ]
+    eval_path = args.output_dir / f"{args.domain}_{args.mode}_heldout_eval.json"
+    try:
+        scorer = gate.make_peft_scorer(model, tokenizer, max_len=max(1024, args.max_len))
+        report = gate.evaluate_heldout(held, scorer, train_pairs=train_dicts)
+        evaluation = gate.write_eval_receipt(eval_path, report, adapter_dir=adapter_dir,
+                                             base_model=backbone_id, domain=args.domain)
+        gate.register_adapter(registry_path, adapter_dir=adapter_dir, base_model=backbone_id, receipt_path=eval_path)
+        plan["heldout_eval"] = {
+            "verdict": evaluation["verdict"], "reasons": evaluation["reasons"], "receipt": str(eval_path),
+            "receipt_sha256": evaluation["receipt_sha256"], "registry": str(registry_path),
+        }
+    except Exception as exc:  # noqa: BLE001 - recorded; the adapter stays unregistered and so unpromotable
+        plan["heldout_eval"] = {"verdict": "UNEVALUATED", "error": f"{type(exc).__name__}: {exc}"}
+    print(f"Held-out verdict: {plan['heldout_eval']['verdict']}")
     receipt = _seal(plan)
     (args.output_dir / f"{args.domain}_{args.mode}_receipt.json").write_text(
         json.dumps(receipt, indent=2, sort_keys=True) + "\n", encoding="utf-8"

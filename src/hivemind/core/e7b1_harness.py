@@ -45,6 +45,11 @@ DOMAINS = ("code", "math", "prose")
 PROTECTED_DIR = Path("/opt/hivemind/t4")
 MIB = 1024 * 1024
 
+
+class HardStop(Exception):
+    """Raised by a deadline hook (Amendment 2 run window). Training saves a checkpoint first;
+    the run is reported as aborted and resumable, never as a verdict."""
+
 # §5 thresholds (fixed before any run).
 G0_MAX_ABS_DELTA = 1e-4
 G0_MAX_MEMORY_RATIO = 4 / 12 + 0.05
@@ -83,7 +88,11 @@ class HarnessConfig:
     r_max: int = 32
     bptt_window_a: int = 3
     bptt_window_b: int = 3  # OWNER: the pre-registration gives b only for Arm A
-    orthoinj_variant: str = "e7b0"  # OWNER: "e7b0" (PR #1225 function) or "part2" (eq. 8, Lambda = I)
+    # Amendment 2: Arm A uses Part II's full OrthoInj recipe (eq. 8, Table 7, App. B.4); "e7b0" kept, unused.
+    orthoinj_variant: str = "part2_full"
+    # Amendment 2: §4.1 requires "additive injection" for Arm B; Part II's additive form (eq. 7 / 24) with
+    # the same parameters and init as OrthoInj, so A and B differ in the depth prior and the projection Q_q.
+    arm_b_injection: str = "part2_add"
     # Learned prior (Part II eq. 6, Alg. 2, App. B.3) -- OWNER: values from the paper
     pln_sigma: float = 0.5
     lambda_entropy: float = 0.01
@@ -374,30 +383,76 @@ class LearnedDepthPriorController:
 # --------------------------------------------------------------------------------------
 
 
-def part2_orthogonal_injection(state: torch.Tensor, injected: torch.Tensor, eps: float = 1e-8) -> torch.Tensor:
-    """Part II eq. 8 with Lambda = I: project the carried state off q, then add q."""
-    h, q = state.to(torch.float32), injected.to(torch.float32)
-    coeff = (h * q).sum(-1, keepdim=True) / ((q * q).sum(-1, keepdim=True) + eps)
-    return (h - coeff * q + q).to(state.dtype)
+PART2_RECIPES = ("part2_full", "part2_add")
+PART2_EPS = 1e-6
+PART2_DELTA_INIT = 0.5 * math.log(5.0)
+
+
+def part2_injection(carry: torch.Tensor, q: torch.Tensor, project: bool, eps: float = PART2_EPS) -> torch.Tensor:
+    """zeta = Q_q carry + q (OrthoInj, Part II eq. 8) or carry + q (additive, eq. 7 / 24), in FP32.
+
+    Q_q = I - q q^T / (||q||_2^2 + eps); `carry` is the retained state Lambda h."""
+    dt = torch.promote_types(torch.promote_types(carry.dtype, q.dtype), torch.float32)  # FP32 or wider
+    c, qq = carry.to(dt), q.to(dt)
+    if project:
+        coeff = (c * qq).sum(-1, keepdim=True) / ((qq * qq).sum(-1, keepdim=True) + eps)
+        c = c - coeff * qq
+    return c + qq
+
+
+class Part2Injector(nn.Module):
+    """Part II Table 7 / App. B.4 (p. 26) diagonal injection, shared across visits:
+    Delta = softplus(Delta_raw), alpha = exp(alpha_raw), Lambda = diag(exp(-Delta * alpha)),
+    q = Delta * (W e) with e the prelude output (no prelude RMSNorm), W full d x d, bias-free.
+    Init: W = I, alpha = 1, Delta = 0.5 log 5 (inverse softplus), eps = 1e-6."""
+
+    def __init__(self, hidden_size: int, eps: float = PART2_EPS) -> None:
+        super().__init__()
+        self.W = nn.Linear(hidden_size, hidden_size, bias=False, dtype=torch.float32)
+        with torch.no_grad():
+            self.W.weight.copy_(torch.eye(hidden_size))
+        inv_softplus = math.log(math.expm1(PART2_DELTA_INIT))
+        self.delta_raw = nn.Parameter(torch.full((hidden_size,), inv_softplus, dtype=torch.float32))
+        self.alpha_raw = nn.Parameter(torch.zeros(hidden_size, dtype=torch.float32))
+        self.eps = float(eps)
+
+    def delta_and_lambda(self) -> tuple[torch.Tensor, torch.Tensor]:
+        delta = F.softplus(self.delta_raw.float())
+        return delta, torch.exp(-delta * torch.exp(self.alpha_raw.float()))
+
+    def forward(self, state: torch.Tensor, prelude_out: torch.Tensor, project: bool) -> torch.Tensor:
+        delta, lam = self.delta_and_lambda()
+        q = delta * self.W(prelude_out).float()
+        return part2_injection(lam * state.float(), q, project, self.eps).to(state.dtype)
 
 
 class E7bLoopedLM(LoopedExpertBackbone):
-    """`LoopedExpertBackbone` with a selectable OrthoInj formula and a trajectory probe.
+    """`LoopedExpertBackbone` with the Part II injection recipes and a trajectory probe.
 
-    With `orthoinj_variant="e7b0"` it is exactly the base class (no override is used).
-    """
+    `injection_recipe=None` is exactly the base class (E7b-0 `"orthogonal"` / `"add"`).
+    `"part2_full"` (OrthoInj, eq. 8) and `"part2_add"` (eq. 7 / 24 additive form, same
+    parameters and init, no projection) start the recurrent state at h^0 = 0 and inject at
+    every recurrence r = 1..R, so the first pass sees zeta^1 = q."""
 
-    def __init__(self, *args: Any, orthoinj_variant: str = "e7b0", **kwargs: Any) -> None:
+    def __init__(self, *args: Any, injection_recipe: str | None = None, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
-        if orthoinj_variant not in ("e7b0", "part2"):
-            raise ValueError("orthoinj_variant must be 'e7b0' or 'part2'")
-        self.orthoinj_variant = orthoinj_variant
+        if injection_recipe not in (None, *PART2_RECIPES):
+            raise ValueError(f"injection_recipe must be None or one of {PART2_RECIPES}")
+        self.injection_recipe = injection_recipe
+        self.injector = (Part2Injector(self.embed_tokens.weight.shape[1]).to(self.embed_tokens.weight.device)
+                         if injection_recipe is not None else None)
+
+    def initial_state(self, prelude_out: torch.Tensor) -> torch.Tensor:
+        return torch.zeros_like(prelude_out) if self.injector is not None else prelude_out
 
     def _run_core(self, step, previous, injected, active, run_args, aux_losses, injection=None, cache=None):
-        injection = self.input_injection if injection is None else injection
-        if self.orthoinj_variant == "e7b0" or injection != "orthogonal" or step == 0:
+        if self.injector is None:
             return super()._run_core(step, previous, injected, active, run_args, aux_losses, injection, cache)
-        hidden_states = part2_orthogonal_injection(previous, injected)
+        injection = self.input_injection if injection is None else injection
+        if injection == "none":
+            raise ValueError("Part II injection recipes cannot run with injection 'none' (do not pass a domain)")
+        state = self.initial_state(previous) if step == 0 else previous
+        hidden_states = self.injector(state, injected, project=self.injection_recipe == "part2_full")
         if self.step_adapters:
             hidden_states = self.step_adapters[step](hidden_states)
         if active is not None:
@@ -416,7 +471,8 @@ class E7bLoopedLM(LoopedExpertBackbone):
     @torch.no_grad()
     def residual_trajectory(self, input_ids: torch.Tensor, steps: int) -> torch.Tensor:
         """Relative residuals r^(t) = ||h^(t) - h^(t-1)|| / (||h^(t)|| + 1e-8), t = 1..steps,
-        with h^(0) the prelude output (pre-injection), on real activations. Shape [steps, B, S]."""
+        with h^(0) the initial recurrent state (prelude output for E7b-0 injection, 0 for the
+        Part II recipes, so r^(1) = 1 there), on real activations. Shape [steps, B, S]."""
         hidden = self.embed_tokens(input_ids)
         batch, seq = input_ids.shape
         pos = torch.arange(seq, device=hidden.device).unsqueeze(0).expand(batch, -1)
@@ -430,7 +486,7 @@ class E7bLoopedLM(LoopedExpertBackbone):
         self.loop_steps = steps
         try:
             for step in range(steps):
-                prev = hidden.float()
+                prev = (self.initial_state(hidden) if step == 0 else hidden).float()
                 hidden = self._run_core(step, hidden, injected, None, run_args, aux, self.input_injection)
                 cur = hidden.float()
                 out.append((cur - prev).norm(dim=-1) / (cur.norm(dim=-1) + 1e-8))
@@ -454,13 +510,19 @@ def build_arm_model(arm: str, cfg: HarnessConfig, seed: int, device: torch.devic
     qcfg._attn_implementation = "sdpa"
     base = Qwen2ForCausalLM(qcfg)
     common = dict(num_prelude_layers=1, num_coda_layers=1, per_step_lora_rank=0, use_learned_depth_prior=False,
-                  orthoinj_variant=cfg.orthoinj_variant, truncated_bptt_detach_injection=False)
+                  truncated_bptt_detach_injection=False)
+    if cfg.orthoinj_variant not in ("e7b0", "part2_full"):
+        raise ValueError("orthoinj_variant must be 'e7b0' or 'part2_full'")
+    if cfg.arm_b_injection not in ("add", "part2_add"):
+        raise ValueError("arm_b_injection must be 'add' or 'part2_add'")
     if arm == "A":
         model = E7bLoopedLM(base, loop_steps=cfg.recurrence, input_injection="orthogonal",
-                            truncated_bptt_steps=min(cfg.bptt_window_a, cfg.recurrence), **common)
+                            truncated_bptt_steps=min(cfg.bptt_window_a, cfg.recurrence),
+                            injection_recipe=None if cfg.orthoinj_variant == "e7b0" else "part2_full", **common)
     elif arm == "B":
         model = E7bLoopedLM(base, loop_steps=cfg.recurrence, input_injection="add",
-                            truncated_bptt_steps=min(cfg.bptt_window_b, cfg.recurrence), **common)
+                            truncated_bptt_steps=min(cfg.bptt_window_b, cfg.recurrence),
+                            injection_recipe=None if cfg.arm_b_injection == "add" else "part2_add", **common)
     else:
         model = E7bLoopedLM(base, loop_steps=1, input_injection="none", **common)
     for p in model.parameters():
@@ -692,7 +754,11 @@ def train_arm(arm: str, seed: int, cfg: HarnessConfig, stream: TrainStream, run_
         state.last_loss = float(np.mean(losses)) if losses else float("nan")
         state.elapsed_s += time.monotonic() - t0
         if on_step is not None:
-            on_step(state.step)
+            try:
+                on_step(state.step)
+            except HardStop:
+                save_checkpoint(ckpt, model, optimizer, scaler, prior, state, cfg, device)
+                raise
         if state.consecutive_nonfinite_steps >= cfg.max_consecutive_nonfinite_steps:
             save_checkpoint(ckpt, model, optimizer, scaler, prior, state, cfg, device)
             raise FloatingPointError(f"arm {arm} seed {seed}: {state.consecutive_nonfinite_steps} consecutive steps "
@@ -1031,7 +1097,10 @@ def estimate_hours(cfg: HarnessConfig, achieved_tflops: float, arms: Iterable[st
             r = cfg.recurrence  # A: E[R] = R_bar by the budget term
             b = cfg.bptt_window_a if arm == "A" else cfg.bptt_window_b
             fwd_blocks, bwd_blocks = 2 + 2 * r, 2 + 2 * min(b, r)
-        flops_tok = fwd_blocks * per_block_fwd + head_fwd + 2 * (bwd_blocks * per_block_fwd + head_fwd)
+        inj = 0 if arm == "C" else 2 * h * h  # Part II injector W e, once per recurrence
+        n_inj_f, n_inj_b = (0, 0) if arm == "C" else (cfg.recurrence, min(b, cfg.recurrence))
+        flops_tok = (fwd_blocks * per_block_fwd + n_inj_f * inj + head_fwd
+                     + 2 * (bwd_blocks * per_block_fwd + n_inj_b * inj + head_fwd))
         train_s = flops_tok * cfg.tokens_per_run / (achieved_tflops * 1e12)
         out[arm] = {"gflop_per_token": flops_tok / 1e9, "train_hours_per_run": train_s / 3600}
         total_s += seeds * train_s

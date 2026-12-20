@@ -7,6 +7,7 @@ from __future__ import annotations
 import dataclasses
 import importlib.util
 import json
+import math
 from pathlib import Path
 
 import numpy as np
@@ -95,10 +96,15 @@ def test_truncated_bptt_keeps_prelude_gradient_only_when_asked(injection: str) -
 def test_arms_share_parameters_count_and_differ_only_as_preregistered() -> None:
     models = {arm: H.build_arm_model(arm, TINY, 1) for arm in H.ARMS}
     counts = {arm: H.param_counts(m)["total"] for arm, m in models.items()}
-    assert len(set(counts.values())) == 1
+    d = TINY.model.hidden_size
+    assert counts["A"] == counts["B"] == counts["C"] + d * d + 2 * d  # injector W, Delta_raw, alpha_raw
     a, b, c = models["A"], models["B"], models["C"]
     assert (a.loop_steps, a.input_injection, a.truncated_bptt_steps) == (5, "orthogonal", 3)
     assert (b.loop_steps, b.input_injection, b.truncated_bptt_steps) == (5, "add", 3)
+    assert (a.injection_recipe, b.injection_recipe, c.injection_recipe) == ("part2_full", "part2_add", None)
+    # Arms A and B: identical initial weights, including the injector; only the projection differs.
+    for (n, p), (_, q) in zip(a.state_dict().items(), b.state_dict().items()):
+        assert torch.equal(p, q), n
     assert (c.loop_steps, len(c.prelude) + len(c.core) + len(c.coda)) == (1, 4)
     assert not a.truncated_bptt_detach_injection and a.depth_prior is None and len(a.step_adapters) == 0
     # same seed -> same initial block weights in every arm
@@ -124,15 +130,45 @@ def test_amendment_1_arm_a_keeps_orthoinj_on_math_because_domain_is_never_passed
     assert seen and all(d is None for d in seen)
 
 
-def test_part2_orthoinj_keeps_the_input_component_exactly() -> None:
-    h, q = torch.randn(4, 8, dtype=torch.float64), torch.randn(4, 8, dtype=torch.float64)
-    z = H.part2_orthogonal_injection(h, q, eps=0.0)
+def test_part2_orthoinj_keeps_q_component_exactly_and_is_non_expansive() -> None:
+    gen = torch.Generator().manual_seed(0)
+    h, q = torch.randn(64, 8, generator=gen, dtype=torch.float64), torch.randn(64, 8, generator=gen, dtype=torch.float64)
+    lam = torch.rand(8, generator=gen, dtype=torch.float64) * 0.98 + 0.01  # entries in (0, 1)
+    z = H.part2_injection(lam * h, q, project=True, eps=0.0)
     along = (z * q).sum(-1) / (q * q).sum(-1)
-    torch.testing.assert_close(along, torch.ones(4, dtype=torch.float64))
-    variant = H.build_arm_model("A", dataclasses.replace(TINY, orthoinj_variant="part2"), 1)
-    ids = torch.randint(0, 97, (1, 10))
+    torch.testing.assert_close(along, torch.ones(64, dtype=torch.float64), rtol=0, atol=1e-12)
+    for i in range(64):  # ||Q_q Lambda||_2 <= ||Lambda||_2 < 1
+        qi = q[i : i + 1].T
+        Qq = torch.eye(8, dtype=torch.float64) - qi @ qi.T / (qi.T @ qi)
+        assert torch.linalg.matrix_norm(Qq @ torch.diag(lam), ord=2) <= torch.linalg.matrix_norm(torch.diag(lam), ord=2) + 1e-12
+    plain = H.part2_injection(lam * h, q, project=False)
+    torch.testing.assert_close(plain, lam * h + q)
+
+
+def test_part2_injector_init_matches_appendix_b4() -> None:
+    inj = H.Part2Injector(16)
+    delta, lam = inj.delta_and_lambda()
+    torch.testing.assert_close(inj.W.weight, torch.eye(16))
+    torch.testing.assert_close(delta, torch.full((16,), 0.5 * math.log(5.0)))
+    torch.testing.assert_close(torch.exp(inj.alpha_raw), torch.ones(16))
+    torch.testing.assert_close(lam, torch.full((16,), 5 ** -0.5))  # retention 1/sqrt(5)
+    e, h = torch.randn(3, 16), torch.zeros(3, 16)
+    torch.testing.assert_close(inj(h, e, project=True), delta * e)  # zeta^1 = q from h^0 = 0
+    model = H.build_arm_model("A", TINY, 1)
+    assert model.injector is not None and model.injector.W.weight.requires_grad
     with torch.no_grad():
-        assert torch.isfinite(variant(ids).logits).all()
+        assert torch.isfinite(model(torch.randint(0, 97, (1, 10))).logits).all()
+    with pytest.raises(ValueError, match="orthoinj_variant"):
+        H.build_arm_model("A", dataclasses.replace(TINY, orthoinj_variant="part2"), 1)
+
+
+def test_part2_recipes_get_injector_gradients_through_truncated_bptt() -> None:
+    model = H.build_arm_model("A", TINY, 1)
+    ids = torch.randint(0, 97, (2, 12))
+    model(ids, labels=ids).loss.backward()
+    for p in (model.injector.W.weight, model.injector.delta_raw, model.injector.alpha_raw,
+              model.embed_tokens.weight):
+        assert p.grad is not None and p.grad.abs().sum() > 0
 
 
 # ----------------------------------------------------------------------------- cached scoring (§4.3)
@@ -469,3 +505,60 @@ def test_gpu_guard_refuses_low_headroom_and_releases_the_lease(tmp_path: Path, m
     with pytest.raises(RuntimeError, match="busy"):
         run.GpuGuard(torch.device("cuda:0"), 4300, "test").__enter__()
     assert fractions == []
+
+
+def test_g0_rechecked_with_part2_recipes_incl_negative_control() -> None:
+    spec = importlib.util.spec_from_file_location("e7b1_gate_g0_part2", ROOT / "scripts" / "e7b1_gate_g0_part2.py")
+    gate = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(gate)
+    result = gate.measure()
+    assert result["verdict"] == "MET"
+    for arm in ("A", "B"):
+        row = result["arms"][arm]
+        assert row["checks"] == {"full_cache_equivalence": True, "terminal_memory_ratio": True,
+                                 "negative_control_fails_equivalence": True}
+        assert row["full_cache_max_abs_delta"] <= 1e-4 and row["terminal_memory_ratio"] <= 4 / 12 + 0.05
+    assert result["arms"]["A"]["injection_recipe"] == "part2_full"
+    assert result["arms"]["B"]["injection_recipe"] == "part2_add"
+
+
+def test_hard_stop_checkpoints_writes_aborted_receipt_and_resumes(tmp_path: Path) -> None:
+    run = _load_runner()
+    cfg = dataclasses.replace(TINY, tokens_per_run=TINY.tokens_per_step * 4)
+    write_synthetic_corpus(tmp_path / "corpus", 97, 32, cfg.tokens_per_step * 5, 2)
+
+    class StopAfter:
+        spec = "test"
+
+        def __init__(self, n: int) -> None:
+            self.calls, self.n = 0, n
+
+        def check(self, *_args) -> None:
+            self.calls += 1
+            if self.calls > self.n:
+                raise H.HardStop("hard stop (test)")
+
+    out = tmp_path / "out"
+    aborted = run.run_experiment(cfg, tmp_path / "corpus", out, torch.device("cpu"), smoke=True, window=StopAfter(3),
+                                 seeds=(1,), arms=("A",))
+    assert aborted["status"] == "ABORTED_HARD_STOP" and aborted["verdict"] is None and aborted["resumable"]
+    receipts = list(out.glob("RECEIPT_E7B1_ABORTED_*.json"))
+    assert len(receipts) == 1 and H.verify_receipt(receipts[0])
+    state = torch.load(out / "run_A_seed1" / "ckpt.pt", weights_only=False)["train_state"]
+    assert 0 < state["step"] < cfg.total_steps
+    resumed = run.run_experiment(cfg, tmp_path / "corpus", out, torch.device("cpu"), smoke=True, seeds=(1,), arms=("A",))
+    assert resumed.get("partial") and json.loads((out / "eval_A_seed1.json").read_text())["train"]["resumed_from_step"] == state["step"]
+
+
+def test_run_window_parsing_and_bounds() -> None:
+    run = _load_runner()
+    import datetime as dt
+
+    now = dt.datetime(2026, 12, 21, 8, 0, tzinfo=dt.timezone.utc)
+    w = run.RunWindow("07:00-16:30", now=now)
+    assert w.inside(now) and not w.inside(now.replace(hour=16, minute=30)) and not w.inside(now.replace(hour=6))
+    assert w.hours_left(now) == pytest.approx(8.5)
+    with pytest.raises(SystemExit):
+        run.RunWindow("16:30-07:00")
+    with pytest.raises(SystemExit):
+        run.RunWindow("7h-16h")

@@ -113,6 +113,49 @@ class GpuGuard:
             self.lease.release(LEASE_HOLDER)
 
 
+class RunWindow:
+    """Daily UTC window `HH:MM-HH:MM` (Amendment 2: 07:00-16:30). `check()` raises `HardStop`
+    at or after the stop time; the caller checkpoints and writes an ABORTED receipt."""
+
+    def __init__(self, spec: str, now: datetime.datetime | None = None) -> None:
+        try:
+            start_s, stop_s = spec.split("-")
+            self.start = datetime.time.fromisoformat(start_s)
+            self.stop = datetime.time.fromisoformat(stop_s)
+        except ValueError as exc:
+            raise SystemExit(f"--window-utc must look like 07:00-16:30, got {spec!r}") from exc
+        if not self.start < self.stop:
+            raise SystemExit("--window-utc must start before it stops (same UTC day)")
+        self.spec = spec
+        now = now or datetime.datetime.now(datetime.timezone.utc)
+        self.deadline = datetime.datetime.combine(now.date(), self.stop, tzinfo=datetime.timezone.utc)
+        self.opens = datetime.datetime.combine(now.date(), self.start, tzinfo=datetime.timezone.utc)
+
+    def inside(self, now: datetime.datetime | None = None) -> bool:
+        now = now or datetime.datetime.now(datetime.timezone.utc)
+        return self.opens <= now < self.deadline
+
+    def hours_left(self, now: datetime.datetime | None = None) -> float:
+        now = now or datetime.datetime.now(datetime.timezone.utc)
+        return max(0.0, (self.deadline - now).total_seconds() / 3600)
+
+    def check(self, *_args) -> None:
+        if datetime.datetime.now(datetime.timezone.utc) >= self.deadline:
+            raise H.HardStop(f"hard stop at {self.deadline.isoformat()} (window {self.spec} UTC)")
+
+
+def _hooks(*fns):
+    fns = [f for f in fns if f is not None]
+    if not fns:
+        return None
+
+    def run(*args):
+        for f in fns:
+            f(*args)
+
+    return run
+
+
 # ----------------------------------------------------------------------------- commands
 
 
@@ -141,7 +184,28 @@ def cmd_plan(args: argparse.Namespace) -> int:
 
 def run_experiment(cfg: H.HarnessConfig, corpus_dir: Path, out_dir: Path, device: torch.device, *,
                    arms: tuple[str, ...] = H.ARMS, seeds: tuple[int, ...] = H.SEEDS, smoke: bool = False,
-                   guard: GpuGuard | None = None, max_steps: int | None = None) -> dict:
+                   guard: GpuGuard | None = None, max_steps: int | None = None,
+                   window: RunWindow | None = None) -> dict:
+    """Run every (seed, arm), resuming finished ones from their receipts. A `HardStop` from the
+    window writes RECEIPT_E7B1_ABORTED_<utc>.json (status aborted, resumable, no verdict)."""
+    try:
+        return _run_experiment(cfg, corpus_dir, out_dir, device, arms=arms, seeds=seeds, smoke=smoke, guard=guard,
+                               max_steps=max_steps, window=window)
+    except H.HardStop as stop:
+        out_dir = H.check_output_dir(out_dir)
+        done = sorted(p.name for p in out_dir.glob("eval_*_seed*.json"))
+        stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        receipt = {"experiment": "E7b-1", "status": "ABORTED_HARD_STOP", "resumable": True, "verdict": None,
+                   "reason": str(stop), "window_utc": window.spec if window else None,
+                   "completed_eval_receipts": done, "config_sha256": cfg.sha256(), "git": git_info(),
+                   "prereg": prereg_info(), "note": "aborted run: not a verdict; rerun the same command to resume"}
+        H.write_receipt(out_dir / f"RECEIPT_E7B1_ABORTED_{stamp}.json", receipt)
+        return receipt
+
+
+def _run_experiment(cfg: H.HarnessConfig, corpus_dir: Path, out_dir: Path, device: torch.device, *,
+                    arms: tuple[str, ...], seeds: tuple[int, ...], smoke: bool, guard: GpuGuard | None,
+                    max_steps: int | None, window: RunWindow | None) -> dict:
     out_dir = H.check_output_dir(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     manifest = corpus_mod.verify_corpus(corpus_dir)
@@ -167,6 +231,8 @@ def run_experiment(cfg: H.HarnessConfig, corpus_dir: Path, out_dir: Path, device
                 evals[arm][seed] = json.loads(eval_path.read_text())
                 summaries[arm] = evals[arm][seed]["train"]
                 continue
+            if window is not None:
+                window.check()
             if guard is not None:
                 guard.refresh()
             probe = H.build_arm_model(arm, cfg, seed, device)
@@ -176,9 +242,11 @@ def run_experiment(cfg: H.HarnessConfig, corpus_dir: Path, out_dir: Path, device
                 raise RuntimeError(f"G0 preflight failed for arm {arm} seed {seed}: {g0}")
             model, summary = H.train_arm(arm, seed, cfg, stream, out_dir / f"run_{arm}_seed{seed}", device,
                                          max_steps=max_steps, on_checkpoint=guard.refresh if guard else None,
-                                         on_step=guard.check if guard else None)
+                                         on_step=_hooks(guard.check if guard else None,
+                                                        window.check if window else None))
             result = H.evaluate_arm(model, arm, cfg, test, domains, device,
-                                    check=guard.check if guard else None)
+                                    check=_hooks(guard.check if guard else None,
+                                                 window.check if window else None))
             result.update({"train": summary, "g0_preflight": g0, "seed": seed})
             H.write_receipt(eval_path, {**common, **result})
             evals[arm][seed] = json.loads(eval_path.read_text())
@@ -251,24 +319,51 @@ def summarise(cfg: H.HarnessConfig, evals: dict, seeds: tuple[int, ...], guard: 
 def cmd_run(args: argparse.Namespace) -> int:
     if args.tokens_per_run is None:
         raise SystemExit("--tokens-per-run is required: the pre-registration's >= 100M tokens and the 3.5 h cap "
-                         "conflict; the owner picks the value (docs/E7B1_HARNESS_OWNER_CHOICES.md, O-1)")
+                         "conflict (Amendment 2 recommends 33,300,000; docs/E7B1_HARNESS_OWNER_CHOICES.md, O-1)")
     cfg = H.profile(args.profile, tokens_per_run=args.tokens_per_run)
     central = H.estimate_hours(cfg, TFLOPS_ASSUMPTIONS[1])["total_hours"]
     if central > args.max_estimated_hours and not args.owner_approved_over_budget:
         raise SystemExit(f"estimated {central:.1f} h (at {TFLOPS_ASSUMPTIONS[1]} TFLOPS) exceeds "
                          f"--max-estimated-hours {args.max_estimated_hours}; pass --owner-approved-over-budget "
                          "only with the owner's written approval")
+    out = H.check_output_dir(args.out)
+    arms = tuple(args.arms.split(","))
+    seeds = tuple(int(s) for s in args.seeds.split(","))
+    window = RunWindow(args.window_utc) if args.window_utc else None
+    manifest = corpus_mod.verify_corpus(args.corpus)
+    need = cfg.total_steps * cfg.tokens_per_step
+    if manifest["train_tokens"] < need or manifest["vocab_size"] != cfg.model.vocab_size \
+            or manifest["seq_len"] != cfg.seq_len:
+        raise SystemExit(f"corpus does not fit the config (needs {need} tokens, vocab {cfg.model.vocab_size}, "
+                         f"seq_len {cfg.seq_len})")
+    report = {"plan": plan_report(cfg), "central_estimate_hours": central, "arms": arms, "seeds": seeds,
+              "out": str(out), "corpus": str(Path(args.corpus).resolve()),
+              "corpus_manifest_sha256": manifest["manifest_sha256"], "corpus_train_tokens": manifest["train_tokens"],
+              "tokens_needed_per_run": need, "orthoinj_variant_A": cfg.orthoinj_variant,
+              "injection_B": cfg.arm_b_injection, "config_sha256": cfg.sha256()}
+    if window is not None:
+        report["window"] = {"spec_utc": window.spec, "inside_now": window.inside(),
+                            "hours_left_today": round(window.hours_left(), 2)}
+    if args.dry_run:
+        print(json.dumps(report, indent=1, default=str))
+        print("dry run: all checks passed; no GPU, no lease, nothing written", file=sys.stderr)
+        return 0
+    if window is not None:
+        if not window.inside():
+            raise SystemExit(f"outside the run window {window.spec} UTC; not starting")
+        if central > window.hours_left() and not args.allow_window_overrun:
+            raise SystemExit(f"central estimate {central:.1f} h > {window.hours_left():.1f} h left in the window; "
+                             "pass --allow-window-overrun to start anyway (the hard stop still applies)")
     if not torch.cuda.is_available():
         raise SystemExit("run needs CUDA (the T4); use `smoke` on CPU")
     device = torch.device("cuda:0")
     torch.backends.cuda.matmul.allow_tf32 = False  # T4 has no TF32; keep fp32 paths exact
-    out = H.check_output_dir(args.out)
-    arms = tuple(args.arms.split(","))
-    seeds = tuple(int(s) for s in args.seeds.split(","))
     with GpuGuard(device, cfg.min_free_vram_mib, "E7b-1 looped KV (3 arms x 3 seeds)") as guard:
-        final = run_experiment(cfg, Path(args.corpus), out, device, arms=arms, seeds=seeds, guard=guard)
-    print(json.dumps({"verdict": final.get("verdict"), "gates": final.get("gates")}, indent=1, default=str))
-    return 0
+        final = run_experiment(cfg, Path(args.corpus), out, device, arms=arms, seeds=seeds, guard=guard,
+                               window=window)
+    print(json.dumps({"status": final.get("status", "COMPLETED"), "verdict": final.get("verdict"),
+                      "gates": final.get("gates")}, indent=1, default=str))
+    return 3 if final.get("status") == "ABORTED_HARD_STOP" else 0
 
 
 def cmd_smoke(args: argparse.Namespace) -> int:
@@ -321,6 +416,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--seeds", default=",".join(map(str, H.SEEDS)))
     p.add_argument("--max-estimated-hours", type=float, default=3.5)
     p.add_argument("--owner-approved-over-budget", action="store_true")
+    p.add_argument("--window-utc", default=None, help="daily run window, e.g. 07:00-16:30 (hard stop)")
+    p.add_argument("--allow-window-overrun", action="store_true",
+                   help="start even if the central estimate exceeds the time left in the window")
+    p.add_argument("--dry-run", action="store_true", help="validate everything and print the plan; no GPU")
     p.set_defaults(func=cmd_run)
     p = sub.add_parser("smoke")
     p.add_argument("--out", default=str(DATA_ROOT))

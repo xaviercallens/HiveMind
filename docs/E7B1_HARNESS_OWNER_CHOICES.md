@@ -1,30 +1,35 @@
 # E7b-1 harness: choices that need owner confirmation (20 Dec 2026)
 
 Harness: `src/hivemind/core/e7b1_harness.py`, `src/hivemind/core/e7b1_corpus.py`, `scripts/e7b1_run.py`.
-Pre-registration: `docs/E7B_LOOPED_BACKBONE_TERMINAL_KV_PREREGISTRATION.md` (§4–6 and Amendment 1). The text of
-the pre-registration is not changed here.
+Pre-registration: `docs/E7B_LOOPED_BACKBONE_TERMINAL_KV_PREREGISTRATION.md` (§4–6, Amendments 1 and 2). This PR only
+appends Amendment 2; the text above it is unchanged.
+
+**Amendment 2 settles three items below:** OrthoInj = the Part II eq. 8 full recipe (O-8), Arm B's additive injection
+(O-7), and the token budget of 33.3M tokens per run in a 07:00–16:30 UTC window (O-1). The budget is still pending the owner.
 
 **Status: not run on GPU.** Only the CPU smoke and CPU unit tests have run. A GPU run needs the owner's "go" (§6).
 
 The pre-registration does not fix the items below. For each one the harness takes the smallest choice consistent with the
 text, and the choice is a field of `HarnessConfig`, so changing it changes the config SHA-256 recorded in every receipt.
 
-## O-1. Token budget: the pre-registration contradicts itself (blocking)
+## O-1. Token budget: the pre-registration contradicts itself (Amendment 2 recommends 33.3M per run, pending the owner)
 
 §4.2 asks for "`>= 100M` training tokens per arm". §6 caps E7b-1 at "`<= 3.5 h` total" on a Spot T4. At the smallest
 model §4.1 allows (O-2), the two cannot both hold:
 
 | tokens per run | steps (32,768 tok/step) | 9 runs at 12 TFLOPS | at 18 TFLOPS (central) | at 25 TFLOPS |
 |---|---|---|---|---|
-| 100M (reading "per arm" = per run) | 3,051 | 18.9 h | **12.6 h** | 9.1 h |
-| 33.3M (reading "per arm" = summed over 3 seeds) | 1,017 | 6.3 h | **4.2 h** | 3.0 h |
-| 27M (what fits 3.5 h at 18 TFLOPS) | 823 | 5.1 h | **3.4 h** | 2.4 h |
+| 100M (reading "per arm" = per run) | 3,051 | 19.2 h | **12.8 h** | 9.2 h |
+| **33.3M (reading "per arm" = summed over 3 seeds; Amendment 2)** | 1,016 | 6.4 h | **4.3 h** | 3.1 h |
+| 27M (what fits 3.5 h at 18 TFLOPS) | 823 | 5.2 h | **3.5 h** | 2.5 h |
+
+(Figures include the Part II injector matmul `W e` once per recurrence, added with Amendment 2.)
 
 So the harness has **no default token budget for a GPU run**: `run` requires `--tokens-per-run`. It also refuses to start
 when the central estimate is over `--max-estimated-hours` (default 3.5), unless `--owner-approved-over-budget` is passed.
 The owner chooses one of:
 - (a) 100M per run and a larger time cap (~9–19 h T4, or the local RTX 2070, which §6 lists with no hour cap); this needs an amendment;
-- (b) 100M per arm summed over seeds (33.3M per run, ~4.2 h); this needs an amendment, because it is still over 3.5 h at the central estimate;
+- (b) 100M per arm summed over seeds (33.3M per run, ~4.3 h); this needs an amendment, because it is still over 3.5 h at the central estimate. **Amendment 2 recommends (b)**, run with `--owner-approved-over-budget --window-utc 07:00-16:30`. At 16:30 UTC the harness checkpoints and writes `RECEIPT_E7B1_ABORTED_<utc>.json` (aborted, resumable, no verdict);
 - (c) fit 3.5 h (~27M per run); this breaks §4.2's ">= 100M", so it also needs an amendment.
 
 The estimate is an analytic FLOP count, not a measurement. Assumptions:
@@ -34,14 +39,14 @@ The estimate is an analytic FLOP count, not a measurement. Assumptions:
 - evaluation and profiling add 5 %;
 - no measured T4 throughput exists yet.
 
-Per-token cost: 1.02 GFLOP for A and B, 0.55 GFLOP for C. Run `scripts/e7b1_run.py plan --tokens-per-run N` for any N.
+Per-token cost: 1.04 GFLOP for A and B, 0.55 GFLOP for C. Run `scripts/e7b1_run.py plan --tokens-per-run N` for any N.
 
 ## O-2. Model size
 
 - §4.1 allows "~120M–350M parameters". The harness uses the smallest:
   - Qwen2 blocks, hidden 1024, 16 heads, MHA (16 KV heads), SwiGLU 3072;
   - separate input and output embeddings (as in Part II App. B.1).
-  - Result: **120.08M total, 54.5M non-embedding**, identical in all three arms.
+  - Result: **121.13M total for A and B, 120.08M for C**. The difference is the Part II injector (`W`, `Δ_raw`, `α_raw`: d² + 2d ≈ 1.05M), which C (Untied-4, no injection) does not have. Non-embedding: 55.6M for A and B, 54.5M for C.
 - If "parameters" means non-embedding parameters, the model must grow: hidden ~1536 would give ~120M non-embedding. The time in O-1 then grows by about 2×.
 - Not checked on a GPU: whether micro-batch 8 × 1024 fits under the 4,300 MiB headroom. If it does not, lower `micro_batch` and raise `grad_accum`. Tokens per step stay the same, but the config hash changes.
 
@@ -118,22 +123,33 @@ The fix:
 - E7b-1 passes `False` for Arms A and B.
 - A test covers both settings.
 
-## O-7. Arm B's BPTT window
+## O-7. Arm B: BPTT window and injection
 
-The pre-registration gives the window b = 3 for Arm A only, and calls B "identical" apart from depth and injection. The
-harness uses b = 3 for B too. The alternative is full BPTT, as in Part II's Fixed R = 5 baseline (which would cost more
-time for B).
+- **BPTT window.** The pre-registration gives b = 3 for Arm A only, and calls B "identical" apart from depth and
+  injection. The harness uses b = 3 for B too. The alternative is full BPTT, as in Part II's Fixed R = 5 baseline (more
+  time for B). Still open for the owner.
+- **Injection (Amendment 2 (b)).** §4.1 explicitly requires "additive injection" for B, so B does not use OrthoInj.
+  - The default `arm_b_injection="part2_add"` is Part II's additive form (eq. 7 / Table 7 / eq. 24): `zeta = Λ h + q`.
+  - It uses the same `Δ`, `α`, `W` parameters and initialisation as Arm A's OrthoInj, the same `h⁰ = 0`, and no prelude RMSNorm.
+  - So A and B start from identical weights and differ only in the depth prior and the projection `Q_q`.
+  - `"add"` (the E7b-0 `h + e` from step 2) remains available.
 
-## O-8. Which OrthoInj formula (scientific, please read)
+## O-8. OrthoInj formula (settled by Amendment 2 (a))
 
-The two candidate formulas:
-- **E7b-0 (`orthogonal_input_injection`)** computes `h + (u − proj_h u)`: it projects the *input* off the state.
-- **Part II eq. 8** computes `(I − q qᵀ/‖q‖²) Λh + q`: it projects the *state* off the input. Its App. E.2 explicitly separates this from projecting the other operand.
-
-What the harness does:
-- Default `orthoinj_variant="e7b0"` is the G0-verified code from PR #1225.
-- `"part2"` implements eq. 8 with Λ = I (the backbone has no learned carryover).
-- The owner picks one. This choice probably matters for H1.
+- **E7b-0 (`orthogonal_input_injection`)** computes `h + (u − proj_h u)`: it projects the *input* off the state. Part II
+  App. E.2 (p. 46) calls projecting the other operand a different method. Kept as `orthoinj_variant="e7b0"`, unused.
+- **Default `orthoinj_variant="part2_full"`** is Part II eq. 8 (p. 9) with Table 7 / App. B.4 (p. 26):
+  - `zeta = Q_q Λ h + q` with `Q_q = I − q qᵀ/(‖q‖² + 1e-6)`, inner products in FP32;
+  - `Λ = diag(exp(−Δ⊙α))`, `Δ = softplus(Δ_raw)`, `α = exp(α_raw)`, shared across visits;
+  - `q = Δ ⊙ W e`, with `e` the prelude output without prelude RMSNorm and `W` a full, bias-free d × d matrix;
+  - initialisation `W = I`, `α = 1`, `Δ = ½ log 5`.
+- **Two choices not fixed by the cited text:**
+  - `h⁰ = 0` (Part II uses a small random state, std d^−1/2). Zero keeps cached and uncached decoding deterministic, so G0 can be checked.
+  - Injection at every recurrence r = 1..R.
+- **G0 re-checked** on CPU in fp32 (`scripts/e7b1_gate_g0_part2.py`, `artifacts/experiments/E_E7B1_G0_PART2_2026-12-20.json`): MET for A (`part2_full`) and B (`part2_add`).
+  - Full cache vs uncached: max |Δlogit| = 8.2e-7 for A and 7.2e-7 for B.
+  - Terminal over full KV bytes at L = 2056: 0.333 (4 of 12 banks).
+  - Off-by-one-position negative control: Δ = 9.1e-3 for A and 1.3e-2 for B, so it fails equivalence as required.
 
 ## O-9. Optimisation (same for every arm)
 
@@ -177,6 +193,7 @@ receipt says so.
 - Computed on 32 test sequences, for t = 1..12, with h⁽⁰⁾ = prelude output.
 - A and B are both run 12 loops, which is beyond B's trained depth of 5.
 - The fraction of tokens with r ≤ 0.05 is reported at t = 5 and t = 8.
+- With the Part II recipes the initial state is h⁰ = 0, so r⁽¹⁾ = 1 for every token by construction. The informative points are t ≥ 2.
 
 ## O-15. Gate arithmetic
 
@@ -198,28 +215,31 @@ receipt says so.
 
 ## Launch
 
-All commands run from the repository root with `PYTHONPATH=src`.
+The interpreter with CUDA torch on this VM is `/home/callensxavier_gmail_com/venv/bin/python`. It has torch
+2.12.1+cu130 with sm_75 kernels and transformers 5.12.1, the same versions the CPU tests ran with. The driver is
+580.196.07. The `agora_control/venvs/e7b` venv is CPU-only.
 
 ```bash
-# 1. Corpus (CPU, ~13 min on 2 cores). Already built at the path below with 100,009,477 tokens, which is enough for
-#    any --tokens-per-run up to 100M. Rebuild only if O-3/O-4 change.
-python scripts/e7b1_run.py prepare-corpus --train-tokens 100000000 \
-    --out /mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/e7b1/corpus
-
-# 2. GPU run (T4), only after the owner's "go" and an O-1 decision. Example for option (a):
-python scripts/e7b1_run.py run --tokens-per-run 100000000 --owner-approved-over-budget \
+cd /home/callensxavier_gmail_com/HiveMind   # a checkout of this branch
+# Check everything without the GPU (prints the plan, writes nothing):
+PYTHONPATH=src /home/callensxavier_gmail_com/venv/bin/python scripts/e7b1_run.py run \
+    --tokens-per-run 33300000 --owner-approved-over-budget --window-utc 07:00-16:30 --dry-run \
+    --corpus /mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/e7b1/corpus \
+    --out /mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/e7b1/runs
+# GPU run (owner "go" only), between 07:00 and 16:30 UTC; the same command resumes after an abort:
+PYTHONPATH=src /home/callensxavier_gmail_com/venv/bin/python scripts/e7b1_run.py run \
+    --tokens-per-run 33300000 --owner-approved-over-budget --window-utc 07:00-16:30 \
     --corpus /mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/e7b1/corpus \
     --out /mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/e7b1/runs
 
 # CPU smoke (tiny model, a few steps; no verdict)
-CUDA_VISIBLE_DEVICES="" python scripts/e7b1_run.py smoke
+CUDA_VISIBLE_DEVICES="" PYTHONPATH=src python scripts/e7b1_run.py smoke
 ```
 
 **What `run` does:**
+- refuses to start outside the window, or when the central estimate exceeds the hours left in it (override with `--allow-window-overrun`);
 - holds the shared lease `/mnt/disks/disk-socrateai-local-1/gpu_lease/gpu_lease.py` (holder `hivemind-e7b1`) for the whole run, refreshing it at each arm and each hourly checkpoint;
+- caps VRAM at free-at-start − 4,300 − 512 MiB. If another job still occupies the T4 at launch (6.8 GB were in use on 20 Dec), that cap may be too small for micro-batch 8;
 - refuses any path under `/opt/hivemind/t4/`;
-- resumes from `run_<arm>_seed<k>/ckpt.pt`, written hourly with model, optimiser, scaler, prior and RNG state; the data cursor is derived from the step.
-
-**Outputs:**
-- `eval_<arm>_seed<k>.json`, per-seed `RECEIPT_E7B1_SEED<k>.json` and `RECEIPT_E7B1_FINAL.json`, each with a content SHA-256 and a `.sha256` sidecar;
-- the final receipt carries the verdict `MET` / `NOT_MET` / `INCONCLUSIVE`, plus the G5 flag.
+- resumes from `run_<arm>_seed<k>/ckpt.pt`, written hourly and at the hard stop with model, optimiser, scaler, prior and RNG state;
+- writes `eval_<arm>_seed<k>.json`, per-seed `RECEIPT_E7B1_SEED<k>.json` and `RECEIPT_E7B1_FINAL.json` (content SHA-256 + `.sha256` sidecar). The final receipt carries the verdict `MET` / `NOT_MET` / `INCONCLUSIVE` plus the G5 flag. After a hard stop it writes `RECEIPT_E7B1_ABORTED_<utc>.json` instead, with no verdict, and exits with code 3.

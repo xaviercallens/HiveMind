@@ -747,6 +747,7 @@ def stage_publication_bundle(
         "E_JEPAX2_QUANTUM_COMBO_RESULTS_2026-12-18.json",
         "E_AUTORESEARCH_JXH4_CPU_SCREEN_2026-12-20.json",
         "E_AUTORESEARCH_GWH12_CPU_ANALYSIS_2026-12-20.json",
+        "E_AUTORESEARCH_GWH12_T4_STAGE_A_2026-12-20.json",
         "E_GWAYA2_JEPAX4_INTERLOCK_AUDIT_2026-12-20.json",
         "E15_gwaya_rft_report.json",
         "E16_gwaya_lite_t4_report.json",

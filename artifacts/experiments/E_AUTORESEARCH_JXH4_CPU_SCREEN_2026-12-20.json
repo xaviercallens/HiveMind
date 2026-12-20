@@ -1,0 +1,349 @@
+{
+  "schema": "hivemind.autoresearch_verify.jx_h4.v1",
+  "campaign": "JX-H4",
+  "device": "CPU_ONLY",
+  "gcp_cost_usd": 0.0,
+  "generated_utc": "2026-12-20T07:35:35.514154+00:00",
+  "specialist_registry_count": 11,
+  "policy_file": "scripts/autoresearch_verify/jx_h4/routing_policy.py",
+  "policy_sha256": "5afeb32ee47e1400868c1967c35d0a69e34643a113dd004338fc72b25a03a90f",
+  "judge_sha256": "47667a55a29ac0ead6f05d39afb54dcb5359de8e982785d3eddfe756776397a3",
+  "candidate_config": {
+    "word_weight": 1.0,
+    "char_ngram_weight": 0.65,
+    "char_ngram_min": 3,
+    "char_ngram_max": 4,
+    "keyword_prior_boost": 0.55,
+    "ridge_l2": 0.85,
+    "temperature": 0.22,
+    "ood_min_prob": 0.24,
+    "ood_min_margin": 0.05,
+    "use_keyword_hybrid": true
+  },
+  "train_n": 44,
+  "fit_ms": 52.579,
+  "inter_slice_noise_floor": 0.020833,
+  "stage_a_dev1": {
+    "baseline": {
+      "n_examples": 48,
+      "accuracy": 0.708333,
+      "macro_f1": 0.750696,
+      "ece": 0.180208,
+      "ood_total": 4,
+      "ood_false_routes": 0,
+      "ood_false_route_rate": 0.0,
+      "latency_ms_total": 61.8108,
+      "latency_ms_per_query": 1.2877,
+      "per_domain_accuracy": {
+        "biology": 0.5,
+        "control": 0.75,
+        "crash_mechanics": 0.75,
+        "lean4": 0.5,
+        "ood": 1.0,
+        "physics": 0.75,
+        "quantum": 0.75,
+        "robotics": 0.75,
+        "rust_verus": 1.0,
+        "security": 0.625
+      }
+    },
+    "candidate": {
+      "n_examples": 48,
+      "accuracy": 0.833333,
+      "macro_f1": 0.842287,
+      "ece": 0.195832,
+      "ood_total": 4,
+      "ood_false_routes": 0,
+      "ood_false_route_rate": 0.0,
+      "latency_ms_total": 76.0221,
+      "latency_ms_per_query": 1.5838,
+      "per_domain_accuracy": {
+        "biology": 0.75,
+        "control": 1.0,
+        "crash_mechanics": 1.0,
+        "lean4": 0.5,
+        "ood": 1.0,
+        "physics": 1.0,
+        "quantum": 1.0,
+        "robotics": 1.0,
+        "rust_verus": 1.0,
+        "security": 0.625
+      }
+    },
+    "domain_deltas": {
+      "biology": 0.25,
+      "control": 0.25,
+      "crash_mechanics": 0.25,
+      "lean4": 0.0,
+      "ood": 0.0,
+      "physics": 0.25,
+      "quantum": 0.25,
+      "robotics": 0.25,
+      "rust_verus": 0.0,
+      "security": 0.0
+    },
+    "verdict": {
+      "n_items": 48,
+      "trial_mean": 0.8333333333333334,
+      "champion_mean": 0.7083333333333334,
+      "mean_diff": 0.125,
+      "ci95_low": 0.041666666666666664,
+      "ci95_high": 0.22916666666666666,
+      "higher_is_better": true,
+      "noise_floor": 0.02083299999999999,
+      "domain_guard_ok": true,
+      "vram_guard_ok": true,
+      "extra_guard_ok": true,
+      "decision": "keep",
+      "reasons": []
+    }
+  },
+  "stage_a_confirm_dev2": {
+    "baseline": {
+      "n_examples": 48,
+      "accuracy": 0.6875,
+      "macro_f1": 0.729311,
+      "ece": 0.229167,
+      "ood_total": 4,
+      "ood_false_routes": 0,
+      "ood_false_route_rate": 0.0,
+      "latency_ms_total": 44.1939,
+      "latency_ms_per_query": 0.9207,
+      "per_domain_accuracy": {
+        "biology": 0.5,
+        "control": 0.75,
+        "crash_mechanics": 0.5,
+        "lean4": 0.5,
+        "ood": 1.0,
+        "physics": 0.75,
+        "quantum": 1.0,
+        "robotics": 0.75,
+        "rust_verus": 1.0,
+        "security": 0.5
+      }
+    },
+    "candidate": {
+      "n_examples": 48,
+      "accuracy": 0.854167,
+      "macro_f1": 0.87381,
+      "ece": 0.251256,
+      "ood_total": 4,
+      "ood_false_routes": 0,
+      "ood_false_route_rate": 0.0,
+      "latency_ms_total": 78.7369,
+      "latency_ms_per_query": 1.6404,
+      "per_domain_accuracy": {
+        "biology": 0.75,
+        "control": 1.0,
+        "crash_mechanics": 0.75,
+        "lean4": 0.625,
+        "ood": 1.0,
+        "physics": 1.0,
+        "quantum": 1.0,
+        "robotics": 1.0,
+        "rust_verus": 1.0,
+        "security": 0.75
+      }
+    },
+    "domain_deltas": {
+      "biology": 0.25,
+      "control": 0.25,
+      "crash_mechanics": 0.25,
+      "lean4": 0.125,
+      "ood": 0.0,
+      "physics": 0.25,
+      "quantum": 0.0,
+      "robotics": 0.25,
+      "rust_verus": 0.0,
+      "security": 0.25
+    },
+    "verdict": {
+      "n_items": 48,
+      "trial_mean": 0.8541666666666666,
+      "champion_mean": 0.6875,
+      "mean_diff": 0.16666666666666666,
+      "ci95_low": 0.0625,
+      "ci95_high": 0.2708333333333333,
+      "higher_is_better": true,
+      "noise_floor": 0.02083299999999999,
+      "domain_guard_ok": true,
+      "vram_guard_ok": true,
+      "extra_guard_ok": true,
+      "decision": "keep",
+      "reasons": []
+    }
+  },
+  "stage_b_hidden_vault": {
+    "vault_name": "jx_h4_hidden_vault_n48",
+    "vault_sha256": "5bad0ead5f3bebc87ee641cbc9bd9f7bda5f14454dfc03574eb2502ed8b58773",
+    "eval_count": 1,
+    "result": {
+      "baseline": {
+        "n_examples": 48,
+        "accuracy": 0.729167,
+        "macro_f1": 0.759955,
+        "ece": 0.198958,
+        "ood_total": 4,
+        "ood_false_routes": 0,
+        "ood_false_route_rate": 0.0,
+        "latency_ms_total": 44.7154,
+        "latency_ms_per_query": 0.9316,
+        "per_domain_accuracy": {
+          "biology": 0.75,
+          "control": 0.75,
+          "crash_mechanics": 0.5,
+          "lean4": 0.5,
+          "ood": 1.0,
+          "physics": 0.5,
+          "quantum": 1.0,
+          "robotics": 0.75,
+          "rust_verus": 1.0,
+          "security": 0.75
+        }
+      },
+      "candidate": {
+        "n_examples": 48,
+        "accuracy": 0.9375,
+        "macro_f1": 0.936839,
+        "ece": 0.277101,
+        "ood_total": 4,
+        "ood_false_routes": 0,
+        "ood_false_route_rate": 0.0,
+        "latency_ms_total": 74.7242,
+        "latency_ms_per_query": 1.5568,
+        "per_domain_accuracy": {
+          "biology": 1.0,
+          "control": 1.0,
+          "crash_mechanics": 1.0,
+          "lean4": 0.75,
+          "ood": 1.0,
+          "physics": 0.75,
+          "quantum": 1.0,
+          "robotics": 1.0,
+          "rust_verus": 1.0,
+          "security": 1.0
+        }
+      },
+      "domain_deltas": {
+        "biology": 0.25,
+        "control": 0.25,
+        "crash_mechanics": 0.5,
+        "lean4": 0.25,
+        "ood": 0.0,
+        "physics": 0.25,
+        "quantum": 0.0,
+        "robotics": 0.25,
+        "rust_verus": 0.0,
+        "security": 0.25
+      },
+      "verdict": {
+        "n_items": 48,
+        "trial_mean": 0.9375,
+        "champion_mean": 0.7291666666666666,
+        "mean_diff": 0.20833333333333334,
+        "ci95_low": 0.10416666666666667,
+        "ci95_high": 0.3333333333333333,
+        "higher_is_better": true,
+        "noise_floor": 0.02083299999999999,
+        "domain_guard_ok": true,
+        "vram_guard_ok": true,
+        "extra_guard_ok": true,
+        "decision": "keep",
+        "reasons": []
+      }
+    }
+  },
+  "inspectable_top_features_sample": {
+    "biolm_genomics_p0": [
+      [
+        "w:sequence",
+        0.1056
+      ],
+      [
+        "c3:na ",
+        0.1023
+      ],
+      [
+        "c3: co",
+        0.1006
+      ],
+      [
+        "w:oncology",
+        0.0965
+      ],
+      [
+        "w:protein",
+        0.0963
+      ]
+    ],
+    "controllm_dynamics_p0": [
+      [
+        "c4:ontr",
+        0.1147
+      ],
+      [
+        "c4:trol",
+        0.1147
+      ],
+      [
+        "c3:rol",
+        0.1071
+      ],
+      [
+        "c4:ntro",
+        0.1071
+      ],
+      [
+        "c4:cont",
+        0.1066
+      ]
+    ],
+    "crash_elastoplastic_p0": [
+      [
+        "c4:last",
+        0.1567
+      ],
+      [
+        "c3:ast",
+        0.1472
+      ],
+      [
+        "c3: cr",
+        0.1414
+      ],
+      [
+        "c3:las",
+        0.1407
+      ],
+      [
+        "w:plastic",
+        0.1203
+      ]
+    ],
+    "lean4_prover_p0": [
+      [
+        "w:lean",
+        0.1495
+      ],
+      [
+        "w:mathlib",
+        0.1083
+      ],
+      [
+        "c3:ean",
+        0.1048
+      ],
+      [
+        "c4: lea",
+        0.1048
+      ],
+      [
+        "c4:lean",
+        0.1048
+      ]
+    ]
+  },
+  "overall_status": "MET",
+  "wall_seconds": 0.4881,
+  "receipt_sha256": "692bd3a3abbf642b744c8f94ec6065fb3fc40abdefb3a65be8ab9d127b8bd344"
+}

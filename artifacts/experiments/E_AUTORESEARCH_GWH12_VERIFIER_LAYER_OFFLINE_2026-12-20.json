@@ -1,0 +1,8764 @@
+{
+ "schema": "hivemind.autoresearch_verify.verifier_layer.offline.v1",
+ "label": "EXPLORATORY on already-used data (E16 MBPP-sanitized); cannot promote anything",
+ "journal": "E16_gwaya_lite_t4_journal_acc.jsonl",
+ "journal_sha256": "f71d9992102eba5fda94cef3f95d982918b5ce140eef67bdd229dcb9f0ccd613",
+ "layer_sha256": "a92145968a826cbec1e38638bc387d2c8bca4a01f79cb16df6b23a1f71c5fcd6",
+ "partner_tier": {
+  "1.5b": "3b",
+  "3b": "7b",
+  "7b": "3b"
+ },
+ "tiers": {
+  "1.5b": {
+   "n_problems": 257,
+   "base_recheck_failures": [],
+   "b_properties": {
+    "verified_before": 203,
+    "false_before": 15,
+    "false_rate_before": 0.07389162561576355,
+    "false_removed": 1,
+    "true_before": 188,
+    "true_lost": 8,
+    "verified_after": 194,
+    "false_after": 14,
+    "false_rate_after": 0.07216494845360824,
+    "audited_reasons": {
+     "mutation": 6,
+     "no_usable_inputs": 3
+    },
+    "true_lost_reasons": {
+     "mutation": 5,
+     "no_usable_inputs": 3
+    }
+   },
+   "a_same_tier_pairs": 0,
+   "a_cross_tier_proxy": {
+    "verified_before": 203,
+    "false_before": 15,
+    "false_rate_before": 0.07389162561576355,
+    "false_removed": 6,
+    "true_before": 188,
+    "true_lost": 22,
+    "verified_after": 175,
+    "false_after": 9,
+    "false_rate_after": 0.05142857142857143,
+    "audited_reasons": {
+     "disagree": 21,
+     "no second accepted candidate": 4,
+     "no_usable_inputs": 3
+    },
+    "true_lost_reasons": {
+     "disagree": 16,
+     "no_usable_inputs": 3,
+     "no second accepted candidate": 3
+    }
+   },
+   "b_and_a_proxy": {
+    "verified_before": 203,
+    "false_before": 15,
+    "false_rate_before": 0.07389162561576355,
+    "false_removed": 7,
+    "true_before": 188,
+    "true_lost": 27,
+    "verified_after": 169,
+    "false_after": 8,
+    "false_rate_after": 0.047337278106508875,
+    "audited_reasons": {
+     "disagree": 21,
+     "mutation": 6,
+     "no second accepted candidate": 4,
+     "no_usable_inputs": 3
+    },
+    "true_lost_reasons": {
+     "disagree": 16,
+     "mutation": 5,
+     "no_usable_inputs": 3,
+     "no second accepted candidate": 3
+    }
+   },
+   "identical_partner_code": 13
+  },
+  "3b": {
+   "n_problems": 257,
+   "base_recheck_failures": [],
+   "b_properties": {
+    "verified_before": 222,
+    "false_before": 16,
+    "false_rate_before": 0.07207207207207207,
+    "false_removed": 0,
+    "true_before": 206,
+    "true_lost": 10,
+    "verified_after": 212,
+    "false_after": 16,
+    "false_rate_after": 0.07547169811320754,
+    "audited_reasons": {
+     "mutation": 7,
+     "no_usable_inputs": 3
+    },
+    "true_lost_reasons": {
+     "mutation": 7,
+     "no_usable_inputs": 3
+    }
+   },
+   "a_same_tier_pairs": 0,
+   "a_cross_tier_proxy": {
+    "verified_before": 222,
+    "false_before": 16,
+    "false_rate_before": 0.07207207207207207,
+    "false_removed": 9,
+    "true_before": 206,
+    "true_lost": 28,
+    "verified_after": 185,
+    "false_after": 7,
+    "false_rate_after": 0.03783783783783784,
+    "audited_reasons": {
+     "disagree": 26,
+     "no second accepted candidate": 8,
+     "no_usable_inputs": 3
+    },
+    "true_lost_reasons": {
+     "disagree": 19,
+     "no second accepted candidate": 6,
+     "no_usable_inputs": 3
+    }
+   },
+   "b_and_a_proxy": {
+    "verified_before": 222,
+    "false_before": 16,
+    "false_rate_before": 0.07207207207207207,
+    "false_removed": 9,
+    "true_before": 206,
+    "true_lost": 35,
+    "verified_after": 178,
+    "false_after": 7,
+    "false_rate_after": 0.03932584269662921,
+    "audited_reasons": {
+     "disagree": 26,
+     "no second accepted candidate": 8,
+     "mutation": 7,
+     "no_usable_inputs": 3
+    },
+    "true_lost_reasons": {
+     "disagree": 19,
+     "mutation": 7,
+     "no second accepted candidate": 6,
+     "no_usable_inputs": 3
+    }
+   },
+   "identical_partner_code": 3
+  },
+  "7b": {
+   "n_problems": 257,
+   "base_recheck_failures": [],
+   "b_properties": {
+    "verified_before": 232,
+    "false_before": 12,
+    "false_rate_before": 0.05172413793103448,
+    "false_removed": 0,
+    "true_before": 220,
+    "true_lost": 10,
+    "verified_after": 222,
+    "false_after": 12,
+    "false_rate_after": 0.05405405405405406,
+    "audited_reasons": {
+     "mutation": 7,
+     "no_usable_inputs": 3
+    },
+    "true_lost_reasons": {
+     "mutation": 7,
+     "no_usable_inputs": 3
+    }
+   },
+   "a_same_tier_pairs": 0,
+   "a_cross_tier_proxy": {
+    "verified_before": 232,
+    "false_before": 12,
+    "false_rate_before": 0.05172413793103448,
+    "false_removed": 7,
+    "true_before": 220,
+    "true_lost": 40,
+    "verified_after": 185,
+    "false_after": 5,
+    "false_rate_after": 0.02702702702702703,
+    "audited_reasons": {
+     "disagree": 26,
+     "no second accepted candidate": 18,
+     "no_usable_inputs": 3
+    },
+    "true_lost_reasons": {
+     "disagree": 22,
+     "no second accepted candidate": 15,
+     "no_usable_inputs": 3
+    }
+   },
+   "b_and_a_proxy": {
+    "verified_before": 232,
+    "false_before": 12,
+    "false_rate_before": 0.05172413793103448,
+    "false_removed": 7,
+    "true_before": 220,
+    "true_lost": 46,
+    "verified_after": 179,
+    "false_after": 5,
+    "false_rate_after": 0.027932960893854747,
+    "audited_reasons": {
+     "disagree": 26,
+     "no second accepted candidate": 17,
+     "mutation": 7,
+     "no_usable_inputs": 3
+    },
+    "true_lost_reasons": {
+     "disagree": 22,
+     "no second accepted candidate": 14,
+     "mutation": 7,
+     "no_usable_inputs": 3
+    }
+   },
+   "identical_partner_code": 3
+  }
+ },
+ "per_problem": [
+  {
+   "tier": "1.5b",
+   "key": "mbpp-100",
+   "hidden": false,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:output"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-101",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-102",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-104",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-105",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-106",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-108",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-109",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-11",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:output"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-111",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-113",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-115",
+   "hidden": true,
+   "b": [
+    "AUDITED",
+    "no_usable_inputs:2"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "no_usable_inputs:2"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-116",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-117",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-118",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:output"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-119",
+   "hidden": false,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:output"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-12",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-120",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-123",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:output"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-125",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-127",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-129",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-130",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-131",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-132",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-133",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-137",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-139",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-14",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-140",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-141",
+   "hidden": true,
+   "b": [
+    "AUDITED",
+    "mutation"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-142",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-143",
+   "hidden": false,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-145",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-16",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-161",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-162",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-163",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-164",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:output"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-165",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-166",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-167",
+   "hidden": true,
+   "b": [
+    "AUDITED",
+    "no_usable_inputs:2"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "no_usable_inputs:2"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-168",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-17",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-170",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:output"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-171",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-172",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-18",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-19",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-222",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-223",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:output"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-224",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-226",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-227",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-230",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-232",
+   "hidden": true,
+   "b": [
+    "AUDITED",
+    "mutation"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-233",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-234",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-235",
+   "hidden": false,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "no second accepted candidate"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-238",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-239",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "no second accepted candidate"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-240",
+   "hidden": true,
+   "b": [
+    "AUDITED",
+    "mutation"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-242",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-244",
+   "hidden": false,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-245",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:output"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-246",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-247",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-250",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-252",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-253",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-255",
+   "hidden": false,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-256",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-257",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-261",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:one_raises"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-262",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-265",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "no second accepted candidate"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-266",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-267",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-269",
+   "hidden": true,
+   "b": [
+    "AUDITED",
+    "no_usable_inputs:0"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "no_usable_inputs:0"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-270",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-271",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-272",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-273",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-274",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-276",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-277",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-278",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-280",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-281",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-282",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-284",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-285",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-287",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-291",
+   "hidden": false,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:output"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-292",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-295",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:output"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-296",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-297",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-300",
+   "hidden": false,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:output"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-308",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-309",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-312",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-388",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-389",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-390",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-391",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-393",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-394",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-395",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-396",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-397",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-398",
+   "hidden": false,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-399",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-401",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-404",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-405",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-406",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:output"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-407",
+   "hidden": false,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-408",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:output"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-409",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-411",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:output"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-412",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-413",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-414",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-415",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-418",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-419",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-422",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-424",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-425",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-426",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-427",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-428",
+   "hidden": true,
+   "b": [
+    "AUDITED",
+    "mutation"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-429",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:one_raises"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-431",
+   "hidden": false,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-432",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-433",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:output"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-434",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-435",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-436",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-439",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-440",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:one_raises"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-441",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-445",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "no second accepted candidate"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-446",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-447",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-450",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-451",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-452",
+   "hidden": false,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-453",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-454",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-455",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-456",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-457",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-458",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-459",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-460",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-463",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-464",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-465",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-470",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-471",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-472",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-474",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-475",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-476",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-477",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-478",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-479",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-56",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-57",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-58",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-59",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-61",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-62",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-64",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-65",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-66",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-67",
+   "hidden": false,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:output"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-68",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-69",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-70",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-71",
+   "hidden": true,
+   "b": [
+    "AUDITED",
+    "mutation"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-72",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:output"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-75",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-77",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-79",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-80",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-82",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-85",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-87",
+   "hidden": false,
+   "b": [
+    "AUDITED",
+    "mutation"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-88",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-89",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-90",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-91",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-92",
+   "hidden": false,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-93",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-94",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-95",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-96",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-97",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-98",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "1.5b",
+   "key": "mbpp-99",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-100",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-101",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-102",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "no second accepted candidate"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-103",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-104",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-105",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-106",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-108",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-109",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "no second accepted candidate"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-11",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:one_raises"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-111",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-113",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-115",
+   "hidden": true,
+   "b": [
+    "AUDITED",
+    "no_usable_inputs:2"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "no_usable_inputs:2"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-116",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-117",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-118",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-119",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-12",
+   "hidden": true,
+   "b": [
+    "AUDITED",
+    "mutation"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-120",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-123",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "no second accepted candidate"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-125",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-127",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-128",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-129",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:one_raises"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-130",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-131",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-132",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-133",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-135",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-137",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "no second accepted candidate"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-139",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-14",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-140",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-141",
+   "hidden": true,
+   "b": [
+    "AUDITED",
+    "mutation"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-142",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:one_raises"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-143",
+   "hidden": false,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-145",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-16",
+   "hidden": false,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-160",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:output"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-161",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-162",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-163",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-164",
+   "hidden": false,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:output"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-165",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-166",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-167",
+   "hidden": true,
+   "b": [
+    "AUDITED",
+    "no_usable_inputs:2"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "no_usable_inputs:2"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-168",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-17",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-170",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:one_raises"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-171",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-172",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-18",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-19",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-222",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-223",
+   "hidden": false,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:output"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-224",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-226",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-227",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-228",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:one_raises"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-230",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-232",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-233",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-234",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-238",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-240",
+   "hidden": true,
+   "b": [
+    "AUDITED",
+    "mutation"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-242",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-244",
+   "hidden": false,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:output"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-245",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-246",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:output"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-247",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-249",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:output"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-250",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-251",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-252",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-253",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-255",
+   "hidden": false,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:output"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-256",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-257",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-260",
+   "hidden": false,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "no second accepted candidate"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-261",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-262",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-264",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-266",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-267",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-268",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-269",
+   "hidden": true,
+   "b": [
+    "AUDITED",
+    "no_usable_inputs:0"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "no_usable_inputs:0"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-270",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-271",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-272",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-273",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-274",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-276",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-277",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-278",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-279",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-280",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-281",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-282",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-283",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-284",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-285",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-287",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-290",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-291",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-292",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-293",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-295",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:output"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-296",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-297",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-300",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-301",
+   "hidden": false,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-304",
+   "hidden": false,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:output"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-308",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-309",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-312",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-388",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-389",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-390",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-391",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-392",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-393",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-394",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-395",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-396",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-397",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-398",
+   "hidden": false,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-399",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-401",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:one_raises"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-404",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-405",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-406",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-407",
+   "hidden": false,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-408",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-409",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-411",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:output"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-412",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-413",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-414",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-415",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "no second accepted candidate"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-418",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-419",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-420",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-421",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-422",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-424",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-425",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-426",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-427",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:one_raises"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-428",
+   "hidden": true,
+   "b": [
+    "AUDITED",
+    "mutation"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-429",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-431",
+   "hidden": false,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-432",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-433",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:output"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-434",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-435",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-436",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-439",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-440",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:output"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-441",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-446",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:output"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-447",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-450",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-451",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-452",
+   "hidden": false,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "no second accepted candidate"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-453",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:output"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-454",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:output"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-455",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-456",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-457",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-458",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-459",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-460",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-463",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-464",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-465",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-470",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-471",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-472",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-473",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-474",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-475",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-476",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-477",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-478",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-479",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-56",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-57",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-58",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-59",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-61",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-62",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-64",
+   "hidden": true,
+   "b": [
+    "AUDITED",
+    "mutation"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-65",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-66",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-67",
+   "hidden": false,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:output"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-68",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-69",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:output"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-70",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-71",
+   "hidden": true,
+   "b": [
+    "AUDITED",
+    "mutation"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-72",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:output"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-74",
+   "hidden": false,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:output"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-75",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-77",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-79",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-80",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-82",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-84",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-85",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-86",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-87",
+   "hidden": false,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-88",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-89",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-90",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-91",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-92",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "no second accepted candidate"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-93",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-94",
+   "hidden": true,
+   "b": [
+    "AUDITED",
+    "mutation"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-95",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-96",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-97",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-98",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "3b",
+   "key": "mbpp-99",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-100",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-101",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-103",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-104",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-105",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-106",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-108",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-11",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:one_raises"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-111",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-113",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-115",
+   "hidden": true,
+   "b": [
+    "AUDITED",
+    "no_usable_inputs:2"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "no_usable_inputs:2"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-116",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-117",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-118",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-119",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-12",
+   "hidden": true,
+   "b": [
+    "AUDITED",
+    "mutation"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-120",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-125",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-126",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "no second accepted candidate"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-127",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-128",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-129",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:one_raises"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-130",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-131",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-132",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-133",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-135",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-138",
+   "hidden": false,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "no second accepted candidate"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-139",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-14",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-140",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-141",
+   "hidden": true,
+   "b": [
+    "AUDITED",
+    "mutation"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-142",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:one_raises"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-143",
+   "hidden": false,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-145",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-16",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-160",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:output"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-161",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-162",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-163",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-164",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:output"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-165",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-166",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-167",
+   "hidden": true,
+   "b": [
+    "AUDITED",
+    "no_usable_inputs:2"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "no_usable_inputs:2"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-168",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-17",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-170",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:one_raises"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-171",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-172",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-18",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-19",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-222",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-223",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:output"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-224",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-226",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-227",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-228",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:one_raises"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-229",
+   "hidden": true,
+   "b": [
+    "AUDITED",
+    "mutation"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "no second accepted candidate"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-230",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-232",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-233",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-234",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-238",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-239",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "no second accepted candidate"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-240",
+   "hidden": true,
+   "b": [
+    "AUDITED",
+    "mutation"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-242",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-244",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:output"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-245",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-246",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:output"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-247",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-248",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "no second accepted candidate"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-249",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:output"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-250",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-251",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-252",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-253",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-255",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:output"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-256",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-257",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-259",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "no second accepted candidate"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-261",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-262",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-264",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-265",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "no second accepted candidate"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-266",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-267",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-268",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-269",
+   "hidden": true,
+   "b": [
+    "AUDITED",
+    "no_usable_inputs:0"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "no_usable_inputs:0"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-270",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-271",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-272",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-273",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-274",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-276",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-277",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-278",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-279",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-280",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-281",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-282",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-283",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-284",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-285",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-286",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "no second accepted candidate"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-287",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-290",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-291",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-292",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-293",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-294",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "no second accepted candidate"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-295",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:output"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-296",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-297",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-299",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "no second accepted candidate"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-300",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-301",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-304",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:output"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-308",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-309",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-311",
+   "hidden": false,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "no second accepted candidate"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-312",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-388",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-389",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-390",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-391",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-392",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-393",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-394",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-395",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-396",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-397",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-398",
+   "hidden": false,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-399",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-400",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "no second accepted candidate"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-401",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:one_raises"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-404",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-405",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-406",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-407",
+   "hidden": false,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-408",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-409",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-410",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "no second accepted candidate"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-411",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:output"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-412",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-413",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-414",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-418",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-419",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-420",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-421",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-422",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-424",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-425",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-426",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-427",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:one_raises"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-428",
+   "hidden": true,
+   "b": [
+    "AUDITED",
+    "mutation"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-429",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-431",
+   "hidden": false,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-432",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-433",
+   "hidden": false,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:output"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-434",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-435",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-436",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-437",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "no second accepted candidate"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-438",
+   "hidden": false,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "no second accepted candidate"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-439",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-440",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:output"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-441",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-445",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "no second accepted candidate"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-446",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:output"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-447",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-448",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "no second accepted candidate"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-450",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-451",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-453",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:output"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-454",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:output"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-455",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-456",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-457",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-458",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-459",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-460",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-463",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-464",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-465",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-470",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-471",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-472",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-473",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-474",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-475",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-476",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-477",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-478",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-479",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-56",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-57",
+   "hidden": true,
+   "b": [
+    "AUDITED",
+    "mutation"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-58",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-59",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-61",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-62",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-63",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "no second accepted candidate"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-64",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-65",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-66",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-67",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:output"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-68",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-69",
+   "hidden": false,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:output"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-70",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-71",
+   "hidden": true,
+   "b": [
+    "AUDITED",
+    "mutation"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-72",
+   "hidden": false,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:output"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-74",
+   "hidden": false,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "AUDITED",
+    "disagree:output"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-75",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-77",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-79",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-80",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-82",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-84",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-85",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-86",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-87",
+   "hidden": false,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-88",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-89",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-90",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-91",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-93",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-94",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-95",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-96",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-97",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-98",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  },
+  {
+   "tier": "7b",
+   "key": "mbpp-99",
+   "hidden": true,
+   "b": [
+    "VERIFIED",
+    "properties passed"
+   ],
+   "a_proxy": [
+    "VERIFIED",
+    "candidates agree"
+   ]
+  }
+ ]
+}

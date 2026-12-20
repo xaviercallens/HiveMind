@@ -7,6 +7,10 @@ Pre-registered in docs/E_JEPAX_BIO_QUANTUM_RESCORE_PREREGISTRATION.md. Reproduce
 checkpoint loading, 8 test tasks, 8 samples, 4 repair samples, latent retrieval), then repeats the two-turn
 evaluation under several `torch.manual_seed` values. Reports the published composite (local projects at 1.0, as the
 loop hard-codes it), the corrected composite (the actual `spec['local_checks']` result) and the model-dependent part.
+
+X3-0 (docs/E_JEPAX3_GOOD_VIEWS_PREREGISTRATION.md): for quantum it also reports `composite_x3_0`, where the 15 points
+are the oracle sample pass rate (see quantum_x3_oracle.py). `--task-bank x3` scores the 48-task held-out bank; the
+file-presence composite is not reported there.
 """
 
 from __future__ import annotations
@@ -61,7 +65,17 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--repair-samples", type=int, default=4)
     ap.add_argument("--min-free-vram-mib", type=int, default=11800)
     ap.add_argument("--out", required=True, type=Path)
+    ap.add_argument("--task-bank", choices=["legacy", "x3"], default="legacy",
+                    help="x3: the X3-0 bank of 48 held-out quantum tasks (quantum only)")
     args = ap.parse_args(argv)
+    x3 = args.task_bank == "x3"
+    if x3 and args.domain != "quantum":
+        ap.error("--task-bank x3 is for --domain quantum only")
+    x3o = None
+    if args.domain == "quantum":
+        import quantum_x3_oracle as x3o
+
+        x3o.probe_toolchain()  # fail closed before any GPU work
 
     import torch
 
@@ -88,6 +102,11 @@ def main(argv: list[str] | None = None) -> int:
     spec = loop._load_v2_domain_spec(args.domain, seed=20261203)
     test_tasks = [t for t in spec["tasks"] if t.split == "test"]
     actual_local = local_pass_rate(spec.get("local_checks"))
+    verify_fn = spec["verify_fn"]
+    if x3:
+        from quantum_x3_task_bank import QUANTUM_X3_TASKS
+
+        test_tasks, verify_fn = list(QUANTUM_X3_TASKS), x3o.verify_x3_task
 
     d0_wiki, _d_wiki_test, _ = load_wikitext2_disjoint_prose(n_d0=128, n_eval=128)
     d_lambada_eval, _ = load_lambada_prose_eval(n_eval=128)
@@ -118,7 +137,7 @@ def main(argv: list[str] | None = None) -> int:
     for s in args.seeds:
         torch.manual_seed(s)
         torch.cuda.manual_seed_all(s)
-        ev = loop.eval_compiler_loop_two_turn(model, tok, test_tasks, spec["verify_fn"], domain=args.domain,
+        ev = loop.eval_compiler_loop_two_turn(model, tok, test_tasks, verify_fn, domain=args.domain,
                                               num_samples=args.num_samples, repair_samples=args.repair_samples,
                                               label=f"rescore_{args.domain}_seed{s}")
         t1, t2 = float(ev["summary"]["turn1_pass_at_k"]), float(ev["summary"]["turn2_repair_pass_at_k"])
@@ -126,19 +145,35 @@ def main(argv: list[str] | None = None) -> int:
             "seed": s, "turn1_pass_at_k": t1, "turn2_repair_pass_at_k": t2,
             "solved_turn1": [p["task_id"] for p in ev.get("per_task", []) if p.get("turn1_passed")],
             "solved_turn2": [p["task_id"] for p in ev.get("per_task", []) if p.get("turn2_repair_passed")],
-            "composite_published": composite(t1, t2, sym, 1.0),
-            "composite_corrected": composite(t1, t2, sym, actual_local) if actual_local is not None else None,
+            "composite_published": None if x3 else composite(t1, t2, sym, 1.0),
+            "composite_corrected": (None if x3 or actual_local is None else composite(t1, t2, sym, actual_local)),
             "model_dependent_of_85": round(40 * t1 + 30 * t2 + 15 * sym, 2),
         })
+        if x3o is not None:
+            rate = x3o.sample_pass_rate(ev.get("per_task", []), args.num_samples)
+            per_seed[-1]["oracle_sample_pass_rate"] = rate
+            per_seed[-1]["composite_x3_0"] = x3o.x3_composite(t1, t2, sym, rate)
+            per_seed[-1]["turn1_n_passed"] = {p["task_id"]: p["turn1_n_passed"] for p in ev.get("per_task", [])}
         print(json.dumps(per_seed[-1]), flush=True)
         args.out.write_text(json.dumps({"partial": True, "per_seed": per_seed}, indent=1), encoding="utf-8")
 
-    pub = [r["composite_published"] for r in per_seed]
-    target = {"bio": 94.0, "quantum": 51.0, "phys": 85.0}[args.domain]
+    pub = [r["composite_published"] for r in per_seed if r["composite_published"] is not None]
+    target = None if x3 else {"bio": 94.0, "quantum": 51.0, "phys": 85.0}[args.domain]
+    pub_mean = round(sum(pub) / len(pub), 2) if pub else None
+    x3_vals = [r.get("composite_x3_0") for r in per_seed]
+    x3_mean = None if any(v is None for v in x3_vals) else round(sum(x3_vals) / len(x3_vals), 2)
+    if not x3:
+        verdict = "MET_AND_STABLE" if pub_mean >= target else "NOT_MET"
+    else:
+        complete = x3_mean is not None and len(args.seeds) >= 5 and len(test_tasks) >= x3o.MIN_TASKS
+        verdict = "BASELINE_RECORDED" if complete else "NOT_RUN"
     receipt = {
         "schema": "hivemind.jepa_x.rescore.v1",
-        "experiment_id": "E-JEPAX-BQ",
-        "preregistration": "docs/E_JEPAX_BIO_QUANTUM_RESCORE_PREREGISTRATION.md",
+        "experiment_id": "E-JEPAX3-X3-0" if x3 else "E-JEPAX-BQ",
+        "preregistration": ("docs/E_JEPAX3_GOOD_VIEWS_PREREGISTRATION.md" if x3
+                            else "docs/E_JEPAX_BIO_QUANTUM_RESCORE_PREREGISTRATION.md"),
+        "task_bank": args.task_bank,
+        "composite_x3_0_mean": x3_mean,
         "domain": args.domain,
         "checkpoint": str(args.checkpoint),
         "lora_modules_loaded": loaded,
@@ -150,14 +185,14 @@ def main(argv: list[str] | None = None) -> int:
         "local_checks_actual_pass_rate": actual_local,
         "local_checks_raw": spec.get("local_checks"),
         "per_seed": per_seed,
-        "composite_published_mean": round(sum(pub) / len(pub), 2),
-        "composite_published_range": [min(pub), max(pub)],
+        "composite_published_mean": pub_mean,
+        "composite_published_range": [min(pub), max(pub)] if pub else None,
         "target_mean_ge": target,
-        "verdict": "MET_AND_STABLE" if sum(pub) / len(pub) >= target else "NOT_MET",
+        "verdict": verdict,
         "wall_seconds": round(time.time() - t_start, 1),
     }
     args.out.write_text(json.dumps(receipt, indent=1, default=str), encoding="utf-8")
-    print(json.dumps({k: receipt[k] for k in ("domain", "composite_published_mean", "composite_published_range",
+    print(json.dumps({k: receipt[k] for k in ("domain", "task_bank", "composite_published_mean", "composite_x3_0_mean",
                                               "local_checks_actual_pass_rate", "verdict")}), flush=True)
     return 0
 

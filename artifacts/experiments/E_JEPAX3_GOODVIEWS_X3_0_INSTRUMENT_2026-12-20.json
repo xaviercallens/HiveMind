@@ -1,0 +1,359 @@
+{
+ "schema": "hivemind.jepa_x3.x3_0.v1",
+ "experiment_id": "E-JEPAX3-X3-0",
+ "preregistration": "docs/E_JEPAX3_GOOD_VIEWS_PREREGISTRATION.md",
+ "instrument_audit": {
+  "n_tasks": 48,
+  "min_tasks": 48,
+  "status": "pass",
+  "toolchain": {
+   "numpy": "2.4.6",
+   "qiskit": "2.6.2",
+   "stim": "1.16.0",
+   "qutip": "5.3.1"
+  },
+  "tasks": [
+   {
+    "task_id": "qx3_qiskit_psi_plus",
+    "positive": "quantum_oracle_passed",
+    "negative": "assertion_failed",
+    "status": "pass"
+   },
+   {
+    "task_id": "qx3_qiskit_w3_state",
+    "positive": "quantum_oracle_passed",
+    "negative": "assertion_failed",
+    "status": "pass"
+   },
+   {
+    "task_id": "qx3_qiskit_plus_i",
+    "positive": "quantum_oracle_passed",
+    "negative": "assertion_failed",
+    "status": "pass"
+   },
+   {
+    "task_id": "qx3_qiskit_anti_ghz",
+    "positive": "quantum_oracle_passed",
+    "negative": "assertion_failed",
+    "status": "pass"
+   },
+   {
+    "task_id": "qx3_qiskit_cx_reversed",
+    "positive": "quantum_oracle_passed",
+    "negative": "assertion_failed",
+    "status": "pass"
+   },
+   {
+    "task_id": "qx3_qiskit_swap_from_cz",
+    "positive": "quantum_oracle_passed",
+    "negative": "assertion_failed",
+    "status": "pass"
+   },
+   {
+    "task_id": "qx3_qiskit_toffoli_target0",
+    "positive": "quantum_oracle_passed",
+    "negative": "assertion_failed",
+    "status": "pass"
+   },
+   {
+    "task_id": "qx3_qiskit_z_from_s",
+    "positive": "quantum_oracle_passed",
+    "negative": "assertion_failed",
+    "status": "pass"
+   },
+   {
+    "task_id": "qx3_qiskit_x_from_h_s",
+    "positive": "quantum_oracle_passed",
+    "negative": "assertion_failed",
+    "status": "pass"
+   },
+   {
+    "task_id": "qx3_qiskit_rzz_from_cx",
+    "positive": "quantum_oracle_passed",
+    "negative": "assertion_failed",
+    "status": "pass"
+   },
+   {
+    "task_id": "qx3_qiskit_crz_from_cx",
+    "positive": "quantum_oracle_passed",
+    "negative": "assertion_failed",
+    "status": "pass"
+   },
+   {
+    "task_id": "qx3_qiskit_qft3",
+    "positive": "quantum_oracle_passed",
+    "negative": "assertion_failed",
+    "status": "pass"
+   },
+   {
+    "task_id": "qx3_qiskit_xx_expectation",
+    "positive": "quantum_oracle_passed",
+    "negative": "assertion_failed",
+    "status": "pass"
+   },
+   {
+    "task_id": "qx3_qiskit_reduced_purity",
+    "positive": "quantum_oracle_passed",
+    "negative": "assertion_failed",
+    "status": "pass"
+   },
+   {
+    "task_id": "qx3_qiskit_phase_oracle_101",
+    "positive": "quantum_oracle_passed",
+    "negative": "assertion_failed",
+    "status": "pass"
+   },
+   {
+    "task_id": "qx3_qiskit_increment_2q",
+    "positive": "quantum_oracle_passed",
+    "negative": "assertion_failed",
+    "status": "pass"
+   },
+   {
+    "task_id": "qx3_stim_ghz4",
+    "positive": "quantum_oracle_passed",
+    "negative": "assertion_failed",
+    "status": "pass"
+   },
+   {
+    "task_id": "qx3_stim_singlet",
+    "positive": "quantum_oracle_passed",
+    "negative": "assertion_failed",
+    "status": "pass"
+   },
+   {
+    "task_id": "qx3_stim_cluster3",
+    "positive": "quantum_oracle_passed",
+    "negative": "assertion_failed",
+    "status": "pass"
+   },
+   {
+    "task_id": "qx3_stim_minus_one",
+    "positive": "quantum_oracle_passed",
+    "negative": "assertion_failed",
+    "status": "pass"
+   },
+   {
+    "task_id": "qx3_stim_y_eigenstate",
+    "positive": "quantum_oracle_passed",
+    "negative": "assertion_failed",
+    "status": "pass"
+   },
+   {
+    "task_id": "qx3_stim_minus_logical_rep3",
+    "positive": "quantum_oracle_passed",
+    "negative": "assertion_failed",
+    "status": "pass"
+   },
+   {
+    "task_id": "qx3_stim_swap_cnots",
+    "positive": "quantum_oracle_passed",
+    "negative": "assertion_failed",
+    "status": "pass"
+   },
+   {
+    "task_id": "qx3_stim_cz_from_cx",
+    "positive": "quantum_oracle_passed",
+    "negative": "assertion_failed",
+    "status": "pass"
+   },
+   {
+    "task_id": "qx3_stim_s_dag_from_s",
+    "positive": "quantum_oracle_passed",
+    "negative": "assertion_failed",
+    "status": "pass"
+   },
+   {
+    "task_id": "qx3_stim_phase_flip_detectors",
+    "positive": "quantum_oracle_passed",
+    "negative": "assertion_failed",
+    "status": "pass"
+   },
+   {
+    "task_id": "qx3_stim_rep5_syndrome",
+    "positive": "quantum_oracle_passed",
+    "negative": "assertion_failed",
+    "status": "pass"
+   },
+   {
+    "task_id": "qx3_stim_teleport",
+    "positive": "quantum_oracle_passed",
+    "negative": "assertion_failed",
+    "status": "pass"
+   },
+   {
+    "task_id": "qx3_stim_bell_measurement",
+    "positive": "quantum_oracle_passed",
+    "negative": "assertion_failed",
+    "status": "pass"
+   },
+   {
+    "task_id": "qx3_stim_noisy_memory",
+    "positive": "quantum_oracle_passed",
+    "negative": "assertion_failed",
+    "status": "pass"
+   },
+   {
+    "task_id": "qx3_stim_graph_star4",
+    "positive": "quantum_oracle_passed",
+    "negative": "assertion_failed",
+    "status": "pass"
+   },
+   {
+    "task_id": "qx3_stim_pauli_product",
+    "positive": "quantum_oracle_passed",
+    "negative": "assertion_failed",
+    "status": "pass"
+   },
+   {
+    "task_id": "qx3_qutip_bit_flip_kraus",
+    "positive": "quantum_oracle_passed",
+    "negative": "assertion_failed",
+    "status": "pass"
+   },
+   {
+    "task_id": "qx3_qutip_phase_damping_kraus",
+    "positive": "quantum_oracle_passed",
+    "negative": "assertion_failed",
+    "status": "pass"
+   },
+   {
+    "task_id": "qx3_qutip_y_flip_kraus",
+    "positive": "quantum_oracle_passed",
+    "negative": "assertion_failed",
+    "status": "pass"
+   },
+   {
+    "task_id": "qx3_qutip_reset_kraus",
+    "positive": "quantum_oracle_passed",
+    "negative": "assertion_failed",
+    "status": "pass"
+   },
+   {
+    "task_id": "qx3_qutip_negativity",
+    "positive": "quantum_oracle_passed",
+    "negative": "assertion_failed",
+    "status": "pass"
+   },
+   {
+    "task_id": "qx3_qutip_bloch_vector",
+    "positive": "quantum_oracle_passed",
+    "negative": "assertion_failed",
+    "status": "pass"
+   },
+   {
+    "task_id": "qx3_qutip_gibbs_state",
+    "positive": "quantum_oracle_passed",
+    "negative": "assertion_failed",
+    "status": "pass"
+   },
+   {
+    "task_id": "qx3_qutip_rabi_population",
+    "positive": "quantum_oracle_passed",
+    "negative": "assertion_failed",
+    "status": "pass"
+   },
+   {
+    "task_id": "qx3_qutip_decay_population",
+    "positive": "quantum_oracle_passed",
+    "negative": "assertion_failed",
+    "status": "pass"
+   },
+   {
+    "task_id": "qx3_qutip_coherent_mean_n",
+    "positive": "quantum_oracle_passed",
+    "negative": "assertion_failed",
+    "status": "pass"
+   },
+   {
+    "task_id": "qx3_qutip_pauli_commutator",
+    "positive": "quantum_oracle_passed",
+    "negative": "assertion_failed",
+    "status": "pass"
+   },
+   {
+    "task_id": "qx3_qutip_trace_distance_states",
+    "positive": "quantum_oracle_passed",
+    "negative": "assertion_failed",
+    "status": "pass"
+   },
+   {
+    "task_id": "qx3_qutip_fidelity_depolarized",
+    "positive": "quantum_oracle_passed",
+    "negative": "assertion_failed",
+    "status": "pass"
+   },
+   {
+    "task_id": "qx3_qutip_partial_trace_w",
+    "positive": "quantum_oracle_passed",
+    "negative": "assertion_failed",
+    "status": "pass"
+   },
+   {
+    "task_id": "qx3_qutip_xx_chain_ground",
+    "positive": "quantum_oracle_passed",
+    "negative": "assertion_failed",
+    "status": "pass"
+   },
+   {
+    "task_id": "qx3_qutip_concurrence_werner",
+    "positive": "quantum_oracle_passed",
+    "negative": "assertion_failed",
+    "status": "pass"
+   }
+  ],
+  "positives_passed": 48,
+  "negatives_failed_on_assertion": 48
+ },
+ "train_similarity": {
+  "n_train_solutions": 188,
+  "max": 0.95,
+  "ids_at_or_above_0_8": [
+   "qx3_qiskit_psi_plus",
+   "qx3_qiskit_cx_reversed",
+   "qx3_qiskit_plus_i",
+   "qx3_qiskit_rzz_from_cx",
+   "qx3_qiskit_phase_oracle_101",
+   "qx3_qiskit_z_from_s",
+   "qx3_qiskit_increment_2q",
+   "qx3_qiskit_toffoli_target0",
+   "qx3_qiskit_anti_ghz",
+   "qx3_qiskit_swap_from_cz"
+  ],
+  "top5": [
+   {
+    "ratio": 0.95,
+    "task_id": "qx3_qiskit_psi_plus",
+    "train_source": "q_train_phi_minus_state"
+   },
+   {
+    "ratio": 0.923,
+    "task_id": "qx3_qiskit_cx_reversed",
+    "train_source": "q_train_cz_from_h_cx"
+   },
+   {
+    "ratio": 0.92,
+    "task_id": "qx3_qiskit_plus_i",
+    "train_source": "q_train_bell_phi_plus"
+   },
+   {
+    "ratio": 0.914,
+    "task_id": "qx3_qiskit_rzz_from_cx",
+    "train_source": "q_train_swap_from_cx"
+   },
+   {
+    "ratio": 0.903,
+    "task_id": "qx3_qiskit_phase_oracle_101",
+    "train_source": "q_train_cz_from_h_cx"
+   }
+  ]
+ },
+ "composite_definition": "40*T1 + 30*T2 + 15*SymR@5 + 15*oracle_sample_pass_rate (Turn-1 samples, mean over tasks)",
+ "interpretation": "The pre-registration does not define the replacement of the 15 points; this definition was chosen before any model was scored on the bank. N >= 48 is read as held-out test tasks.",
+ "baseline_5_seed": {
+  "status": "not_run",
+  "reason": "needs Qwen2.5-Coder-7B 4-bit generation on a CUDA GPU; X3-0 was run CPU-only",
+  "composite_mean": null
+ },
+ "verdict": "NOT_RUN"
+}

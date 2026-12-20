@@ -125,3 +125,42 @@ this heading is unchanged (SHA-256 before it: `aaaa83e1caef1dc74dda7e9aa1e23cb6d
   only for the §4.3 breakdown.
 - **Unchanged.** Gates G0 to G3, arms, seeds, budget, statistics. The guard stays the default outside E7b-1 (serving and other
   experiments); whether to keep, change or drop it is decided after E7b-1 from the measured breakdown, in a new decision.
+
+### Amendment 2 (2026-12-20): OrthoInj recipe, Arm B injection, E7b-1 token budget
+
+The text above this heading, including Amendment 1, is unchanged. SHA-256 of the whole file before this amendment:
+`fd088915a2d2a353f5028fbff98722c42d9330c275fe16d510eeb84b80937179`. Written before any E7b-1 run. Nothing has run on GPU.
+
+**(a) OrthoInj = the full Part II recipe.**
+- **Who decided.** The owner delegated this choice ("propose et continue"). The coordinating agent read Part II (arXiv:2610.06833) and fixed the recipe as below.
+- **Recipe.** It follows eq. 8 (p. 9), Table 7 and Appendix B.4 (p. 26):
+  - `zeta = Q_q Λ h + q`, with `Q_q = I - q qᵀ / (‖q‖₂² + ε)` and `ε = 1e-6`; the projection's inner products are computed in FP32.
+  - `Λ = diag(exp(-Δ ⊙ α))`, with `Δ = softplus(Δ_raw)` and `α = exp(α_raw)`. Both are shared across visits.
+  - `q = Δ ⊙ W e`. Here `e` is the prelude output **without** a prelude RMSNorm; the block RMSNorms are kept. `W ∈ R^{d×d}` is a full, bias-free matrix.
+  - Initialisation: `W = I`, `α = 1`, `Δ = ½ log 5` (set through the inverse softplus).
+- **Not the E7b-0 function.** Appendix E.2 (p. 46) says that projecting the other operand is a different method. The E7b-0 function `orthogonal_input_injection`, which projects the input off the state, is therefore not Part II's OrthoInj. It stays in the code but is not used in E7b-1.
+- **Two implementation choices the cited text does not fix:**
+  - The recurrent state starts at `h⁰ = 0`, and injection is applied at every recurrence `r = 1..R`. Part II starts from a small random state with standard deviation `d^{-1/2}`. Zero is used so that cached and uncached decoding are deterministic and G0 can be checked.
+  - The injection parameters are trained, with the same optimiser as the rest of the model.
+- **G0 re-checked with this recipe** (CPU, fp32, same checks as E7b-0; `artifacts/experiments/E_E7B1_G0_PART2_2026-12-20.json`): MET.
+  - Full cache vs uncached: max |Δlogit| = 8.2e-7 for Arm A and 7.2e-7 for Arm B.
+  - Terminal over full KV bytes at L = 2056: 0.333 (4 banks of 12).
+  - The off-by-one-position negative control fails equivalence, as it must.
+
+**(b) Arm B injection.**
+- **What §4.1 says.** Arm B is "Identical `LoopedExpertBackbone` (`1 + 2×R + 1`), **fixed depth `R = 5`, additive injection**". That is an explicit requirement, so Arm B does **not** use OrthoInj.
+- **What "additive injection" means here.** It is implemented as Part II's own additive form (eq. 7 and the diagonal recipes of Table 7 / eq. 24): `zeta = Λ h + q`, with the same `Δ`, `α` and `W` parametrisation and initialisation as (a), `h⁰ = 0`, and no prelude RMSNorm.
+- **Consequence.** Arms A and B start from identical weights and differ only in the depth prior and in the projection `Q_q`. This matches H1 as stated in §3: learned prior + OrthoInj against fixed-depth training. It does not isolate the depth prior alone.
+- **Who decided.** The harness author chose the parametrisation of the additive form, pending the owner.
+- Arm C is unchanged: Untied-4, no injection. It has `d² + 2d` fewer parameters than A and B, because it has no injector (about 0.9 % at d = 1024).
+
+**(c) Token budget.**
+- **The conflict.** §4.2 ("`>= 100M` training tokens per arm") and §6 ("`<= 3.5 h` total" on the T4) cannot both hold at the smallest model §4.1 allows.
+- **Choice for E7b-1.** 100M tokens per arm summed over the 3 seeds: 33,300,000 tokens per run, which is 1,016 optimiser steps of 32,768 tokens (33,292,288 tokens).
+- **Estimate (analytic, not measured).** 4.3 h for all 9 runs at an assumed 18 TFLOPS achieved in fp16; 3.1 h at 25 TFLOPS and 6.4 h at 12 TFLOPS. This is over the 3.5 h cap, so the run is started with `--owner-approved-over-budget`.
+- **Run window.** The run happens inside a single window, 07:00–16:30 UTC, on the T4.
+  - At 16:30 UTC there is a hard stop: the harness checkpoints and writes `RECEIPT_E7B1_ABORTED_<utc>.json`.
+  - A stopped run is reported as **aborted and resumable, not as a verdict**. Re-running the same command resumes it.
+- **Status.** This budget is the coordinating agent's recommendation, pending the owner's confirmation.
+
+**Unchanged.** Arms, seeds, gates G0–G5, statistics, verdict rules and Amendment 1 (`domain=None` for every arm).

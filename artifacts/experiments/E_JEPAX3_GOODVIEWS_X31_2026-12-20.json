@@ -8,7 +8,9 @@
     "OpenQASM and Qiskit-Python texts of one circuit are two renderings (two nodes).",
     "Grover on n >= 4 uses a 3-qubit sub-register.",
     "Arm C matches exactly on (n, gate count, depth); anchors without a partner are left out.",
-    "Proxy tokenizer (words, punctuation, digits); the spec names none."
+    "Proxy tokenizer (words, punctuation, digits); the spec names none.",
+    "Section 4.3 fixes 6000 steps x 256 x 512 tokens x 9 runs and section 6 caps X3-2 at 3 h on a T4: the two are incompatible (see t4_budget_estimate), a second contradiction in the spec.",
+    "At k=16 delta > 0 needs at most 16 components. The coarse (kind, n) graph has exactly 16 (4 kinds x 4 sizes), hence delta 0.976. Reading 'components' as same-class clusters would let that graph pass both conditions; this reading was NOT adopted (not the plain text, and the family key was fixed before G0 was computed). It is not a hidden pass."
   ],
   "code": {
     "commit": "9c5c16472a15c264d0314b90e10ce1ec54facb49",
@@ -22,10 +24,11 @@
   "date": "2026-12-20",
   "deviations_and_limits": [
     "Stim cross-check covers 24610 of 28740 candidate renderings of Clifford classes; 4130 contain non-Clifford intermediate angles after transpiler resynthesis and were checked by the dense oracle only.",
-    "5338 transpiled renderings (optimization levels 2 and 3) failed the dense oracle and were dropped, not repaired; in a 200-class sample all failures carried a transpile layout (qubit permutation).",
+    "5338 transpiled renderings (optimization levels 2 and 3) failed the dense oracle and were dropped, not repaired. Cause verified on a 200-class sample (2400 transpiles): all 624 failures have a non-trivial final qubit permutation (Qiskit elides swaps) and are equivalent once that permutation is applied; all 576 passing O2/O3 views have a trivial one. For Clifford classes Stim agreed, otherwise the run would have aborted.",
     "17% of renderings exceed 512 proxy tokens; truncation would break equivalence of positives. Must be settled before any X3-2.",
     "Arm B (span corruption) is a training-time transform and was not generated.",
-    "Determinism was checked on a reduced configuration (tests), not by repeating the full run."
+    "Determinism: reduced configuration gave identical data SHA-256 with 1 and with 2 workers; the full run was not repeated.",
+    "Core collisions, checked after G0 was computed (not fixed, cannot change G0): of 128 (kind, n, variant) cores, 3 pairs of variants have the same unitary (all n=2 or small). One pair is across splits: stabilizer-2 variant 6 (val) and 7 (test) share a core. No train variant collides with val or test; classes are globally deduplicated, so no unitary is shared across splits."
   ],
   "environment": {
     "numpy": "2.2.6",

@@ -111,3 +111,17 @@ Cost remains within the `150 USD` monthly GCP budget (`AGENTS.md`). Protected di
 ## 8. Amendments
 
 None.
+
+### Amendment 1 (2026-12-20): OrthoInj stays on for math in E7b-1 (owner decision)
+
+Owner's words, 2026-12-20: « garde OrthoInj sur les maths pour E7b-1 ». The line "None." above predates this amendment; the text above
+this heading is unchanged (SHA-256 before it: `aaaa83e1caef1dc74dda7e9aa1e23cb6d59217dbfe4e6c06675c12937e6e928e`). Written before any E7b-1 run.
+
+- **Reason.** E7b-0 (PR #1225) added a math-vs-code guard: with a `domain` argument, `"orthogonal"` injection is switched off for
+  `lean4`, `physics`, `math` and unknown domains. Applied in E7b-1, it would remove OrthoInj from exactly the split where §4.3 asks for
+  the math-vs-code breakdown, so the Part I math penalty could not be observed.
+- **Rule for E7b-1.** All arms are trained and evaluated with `domain=None`, so each arm uses its configured injection on every split
+  (Arm A: `"orthogonal"` on code, context **and** math, lean4, physics). The domain of each held-out item is recorded separately and used
+  only for the §4.3 breakdown.
+- **Unchanged.** Gates G0 to G3, arms, seeds, budget, statistics. The guard stays the default outside E7b-1 (serving and other
+  experiments); whether to keep, change or drop it is decided after E7b-1 from the measured breakdown, in a new decision.

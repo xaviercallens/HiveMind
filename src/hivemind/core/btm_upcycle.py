@@ -1179,6 +1179,73 @@ class UpcycledSparseMoEModel(nn.Module):
 
 
 LOOPED_INPUT_INJECTION_MODES = ("add", "none", "orthogonal")
+LOOPED_KV_CACHE_MODES = ("full", "terminal")
+# E7b math-vs-code guard (Part I, arXiv:2610.23036): OrthoInj runs only on these domains.
+ORTHO_INJ_ACTIVE_DOMAINS = frozenset({"code", "context"})
+
+
+class _KVBankView:
+    """The `update()` half of an HF `Cache`, bound to one logical core visit.
+
+    `layer_idx` is ignored on purpose: looped layers are reused, so it cannot
+    tell the visits apart.
+    """
+
+    def __init__(self, banks: dict, key: tuple[str, int, int], store: bool) -> None:
+        self.banks, self.key, self.store = banks, key, store
+
+    def update(
+        self, key_states: torch.Tensor, value_states: torch.Tensor, layer_idx: int, *args: Any, **kwargs: Any
+    ) -> tuple[torch.Tensor, torch.Tensor]:
+        past = self.banks.get(self.key)
+        if past is not None:
+            key_states = torch.cat((past[0], key_states), dim=-2)
+            value_states = torch.cat((past[1], value_states), dim=-2)
+        if self.store:
+            self.banks[self.key] = (key_states.detach().contiguous(), value_states.detach().contiguous())
+        return key_states, value_states
+
+
+class LoopedKVCache:
+    """KV banks for cached decoding of one `LoopedExpertBackbone` sequence batch (E7b-0).
+
+    `mode="full"` keeps one bank per layer visit (`prelude + core * T + coda`).
+    `mode="terminal"` keeps one bank per physical layer: every core pass of a new
+    token attends to the past keys/values written by the *last* pass, plus its own
+    keys/values, and only the last pass appends to the bank. A prefill into an empty
+    terminal cache therefore equals the uncached forward; later chunks do not.
+    """
+
+    def __init__(self, mode: str = "full") -> None:
+        if mode not in LOOPED_KV_CACHE_MODES:
+            raise ValueError(f"mode must be one of {LOOPED_KV_CACHE_MODES}")
+        self.mode = mode
+        self.banks: dict[tuple[str, int, int], tuple[torch.Tensor, torch.Tensor]] = {}
+        self.seq_len = 0
+        self.batch_size: int | None = None
+        self.owner: nn.Module | None = None
+        self.input_injection: str | None = None
+
+    def view(self, segment: str, layer: int, visit: int = 0, loop_steps: int = 1) -> _KVBankView:
+        if segment != "core" or self.mode == "full":
+            return _KVBankView(self.banks, (segment, layer, visit), True)
+        return _KVBankView(self.banks, (segment, layer, 0), visit == loop_steps - 1)
+
+    def position_offset(self) -> int:
+        return self.seq_len
+
+    @property
+    def num_banks(self) -> int:
+        return len(self.banks)
+
+    def nbytes(self) -> int:
+        """Bytes of the tensor storages the cache keeps alive, each counted once."""
+        storages = {}
+        for bank in self.banks.values():
+            for tensor in bank:
+                storage = tensor.untyped_storage()
+                storages[storage.data_ptr()] = storage.nbytes()
+        return sum(storages.values())
 
 
 def orthogonal_input_injection(
@@ -1476,12 +1543,15 @@ class LoopedExpertBackbone(nn.Module):
     layers run `loop_steps` times with the *same* modules (weight-tied, no
     copies), and the last `num_coda_layers` layers plus the final norm and LM
     head form the coda. Before each core pass after the first, `input_injection="add"`
-    adds the prelude output back into the recurrent state, and an optional
-    per-step LoRA adapter lets each pass differ.
+    adds the prelude output back into the recurrent state (`"orthogonal"` adds only
+    its component orthogonal to the state), and an optional per-step LoRA adapter
+    lets each pass differ. When a `domain` is passed to `forward`, orthogonal
+    injection runs only on `ORTHO_INJ_ACTIVE_DOMAINS` and is off otherwise.
 
     Wraps either an `UpcycledSparseMoEModel` (routing telemetry, router aux loss
     and `train_moe_router_gating` keep working) or a plain Qwen2-style causal LM.
-    Runs without a KV cache.
+    Cached decoding takes a `LoopedKVCache` as `past_key_values` (inference only:
+    eval mode, no gradients, no labels, no padding, no fixed-point halting).
 
     Optional fixed-point halting freezes recurrent token states, retaining them
     as attention context. Effective steps describe logical depth: decoder kernels
@@ -1507,6 +1577,7 @@ class LoopedExpertBackbone(nn.Module):
         depth_entropy_coef: float = 0.01,
         depth_budget_coef: float = 0.05,
         target_depth_budget: float | None = None,
+        truncated_bptt_detach_injection: bool = True,
     ) -> None:
         super().__init__()
         moe_model = model if isinstance(model, UpcycledSparseMoEModel) else None
@@ -1537,6 +1608,8 @@ class LoopedExpertBackbone(nn.Module):
             or not 1 <= truncated_bptt_steps <= loop_steps
         ):
             raise ValueError("truncated_bptt_steps must be an integer in [1, loop_steps]")
+        if not isinstance(truncated_bptt_detach_injection, bool):
+            raise ValueError("truncated_bptt_detach_injection must be a boolean")
 
         self.source_model = model
         self.moe_model = moe_model
@@ -1552,6 +1625,11 @@ class LoopedExpertBackbone(nn.Module):
         self.per_step_lora_rank = per_step_lora_rank
         self.fixed_point_tol = fixed_point_tol
         self.truncated_bptt_steps = truncated_bptt_steps
+        # True (legacy): the window start detaches the injected prelude output too, so the
+        # prelude and embeddings get no gradient when k < T. False (Part II, App. B.3, used
+        # by E7b-1): only the recurrent state is detached; gradients reach the prelude
+        # through the input injected at each backpropagated pass.
+        self.truncated_bptt_detach_injection = truncated_bptt_detach_injection
         self.last_mean_effective_steps: float | None = None
         self.last_early_exit_fraction: float | None = None
         self.last_fixed_point_residual: float | None = None
@@ -1596,13 +1674,15 @@ class LoopedExpertBackbone(nn.Module):
         position_ids: torch.Tensor,
         position_embeddings: tuple[torch.Tensor, torch.Tensor] | None,
         aux_losses: list[torch.Tensor],
+        kv: _KVBankView | None = None,
     ) -> torch.Tensor:
+        cache_args = {"use_cache": False} if kv is None else {"use_cache": True, "past_key_values": kv}
         out = layer(
             hidden_states,
             attention_mask=attention_mask,
             position_ids=position_ids,
             position_embeddings=position_embeddings,
-            use_cache=False,
+            **cache_args,
         )
         hidden_states = out[0] if isinstance(out, tuple) else out
         aux_losses.extend(blk.last_aux_loss for blk in layer.modules() if isinstance(blk, SparseMoEMLPBlock))
@@ -1613,20 +1693,35 @@ class LoopedExpertBackbone(nn.Module):
         input_ids: torch.Tensor,
         attention_mask: torch.Tensor | None = None,
         labels: torch.Tensor | None = None,
+        past_key_values: LoopedKVCache | None = None,
+        domain: str | None = None,
         **kwargs: Any,
     ) -> Any:
         from transformers.modeling_outputs import CausalLMOutputWithPast
 
+        injection = self.resolve_input_injection(domain)
+        cache = past_key_values
+        if cache is not None:
+            self._check_cached_call(cache, input_ids, attention_mask, labels, injection)
         hidden_states = self.embed_tokens(input_ids)
         batch_size, seq_len = input_ids.shape
-        position_ids = torch.arange(seq_len, device=hidden_states.device).unsqueeze(0).expand(batch_size, -1)
+        past_len = 0 if cache is None else cache.position_offset()
+        position_ids = torch.arange(past_len, past_len + seq_len, device=hidden_states.device)
+        position_ids = position_ids.unsqueeze(0).expand(batch_size, -1)
         position_embeddings = self.rotary_emb(hidden_states, position_ids) if self.rotary_emb is not None else None
-        mask = _causal_attention_mask(attention_mask, batch_size, seq_len, hidden_states.dtype, hidden_states.device)
+        if cache is None:
+            mask = _causal_attention_mask(attention_mask, batch_size, seq_len, hidden_states.dtype,
+                                          hidden_states.device)
+        else:
+            mask = torch.full((seq_len, cache.seq_len + seq_len), torch.finfo(hidden_states.dtype).min,
+                              dtype=hidden_states.dtype, device=hidden_states.device)
+            mask = mask.triu(cache.seq_len + 1)[None, None].expand(batch_size, 1, -1, -1)
         run_args = (mask, position_ids, position_embeddings)
         aux_losses: list[torch.Tensor] = []
 
-        for layer in self.prelude:
-            hidden_states = self._run_layer(layer, hidden_states, *run_args, aux_losses)
+        for i, layer in enumerate(self.prelude):
+            kv = None if cache is None else cache.view("prelude", i)
+            hidden_states = self._run_layer(layer, hidden_states, *run_args, aux_losses, kv)
         injected = hidden_states
         real = torch.ones_like(input_ids, dtype=torch.bool, device=hidden_states.device)
         if attention_mask is not None:
@@ -1647,11 +1742,13 @@ class LoopedExpertBackbone(nn.Module):
                                 torch.cuda.get_rng_state(hidden_states.device) if hidden_states.is_cuda else None,
                                 len(aux_losses)))
             if k < self.loop_steps and step == self.loop_steps - k:
-                hidden_states, injected = hidden_states.detach(), injected.detach()
+                hidden_states = hidden_states.detach()
+                if self.truncated_bptt_detach_injection:
+                    injected = injected.detach()
             previous = hidden_states
             with torch.set_grad_enabled(grad_enabled and not replay and step >= self.loop_steps - k):
                 hidden_states = self._run_core(step, previous, injected, active if adaptive else None,
-                                               run_args, aux_losses)
+                                               run_args, aux_losses, injection, cache)
             # Detached FP32 drift compares complete passes to the pre-injection state.
             with torch.no_grad():
                 prev = previous.detach().float()
@@ -1662,7 +1759,8 @@ class LoopedExpertBackbone(nn.Module):
                     active = active & (drift > self.fixed_point_tol)
         if replay and history:
             _, hidden_states, _, cpu_rng, cuda_rng, aux_start = history[0]
-            injected = injected.detach()
+            if self.truncated_bptt_detach_injection:
+                injected = injected.detach()
             aux_losses = aux_losses[:aux_start]
             blocks = self.get_moe_blocks()
             counts = [blk.expert_token_counts.clone() for blk in blocks]
@@ -1676,7 +1774,7 @@ class LoopedExpertBackbone(nn.Module):
                 try:
                     for step, _, step_active, _, _, _ in history:
                         hidden_states = self._run_core(step, hidden_states, injected, step_active,
-                                                       run_args, aux_losses)
+                                                       run_args, aux_losses, injection)
                 finally:
                     with torch.no_grad():
                         for blk, count, ghost_count in zip(blocks, counts, ghost_counts):
@@ -1688,8 +1786,12 @@ class LoopedExpertBackbone(nn.Module):
             self.last_fixed_point_residual = residual[real].mean().item()
         else:
             self.last_mean_effective_steps = self.last_early_exit_fraction = self.last_fixed_point_residual = 0.0
-        for layer in self.coda:
-            hidden_states = self._run_layer(layer, hidden_states, *run_args, aux_losses)
+        for i, layer in enumerate(self.coda):
+            kv = None if cache is None else cache.view("coda", i)
+            hidden_states = self._run_layer(layer, hidden_states, *run_args, aux_losses, kv)
+        if cache is not None:
+            cache.seq_len += seq_len
+            cache.batch_size, cache.owner, cache.input_injection = batch_size, self, injection
 
         logits = self.lm_head(self.norm(hidden_states))
         self.last_aux_loss = torch.stack(aux_losses).mean() if aux_losses else torch.tensor(0.0, device=logits.device)
@@ -1704,7 +1806,45 @@ class LoopedExpertBackbone(nn.Module):
             loss = loss + self.router_aux_loss_coef * self.last_aux_loss.to(loss.device)
             if self.depth_prior is not None:
                 loss = loss + depth_reg_loss.to(loss.device)
-        return CausalLMOutputWithPast(loss=loss, logits=logits)
+        return CausalLMOutputWithPast(loss=loss, logits=logits, past_key_values=cache)
+
+    def resolve_input_injection(self, domain: str | None = None) -> str:
+        """Injection actually applied for `domain` (E7b math-vs-code guard, fail-closed).
+
+        Without a domain the configured mode is used. With one, `"orthogonal"` stays on
+        only for `ORTHO_INJ_ACTIVE_DOMAINS`; `lean4`, `physics`, `math` and any unknown
+        domain get `"none"`. The guard does not change `"add"` or `"none"`.
+        """
+        if domain is not None and not isinstance(domain, str):
+            raise TypeError("domain must be a string or None")
+        if domain is None or self.input_injection != "orthogonal":
+            return self.input_injection
+        return "orthogonal" if domain.strip().lower() in ORTHO_INJ_ACTIVE_DOMAINS else "none"
+
+    def _check_cached_call(
+        self,
+        cache: LoopedKVCache,
+        input_ids: torch.Tensor,
+        attention_mask: torch.Tensor | None,
+        labels: torch.Tensor | None,
+        injection: str,
+    ) -> None:
+        if not isinstance(cache, LoopedKVCache):
+            raise TypeError("past_key_values must be a LoopedKVCache")
+        if self.training or torch.is_grad_enabled():
+            raise ValueError("cached decoding is inference only: use eval() and torch.no_grad()")
+        if self.fixed_point_tol is not None:
+            raise ValueError("cached decoding does not support fixed_point_tol halting")
+        if labels is not None:
+            raise ValueError("cached decoding does not compute a loss; labels are not supported")
+        if attention_mask is not None and not bool(attention_mask.all()):
+            raise ValueError("cached decoding does not support padding")
+        if cache.owner is not None and (
+            cache.owner is not self
+            or cache.batch_size != input_ids.shape[0]
+            or cache.input_injection != injection
+        ):
+            raise ValueError("cache was filled with a different model, batch size or input injection")
 
     def _run_core(
         self,
@@ -1714,18 +1854,22 @@ class LoopedExpertBackbone(nn.Module):
         active: torch.Tensor | None,
         run_args: tuple,
         aux_losses: list[torch.Tensor],
+        injection: str | None = None,
+        cache: LoopedKVCache | None = None,
     ) -> torch.Tensor:
         hidden_states = previous
-        if step > 0 and self.input_injection == "add":
+        injection = self.input_injection if injection is None else injection
+        if step > 0 and injection == "add":
             hidden_states = hidden_states + injected
-        elif step > 0 and self.input_injection == "orthogonal":
+        elif step > 0 and injection == "orthogonal":
             hidden_states = orthogonal_input_injection(hidden_states, injected)
         if self.step_adapters:
             hidden_states = self.step_adapters[step](hidden_states)
         if active is not None:
             hidden_states = torch.where(active.unsqueeze(-1), hidden_states, previous)
-        for layer in self.core:
-            hidden_states = self._run_layer(layer, hidden_states, *run_args, aux_losses)
+        for i, layer in enumerate(self.core):
+            kv = None if cache is None else cache.view("core", i, step, self.loop_steps)
+            hidden_states = self._run_layer(layer, hidden_states, *run_args, aux_losses, kv)
         return hidden_states if active is None else torch.where(active.unsqueeze(-1), hidden_states, previous)
 
     @torch.no_grad()

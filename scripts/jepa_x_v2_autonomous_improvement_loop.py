@@ -412,6 +412,11 @@ def compute_v2_composite_score(
     return round(score, 2)
 
 
+def local_component(domain: str, ev: dict[str, Any]) -> float:
+    """The 15-point term. QuantumLM (X3-0): oracle sample pass rate, never file presence. Others: unchanged (1.0)."""
+    return float(ev["summary"]["sample_pass_rate"]) if domain == "quantum" else 1.0
+
+
 def load_mined_local_pairs(domain: str) -> list[dict[str, str]]:
     """Load (and refresh if missing) strictly clean local public project View A <-> View B pairs."""
     p = local_miner.OUT_DIR / f"{domain}_mined.jsonl"
@@ -699,6 +704,8 @@ def eval_compiler_loop_two_turn(
     n = max(1, len(tasks))
     summary = {
         "label": label,
+        "num_samples": num_samples,
+        "sample_pass_rate": round(sum(r["turn1_n_passed"] / num_samples for r in per_task) / n, 4),
         "total_tasks": len(tasks),
         "turn1_solved": t1_solved,
         "turn1_pass_at_k": round(t1_solved / float(n), 4),
@@ -840,6 +847,10 @@ def run_v2_improvement_for_sci_domain(
 
     # Polite T4 coexistence: wait with 0 MiB VRAM until external GPU workloads finish
     req_free = min_free_vram_mib if scale == "7b" else min(min_free_vram_mib, 8000)
+    if domain == "quantum":
+        from quantum_x3_oracle import probe_toolchain  # noqa: E402
+
+        probe_toolchain()  # fail closed: without Qiskit/Stim/QuTiP nothing is scored
     evict_local_ollama_if_loaded()
     wait_for_polite_t4_window(
         min_free_mib=req_free,
@@ -919,12 +930,11 @@ def run_v2_improvement_for_sci_domain(
         model, tok, val_tasks, spec["verify_fn"], domain=domain, num_samples=num_samples, label=f"{spec['name']}_v1_warm_val"
     )
     best_retr = sci_t.eval_latent_retrieval_and_rankme(model, tok, spec["eval_128"], spec["symmetry_fn"], eval_bs=eval_bs)
-    local_ok = 1.0  # verified via spec['local_checks']
     best_score = compute_v2_composite_score(
         oracle_passk_turn1=best_eval["summary"]["turn1_pass_at_k"],
         oracle_passk_turn2_repair=best_eval["summary"]["turn2_repair_pass_at_k"],
         sym_r5=best_retr["symmetry_renamed_pure_latent"]["recall_at_5"],
-        local_project_pass_rate=local_ok,
+        local_project_pass_rate=local_component(domain, best_eval),
     )
     best_state = {k: {"lora_A": m.lora_A.detach().cpu().clone(), "lora_B": m.lora_B.detach().cpu().clone()} for k, m in lora_modules.items()}
     print(f"  [Warm Val Baseline] ValComposite={best_score:.2f}/100 | Target={target_pct:.1f}/100 | T1={best_eval['summary']['turn1_pass_at_k']*100:.1f}% T2={best_eval['summary']['turn2_repair_pass_at_k']*100:.1f}% | RankMe={best_retr['rankme']:.1f} SymR@5={best_retr['symmetry_renamed_pure_latent']['recall_at_5']*100:.1f}%", flush=True)
@@ -1074,7 +1084,7 @@ def run_v2_improvement_for_sci_domain(
             oracle_passk_turn1=ev["summary"]["turn1_pass_at_k"],
             oracle_passk_turn2_repair=ev["summary"]["turn2_repair_pass_at_k"],
             sym_r5=retr["symmetry_renamed_pure_latent"]["recall_at_5"],
-            local_project_pass_rate=local_ok,
+            local_project_pass_rate=local_component(domain, ev),
         )
         zero_forget_ok = bool(intr < 1e-5 and wiki_d["mean"] <= 0.005 and lamb_d["mean"] <= 0.005)
         improved = bool(zero_forget_ok and (comp > best_score + 0.05 or ev["summary"]["turn2_repair_pass_at_k"] > best_eval["summary"]["turn2_repair_pass_at_k"]))
@@ -1158,7 +1168,7 @@ def run_v2_improvement_for_sci_domain(
         oracle_passk_turn1=final_test_eval["summary"]["turn1_pass_at_k"],
         oracle_passk_turn2_repair=final_test_eval["summary"]["turn2_repair_pass_at_k"],
         sym_r5=best_retr["symmetry_renamed_pure_latent"]["recall_at_5"],
-        local_project_pass_rate=local_ok,
+        local_project_pass_rate=local_component(domain, final_test_eval),
     )
 
     # Save promoted v2 checkpoint if improved on validation split

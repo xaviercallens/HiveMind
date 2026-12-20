@@ -1,0 +1,141 @@
+{
+  "experiment": "E_E7B0",
+  "date": "2026-12-20",
+  "gate": "G0",
+  "verdict": "MET",
+  "checks": {
+    "full_cache_equivalence": true,
+    "terminal_memory_ratio": true,
+    "negative_control_fails_equivalence": true
+  },
+  "thresholds": {
+    "max_abs_delta": 0.0001,
+    "min_context": 2048,
+    "max_memory_ratio": 0.3833333333333333
+  },
+  "full_cache_max_abs_delta": 2.384185791015625e-07,
+  "terminal_memory_ratio": 0.3333333333333333,
+  "kv_bytes": {
+    "full": 3158016,
+    "terminal": 1052672,
+    "context_len": 2056
+  },
+  "full_mode": [
+    {
+      "context_len": 24,
+      "prefill_len": 16,
+      "batch": 1,
+      "max_abs_delta_all": 1.1920928955078125e-07,
+      "max_abs_delta_prefill": 0.0,
+      "max_abs_delta_decode": 1.1920928955078125e-07,
+      "mean_abs_delta_decode": 1.3894442929540674e-08,
+      "max_abs_reference_logit": 0.7734321355819702,
+      "argmax_agreement_decode": 1.0,
+      "kv_banks": 12,
+      "kv_bytes": 36864
+    },
+    {
+      "context_len": 24,
+      "prefill_len": 0,
+      "batch": 1,
+      "max_abs_delta_all": 2.384185791015625e-07,
+      "max_abs_delta_prefill": null,
+      "max_abs_delta_decode": 2.384185791015625e-07,
+      "mean_abs_delta_decode": 1.7135125318645805e-08,
+      "max_abs_reference_logit": 0.7734321355819702,
+      "argmax_agreement_decode": 1.0,
+      "kv_banks": 12,
+      "kv_bytes": 36864
+    },
+    {
+      "context_len": 2056,
+      "prefill_len": 2048,
+      "batch": 1,
+      "max_abs_delta_all": 2.384185791015625e-07,
+      "max_abs_delta_prefill": 2.384185791015625e-07,
+      "max_abs_delta_decode": 1.043081283569336e-07,
+      "mean_abs_delta_decode": 1.7889803416437644e-08,
+      "max_abs_reference_logit": 0.8088111281394958,
+      "argmax_agreement_decode": 1.0,
+      "kv_banks": 12,
+      "kv_bytes": 3158016
+    }
+  ],
+  "terminal_mode_reported_not_gated": [
+    {
+      "context_len": 24,
+      "prefill_len": 16,
+      "batch": 1,
+      "max_abs_delta_all": 0.0019531496800482273,
+      "max_abs_delta_prefill": 0.0,
+      "max_abs_delta_decode": 0.0019531496800482273,
+      "mean_abs_delta_decode": 0.00020885041158180684,
+      "max_abs_reference_logit": 0.7734321355819702,
+      "argmax_agreement_decode": 1.0,
+      "kv_banks": 4,
+      "kv_bytes": 12288
+    },
+    {
+      "context_len": 24,
+      "prefill_len": 0,
+      "batch": 1,
+      "max_abs_delta_all": 0.006037108600139618,
+      "max_abs_delta_prefill": null,
+      "max_abs_delta_decode": 0.006037108600139618,
+      "mean_abs_delta_decode": 0.0006445907638408244,
+      "max_abs_reference_logit": 0.7734321355819702,
+      "argmax_agreement_decode": 1.0,
+      "kv_banks": 4,
+      "kv_bytes": 12288
+    },
+    {
+      "context_len": 2056,
+      "prefill_len": 2048,
+      "batch": 1,
+      "max_abs_delta_all": 0.0002361387014389038,
+      "max_abs_delta_prefill": 2.384185791015625e-07,
+      "max_abs_delta_decode": 0.0002361387014389038,
+      "mean_abs_delta_decode": 3.940115129807964e-05,
+      "max_abs_reference_logit": 0.8088111281394958,
+      "argmax_agreement_decode": 1.0,
+      "kv_banks": 4,
+      "kv_bytes": 1052672
+    }
+  ],
+  "negative_control_off_by_one_position": {
+    "context_len": 24,
+    "prefill_len": 16,
+    "batch": 1,
+    "max_abs_delta_all": 0.000558510422706604,
+    "max_abs_delta_prefill": 0.0,
+    "max_abs_delta_decode": 0.000558510422706604,
+    "mean_abs_delta_decode": 0.00010523814853513613,
+    "max_abs_reference_logit": 0.7734321355819702,
+    "argmax_agreement_decode": 1.0,
+    "kv_banks": 12,
+    "kv_bytes": 36864
+  },
+  "scope": [
+    "CPU, fp32, randomly initialised tiny Qwen2 (hidden 32, vocab 128); no training, no GPU.",
+    "Memory is retained KV tensor-storage bytes, not peak allocator use; G3 (E7b-1) is not tested.",
+    "Terminal-mode deviation on random weights says nothing about a trained model (G1 is not tested)."
+  ],
+  "prereg_provenance": {
+    "sha256_current_file": "aaaa83e1caef1dc74dda7e9aa1e23cb6d59217dbfe4e6c06675c12937e6e928e",
+    "sha256_as_added_in_pr_1213_head_4fc95a5": "3fb541fe98214693734c1a28a64d957c698199c5d353a91350ada281d26f0359",
+    "note": "PR #1219 later replaced a private repository reference in the body text (not an appended amendment)."
+  },
+  "source_sha256": {
+    "src/hivemind/core/btm_upcycle.py": "92ac779debfe9498e6a87c3c8dcb35515d92068506e95b81f27e44b5c39e3146",
+    "scripts/e7b0_gate_g0.py": "7e921344399a50973b0c358f1efde5cb483f81fbdebbc97d592868a1d6620060",
+    "tests/test_e7b0_looped_kv_cache.py": "1047a253287e0dcc9c39b286fea4dc6086cd65b47de1f82d78d3cad785dff1b6"
+  },
+  "base_commit": "5abd3b693c96aed824e5bda7700c41ac8e98fa0a",
+  "environment": {
+    "python": "3.11.16",
+    "torch": "2.12.1+cpu",
+    "transformers": "5.12.1",
+    "threads": 2
+  },
+  "sha256": "480bbc19001b4431dfa2ea6c750d97498adf939508f931444c7afc5f5b1ecd3c"
+}

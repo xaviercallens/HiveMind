@@ -1,0 +1,63 @@
+{
+ "a3": {
+  "excluded_over_limit": 7834,
+  "max_tokens": 512,
+  "token_p50_p95_max": [
+   192,
+   810,
+   1970
+  ]
+ },
+ "a4": {
+  "test_family_dropped": [
+   "stabilizer-2-v7"
+  ]
+ },
+ "amendment": "Amendment 1 (2026-12-20)",
+ "eval_classes_ok": true,
+ "g0_prime": {
+  "components": 96,
+  "components_size_ge_2": 96,
+  "delta_prime": 0.8787313432835787,
+  "gate": {
+   "components_ok": true,
+   "delta_prime_ok": true,
+   "pass": true
+  },
+  "min_component_fiedler": 0.8787313432835819,
+  "min_fiedler_component": "qft-2-v2",
+  "mu_c": 3.219646771412954e-15,
+  "mu_c_plus_1": 0.8787313432835819,
+  "nodes": 40789,
+  "original_delta_k16": 1.397561970038716e-17,
+  "zero_eigenvalue_multiplicity": 96
+ },
+ "receipt_sha256": "b9d616d81334012b43fa3d36446d85914d2c1cc7217caaa6ad0165d4005e6293",
+ "schema": "hivemind.e17.x3_1.g0_prime.v1",
+ "splits": {
+  "test": {
+   "classes_after": 120,
+   "classes_before": 128,
+   "families_after": 15,
+   "renderings_after": 2282,
+   "renderings_before": 2868
+  },
+  "train": {
+   "classes_after": 2112,
+   "classes_before": 2112,
+   "families_after": 96,
+   "renderings_after": 40789,
+   "renderings_before": 47834
+  },
+  "val": {
+   "classes_after": 128,
+   "classes_before": 128,
+   "families_after": 16,
+   "renderings_after": 2535,
+   "renderings_before": 2934
+  }
+ },
+ "tokenizer_sha256": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539",
+ "verdict": "G0_PRIME_PASS",
+ "views_sha256": "1956ba0a1d580603bde25babbdc4f708e5e2aa1908267df386a3e267b20bfe28"
+}

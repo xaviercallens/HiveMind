@@ -1,0 +1,314 @@
+{
+  "experiment": "E_E7B1_G0_PART2",
+  "date": "2026-12-20",
+  "gate": "G0",
+  "verdict": "MET",
+  "thresholds": {
+    "max_abs_delta": 0.0001,
+    "min_context": 2048,
+    "max_memory_ratio": 0.3833333333333333
+  },
+  "arms": {
+    "A": {
+      "arm": "A",
+      "injection_recipe": "part2_full",
+      "input_injection": "orthogonal",
+      "verdict": "MET",
+      "checks": {
+        "full_cache_equivalence": true,
+        "terminal_memory_ratio": true,
+        "negative_control_fails_equivalence": true
+      },
+      "full_cache_max_abs_delta": 8.195638656616211e-07,
+      "terminal_memory_ratio": 0.3333333333333333,
+      "kv_bytes": {
+        "full": 6316032,
+        "terminal": 2105344,
+        "context_len": 2056,
+        "banks_full": 12,
+        "banks_terminal": 4
+      },
+      "full_mode": [
+        {
+          "context_len": 24,
+          "prefill_len": 16,
+          "batch": 1,
+          "max_abs_delta_all": 2.980232238769531e-07,
+          "max_abs_delta_prefill": 0.0,
+          "max_abs_delta_decode": 2.980232238769531e-07,
+          "mean_abs_delta_decode": 5.124124413669051e-08,
+          "max_abs_reference_logit": 1.168549656867981,
+          "argmax_agreement_decode": 1.0,
+          "kv_banks": 12,
+          "kv_bytes": 73728
+        },
+        {
+          "context_len": 24,
+          "prefill_len": 0,
+          "batch": 1,
+          "max_abs_delta_all": 6.556510925292969e-07,
+          "max_abs_delta_prefill": null,
+          "max_abs_delta_decode": 6.556510925292969e-07,
+          "mean_abs_delta_decode": 1.092932890855991e-07,
+          "max_abs_reference_logit": 1.168549656867981,
+          "argmax_agreement_decode": 1.0,
+          "kv_banks": 12,
+          "kv_bytes": 73728
+        },
+        {
+          "context_len": 24,
+          "prefill_len": 16,
+          "batch": 2,
+          "max_abs_delta_all": 3.5762786865234375e-07,
+          "max_abs_delta_prefill": 2.086162567138672e-07,
+          "max_abs_delta_decode": 3.5762786865234375e-07,
+          "mean_abs_delta_decode": 5.1599641892607906e-08,
+          "max_abs_reference_logit": 1.168549656867981,
+          "argmax_agreement_decode": 1.0,
+          "kv_banks": 12,
+          "kv_bytes": 147456
+        },
+        {
+          "context_len": 2056,
+          "prefill_len": 2048,
+          "batch": 1,
+          "max_abs_delta_all": 8.195638656616211e-07,
+          "max_abs_delta_prefill": 4.172325134277344e-07,
+          "max_abs_delta_decode": 8.195638656616211e-07,
+          "mean_abs_delta_decode": 1.4609173604185344e-07,
+          "max_abs_reference_logit": 1.168549656867981,
+          "argmax_agreement_decode": 1.0,
+          "kv_banks": 12,
+          "kv_bytes": 6316032
+        }
+      ],
+      "terminal_mode_reported_not_gated": [
+        {
+          "context_len": 24,
+          "prefill_len": 16,
+          "batch": 1,
+          "max_abs_delta_all": 0.5039405822753906,
+          "max_abs_delta_prefill": 0.0,
+          "max_abs_delta_decode": 0.5039405822753906,
+          "mean_abs_delta_decode": 0.10149505734443665,
+          "max_abs_reference_logit": 1.168549656867981,
+          "argmax_agreement_decode": 0.625,
+          "kv_banks": 4,
+          "kv_bytes": 24576
+        },
+        {
+          "context_len": 24,
+          "prefill_len": 0,
+          "batch": 1,
+          "max_abs_delta_all": 0.7823199033737183,
+          "max_abs_delta_prefill": null,
+          "max_abs_delta_decode": 0.7823199033737183,
+          "mean_abs_delta_decode": 0.16490238904953003,
+          "max_abs_reference_logit": 1.168549656867981,
+          "argmax_agreement_decode": 0.0833333358168602,
+          "kv_banks": 4,
+          "kv_bytes": 24576
+        },
+        {
+          "context_len": 24,
+          "prefill_len": 16,
+          "batch": 2,
+          "max_abs_delta_all": 0.5039407014846802,
+          "max_abs_delta_prefill": 2.086162567138672e-07,
+          "max_abs_delta_decode": 0.5039407014846802,
+          "mean_abs_delta_decode": 0.07398050278425217,
+          "max_abs_reference_logit": 1.168549656867981,
+          "argmax_agreement_decode": 0.625,
+          "kv_banks": 4,
+          "kv_bytes": 49152
+        },
+        {
+          "context_len": 2056,
+          "prefill_len": 2048,
+          "batch": 1,
+          "max_abs_delta_all": 0.3502013087272644,
+          "max_abs_delta_prefill": 4.172325134277344e-07,
+          "max_abs_delta_decode": 0.3502013087272644,
+          "mean_abs_delta_decode": 0.07967907935380936,
+          "max_abs_reference_logit": 1.168549656867981,
+          "argmax_agreement_decode": 0.25,
+          "kv_banks": 4,
+          "kv_bytes": 2105344
+        }
+      ],
+      "negative_control_off_by_one_position": {
+        "context_len": 24,
+        "prefill_len": 16,
+        "batch": 1,
+        "max_abs_delta_all": 0.009127944707870483,
+        "max_abs_delta_prefill": 0.0,
+        "max_abs_delta_decode": 0.009127944707870483,
+        "mean_abs_delta_decode": 0.0014768126420676708,
+        "max_abs_reference_logit": 1.168549656867981,
+        "argmax_agreement_decode": 1.0,
+        "kv_banks": 12,
+        "kv_bytes": 73728
+      }
+    },
+    "B": {
+      "arm": "B",
+      "injection_recipe": "part2_add",
+      "input_injection": "add",
+      "verdict": "MET",
+      "checks": {
+        "full_cache_equivalence": true,
+        "terminal_memory_ratio": true,
+        "negative_control_fails_equivalence": true
+      },
+      "full_cache_max_abs_delta": 7.152557373046875e-07,
+      "terminal_memory_ratio": 0.3333333333333333,
+      "kv_bytes": {
+        "full": 6316032,
+        "terminal": 2105344,
+        "context_len": 2056,
+        "banks_full": 12,
+        "banks_terminal": 4
+      },
+      "full_mode": [
+        {
+          "context_len": 24,
+          "prefill_len": 16,
+          "batch": 1,
+          "max_abs_delta_all": 2.384185791015625e-07,
+          "max_abs_delta_prefill": 0.0,
+          "max_abs_delta_decode": 2.384185791015625e-07,
+          "mean_abs_delta_decode": 5.1743263895787095e-08,
+          "max_abs_reference_logit": 1.0864572525024414,
+          "argmax_agreement_decode": 1.0,
+          "kv_banks": 12,
+          "kv_bytes": 73728
+        },
+        {
+          "context_len": 24,
+          "prefill_len": 0,
+          "batch": 1,
+          "max_abs_delta_all": 2.980232238769531e-07,
+          "max_abs_delta_prefill": null,
+          "max_abs_delta_decode": 2.980232238769531e-07,
+          "mean_abs_delta_decode": 5.98647247329609e-08,
+          "max_abs_reference_logit": 1.0864572525024414,
+          "argmax_agreement_decode": 1.0,
+          "kv_banks": 12,
+          "kv_bytes": 73728
+        },
+        {
+          "context_len": 24,
+          "prefill_len": 16,
+          "batch": 2,
+          "max_abs_delta_all": 3.2782554626464844e-07,
+          "max_abs_delta_prefill": 3.2782554626464844e-07,
+          "max_abs_delta_decode": 2.980232238769531e-07,
+          "mean_abs_delta_decode": 4.7086288645914465e-08,
+          "max_abs_reference_logit": 1.1148655414581299,
+          "argmax_agreement_decode": 1.0,
+          "kv_banks": 12,
+          "kv_bytes": 147456
+        },
+        {
+          "context_len": 2056,
+          "prefill_len": 2048,
+          "batch": 1,
+          "max_abs_delta_all": 7.152557373046875e-07,
+          "max_abs_delta_prefill": 4.76837158203125e-07,
+          "max_abs_delta_decode": 7.152557373046875e-07,
+          "mean_abs_delta_decode": 1.30748816218329e-07,
+          "max_abs_reference_logit": 1.272684097290039,
+          "argmax_agreement_decode": 1.0,
+          "kv_banks": 12,
+          "kv_bytes": 6316032
+        }
+      ],
+      "terminal_mode_reported_not_gated": [
+        {
+          "context_len": 24,
+          "prefill_len": 16,
+          "batch": 1,
+          "max_abs_delta_all": 0.2999541759490967,
+          "max_abs_delta_prefill": 0.0,
+          "max_abs_delta_decode": 0.2999541759490967,
+          "mean_abs_delta_decode": 0.052977047860622406,
+          "max_abs_reference_logit": 1.0864572525024414,
+          "argmax_agreement_decode": 0.75,
+          "kv_banks": 4,
+          "kv_bytes": 24576
+        },
+        {
+          "context_len": 24,
+          "prefill_len": 0,
+          "batch": 1,
+          "max_abs_delta_all": 0.706337034702301,
+          "max_abs_delta_prefill": null,
+          "max_abs_delta_decode": 0.706337034702301,
+          "mean_abs_delta_decode": 0.0956224799156189,
+          "max_abs_reference_logit": 1.0864572525024414,
+          "argmax_agreement_decode": 0.4583333432674408,
+          "kv_banks": 4,
+          "kv_bytes": 24576
+        },
+        {
+          "context_len": 24,
+          "prefill_len": 16,
+          "batch": 2,
+          "max_abs_delta_all": 0.29995405673980713,
+          "max_abs_delta_prefill": 3.2782554626464844e-07,
+          "max_abs_delta_decode": 0.29995405673980713,
+          "mean_abs_delta_decode": 0.035975195467472076,
+          "max_abs_reference_logit": 1.1148655414581299,
+          "argmax_agreement_decode": 0.875,
+          "kv_banks": 4,
+          "kv_bytes": 49152
+        },
+        {
+          "context_len": 2056,
+          "prefill_len": 2048,
+          "batch": 1,
+          "max_abs_delta_all": 0.34855398535728455,
+          "max_abs_delta_prefill": 4.76837158203125e-07,
+          "max_abs_delta_decode": 0.34855398535728455,
+          "mean_abs_delta_decode": 0.05595989152789116,
+          "max_abs_reference_logit": 1.272684097290039,
+          "argmax_agreement_decode": 0.75,
+          "kv_banks": 4,
+          "kv_bytes": 2105344
+        }
+      ],
+      "negative_control_off_by_one_position": {
+        "context_len": 24,
+        "prefill_len": 16,
+        "batch": 1,
+        "max_abs_delta_all": 0.012580811977386475,
+        "max_abs_delta_prefill": 0.0,
+        "max_abs_delta_decode": 0.012580811977386475,
+        "mean_abs_delta_decode": 0.001921890419907868,
+        "max_abs_reference_logit": 1.0864572525024414,
+        "argmax_agreement_decode": 1.0,
+        "kv_banks": 12,
+        "kv_bytes": 73728
+      }
+    }
+  },
+  "scope": [
+    "CPU, fp32, tiny Qwen2 (hidden 32, vocab 128), weights perturbed from init; no training, no GPU.",
+    "Same checks and thresholds as scripts/e7b0_gate_g0.py, on E7b-1 arm models (Amendment 2 recipes).",
+    "Memory is retained KV tensor-storage bytes, not GPU allocator use (G3 is not tested here)."
+  ],
+  "source_sha256": {
+    "src/hivemind/core/btm_upcycle.py": "463f7046b81449ec55db24fe621e8259a663cb0ab9617212e01904a15e19b7dc",
+    "src/hivemind/core/e7b1_harness.py": "ddacc4dd365b057d0ff03a26650228035d30cd0132d80fb1cd7a87162a407610",
+    "scripts/e7b0_gate_g0.py": "7e921344399a50973b0c358f1efde5cb483f81fbdebbc97d592868a1d6620060",
+    "scripts/e7b1_gate_g0_part2.py": "11f4dcc7a8e98cfda5ce3d4d5340979cd523259bd048b58116b0d19c011b3996"
+  },
+  "prereg_sha256": "85a0a85896508efaca93ebcc0d103900cb5b5ea65bebc5d4bb636f5656be16f2",
+  "environment": {
+    "python": "3.11.16",
+    "torch": "2.12.1+cpu",
+    "transformers": "5.12.1",
+    "threads": 2
+  },
+  "sha256": "f72110ca7f9a4aa8f1914c6f07b64c9c54d80654ba603cad172dcc725a594125"
+}

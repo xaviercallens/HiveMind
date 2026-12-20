@@ -134,6 +134,8 @@ def main(argv: list[str] | None = None) -> int:
                     help="extra oracle-labelled candidates for the held-out evaluation; training clusters are removed")
     ap.add_argument("--registry", type=Path, default=None,
                     help="adapter registry JSON (default: <output-dir>/../jepa_x2_adapter_registry.json)")
+    ap.add_argument("--grad-checkpoint", action="store_true",
+                    help="recompute activations in the backward pass: lower VRAM, same gradients, slower")
     ap.add_argument("--resume-from", type=Path, default=None, help="resumable checkpoint to continue from (same run only)")
     args = ap.parse_args(argv)
 
@@ -210,6 +212,7 @@ def main(argv: list[str] | None = None) -> int:
                 "steps": args.steps,
                 "lr": args.lr,
                 "max_len": args.max_len,
+                "grad_checkpoint": bool(args.grad_checkpoint),
                 "amp_policy": "float16_fp32_master",
             },
             "pair_stats": pair_stats,
@@ -261,6 +264,11 @@ def main(argv: list[str] | None = None) -> int:
         device_map="auto",
     )
     lora_cfg = LoraConfig(r=16, lora_alpha=32, lora_dropout=0.05, target_modules=["q_proj", "v_proj", "o_proj"])
+    if args.grad_checkpoint:
+        # non-reentrant checkpointing works with frozen NF4 weights; inputs need grads so LoRA layers get them
+        model.config.use_cache = False
+        model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
+        model.enable_input_require_grads()
     model = get_peft_model(model, lora_cfg)
     if args.warmstart_ckpt and Path(args.warmstart_ckpt).is_file():
         ckpt = torch.load(args.warmstart_ckpt, map_location="cpu", weights_only=False)

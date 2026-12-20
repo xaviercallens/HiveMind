@@ -1,0 +1,231 @@
+{
+  "ambiguities_and_assumptions": [
+    "G0 is self-contradictory as above.",
+    "With ascending eigenvalues the literal mu_k - mu_(k+1) is <= 0 by construction; delta is taken as its absolute value.",
+    "Descending-order reading reported as diagnostic only (delta 2e-16, also fails).",
+    "Graph nodes are train renderings, not classes; no self-loops.",
+    "Family instance = (kind, n, variant); QFT-n alone is a single unitary. Coarse (kind, n) diagnostic: 16 components, delta 0.976, fails the component condition (delta is large only because c = k = 16).",
+    "OpenQASM and Qiskit-Python texts of one circuit are two renderings (two nodes).",
+    "Grover on n >= 4 uses a 3-qubit sub-register.",
+    "Arm C matches exactly on (n, gate count, depth); anchors without a partner are left out.",
+    "Proxy tokenizer (words, punctuation, digits); the spec names none.",
+    "Section 4.3 fixes 6000 steps x 256 x 512 tokens x 9 runs and section 6 caps X3-2 at 3 h on a T4: the two are incompatible (see t4_budget_estimate), a second contradiction in the spec.",
+    "At k=16 delta > 0 needs at most 16 components. The coarse (kind, n) graph has exactly 16 (4 kinds x 4 sizes), hence delta 0.976. Reading 'components' as same-class clusters would let that graph pass both conditions; this reading was NOT adopted (not the plain text, and the family key was fixed before G0 was computed). It is not a hidden pass."
+  ],
+  "code": {
+    "commit": "9c5c16472a15c264d0314b90e10ce1ec54facb49",
+    "sha256": {
+      "scripts/jepax3_x31_goodviews.py": "ff77d001605649beb24e360f455de1e22f2c2e9a8a744cb3c76d15b366278d2a",
+      "tests/test_jepax3_x31.py": "60ec3e3d40a04e43bd7d4a9c640744728a7076331daa6e076b1c055da79961b9"
+    }
+  },
+  "command": "CUDA_VISIBLE_DEVICES='' jepax3_x31_goodviews.py --out <data dir> --report <report.json> --workers 2 --seed 20261220",
+  "data_location": "data disk, agora_control/exports/e_jepax3_x31 (not in git)",
+  "date": "2026-12-20",
+  "deviations_and_limits": [
+    "Stim cross-check covers 24610 of 28740 candidate renderings of Clifford classes; 4130 contain non-Clifford intermediate angles after transpiler resynthesis and were checked by the dense oracle only.",
+    "5338 transpiled renderings (optimization levels 2 and 3) failed the dense oracle and were dropped, not repaired. Cause verified on a 200-class sample (2400 transpiles): all 624 failures have a non-trivial final qubit permutation (Qiskit elides swaps) and are equivalent once that permutation is applied; all 576 passing O2/O3 views have a trivial one. For Clifford classes Stim agreed, otherwise the run would have aborted.",
+    "17% of renderings exceed 512 proxy tokens; truncation would break equivalence of positives. Must be settled before any X3-2.",
+    "Arm B (span corruption) is a training-time transform and was not generated.",
+    "Determinism: reduced configuration gave identical data SHA-256 with 1 and with 2 workers; the full run was not repeated.",
+    "Core collisions, checked after G0 was computed (not fixed, cannot change G0): of 128 (kind, n, variant) cores, 3 pairs of variants have the same unitary (all n=2 or small). One pair is across splits: stabilizer-2 variant 6 (val) and 7 (test) share a core. No train variant collides with val or test; classes are globally deduplicated, so no unitary is shared across splits."
+  ],
+  "environment": {
+    "numpy": "2.2.6",
+    "python": "3.10.12",
+    "qiskit": "2.6.3",
+    "scipy": "1.15.3",
+    "stim": "1.16.0"
+  },
+  "experiment": "E17 JEPA-X3 good views, phase X3-1",
+  "gpu_used": false,
+  "models_trained": 0,
+  "prereg": {
+    "matches_hash_in_pr_1207": true,
+    "path": "docs/E_JEPAX3_GOOD_VIEWS_PREREGISTRATION.md",
+    "sha256": "883e848282498967db6d73157b978fdc318f652fce4e052c4e0286c0f8fef25a"
+  },
+  "results": {
+    "arm_c": {
+      "anchors": 47834,
+      "match_rate": 0.9683906844503909,
+      "matched": 46322,
+      "same_family_partner_rate": 0.17978498337722895,
+      "unmatched": 1512
+    },
+    "clifford_classes": 1184,
+    "data_sha256": {
+      "arm_c_pairs.jsonl": "d4486fa17fea1f4a62d248850e035b1fab4334dafefeb74c7c35aef226ff1264",
+      "classes.jsonl": "14fe2c5c4df1b9b9599f700d7b4766f9f65c19d89828d0860a5883f37c6790e7",
+      "views.jsonl": "1956ba0a1d580603bde25babbdc4f708e5e2aa1908267df386a3e267b20bfe28"
+    },
+    "g0": {
+      "diagnostic_coarse_family_kind_n": {
+        "component_size_min_max": [
+          2552,
+          3372
+        ],
+        "components": 16,
+        "components_size_ge_2": 16,
+        "delta": 0.9762815608263019,
+        "diagnostic_descending": {
+          "delta": 2.220446049250313e-16,
+          "mu_k": 1.0012936610608048,
+          "mu_k_plus_1": 1.0012936610608045
+        },
+        "isolated_nodes": 0,
+        "k": 16,
+        "literal_mu_k_minus_mu_k_plus_1": -0.9762815608263019,
+        "mu_1_to_20_ascending": [
+          -1.3645311434664622e-14,
+          -8.694434061596125e-15,
+          -8.326672684688674e-15,
+          -6.594620828847774e-15,
+          -4.9960036108132044e-15,
+          -4.329869796038115e-15,
+          -3.774758283725532e-15,
+          -2.9965383406132603e-15,
+          -2.84147705365001e-15,
+          -2.1094237467877974e-15,
+          -1.1102230246251565e-15,
+          9.217202976243086e-16,
+          5.329065950259408e-15,
+          1.2656542480726785e-14,
+          1.6209256159527285e-14,
+          1.845130179462523e-14,
+          0.9762815608263203,
+          0.9762815608263221,
+          0.9764627548774937,
+          0.9780275932549803
+        ],
+        "mu_k": 1.845130179462523e-14,
+        "mu_k_plus_1": 0.9762815608263203,
+        "nodes": 47834,
+        "zero_eigenvalue_multiplicity": 16
+      },
+      "gate": {
+        "components_ok": true,
+        "delta_ok": false,
+        "pass": false
+      },
+      "primary_family_instance": {
+        "component_size_min_max": [
+          314,
+          580
+        ],
+        "components": 96,
+        "components_size_ge_2": 96,
+        "delta": 1.5558301175166989e-16,
+        "diagnostic_descending": {
+          "delta": 2.220446049250313e-16,
+          "mu_k": 1.0098425196850405,
+          "mu_k_plus_1": 1.0098425196850402
+        },
+        "isolated_nodes": 0,
+        "k": 16,
+        "literal_mu_k_minus_mu_k_plus_1": -1.5558301175166989e-16,
+        "mu_1_to_20_ascending": [
+          -4.139050213680662e-15,
+          -3.996802888651559e-15,
+          -3.6637359812630166e-15,
+          -3.650291874325889e-15,
+          -3.4416913763742465e-15,
+          -3.3139546729195522e-15,
+          -3.1086768498657055e-15,
+          -2.886579864025407e-15,
+          -2.6199696429968525e-15,
+          -2.5737557803970158e-15,
+          -2.4547680794744212e-15,
+          -2.2598230178183057e-15,
+          -2.2004967292776696e-15,
+          -2.096873689949044e-15,
+          -2.0385503697296076e-15,
+          -1.826663820203578e-15,
+          -1.671080808451908e-15,
+          -1.6653345369377348e-15,
+          -1.6653345369377348e-15,
+          -1.443289932015336e-15
+        ],
+        "mu_k": -1.826663820203578e-15,
+        "mu_k_plus_1": -1.671080808451908e-15,
+        "nodes": 47834,
+        "zero_eigenvalue_multiplicity": 96
+      }
+    },
+    "generator": {
+      "duplicate_unitary_resampled": 102
+    },
+    "oracle": {
+      "dropped_oracle": 5338,
+      "dropped_oracle:ibm-O2": 1714,
+      "dropped_oracle:ibm-O3": 112,
+      "dropped_oracle:rot_cx-O2": 1712,
+      "dropped_oracle:rot_cx-O3": 54,
+      "dropped_oracle:u_cz-O2": 1714,
+      "dropped_oracle:u_cz-O3": 32,
+      "pairs_checked": 593566,
+      "stim_checked": 24610,
+      "stim_unmappable": 4130
+    },
+    "proxy_tokens_per_rendering": {
+      "fraction_over_512": 0.17283168021478112,
+      "max": 2127,
+      "mean": 310.91037735849056,
+      "p50": 206.0,
+      "p95": 892.25
+    },
+    "seed": 20261220,
+    "split_text_overlap": {
+      "train&test": 0,
+      "train&val": 0,
+      "val&test": 0
+    },
+    "splits": {
+      "test": {
+        "classes": 128,
+        "families": 16,
+        "renderings": 2868
+      },
+      "train": {
+        "classes": 2112,
+        "families": 96,
+        "renderings": 47834
+      },
+      "val": {
+        "classes": 128,
+        "families": 16,
+        "renderings": 2934
+      }
+    },
+    "verdict_x31": "NOT_RUN (G0 failed: degenerate graph)"
+  },
+  "t4_budget_estimate": {
+    "assumptions": "9 runs x 6000 steps x 256 sequences; about 110M parameters; 6 FLOPs per parameter per token; T4 fp16 peak 65 TFLOPS; sustained 30% of peak",
+    "full_512_tokens": {
+      "hours_at_100pct_peak": 20.0,
+      "hours_at_30pct_peak": 66.5,
+      "tokens_per_s_needed_for_3h": 655360,
+      "total_tokens": 7077888000
+    },
+    "note": "If a batch element is a pair of views, double every figure. Keeping 4300 MiB free leaves 11060 MiB, which probably requires gradient accumulation.",
+    "perfect_length_packing": {
+      "hours_at_100pct_peak": 10.0,
+      "hours_at_30pct_peak": 33.5,
+      "mean_truncated_train_tokens": 257.5,
+      "total_tokens": 3559666706
+    },
+    "status": "estimate, nothing measured on a GPU",
+    "verdict": "<= 3 h is not plausible"
+  },
+  "tests": {
+    "command": "pytest --noconftest tests/test_jepax3_x31.py (venv with qiskit+stim)",
+    "passed": 14,
+    "project_env": "module skipped: qiskit is not a project dependency"
+  },
+  "theorem_g0_unsatisfiable": "A graph with c connected components has Laplacian eigenvalue 0 with multiplicity c. c >= 64 forces mu_16 = mu_17 = 0, so delta = 0: the two G0 conditions cannot both hold for any generator under the ascending normalized-Laplacian reading.",
+  "verdict": "NOT RUN",
+  "verdict_reasons": [
+    "G0 failed: delta = 1.6e-16 < 0.05 at k=16 (96 components of size >= 2)",
+    "independently: the X3-0 oracle baseline is not in place (unchecked in TODO.md), which section 5 also makes NOT RUN"
+  ]
+}

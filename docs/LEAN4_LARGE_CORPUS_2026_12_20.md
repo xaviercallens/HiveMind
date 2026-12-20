@@ -12,7 +12,8 @@ tests `tests/test_lean4_large_corpus.py`. Output (never in git):
    snapshot (`d13f23b723`, Apache-2.0, the one built for the v4.34.1 verification env).
    A pair is kept only if its comment-stripped text has no `sorry`, `admit`, `sorryAx`,
    `native_decide`, `ofReduceBool`, `implemented_by`, `p2m_exact_reverting`, and does not name an
-   `axiom` declared in the same repository. Files that set `debug.skipKernelTC` are skipped.
+   `axiom` declared in the same repository (an axiom declared under a test root such as
+   `MathlibTest/` only counts for that root). Files that set `debug.skipKernelTC` are skipped.
 2. **Licence per subtree**: the nearest `LICENSE`/`COPYING` walking up from each file. Unknown or
    non-permissive subtrees are skipped and recorded in the per-file status.
 3. **Mirror dedup**: a file whose bytes were already seen (e.g. `xaviercallens-xflt` vs
@@ -30,11 +31,16 @@ tests `tests/test_lean4_large_corpus.py`. Output (never in git):
 6. **Kernel check** (sample, until the deadline): for files whose imports all resolve to `.olean`s
    of a pre-built environment at the *exact* toolchain + Mathlib rev of the source, a temp copy of
    the file with every kept declaration replaced by its extracted `sig := proof` and followed by
-   `#print axioms` is run through `lean --json` with `LEAN_PATH` set to the env (what `lake env`
+   `set_option pp.fullNames true in #print axioms` (so `open Classical` cannot print
+   `Classical.choice` as `choice`) is run through `lean --json` with `LEAN_PATH` set to the env (what `lake env`
    sets; `lake` itself is not run, so nothing in the source repos or shared envs is written).
    A pair is **verified** only if its line span has no error and no `sorry` warning and the
    kernel's axiom report is within `{propext, Classical.choice, Quot.sound}`. All other pairs are
    unverified; the manifest gives the verified fraction of the checked pairs per source.
+   Before any file, five kernel controls must give the expected verdicts on each env, otherwise
+   that env is dropped: a good proof and a proof using `Classical.em` under `open Classical` are
+   verified; a wrong proof is an error; a proof through a declared `axiom` and a proof through a
+   failed lemma (`sorryAx`) are rejected as non-standard axioms.
 
 ## Licence decisions
 
@@ -68,6 +74,15 @@ Cancel: `systemctl --user stop lean4-large-corpus-20261220`. Re-running the same
 finished sources (`stage_a/raw/<source>.done.json`) are not re-harvested, the split is skipped
 when the stored hashes match, and files already in `verification/results.jsonl` are not re-checked.
 The verify stage refuses to start if a split file's sha256 differs from the manifest.
+
+## Run history (2026-12-20)
+
+The first launch (code `1069648d`) printed axioms without `pp.fullNames` and treated
+`MathlibTest/` axioms as repo-wide, which rejected almost all Mathlib pairs. It was stopped at
+21:50 UTC after 1,050 checked files and relaunched on `4334bdc7`: Mathlib re-harvested, split
+re-run, and of the first-run rows only those with no `nonstandard_axioms` verdict were kept
+(`v1_rows_accepted` in the manifest; the source declares no axiom that could print like a
+standard one), the others re-checked.
 
 ## Limits
 

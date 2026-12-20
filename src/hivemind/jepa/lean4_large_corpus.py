@@ -47,6 +47,7 @@ from hivemind.jepa.paired_view_benchmark_harness import (
 SCHEMA = "hivemind.jepa.lean4_large_corpus/1"
 STANDARD_AXIOMS: frozenset[str] = frozenset({"propext", "Classical.choice", "Quot.sound"})
 SPLITS: tuple[str, ...] = ("train", "eval", "holdout")
+SPLIT_VERSION = 2  # 2 = competition-problem-id decontamination
 CHECK_VERSION = 2  # 2 = `#print axioms` under `pp.fullNames true`
 
 DISK2 = Path("/mnt/disks/disk-socrateai-local-1")
@@ -338,6 +339,17 @@ def tokens(s: str) -> list[str]:
     return _TOKEN_RE.findall(s)
 
 
+_PROBLEM_ID_RE = re.compile(
+    r"(imo|usamo|aime|amc12a|amc12b|amc12|amc10a|amc10b|amc10|putnam)_?(\d{4})_?(?:[pqab]|problem)_?(\d{1,2})(?!\d)"
+)
+
+
+def problem_keys_in(text: str) -> set[str]:
+    """Competition problem ids (``imo_1959_1``) named in a path, declaration name or benchmark id."""
+    t = re.sub(r"[^a-z0-9_]", "_", text.lower())
+    return {f"{c}_{y}_{int(n)}" for c, y, n in _PROBLEM_ID_RE.findall(t)}
+
+
 def _ngrams(toks: Sequence[str], n: int) -> set[int]:
     return {hash(tuple(toks[i : i + n])) for i in range(len(toks) - n + 1)}
 
@@ -353,6 +365,7 @@ class BenchmarkIndex:
     ids: list[str] = field(default_factory=list)
     gram_counts: list[int] = field(default_factory=list)
     per_benchmark_total: Counter = field(default_factory=Counter)
+    problem_keys: dict[str, str] = field(default_factory=dict)  # competition problem id -> bench id
 
     def add(self, bench: str, item_id: str, statement: str) -> None:
         norm = normalize_statement(statement)
@@ -361,6 +374,8 @@ class BenchmarkIndex:
         full_id = f"{bench}:{item_id}"
         self.exact.setdefault(norm, full_id)
         self.per_benchmark_total[bench] += 1
+        for key in problem_keys_in(item_id):
+            self.problem_keys.setdefault(key, full_id)
         body = norm.removeprefix("theorem _")
         grams = _ngrams(tokens(body), self.n)
         if not grams:
@@ -722,10 +737,29 @@ def harvest_source(
 
 
 def build_splits(
-    raw_files: Sequence[Path], out_dir: Path, cfg: HarvestConfig
+    raw_files: Sequence[Path],
+    out_dir: Path,
+    cfg: HarvestConfig,
+    problem_keys: Mapping[str, str] | None = None,
 ) -> dict[str, Any]:
-    """Global dedup, decontamination drop, file-group split, cross-split statement leakage drop."""
+    """Global dedup, decontamination drop, file-group split, cross-split statement leakage drop.
+
+    ``problem_keys`` (competition-problem id -> benchmark id, see :func:`problem_keys_in`) also drops
+    a pair whose file path or declaration name names a benchmark problem (e.g. Mathlib's
+    ``Archive/Imo/Imo1959Q1.lean`` vs miniF2F ``imo_1959_p1``), whatever its formulation.
+    """
     out_dir.mkdir(parents=True, exist_ok=True)
+    pk = problem_keys or {}
+
+    def _contam(rec: Mapping[str, Any]) -> str | None:
+        if rec.get("decontam_match"):
+            return rec["decontam_match"]
+        if pk:
+            for key in problem_keys_in(f"{rec['relpath']}/{rec['decl_name']}"):
+                if key in pk:
+                    return pk[key]
+        return None
+
     seen_pairs: set[str] = set()
     stmt_first_split: dict[str, int] = {}
     order = {s: i for i, s in enumerate(SPLITS)}
@@ -737,7 +771,7 @@ def build_splits(
     # pass 1: decide statement -> earliest split it appears in (train < eval < holdout)
     for rf in raw_files:
         for rec in iter_jsonl(rf):
-            if rec.get("decontam_match"):
+            if _contam(rec):
                 continue
             g = rec["group"]
             sp = group_split.setdefault(
@@ -759,9 +793,11 @@ def build_splits(
                 src = rec["source"]
                 stats["raw"] += 1
                 reason = None
-                if rec.get("decontam_match"):
-                    reason = "decontaminated"
-                    decontam_by_bench[rec["decontam_match"].split(":", 1)[0]] += 1
+                contam = _contam(rec)
+                if contam:
+                    reason = "decontaminated" if rec.get("decontam_match") else "decontaminated_problem_id"
+                    decontam_by_bench[contam.split(":", 1)[0]] += 1
+                    rec["decontam_match"] = contam
                 elif rec["pair_sha256"] in seen_pairs:
                     reason = "duplicate_pair"
                 else:
@@ -810,6 +846,7 @@ def build_splits(
         "stats": dict(stats),
         "per_source": {k: dict(v) for k, v in sorted(per_source.items())},
         "decontaminated_by_benchmark": dict(decontam_by_bench),
+        "split_version": SPLIT_VERSION,
         "files_in_two_splits": len(files_in_two),
         "groups_in_two_splits": len(groups_in_two),
         "statement_overlap_between_splits": stmt_overlap,

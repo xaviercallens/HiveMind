@@ -38,6 +38,7 @@ from hivemind.jepa.lean4_large_corpus import (
     DEFAULT_OUT_DIR,
     DEFAULT_SOURCES_ROOT,
     SCHEMA,
+    SPLIT_VERSION,
     SPLITS,
     VERIFY_ENVS,
     HarvestConfig,
@@ -138,9 +139,15 @@ def stage_split(out: Path, sources: list[SourceSpec], cfg: HarvestConfig, m: dic
         raise SystemExit("split refused: harvest stage not done")
     raw_hashes = {s.name: m["sources"].get(s.name, {}).get("raw_sha256") for s in sources}
     prev = m.get("splits", {}).get("split_sha256")
-    if m.get("stage_a2", {}).get("status") == "done" and prev and m["splits"].get("raw_sha256") == raw_hashes and all(
-        (out / "corpus" / f"{s}.jsonl").is_file() and sha256_file(out / "corpus" / f"{s}.jsonl") == h
-        for s, h in prev.items()
+    if (
+        m.get("stage_a2", {}).get("status") == "done"
+        and prev
+        and m["splits"].get("raw_sha256") == raw_hashes
+        and m["splits"].get("split_version") == SPLIT_VERSION
+        and all(
+            (out / "corpus" / f"{s}.jsonl").is_file() and sha256_file(out / "corpus" / f"{s}.jsonl") == h
+            for s, h in prev.items()
+        )
     ):
         log(out, "split: already done, hashes match")
         return
@@ -155,7 +162,9 @@ def stage_split(out: Path, sources: list[SourceSpec], cfg: HarvestConfig, m: dic
             raise SystemExit(f"split refused: raw hash mismatch for {spec.name}")
         raw_files.append(p)
     log(out, f"split: {len(raw_files)} raw files")
-    rep = build_splits(raw_files, out / "corpus", cfg)
+    bench, _ = load_benchmark_index(Path(m.get("bench_root", DEFAULT_BENCH_ROOT)))
+    rep = build_splits(raw_files, out / "corpus", cfg, problem_keys=bench.problem_keys)
+    rep["benchmark_problem_ids"] = len(bench.problem_keys)
     rep["split_counts"] = {s: rep["stats"].get(f"kept_{s}", 0) for s in SPLITS}
     rep["raw_sha256"] = raw_hashes
     m["splits"] = rep

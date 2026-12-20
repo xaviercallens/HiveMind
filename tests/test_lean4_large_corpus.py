@@ -23,6 +23,7 @@ from hivemind.jepa.lean4_large_corpus import (
     iter_theorem_spans,
     judge_pairs,
     normalize_statement,
+    problem_keys_in,
 )
 
 APACHE = "                                 Apache License\n                           Version 2.0, January 2004\n"
@@ -177,6 +178,22 @@ def test_benchmark_statement_is_decontaminated(tmp_path: Path) -> None:
     kept = [r["decl_name"] for s in SPLITS for r in iter_jsonl(tmp_path / "corpus" / f"{s}.jsonl")]
     assert kept == ["unrelated"]
     assert rep["decontaminated_by_benchmark"] == {"miniF2F": 2}
+
+
+def test_benchmark_problem_by_id_is_decontaminated(tmp_path: Path) -> None:
+    bench = BenchmarkIndex()
+    bench.add("miniF2F", "imo_1959_p1", "theorem imo_1959_p1 (n : ℕ) (h₀ : 0 < n) : Nat.gcd (21 * n + 4) (14 * n + 3) = 1 := by sorry")
+    # a different formulation of the same problem in an Archive-style file is still dropped
+    arch = "import Mathlib\n\ntheorem calculation (n k : ℕ) (h1 : k ∣ 21 * n + 4) (h2 : k ∣ 14 * n + 3) : k ∣ 1 := by\n  omega\n"
+    other = "import Mathlib\n\ntheorem unrelated (n : ℕ) : n + 1 > n := by\n  omega\n"
+    spec = SourceSpec("demo", _repo(tmp_path / "demo", {"Archive/Imo/Imo1959Q1.lean": arch, "Other.lean": other}))
+    _harvest(tmp_path, spec, bench=bench)
+    rep = build_splits([tmp_path / "out" / "demo.jsonl"], tmp_path / "corpus", HarvestConfig(), problem_keys=bench.problem_keys)
+    kept = [r["decl_name"] for s in SPLITS for r in iter_jsonl(tmp_path / "corpus" / f"{s}.jsonl")]
+    assert kept == ["unrelated"]
+    assert rep["decontaminated_by_benchmark"] == {"miniF2F": 1}
+    assert problem_keys_in("amc12a_2019_p21") == {"amc12a_2019_21"}
+    assert problem_keys_in("Archive/Imo/Imo1959Q1.lean/calculation") == {"imo_1959_1"}
 
 
 def test_normalize_statement_strips_name_and_comments() -> None:

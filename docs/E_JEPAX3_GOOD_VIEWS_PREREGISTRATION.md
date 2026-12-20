@@ -129,3 +129,42 @@ Cost: within the 150 USD monthly budget (Spot T4, a few hours). Protected direct
 ## 9. Amendments
 
 None.
+
+### Amendment 1 (2026-12-20)
+
+Written by Claude Code at the owner's request ("fait l'amendement pour moi"), after phase X3-1 ran (PR #1224, receipt
+`E_JEPAX3_GOODVIEWS_X31_2026-12-20.json`). The line "None." above predates this amendment. The text above this heading is unchanged
+(SHA-256 before this amendment: `883e848282498967db6d73157b978fdc318f652fce4e052c4e0286c0f8fef25a`). It needs the owner's review before
+the X3-2 "go".
+
+**What was already seen.** X3-1 computed the original G0 on the train graph: 96 components, delta = 1.6e-16 (fails). It also computed a
+coarser graph (family key (kind, n)): 16 components, delta = 0.976 (fails the component rule). The quantity G0' defined below has
+**not** been computed on any data when this amendment is committed. The family key, k and both thresholds are not changed.
+
+**A1. G0 replaced by G0' (the original cannot be met).** A graph with c connected components has eigenvalue 0 of multiplicity c, so
+">= 64 components" forces mu_16 = mu_17 = 0 and delta = 0: the two conditions of section 5 exclude each other. G0' keeps both intents:
+- (a) unchanged: at least 64 connected components of size >= 2 in the train rendering graph, family instance = (kind, n, variant) as built in X3-1;
+- (b) the eigengap is taken at k = c (the number of components): delta' = mu_(c+1) - mu_c = mu_(c+1), with eigenvalues of the normalized
+  Laplacian in ascending order. It equals the smallest algebraic connectivity of any component. Pass if delta' >= 0.05.
+- The original delta is still reported. If G0' fails, the verdict is NOT RUN, as before.
+
+**A2. Budget.** Section 4.3 (6,000 steps x 256 x 512 tokens, 9 runs) and section 6 (<= 3 h of T4) contradict each other: X3-1 estimated
+about 20 h at 100 % of fp16 peak, 66 h at 30 % (an estimate, not a measurement). The 3 h total stays the binding limit. The encoder
+becomes BERT-small class (4 layers, hidden 512, about 30M parameters, from scratch), batch 128, max length 512, **1,500 steps**, same
+in all arms and seeds. Estimate: about 15 minutes per run at 30 % of peak, 2.3 h for 9 runs. Before X3-2, a 50-step timing probe of arm A
+seed 1 is run on the T4 (not scored). If the projected total for 9 runs exceeds 3.0 h, steps are reduced to the largest multiple of 100
+that fits, identically for every arm and seed, with a floor of 1,000. Below the floor: NOT RUN, back to the owner. The probe's numbers
+and the chosen step count are written into the X3-2 receipt before any arm is trained.
+
+**A3. Tokenizer and length.** Tokenizer: the Qwen2.5-Coder tokenizer (locally cached). Renderings longer than 512 tokens are **excluded,
+never truncated** (truncation breaks the equivalence of positives). Classes left with fewer than 2 renderings are dropped. Counts per
+split are reported. If validation or test falls below 96 classes, the verdict is NOT RUN.
+
+**A4. Data rules carried over from X3-1, now fixed.**
+- Optimization-level 2/3 renderings with a non-trivial final qubit permutation stay excluded (they fail the dense oracle as rendered); never repaired.
+- The val/test core collision (stabilizer-2, variants 6 and 7) is removed by dropping that family instance from **test**.
+- Grover on n >= 4 acts on a 3-qubit sub-register (a full multi-controlled Z does not fit in 512 tokens); this is part of the world definition.
+- OpenQASM and Qiskit-Python texts of one circuit are two renderings (two nodes).
+
+**A5. Unchanged.** Hypotheses, arms, metrics, statistics, G1 to G4, the X3-0 precondition (X3-2 stays NOT RUN until the X3-0 baseline
+exists), seeds, splits by class and family instance, scoring validation once and test once. No other setting may change after G0' is computed.

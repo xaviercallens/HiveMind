@@ -144,3 +144,14 @@ def test_impure_functions_are_not_mined(tmp_path: Path) -> None:
         encoding="utf-8",
     )
     assert pin.extract_pure_functions(tmp_path) == []
+
+
+def test_mined_task_from_heldout_provenance_or_spec_is_detected(bio_index: v2.HeldoutIndex) -> None:
+    def mined(origin: str) -> v2.SourceTask:
+        return v2.SourceTask("pin_bio_x", "bio", "Write `fresh_fn(a: float) -> float`: new.", "def fresh_fn(a):\n    return a\n",
+                             "def fresh_fn(a):\n    return -a\n", "", "pinned:test", "pinned_io_differential", origin=origin)
+
+    assert "sim/crc_rnaseq_crossplatform_stroma.py" in bio_index.source_files
+    assert bio_index.task_leaks(mined("sim/crc_rnaseq_crossplatform_stroma.py::anything"))
+    assert bio_index.task_leaks(mined("sim/score_pearson_delta.py::pool"))
+    assert bio_index.task_leaks(mined("sim/unrelated_module.py::fresh_fn")) == []

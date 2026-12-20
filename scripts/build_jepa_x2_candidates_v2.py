@@ -93,6 +93,7 @@ class SourceTask:
     language: str = "python"
     split_in_source: str = "train"
     obj: Any = field(default=None, repr=False)  # original task object when the oracle needs it
+    origin: str = ""  # "relative/path.py::function" for mined tasks
 
     def fn_names(self) -> set[str]:
         return fn_names_of(self.reference_code) | fn_names_of(self.prompt)
@@ -210,7 +211,7 @@ def load_pinned_tasks(root: Path, domain: str, source: str, python_bin: str, ver
         libs = " and NumPy" if "numpy" in pinned["imports"] else ""
         prompt = f"Write `{sig}` in Python{libs}: {doc}\n```python\n{pinned['imports']}def {sig}:\n"
         task = SourceTask(f"pin_{domain}_{fn['name']}", domain, prompt, pinned["reference_code"], "", pinned["test_harness"],
-                          source, "pinned_io_differential")
+                          source, "pinned_io_differential", origin=key)
         if not verify(task, task.reference_code).get("passed"):
             continue
         import jepa_x2_pinned_io_tasks as _p
@@ -233,6 +234,17 @@ def load_pinned_tasks(root: Path, domain: str, source: str, python_bin: str, ver
 
 # --------------------------------------------------------------------------------------------------- held-out index
 
+# Mined functions whose I/O specification is the one of a held-out task although names and code differ (checked by
+# hand against the B2 prompts on 2026-12-20). Pearson-with-NaN vs Spearman-with-0 and zrank vs midranks were judged
+# different specifications and are kept.
+SPEC_OVERLAP_EXCLUSIONS: dict[str, dict[str, str]] = {
+    "bio": {
+        "residualize_linear": "biob2_test_ols_residualize (OLS residuals, constant-covariate guard; same source file)",
+        "pool": "biob2_val_cell_weighted_pseudobulk (cell-weighted mean of expression)",
+        "empirical_p": "biob2_val_paired_sign_flip_stat (one-sided (1 + #null >= obs) / (n + 1) p-value)",
+    },
+}
+
 
 @dataclass
 class HeldoutIndex:
@@ -243,6 +255,7 @@ class HeldoutIndex:
     task_codes: list[tuple[str, set[str]]] = field(default_factory=list)
     candidate_bodies: list[tuple[str, set[str]]] = field(default_factory=list)
     sources: dict[str, int] = field(default_factory=dict)
+    source_files: set[str] = field(default_factory=set)  # files the held-out tasks were derived from
 
     def add_task(self, task_id: str, prompt: str, codes: Sequence[str], source: str) -> None:
         self.cluster_ids.add(task_id)
@@ -270,6 +283,13 @@ class HeldoutIndex:
     def task_leaks(self, task: SourceTask) -> list[str]:
         """Reasons why ``task`` is (a near copy of) a held-out task; empty list = clean."""
         reasons = []
+        if task.origin:
+            origin_file, _, origin_fn = task.origin.partition("::")
+            if origin_file in self.source_files:
+                reasons.append(f"derived from the same source file as a held-out task: {origin_file}")
+            overlap = SPEC_OVERLAP_EXCLUSIONS.get(self.domain, {}).get(origin_fn)
+            if overlap:
+                reasons.append(f"same specification as held-out {overlap}")
         if task.task_id in self.cluster_ids:
             reasons.append(f"task_id is held out: {task.task_id}")
         shared = task.fn_names() & self.fn_names
@@ -307,6 +327,13 @@ def build_heldout_index(domain: str, heldout_dir: Path, *, qc_own_heldout: Seque
         return idx
     for t in evals:
         idx.add_task(t.task_id, t.prompt, [t.reference_code, t.wrong_code], f"hivemind:{domain}_eval_splits")
+    if domain == "bio":
+        import biolm_b2_task_bank as bb2
+
+        for t in evals:
+            ref = bb2.BIO_B2_TASK_META.get(t.task_id, {}).get("source_ref", "")
+            if ref.startswith("sim/"):  # provenance inside the oncology tree
+                idx.source_files.add(ref.split("::")[0])
     f = heldout_dir / f"{domain}.json"
     payload = json.loads(f.read_text(encoding="utf-8"))
     file_clusters = {r["task_id"] for r in payload["rows"]}

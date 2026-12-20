@@ -98,8 +98,7 @@ refers to the adapter registry only). The same pipeline run earlier that day wit
 \#1220) was \texttt{INCONCLUSIVE}: every pair had an empty prompt and no held-out evaluation was run.
 
 Length explains almost nothing here (length-only AUROC $0.535$). One held-out item was dropped as a near-duplicate of
-training data. The receipt's bootstrap blocks report 26 cluster units while its header reports 22 held-out clusters;
-this is not resolved here.
+training data. The bootstrap resamples all 26 held-out clusters; 22 of them contain both valid and near-miss candidates (the count the 12-cluster floor uses), the other 4 contain one class only.
 
 \section{Public \& Hugging Face Datasets}
 \begin{itemize}

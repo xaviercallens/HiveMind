@@ -188,6 +188,8 @@ def row_accepted(row: dict[str, Any], repo_axioms: dict[str, set[str]]) -> bool:
     ``choice`` shortened by ``open Classical``: re-checked) and its source declares no axiom whose
     short name could print like a standard one. Verified v1 verdicts then name only standard axioms.
     """
+    if row.get("returncode") not in (0, 1, None):
+        return False  # killed by a signal: re-check
     if row.get("check_version") == CHECK_VERSION:
         return True
     if row.get("check_version") is not None:
@@ -262,10 +264,10 @@ def stage_verify(out: Path, sources: list[SourceSpec], args: argparse.Namespace,
     eligible: dict[str, list[tuple[str, str]]] = defaultdict(list)
     for src, rel in by_file:
         eligible[spec_by[src].verify_env].append((src, rel))
-    # order: env by env (page cache stays warm), repos before the Mathlib snapshot, hash order inside
+    # queue: env by env (page cache stays warm), hash order inside; built after resume filtering
     queue: list[tuple[str, str, str]] = []
     for key in VERIFY_ENVS:
-        items = sorted(eligible.get(key, []), key=lambda t: (t[0].startswith("mathlib"), _order_key(f"{t[0]}/{t[1]}")))
+        items = sorted(eligible.get(key, []), key=lambda t: _order_key(f"{t[0]}/{t[1]}"))
         queue.extend((key, s, r) for s, r in items)
     res_p = out / "verification" / "results.jsonl"
     res_p.parent.mkdir(parents=True, exist_ok=True)
@@ -276,6 +278,23 @@ def stage_verify(out: Path, sources: list[SourceSpec], args: argparse.Namespace,
             if row_accepted(row, rax):
                 done_files.add((row["source"], row["relpath"]))
     queue = [q for q in queue if (q[1], q[2]) not in done_files]
+    # pass 1: a per-source quota (counting files already done) so every eligible source gets a
+    # sample before the largest one fills the night; envs whose kernel was loaded last go first.
+    quota = dict(kv.split("=") for kv in args.quota.split(",") if kv) if args.quota else {}
+    have = Counter(src for src, _ in done_files)
+    first: list[tuple[str, str, str]] = []
+    rest: list[tuple[str, str, str]] = []
+    for q in queue:
+        if have[q[1]] < int(quota.get(q[1], 0)):
+            first.append(q)
+            have[q[1]] += 1
+        else:
+            rest.append(q)
+    env_rank = {k: i for i, k in enumerate(reversed(list(VERIFY_ENVS)))}
+    first.sort(key=lambda q: env_rank[q[0]])
+    rest.sort(key=lambda q: (q[1].startswith("mathlib"), env_rank[q[0]]))
+    queue = first + rest
+    log(out, f"verify: quota pass {len(first)} files {dict(Counter(q[1] for q in first))}, then {len(rest)}")
     # fail-closed kernel controls on every env that has work queued
     controls = m.setdefault("kernel_controls", {})
     for key in sorted({q[0] for q in queue}):
@@ -413,6 +432,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--only", nargs="*", default=None, help="restrict to these source names")
     ap.add_argument("--deadline", default="2026-12-21T06:35:00Z")
     ap.add_argument("--workers", type=int, default=2)
+    ap.add_argument(
+        "--quota",
+        default="openai-navierstokes=30,kontorovich-pnt=30,mathlib@d13f23b723=300",
+        help="first-pass files per source (src=n,...) before the remainder",
+    )
     ap.add_argument("--min-mem-gb", type=float, default=7.0)
     ap.add_argument("--file-timeout-s", type=float, default=900.0)
     ap.add_argument(

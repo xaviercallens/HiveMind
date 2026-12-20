@@ -948,6 +948,8 @@ def judge_pairs(
                         axioms = [x.strip() for x in mm.group("ax").split(",") if x.strip()]
         if returncode is None:
             v = {"status": "timeout"}
+        elif returncode not in (0, 1):  # killed by a signal (e.g. OOM): later errors may be missing
+            v = {"status": "abnormal_exit", "returncode": returncode}
         elif errs:
             v = {"status": "error", "errors": errs[:3]}
         elif axioms is None:

@@ -67,7 +67,7 @@ The older pipeline (`lean4_corpus_jepa_pipeline.py`) harvests `atlas-lean/v1` an
 systemd-run --user --unit=lean4-large-corpus-20261220 --collect \
   -p CPUAffinity=0-1 -p Nice=10 -p IOSchedulingClass=idle -p MemoryMax=16G \
   -p RuntimeMaxSec=<seconds to 06:45 UTC> -E CUDA_VISIBLE_DEVICES= -E PATH=$HOME/.elan/bin:/usr/bin:/bin \
-  <python> scripts/lean4_large_corpus_harvest.py --stage all --deadline 2026-12-21T06:35:00Z
+  <python> scripts/lean4_large_corpus_harvest.py --stage all --deadline 2026-12-21T06:15:00Z
 ```
 
 Cancel: `systemctl --user stop lean4-large-corpus-20261220`. Re-running the same command resumes:
@@ -83,6 +83,15 @@ The first launch (code `1069648d`) printed axioms without `pp.fullNames` and tre
 re-run, and of the first-run rows only those with no `nonstandard_axioms` verdict were kept
 (`v1_rows_accepted` in the manifest; the source declares no axiom that could print like a
 standard one), the others re-checked.
+At 22:08 it was relaunched on `79d9d302` (competition-problem-id decontamination, split v2:
+miniF2F drops 4 -> 43, mostly Mathlib `Archive/Imo` problems in a different formulation), and
+after the kernel controls had passed it was relaunched once more with a per-source quota pass
+(navierstokes 30, PNT 30, Mathlib 300 files before the openai-math remainder), an
+`abnormal_exit` verdict for a `lean` killed by a signal, and an in-script deadline of 06:15.
+
+Benchmark self-match control (no Lean): every indexed statement matches itself -- miniF2F
+488/488, ProofNet 371/371, ProofNet-lean4 374/374, and 371/371 ProofNet statements after
+renaming, doubling the spaces and appending a proof.
 
 ## Limits
 

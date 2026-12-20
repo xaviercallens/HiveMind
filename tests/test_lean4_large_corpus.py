@@ -274,6 +274,9 @@ def test_judge_pairs_requires_kernel_axiom_report() -> None:
     )
     assert err["p0"]["status"] == "error"
     assert judge_pairs([], lines, returncode=None)["p0"]["status"] == "timeout"
+    # killed by a signal (e.g. OOM) after printing an early axiom report -> not verified
+    killed = judge_pairs([msg(p0["print"], "information", "'x' depends on axioms: [propext]")], lines, returncode=-9)
+    assert killed["p0"]["status"] == "abnormal_exit"
     sorry_warn = judge_pairs(
         [msg(p0["first"], "warning", "declaration uses 'sorry'"), msg(p0["print"], "information", "'x' depends on axioms: [sorryAx]")],
         lines, returncode=0,

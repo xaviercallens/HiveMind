@@ -1577,6 +1577,7 @@ class LoopedExpertBackbone(nn.Module):
         depth_entropy_coef: float = 0.01,
         depth_budget_coef: float = 0.05,
         target_depth_budget: float | None = None,
+        truncated_bptt_detach_injection: bool = True,
     ) -> None:
         super().__init__()
         moe_model = model if isinstance(model, UpcycledSparseMoEModel) else None
@@ -1607,6 +1608,8 @@ class LoopedExpertBackbone(nn.Module):
             or not 1 <= truncated_bptt_steps <= loop_steps
         ):
             raise ValueError("truncated_bptt_steps must be an integer in [1, loop_steps]")
+        if not isinstance(truncated_bptt_detach_injection, bool):
+            raise ValueError("truncated_bptt_detach_injection must be a boolean")
 
         self.source_model = model
         self.moe_model = moe_model
@@ -1622,6 +1625,11 @@ class LoopedExpertBackbone(nn.Module):
         self.per_step_lora_rank = per_step_lora_rank
         self.fixed_point_tol = fixed_point_tol
         self.truncated_bptt_steps = truncated_bptt_steps
+        # True (legacy): the window start detaches the injected prelude output too, so the
+        # prelude and embeddings get no gradient when k < T. False (Part II, App. B.3, used
+        # by E7b-1): only the recurrent state is detached; gradients reach the prelude
+        # through the input injected at each backpropagated pass.
+        self.truncated_bptt_detach_injection = truncated_bptt_detach_injection
         self.last_mean_effective_steps: float | None = None
         self.last_early_exit_fraction: float | None = None
         self.last_fixed_point_residual: float | None = None
@@ -1734,7 +1742,9 @@ class LoopedExpertBackbone(nn.Module):
                                 torch.cuda.get_rng_state(hidden_states.device) if hidden_states.is_cuda else None,
                                 len(aux_losses)))
             if k < self.loop_steps and step == self.loop_steps - k:
-                hidden_states, injected = hidden_states.detach(), injected.detach()
+                hidden_states = hidden_states.detach()
+                if self.truncated_bptt_detach_injection:
+                    injected = injected.detach()
             previous = hidden_states
             with torch.set_grad_enabled(grad_enabled and not replay and step >= self.loop_steps - k):
                 hidden_states = self._run_core(step, previous, injected, active if adaptive else None,
@@ -1749,7 +1759,8 @@ class LoopedExpertBackbone(nn.Module):
                     active = active & (drift > self.fixed_point_tol)
         if replay and history:
             _, hidden_states, _, cpu_rng, cuda_rng, aux_start = history[0]
-            injected = injected.detach()
+            if self.truncated_bptt_detach_injection:
+                injected = injected.detach()
             aux_losses = aux_losses[:aux_start]
             blocks = self.get_moe_blocks()
             counts = [blk.expert_token_counts.clone() for blk in blocks]

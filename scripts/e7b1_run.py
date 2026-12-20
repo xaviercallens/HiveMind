@@ -70,6 +70,8 @@ class GpuGuard:
         self.device, self.min_free_mib, self.purpose = device, min_free_mib, purpose
         self.lease = None
         self.min_free_seen: float | None = None
+        self.max_reserved = 0
+        self.free_at_start_mib: float | None = None
 
     def __enter__(self) -> "GpuGuard":
         spec = importlib.util.spec_from_file_location("gpu_lease", LEASE_MODULE)
@@ -82,6 +84,7 @@ class GpuGuard:
         try:
             free, total = torch.cuda.mem_get_info(self.device)
             used_by_others = total - free
+            self.free_at_start_mib = free / H.MIB
             # 512 MiB margin: the CUDA context and kernels sit outside the caching allocator's cap.
             allowed = total - used_by_others - (self.min_free_mib + CONTEXT_MARGIN_MIB) * H.MIB
             if allowed <= 0:
@@ -98,6 +101,7 @@ class GpuGuard:
             raise RuntimeError("lost the GPU lease")
 
     def check(self, _step: int | None = None) -> None:
+        self.max_reserved = max(self.max_reserved, torch.cuda.max_memory_reserved(self.device))
         free, _ = torch.cuda.mem_get_info(self.device)
         free_mib = free / H.MIB
         self.min_free_seen = free_mib if self.min_free_seen is None else min(self.min_free_seen, free_mib)
@@ -173,7 +177,8 @@ def run_experiment(cfg: H.HarnessConfig, corpus_dir: Path, out_dir: Path, device
             model, summary = H.train_arm(arm, seed, cfg, stream, out_dir / f"run_{arm}_seed{seed}", device,
                                          max_steps=max_steps, on_checkpoint=guard.refresh if guard else None,
                                          on_step=guard.check if guard else None)
-            result = H.evaluate_arm(model, arm, cfg, test, domains, device)
+            result = H.evaluate_arm(model, arm, cfg, test, domains, device,
+                                    check=guard.check if guard else None)
             result.update({"train": summary, "g0_preflight": g0, "seed": seed})
             H.write_receipt(eval_path, {**common, **result})
             evals[arm][seed] = json.loads(eval_path.read_text())
@@ -230,11 +235,15 @@ def summarise(cfg: H.HarnessConfig, evals: dict, seeds: tuple[int, ...], guard: 
                "C_full_b4_tps": lat("C", "full", b_big, "tokens_per_s")}
     g0 = [evals[a][s]["g0_preflight"]["pass"] for a in H.ARMS for s in seeds]
     min_free = guard.min_free_seen if guard is not None else None
+    vram = None if guard is None else {"min_free_mib_seen": guard.min_free_seen,
+                                       "free_mib_at_start": guard.free_at_start_mib,
+                                       "max_memory_reserved_mib": guard.max_reserved / H.MIB,
+                                       "sampled": "after every optimiser step and every evaluation measurement"}
     gates = H.evaluate_gates(stats, g0, memory, latency, min_free, gpu)
     by_domain = {a: {s: evals[a][s]["by_domain"] for s in seeds} for a in H.ARMS}
     residual = {a: {s: evals[a][s].get("residual_curve") for s in seeds} for a in ("A", "B")}
     return {"statistics": stats, "gates": gates, "memory_at_context": ctx, "memory_bytes": memory,
-            "memory_measure": key, "latency": latency, "by_domain": by_domain, "residual_curves": residual,
+            "memory_measure": key, "vram_guard": vram, "latency": latency, "by_domain": by_domain, "residual_curves": residual,
             "downstream_probes": "not measured (owner choice O-11); G1 downstream clause not applied",
             "written_at": datetime.datetime.now(datetime.timezone.utc).isoformat()}
 

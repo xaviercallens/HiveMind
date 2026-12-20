@@ -122,6 +122,19 @@ def _ngram_keys(text: str, vocab: dict[str, int], n: int = NGRAM, grow: bool = T
     return keys
 
 
+def contains_any(sorted_keys: np.ndarray, keys: np.ndarray) -> bool:
+    """True iff any of `keys` is in `sorted_keys` (sorted, unique). O(k log n), no re-sort."""
+    if keys.size == 0 or sorted_keys.size == 0:
+        return False
+    idx = np.searchsorted(sorted_keys, keys)
+    idx[idx == sorted_keys.size] = 0
+    return bool((sorted_keys[idx] == keys).any())
+
+
+def _log(msg: str) -> None:
+    print(f"[e7b1-corpus] {msg}", flush=True)
+
+
 def build_corpus(out_dir: str | Path, train_tokens: int, *, seq_len: int = 1024, test_per_domain: int = 128,
                  val_per_domain: int = 64, mix: dict[str, float] | None = None, max_docs_per_source: int | None = None,
                  hub: Path = HF_HUB, shuffle_seed: int = 0) -> dict[str, Any]:
@@ -154,6 +167,8 @@ def build_corpus(out_dir: str | Path, train_tokens: int, *, seq_len: int = 1024,
                 continue
             seen.add(digest)
             docs[domain][split_of(digest)].append(text)
+        _log(f"{domain}: read {stats[domain]['read']} docs, "
+             + ", ".join(f"{k} {len(v)}" for k, v in docs[domain].items()))
 
     # 13-gram decontamination: drop training documents sharing any 13-gram with val/test.
     words: dict[str, int] = {}
@@ -163,10 +178,11 @@ def build_corpus(out_dir: str | Path, train_tokens: int, *, seq_len: int = 1024,
         kept = []
         for text in docs[domain]["train"]:
             keys = _ngram_keys(text, words, grow=False)
-            if keys.size and np.isin(keys, held_keys, assume_unique=False).any():
+            if contains_any(held_keys, keys):
                 continue
             kept.append(text)
         stats[domain]["decontaminated_removed"] = len(docs[domain]["train"]) - len(kept)
+        _log(f"{domain}: 13-gram decontamination removed {stats[domain]['decontaminated_removed']} train docs")
         docs[domain]["train"] = kept
 
     def encode(texts: list[str]) -> list[np.ndarray]:
@@ -209,6 +225,7 @@ def build_corpus(out_dir: str | Path, train_tokens: int, *, seq_len: int = 1024,
         if got < quota:
             raise ValueError(f"train/{domain}: only {got} tokens available for a quota of {quota}")
         stats[domain]["train_tokens"] = got
+        _log(f"{domain}: {got} train tokens from {len(taken)} docs (quota {quota})")
         stats[domain]["train_docs"] = len(taken)
         pieces += taken
     rng.shuffle(pieces)

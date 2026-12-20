@@ -118,6 +118,7 @@ class HarnessConfig:
     checkpoint_every_s: float = 3600.0
     min_free_vram_mib: int = MIN_FREE_VRAM_MIB
     log_every_steps: int = 50
+    max_consecutive_nonfinite_steps: int = 50
 
     @property
     def tokens_per_step(self) -> int:
@@ -550,6 +551,9 @@ class TrainState:
     tokens_seen: int = 0
     depth_histogram: dict[str, int] = field(default_factory=dict)
     last_loss: float | None = None
+    nonfinite_microbatches: int = 0
+    skipped_steps: int = 0  # optimiser steps skipped (GradScaler inf/NaN, or non-finite loss on CPU)
+    consecutive_nonfinite_steps: int = 0
 
 
 def _amp(device: torch.device) -> Any:
@@ -641,7 +645,7 @@ def train_arm(arm: str, seed: int, cfg: HarnessConfig, stream: TrainStream, run_
         for group in optimizer.param_groups:
             group["lr"] = lr
         optimizer.zero_grad(set_to_none=True)
-        records, losses = [], []
+        records, losses, nonfinite = [], [], 0
         for micro in range(cfg.grad_accum):
             ids = stream.microbatch(state.step, micro, cfg).to(device, non_blocking=True)
             if arm == "A":
@@ -661,26 +665,42 @@ def train_arm(arm: str, seed: int, cfg: HarnessConfig, stream: TrainStream, run_
             else:
                 loss.backward()
             ce = float(out.loss.detach())
-            losses.append(ce)
-            records.append((depth, ce, ids.numel() - ids.shape[0]))
+            if math.isfinite(ce):
+                losses.append(ce)
+                records.append((depth, ce, ids.numel() - ids.shape[0]))
+            else:
+                nonfinite += 1  # left out of the prior update; GradScaler skips the step on CUDA
             state.depth_histogram[str(depth)] = state.depth_histogram.get(str(depth), 0) + 1
         if scaler is not None:
             scaler.unscale_(optimizer)
         grad_norm = float(torch.nn.utils.clip_grad_norm_(model.parameters(), cfg.grad_clip))
         if scaler is not None:
+            scale_before = scaler.get_scale()
             scaler.step(optimizer)
             scaler.update()
+            skipped = scaler.get_scale() < scale_before  # scale drops only when inf/NaN grads were found
         else:
-            optimizer.step()
-        prior_tel = prior.update(records) if prior is not None else {}
+            skipped = nonfinite > 0 or not math.isfinite(grad_norm)
+            if not skipped:
+                optimizer.step()
+        prior_tel = prior.update(records) if prior is not None and records else {}
+        state.nonfinite_microbatches += nonfinite
+        state.skipped_steps += int(skipped)
+        state.consecutive_nonfinite_steps = state.consecutive_nonfinite_steps + 1 if nonfinite else 0
         state.step += 1
         state.tokens_seen += cfg.tokens_per_step
-        state.last_loss = float(np.mean(losses))
+        state.last_loss = float(np.mean(losses)) if losses else float("nan")
         state.elapsed_s += time.monotonic() - t0
         if on_step is not None:
             on_step(state.step)
+        if state.consecutive_nonfinite_steps >= cfg.max_consecutive_nonfinite_steps:
+            save_checkpoint(ckpt, model, optimizer, scaler, prior, state, cfg, device)
+            raise FloatingPointError(f"arm {arm} seed {seed}: {state.consecutive_nonfinite_steps} consecutive steps "
+                                     f"with a non-finite loss at step {state.step}; checkpoint saved, run stopped")
         if state.step % cfg.log_every_steps == 0 or state.step == stop:
             entry = {"step": state.step, "loss": state.last_loss, "lr": lr, "grad_norm": grad_norm,
+                     "skipped_steps": state.skipped_steps, "nonfinite_microbatches": state.nonfinite_microbatches,
+                     "loss_scale": scaler.get_scale() if scaler is not None else None,
                      "depths": [r for r, _, _ in records], "elapsed_s": round(state.elapsed_s, 2), **prior_tel}
             with open(log_path, "a") as fh:
                 fh.write(json.dumps(entry) + "\n")
@@ -696,7 +716,8 @@ def train_arm(arm: str, seed: int, cfg: HarnessConfig, stream: TrainStream, run_
                "stopped_early": state.step < cfg.total_steps, "tokens_seen": state.tokens_seen,
                "train_wall_s": round(state.elapsed_s, 2), "final_train_loss": state.last_loss,
                "depth_histogram": state.depth_histogram, "resumed_from_step": resumed_from,
-               "checkpoint_sha256": ckpt_sha, "params": param_counts(model)}
+               "checkpoint_sha256": ckpt_sha, "params": param_counts(model),
+               "skipped_steps": state.skipped_steps, "nonfinite_microbatches": state.nonfinite_microbatches}
     if prior is not None:
         summary["prior_final_probs"] = [round(float(p), 6) for p in prior.probs()]
         summary["prior_expected_depth"] = prior.expected_depth()
@@ -710,7 +731,7 @@ def train_arm(arm: str, seed: int, cfg: HarnessConfig, stream: TrainStream, run_
 
 @torch.no_grad()
 def score_continuations(model: E7bLoopedLM, seqs: torch.Tensor, prefill: int, mode: str, device: torch.device,
-                        batch: int, amp: bool = True) -> np.ndarray:
+                        batch: int, amp: bool = True, check: Callable[[], None] | None = None) -> np.ndarray:
     """Per-sequence mean NLL (nats) of tokens[prefill:], Part II App. D.4 protocol.
 
     The first `prefill` tokens go into a `LoopedKVCache(mode)` in one pass; the rest are scored
@@ -729,6 +750,8 @@ def score_continuations(model: E7bLoopedLM, seqs: torch.Tensor, prefill: int, mo
         targets = ids[:, prefill:]
         nll = F.cross_entropy(logits.reshape(-1, logits.shape[-1]), targets.reshape(-1), reduction="none")
         out[i : i + ids.shape[0]] = nll.view(ids.shape[0], -1).mean(dim=1).double().cpu().numpy()
+        if check is not None:
+            check()
     return out
 
 
@@ -750,7 +773,8 @@ def residual_curve(model: E7bLoopedLM, seqs: torch.Tensor, steps: int, tol: floa
 
 
 @torch.no_grad()
-def kv_memory(model: E7bLoopedLM, mode: str, context: int, device: torch.device, vocab: int) -> dict[str, Any]:
+def kv_memory(model: E7bLoopedLM, mode: str, context: int, device: torch.device, vocab: int,
+              check: Callable[[], None] | None = None) -> dict[str, Any]:
     """KV bytes kept alive after prefilling `context - 1` tokens and decoding one, on the
     serving dtype (fp16 copy on CUDA). On CUDA the numbers are real allocator deltas
     (`memory_allocated` and `max_memory_allocated`); on CPU only `cache.nbytes()` exists and
@@ -768,6 +792,8 @@ def kv_memory(model: E7bLoopedLM, mode: str, context: int, device: torch.device,
         alive = torch.cuda.memory_allocated(device) - base
         peak = torch.cuda.max_memory_allocated(device) - base
         free, total = torch.cuda.mem_get_info(device)
+        if check is not None:
+            check()
         result = {"gpu_measured": True, "kv_bytes_allocated": int(alive), "peak_delta_bytes": int(peak),
                   "free_mib_after": free / MIB, "total_mib": total / MIB}
     else:
@@ -833,11 +859,15 @@ def g0_preflight(model: E7bLoopedLM, cfg: HarnessConfig, device: torch.device) -
 
 
 def evaluate_arm(model: E7bLoopedLM, arm: str, cfg: HarnessConfig, test: torch.Tensor, domains: list[str],
-                 device: torch.device) -> dict[str, Any]:
+                 device: torch.device, check: Callable[[], None] | None = None) -> dict[str, Any]:
+    """§4.3 measurements. `check` (the VRAM guard) runs after each measurement while its
+    tensors are still alive, so evaluation peaks count toward G3's free-VRAM clause."""
+    check = check or (lambda: None)
     prefill = int(round(cfg.prefill_frac * test.shape[1]))
     model.set_depth(eval_depth(arm, cfg), None)
     modes = ("full",) if arm == "C" else ("full", "terminal")
-    nll = {mode: score_continuations(model, test, prefill, mode, device, cfg.eval_batch) for mode in modes}
+    nll = {mode: score_continuations(model, test, prefill, mode, device, cfg.eval_batch, check=check)
+           for mode in modes}
     result: dict[str, Any] = {"arm": arm, "prefill": prefill, "scored_tokens_per_seq": test.shape[1] - prefill,
                               "eval_depth": model.loop_steps, "nll": {m: v.tolist() for m, v in nll.items()},
                               "domains": domains}
@@ -860,7 +890,8 @@ def evaluate_arm(model: E7bLoopedLM, arm: str, cfg: HarnessConfig, test: torch.T
         import copy
 
         serve = copy.deepcopy(model).half().eval()
-    result["kv_memory"] = [kv_memory(serve, m, L, device, cfg.model.vocab_size)
+    check()
+    result["kv_memory"] = [kv_memory(serve, m, L, device, cfg.model.vocab_size, check)
                            for m in modes for L in cfg.memory_contexts]
     result["latency"] = [decode_latency(serve, m, b, cfg.latency_prompt, cfg.latency_new_tokens, device,
                                         cfg.model.vocab_size) for m in modes for b in cfg.latency_batches]

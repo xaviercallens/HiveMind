@@ -355,3 +355,117 @@ def test_end_to_end_tiny_run_writes_receipts_without_verdict(tmp_path: Path) -> 
         assert H.verify_receipt(tmp_path / "out" / f"RECEIPT_E7B1_SEED{s}.json")
     assert H.verify_receipt(tmp_path / "out" / "RECEIPT_E7B1_FINAL.json")
     assert set(final["by_domain"]["A"][1]) == {"code", "math", "prose"}
+
+
+def test_contains_any_matches_numpy_isin() -> None:
+    from hivemind.core.e7b1_corpus import contains_any
+
+    rng = np.random.default_rng(0)
+    held = np.unique(rng.integers(0, 2**63, 5000, dtype=np.uint64))
+    for _ in range(200):
+        keys = rng.integers(0, 2**63, int(rng.integers(0, 20)), dtype=np.uint64)
+        if rng.random() < 0.3 and keys.size:
+            keys[int(rng.integers(0, keys.size))] = held[int(rng.integers(0, held.size))]
+        assert contains_any(held, keys) == bool(np.isin(keys, held).any())
+    assert not contains_any(np.empty(0, dtype=np.uint64), held)
+    assert contains_any(held, held[-1:])  # last element (searchsorted edge)
+
+
+def test_nonfinite_loss_skips_steps_and_stops_after_the_limit(tmp_path: Path, monkeypatch) -> None:
+    stream = _stream(tmp_path)
+    cfg = dataclasses.replace(TINY, max_consecutive_nonfinite_steps=2)
+    original = H.E7bLoopedLM.forward
+
+    def nan_loss(self, *args, **kwargs):
+        out = original(self, *args, **kwargs)
+        if out.loss is not None:
+            out.loss = out.loss * float("nan")
+        return out
+
+    monkeypatch.setattr(H.E7bLoopedLM, "forward", nan_loss)
+    with pytest.raises(FloatingPointError, match="consecutive"):
+        H.train_arm("A", 1, cfg, stream, tmp_path / "run", torch.device("cpu"))
+    state = torch.load(tmp_path / "run" / "ckpt.pt", weights_only=False)["train_state"]
+    assert state["skipped_steps"] == 2 and state["nonfinite_microbatches"] == 2 * cfg.grad_accum
+    fresh = H.build_arm_model("A", cfg, 1)
+    saved = torch.load(tmp_path / "run" / "ckpt.pt", weights_only=False)["model"]
+    for name, p in fresh.state_dict().items():  # no optimiser step was taken on NaN losses
+        assert torch.equal(p, saved[name]), name
+
+
+def _load_runner():
+    spec = importlib.util.spec_from_file_location("e7b1_run_guard", ROOT / "scripts" / "e7b1_run.py")
+    run = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(run)
+    return run
+
+
+FAKE_LEASE = '''
+STATE = {"holder": None}
+RELEASED = []
+def try_acquire(holder, purpose, ttl_s=1800, pid=None):
+    if STATE["holder"] not in (None, holder):
+        return False
+    STATE["holder"] = holder
+    return True
+def release(holder):
+    RELEASED.append(holder)
+    if STATE["holder"] == holder:
+        STATE["holder"] = None
+    return True
+def status():
+    return dict(STATE)
+'''
+
+
+def _fake_cuda(monkeypatch, free_mib: float, total_mib: float = 15360.0) -> list:
+    fractions: list = []
+    monkeypatch.setattr(torch.cuda, "mem_get_info", lambda device=None: (int(free_mib * H.MIB), int(total_mib * H.MIB)))
+    monkeypatch.setattr(torch.cuda, "set_per_process_memory_fraction", lambda f, device=None: fractions.append(f))
+    monkeypatch.setattr(torch.cuda, "max_memory_reserved", lambda device=None: 0)
+    return fractions
+
+
+def test_gpu_guard_holds_lease_caps_memory_and_releases(tmp_path: Path, monkeypatch) -> None:
+    run = _load_runner()
+    fake = tmp_path / "gpu_lease.py"
+    fake.write_text(FAKE_LEASE)
+    monkeypatch.setattr(run, "LEASE_MODULE", fake)  # never the shared /mnt/.../gpu_lease files
+    fractions = _fake_cuda(monkeypatch, free_mib=12000.0)
+    with run.GpuGuard(torch.device("cuda:0"), 4300, "test") as guard:
+        assert guard.lease.STATE["holder"] == run.LEASE_HOLDER
+        guard.refresh()
+        guard.lease.STATE["holder"] = "someone-else"
+        with pytest.raises(RuntimeError, match="lost the GPU lease"):
+            guard.refresh()
+        guard.lease.STATE["holder"] = run.LEASE_HOLDER
+    assert guard.lease.RELEASED == [run.LEASE_HOLDER]
+    expected = (12000.0 - 4300 - run.CONTEXT_MARGIN_MIB) / 15360.0
+    assert fractions == [pytest.approx(expected)]
+    assert guard.min_free_seen == pytest.approx(12000.0)
+
+
+def test_gpu_guard_refuses_low_headroom_and_releases_the_lease(tmp_path: Path, monkeypatch) -> None:
+    run = _load_runner()
+    fake = tmp_path / "gpu_lease.py"
+    fake.write_text(FAKE_LEASE)
+    monkeypatch.setattr(run, "LEASE_MODULE", fake)
+    _fake_cuda(monkeypatch, free_mib=4500.0)
+    guard = run.GpuGuard(torch.device("cuda:0"), 4300, "test")
+    with pytest.raises(RuntimeError, match="headroom"):
+        guard.__enter__()
+    assert guard.lease.RELEASED == [run.LEASE_HOLDER] and guard.lease.STATE["holder"] is None
+    # mid-run: free VRAM dropping under 4,300 MiB aborts
+    _fake_cuda(monkeypatch, free_mib=9000.0)
+    with run.GpuGuard(torch.device("cuda:0"), 4300, "test") as guard2:
+        _fake_cuda(monkeypatch, free_mib=4000.0)
+        with pytest.raises(RuntimeError, match="4300"):
+            guard2.check()
+    # lease held by another project -> refuse before touching the GPU
+    busy_file = tmp_path / "busy_lease.py"
+    busy_file.write_text(FAKE_LEASE.replace('STATE = {"holder": None}', 'STATE = {"holder": "other"}'))
+    monkeypatch.setattr(run, "LEASE_MODULE", busy_file)
+    fractions = _fake_cuda(monkeypatch, free_mib=12000.0)
+    with pytest.raises(RuntimeError, match="busy"):
+        run.GpuGuard(torch.device("cuda:0"), 4300, "test").__enter__()
+    assert fractions == []

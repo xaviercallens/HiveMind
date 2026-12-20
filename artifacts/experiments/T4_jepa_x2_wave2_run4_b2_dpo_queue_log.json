@@ -1,0 +1,230 @@
+{
+ "started_unix": 1797759845.339893,
+ "deadline_unix": 1797772445.339893,
+ "hours": 3.5,
+ "jobs": [
+  {
+   "name": "wave2_step1_run4_preflight_dry_run",
+   "argv": [
+    "scripts/run_jepa_leanlm_run4_order_sensitive_t4.py",
+    "--arm",
+    "treatment",
+    "--pool-mode",
+    "mean_last_hybrid",
+    "--steps",
+    "1000",
+    "--trap-neg-ratio",
+    "0.5",
+    "--out-dir",
+    "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/wave2_run4_order_sensitive",
+    "--dry-run"
+   ],
+   "start_unix": 1797759845.3407118,
+   "status": "ok",
+   "returncode": 0,
+   "seconds": 5.0,
+   "log_tail": [
+    "    \"eval_traps\": 192,",
+    "    \"max_cve_dpo_drop\": 0.02,",
+    "    \"max_dual_prose_nll_delta\": 0.005,",
+    "    \"wave2_overall_auroc_min\": 0.72,",
+    "    \"wave2_tactic_reverse_min\": 0.65",
+    "  },",
+    "  \"schema\": \"hivemind.jepa_leanlm.run4_order_sensitive_plan/1\",",
+    "  \"steps\": 1000,",
+    "  \"symmetry_probe\": {",
+    "    \"mean_pool_reversal_l2\": 1.8265724577304354e-07,",
+    "    \"mode\": \"mean_last_hybrid\",",
+    "    \"order_sensitive_reversal_l2\": 0.908294677734375",
+    "  },",
+    "  \"trap_neg_ratio\": 0.5",
+    "}"
+   ]
+  },
+  {
+   "name": "wave2_step2_quantum_b2_r0_honest_auroc_t4",
+   "argv": [
+    "scripts/build_jepa_x2_oracle_candidates.py",
+    "--domain",
+    "quantum",
+    "--bank",
+    "b2",
+    "--out",
+    "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/wave2_quantum_b2_r0_honest_auroc.json"
+   ],
+   "status": "skipped (output exists)"
+  },
+  {
+   "name": "wave2_step3_bio_b2_r0_honest_auroc_t4",
+   "argv": [
+    "scripts/build_jepa_x2_oracle_candidates.py",
+    "--domain",
+    "bio",
+    "--bank",
+    "b2",
+    "--out",
+    "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/wave2_bio_b2_r0_honest_auroc.json"
+   ],
+   "status": "skipped (output exists)"
+  },
+  {
+   "name": "wave2_step4_rust_nearmiss_dpo_t4",
+   "argv": [
+    "scripts/train_jepa_x2_nearmiss_dpo_t4.py",
+    "--domain",
+    "rust_verus",
+    "--candidates",
+    "artifacts/experiments/E_JEPAX2_RUST_CANDIDATES_2026-12-16.json",
+    "--output-dir",
+    "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/wave2_rust_nearmiss_dpo",
+    "--scale",
+    "7b",
+    "--mode",
+    "norm_dpo",
+    "--allow-small-val",
+    "--max-gpu-seconds",
+    "2400"
+   ],
+   "start_unix": 1797759850.3433845,
+   "status": "ok",
+   "returncode": 0,
+   "seconds": 795.0,
+   "log_tail": [
+    "Loading weights:  94%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258d| 318/339 [06:45<00:46,  2.20s/it]",
+    "Loading weights:  95%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258d| 321/339 [06:46<00:21,  1.21s/it]",
+    "Loading weights:  95%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258c| 323/339 [06:46<00:15,  1.01it/s]",
+    "Loading weights:  96%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258c| 324/339 [06:47<00:14,  1.04it/s]",
+    "Loading weights:  96%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258c| 326/339 [06:47<00:08,  1.50it/s]",
+    "Loading weights:  97%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258b| 328/339 [06:52<00:12,  1.16s/it]",
+    "Loading weights:  97%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258b| 329/339 [06:56<00:17,  1.79s/it]",
+    "Loading weights:  97%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258b| 330/339 [07:01<00:21,  2.36s/it]",
+    "Loading weights:  99%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258a| 334/339 [07:02<00:05,  1.18s/it]",
+    "Loading weights:  99%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2589| 336/339 [07:02<00:02,  1.04it/s]",
+    "Loading weights: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2589| 338/339 [07:03<00:00,  1.43it/s]",
+    "Loading weights: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 339/339 [07:03<00:00,  1.25s/it]",
+    "/mnt/disks/disk-socrateai-local-1/offload_from_boot/autoevolve-venv/lib/python3.11/site-packages/peft/utils/save_and_load.py:300: UserWarning: Could not find a config file in Qwen/Qwen2.5-Coder-7B-Instruct - will assume that the vocabulary was not modified.",
+    "  warnings.warn(",
+    "Saved adapter to /mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/wave2_rust_nearmiss_dpo/jepa_rust_verus_norm_dpo_7b_adapter (receipt_sha256=d88de0b559c370fa...)"
+   ]
+  },
+  {
+   "name": "wave2_step5_bio_b2_nearmiss_dpo_t4",
+   "argv": [
+    "scripts/train_jepa_x2_nearmiss_dpo_t4.py",
+    "--domain",
+    "bio",
+    "--candidates",
+    "artifacts/experiments/E_JEPAX2_BIO_B2_ONCOLOGY_CANDIDATES_2026-12-18.json",
+    "--output-dir",
+    "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/wave2_bio_nearmiss_dpo",
+    "--scale",
+    "7b",
+    "--mode",
+    "norm_dpo",
+    "--allow-small-val",
+    "--max-gpu-seconds",
+    "2400"
+   ],
+   "start_unix": 1797760645.394002,
+   "status": "ok",
+   "returncode": 0,
+   "seconds": 755.0,
+   "log_tail": [
+    "Loading weights:  83%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258e | 280/339 [00:21<00:03, 17.72it/s]",
+    "Loading weights:  83%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258e | 282/339 [00:22<00:04, 13.00it/s]",
+    "Loading weights:  85%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258d | 288/339 [00:22<00:02, 17.43it/s]",
+    "Loading weights:  86%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258c | 292/339 [00:22<00:02, 16.91it/s]",
+    "Loading weights:  87%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258b | 295/339 [00:23<00:03, 12.58it/s]",
+    "Loading weights:  90%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2589 | 304/339 [00:23<00:02, 16.70it/s]",
+    "Loading weights:  91%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588 | 307/339 [00:23<00:02, 13.04it/s]",
+    "Loading weights:  93%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258e| 316/339 [00:24<00:01, 17.07it/s]",
+    "Loading weights:  94%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258d| 319/339 [00:24<00:01, 13.50it/s]",
+    "Loading weights:  97%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258b| 328/339 [00:24<00:00, 17.43it/s]",
+    "Loading weights:  97%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258b| 330/339 [00:25<00:00, 12.94it/s]",
+    "Loading weights: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 339/339 [00:25<00:00, 13.29it/s]",
+    "/mnt/disks/disk-socrateai-local-1/offload_from_boot/autoevolve-venv/lib/python3.11/site-packages/peft/utils/save_and_load.py:300: UserWarning: Could not find a config file in Qwen/Qwen2.5-Coder-7B-Instruct - will assume that the vocabulary was not modified.",
+    "  warnings.warn(",
+    "Saved adapter to /mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/wave2_bio_nearmiss_dpo/jepa_bio_norm_dpo_7b_adapter (receipt_sha256=733e0f27ff280923...)"
+   ]
+  },
+  {
+   "name": "wave2_step6_quantum_b2_nearmiss_dpo_t4",
+   "argv": [
+    "scripts/train_jepa_x2_nearmiss_dpo_t4.py",
+    "--domain",
+    "quantum",
+    "--candidates",
+    "artifacts/experiments/E_JEPAX2_QUANTUM_B2_CANDIDATES_2026-12-18.json",
+    "--output-dir",
+    "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/wave2_quantum_nearmiss_dpo",
+    "--scale",
+    "7b",
+    "--mode",
+    "norm_dpo",
+    "--allow-small-val",
+    "--max-gpu-seconds",
+    "2400"
+   ],
+   "start_unix": 1797761400.4173987,
+   "status": "ok",
+   "returncode": 0,
+   "seconds": 525.0,
+   "log_tail": [
+    "Loading weights:  80%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2589  | 271/339 [00:24<00:06, 10.49it/s]",
+    "Loading weights:  83%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258e | 280/339 [00:24<00:03, 14.88it/s]",
+    "Loading weights:  83%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258e | 282/339 [00:25<00:05, 11.37it/s]",
+    "Loading weights:  86%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258c | 292/339 [00:25<00:02, 16.36it/s]",
+    "Loading weights:  87%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258b | 294/339 [00:26<00:03, 12.39it/s]",
+    "Loading weights:  90%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2589 | 304/339 [00:26<00:02, 17.11it/s]",
+    "Loading weights:  90%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588 | 306/339 [00:26<00:02, 12.76it/s]",
+    "Loading weights:  93%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258e| 316/339 [00:27<00:01, 17.37it/s]",
+    "Loading weights:  94%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258d| 318/339 [00:27<00:01, 12.80it/s]",
+    "Loading weights:  97%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258b| 328/339 [00:27<00:00, 17.38it/s]",
+    "Loading weights:  97%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258b| 330/339 [00:28<00:00, 13.01it/s]",
+    "Loading weights: 100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 339/339 [00:28<00:00, 11.88it/s]",
+    "/mnt/disks/disk-socrateai-local-1/offload_from_boot/autoevolve-venv/lib/python3.11/site-packages/peft/utils/save_and_load.py:300: UserWarning: Could not find a config file in Qwen/Qwen2.5-Coder-7B-Instruct - will assume that the vocabulary was not modified.",
+    "  warnings.warn(",
+    "Saved adapter to /mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/wave2_quantum_nearmiss_dpo/jepa_quantum_norm_dpo_7b_adapter (receipt_sha256=7f41b86a3a8b8fb8...)"
+   ]
+  },
+  {
+   "name": "wave2_step7_dream_phase_a_dry_run_check",
+   "argv": [
+    "scripts/run_dream_nocturnal_pilot_t4.py",
+    "--phase",
+    "self_learn",
+    "--domain",
+    "python",
+    "--output-dir",
+    "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/wave2_dream_phase_a_dryrun"
+   ],
+   "start_unix": 1797761925.434422,
+   "status": "exit 2",
+   "returncode": 2,
+   "seconds": 5.0,
+   "log_tail": [
+    "BLOCKED_INSUFFICIENT_TRACES: kept 0 < required 24 ({\"dropped_domain_mismatch\": 0, \"dropped_duplicate\": 0, \"dropped_incomplete_or_identical\": 0, \"dropped_teacher_in_self_learn\": 0, \"dropped_teacher_ratio_cap\": 0, \"dropped_unknown_source\": 0, \"dropped_unverified\": 0, \"input_rows\": 0, \"student_kept\": 0, \"teacher_kept\": 0, \"total_kept\": 0})."
+   ]
+  },
+  {
+   "name": "wave2_step8_refresh_4h_progress_report",
+   "argv": [
+    "scripts/generate_4h_jepa_x2_progress_report.py"
+   ],
+   "start_unix": 1797761930.4746318,
+   "status": "ok",
+   "returncode": 0,
+   "seconds": 5.0,
+   "log_tail": [
+    "Wrote /home/callensxavier_gmail_com/HiveMind/.claude/worktrees/gwh12-t4-live/docs/reports/JEPA_X2_PROGRESS_REPORT_LATEST.md and /home/callensxavier_gmail_com/HiveMind/.claude/worktrees/gwh12-t4-live/artifacts/reports/JEPA_X2_4H_STATUS_LATEST.json (sha256=1c97f19a19a469d2...)"
+   ]
+  }
+ ],
+ "gpu_samples": 0,
+ "gpu_util_mean_pct": null,
+ "gpu_util_by_job": {},
+ "gpu_mem_peak_gib": null,
+ "gpu_trace": [],
+ "finished_unix": 1797761935.4761777,
+ "wall_hours": 0.581
+}

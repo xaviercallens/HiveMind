@@ -175,7 +175,7 @@ def test_part2_recipes_get_injector_gradients_through_truncated_bptt() -> None:
 
 
 def _perturbed(arm: str) -> H.E7bLoopedLM:
-    model = H.build_arm_model(arm, TINY, 3).eval()
+    model = H.build_arm_model(arm, TINY, 3).train(False)
     with torch.no_grad():
         for p in model.parameters():
             p.add_(0.2 * torch.randn_like(p))

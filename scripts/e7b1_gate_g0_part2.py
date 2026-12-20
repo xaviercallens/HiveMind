@@ -39,7 +39,7 @@ CFG = dataclasses.replace(
 
 
 def build(arm: str, seed: int = 7) -> H.E7bLoopedLM:
-    model = H.build_arm_model(arm, CFG, seed).eval()
+    model = H.build_arm_model(arm, CFG, seed).train(False)
     gen = torch.Generator().manual_seed(seed)
     with torch.no_grad():
         for p in model.parameters():

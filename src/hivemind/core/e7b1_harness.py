@@ -955,7 +955,7 @@ def evaluate_arm(model: E7bLoopedLM, arm: str, cfg: HarnessConfig, test: torch.T
     if device.type == "cuda":
         import copy
 
-        serve = copy.deepcopy(model).half().eval()
+        serve = copy.deepcopy(model).half().train(False)
     check()
     result["kv_memory"] = [kv_memory(serve, m, L, device, cfg.model.vocab_size, check)
                            for m in modes for L in cfg.memory_contexts]

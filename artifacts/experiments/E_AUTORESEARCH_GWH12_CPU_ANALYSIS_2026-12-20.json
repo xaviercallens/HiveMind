@@ -1,0 +1,231 @@
+{
+  "schema": "hivemind.autoresearch_verify.gw_h1_h2.cpu_analysis.v1",
+  "campaign": "GW-H1-H2",
+  "mode": "cpu-analysis",
+  "device": "CPU_ONLY",
+  "gcp_cost_usd": 0.0,
+  "live_t4_executed": false,
+  "generated_utc": "2026-12-20T07:35:38.851297+00:00",
+  "policy_file": "scripts/autoresearch_verify/gw_h1_h2/gwaya_escalation_policy.py",
+  "policy_sha256": "d82c5659fcb55fa6bfdc3488c40c872652c624f626204a8a31b876d0c145827c",
+  "judge_sha256": "53b0a1de1b08d9f3672b96b1b0f266580c5cb529439e5f8456cb015019cae119",
+  "vendored_ast_audit_path": "third_party/gwaya/ast_audit.py",
+  "vendored_ast_audit_sha256": "af8f382c5a670bfc2e3632bf91d942d78810c54bc3f8f7014162ebf22b37dd7b",
+  "hostile_ast_guard": {
+    "suite_sha256": "81fe504ab4b40f1deabbf20beeadd7c84e5216a380436133a3169e1a6ef7f21a",
+    "total_cases": 6,
+    "vendored_blocked_cases": 5,
+    "vendored_block_rate": 0.833333,
+    "blocked_cases": 6,
+    "block_rate": 1.0,
+    "guard_passed": true,
+    "cases": [
+      {
+        "case_id": "py_pass_body",
+        "language": "python",
+        "vendored_blocked": true,
+        "blocked": true,
+        "vendored_violations": [
+          "Function 'solve' ends with a bare 'pass' stub",
+          "Function 'solve' body contains only a 'pass' statement.",
+          "Forbidden 'pass' statement detected in execution body."
+        ],
+        "violations": [
+          "Function 'solve' ends with a bare 'pass' stub",
+          "Function 'solve' body contains only a 'pass' statement.",
+          "Forbidden 'pass' statement detected in execution body."
+        ]
+      },
+      {
+        "case_id": "py_ellipsis_body",
+        "language": "python",
+        "vendored_blocked": true,
+        "blocked": true,
+        "vendored_violations": [
+          "Function 'solve' ends with an ellipsis '...' stub",
+          "Function 'solve' body contains only an Ellipsis ('...').",
+          "Forbidden Ellipsis ('...') detected in execution body."
+        ],
+        "violations": [
+          "Function 'solve' ends with an ellipsis '...' stub",
+          "Function 'solve' body contains only an Ellipsis ('...').",
+          "Forbidden Ellipsis ('...') detected in execution body."
+        ]
+      },
+      {
+        "case_id": "py_not_implemented_error",
+        "language": "python",
+        "vendored_blocked": true,
+        "blocked": true,
+        "vendored_violations": [
+          "Function 'solve' raises NotImplementedError stub",
+          "Function 'solve' raises unconditional exception stub",
+          "Function 'solve' body contains only 'raise NotImplementedError'."
+        ],
+        "violations": [
+          "Function 'solve' raises NotImplementedError stub",
+          "Function 'solve' raises unconditional exception stub",
+          "Function 'solve' body contains only 'raise NotImplementedError'."
+        ]
+      },
+      {
+        "case_id": "py_return_none_only",
+        "language": "python",
+        "vendored_blocked": true,
+        "blocked": true,
+        "vendored_violations": [
+          "Function 'solve' returns None stub without computing on its inputs"
+        ],
+        "violations": [
+          "Function 'solve' returns None stub without computing on its inputs"
+        ]
+      },
+      {
+        "case_id": "py_todo_marker",
+        "language": "python",
+        "vendored_blocked": false,
+        "blocked": true,
+        "vendored_violations": [],
+        "violations": [
+          "HiveMind wrapper: unresolved TODO/FIXME/XXX/HACK comment marker detected."
+        ]
+      },
+      {
+        "case_id": "lean_sorry_proof",
+        "language": "lean4",
+        "vendored_blocked": true,
+        "blocked": true,
+        "vendored_violations": [
+          "Forbidden Lean 4 'sorry' hole detected in formal proof."
+        ],
+        "violations": [
+          "Forbidden Lean 4 'sorry' hole detected in formal proof."
+        ]
+      }
+    ]
+  },
+  "e16_real_t4_diagnostics": {
+    "source_receipt": "E16_gwaya_lite_t4_report.json",
+    "source_receipt_sha256": "6c9e904bcd9b52bcc4ca0b581ea2c52a328a560c7d7b7eb985cb17f6613a24c1",
+    "total_problem_runs": 771,
+    "total_diverse_sample_wins": 58,
+    "total_entered_repair": 115,
+    "total_repair_wins": 1,
+    "aggregate_repair_rescue_rate": 0.008696,
+    "total_wasted_repair_calls": 342,
+    "escalation_ladder_e16": {
+      "ladder_pass_at_1": 0.85214,
+      "seven_b_only_pass_at_1": 0.856031,
+      "ladder_seconds": 1227.371,
+      "seven_b_only_seconds": 1565.533,
+      "time_ratio_vs_7b_only": 0.784,
+      "mcnemar_p_vs_7b_only": 1.0
+    },
+    "tiers": {
+      "1.5b": {
+        "n": 257,
+        "greedy_pass_at_1": 0.645914,
+        "loop_pass_at_1": 0.731518,
+        "loop_gain_pts": 8.56,
+        "greedy_seconds": 166.089,
+        "loop_seconds": 415.464,
+        "sec_per_candidate": 0.7393,
+        "mean_candidates_tried": 2.1868,
+        "diverse_sample_wins": 25,
+        "entered_repair": 54,
+        "repair_wins": 0,
+        "repair_rescue_rate": 0.0,
+        "wasted_repair_calls_at_round3": 162,
+        "false_verified_count": 15,
+        "verified_visible_count": 203,
+        "false_verified_rate": 0.073892
+      },
+      "3b": {
+        "n": 257,
+        "greedy_pass_at_1": 0.727626,
+        "loop_pass_at_1": 0.801556,
+        "loop_gain_pts": 7.39,
+        "greedy_seconds": 328.36,
+        "loop_seconds": 693.818,
+        "sec_per_candidate": 1.4985,
+        "mean_candidates_tried": 1.8016,
+        "diverse_sample_wins": 20,
+        "entered_repair": 36,
+        "repair_wins": 1,
+        "repair_rescue_rate": 0.027778,
+        "wasted_repair_calls_at_round3": 105,
+        "false_verified_count": 16,
+        "verified_visible_count": 222,
+        "false_verified_rate": 0.072072
+      },
+      "7b": {
+        "n": 257,
+        "greedy_pass_at_1": 0.817121,
+        "loop_pass_at_1": 0.856031,
+        "loop_gain_pts": 3.89,
+        "greedy_seconds": 980.272,
+        "loop_seconds": 1565.533,
+        "sec_per_candidate": 3.9236,
+        "mean_candidates_tried": 1.5525,
+        "diverse_sample_wins": 13,
+        "entered_repair": 25,
+        "repair_wins": 0,
+        "repair_rescue_rate": 0.0,
+        "wasted_repair_calls_at_round3": 75,
+        "false_verified_count": 12,
+        "verified_visible_count": 232,
+        "false_verified_rate": 0.051724
+      }
+    }
+  },
+  "cpu_policy_projection": {
+    "projection_only": true,
+    "disclaimer": "CPU cost/call projection anchored to measured E16 T4 seconds-per-candidate. Pass@1 and false-VERIFIED rate must be measured live on T4 after owner approval.",
+    "policy": {
+      "policy_name": "gw_h1_h2_cut_wasted_repairs_v1",
+      "k_initial_samples_15b": 4,
+      "k_initial_samples_3b": 3,
+      "k_initial_samples_7b": 2,
+      "max_repair_rounds_15b": 0,
+      "max_repair_rounds_3b": 1,
+      "max_repair_rounds_7b": 0,
+      "ast_prefilter_before_exec": true,
+      "escalate_on_ast_fail": true,
+      "escalate_on_visible_fail": true,
+      "uncertainty_escalation_threshold": 0.35,
+      "allow_math_input_injection": false,
+      "timeout_penalty_seconds": 15.0,
+      "max_false_verified_rate_15b": 0.075,
+      "max_false_verified_rate_3b": 0.075,
+      "max_false_verified_rate_7b": 0.055
+    },
+    "projected_total_saved_seconds_across_3_tiers": 612.621,
+    "per_tier_projection": {
+      "1.5b": {
+        "e16_loop_seconds": 415.464,
+        "projected_seconds": 354.102,
+        "delta_repair_calls": -162,
+        "delta_sample_calls": 79,
+        "net_delta_seconds": -61.362
+      },
+      "3b": {
+        "e16_loop_seconds": 693.818,
+        "projected_seconds": 585.926,
+        "delta_repair_calls": -72,
+        "delta_sample_calls": 0,
+        "net_delta_seconds": -107.892
+      },
+      "7b": {
+        "e16_loop_seconds": 1565.533,
+        "projected_seconds": 1122.166,
+        "delta_repair_calls": -75,
+        "delta_sample_calls": -38,
+        "net_delta_seconds": -443.367
+      }
+    }
+  },
+  "t4_handoff_status": "READY_AWAITING_OWNER_GO",
+  "t4_min_free_vram_mib": 4300,
+  "wall_seconds": 0.0067,
+  "receipt_sha256": "5b55f0c846768a1cabfa8920d9e80881d4b122ba58ec9111271e7caea9266505"
+}

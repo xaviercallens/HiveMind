@@ -30,3 +30,18 @@ Verdict: **MET**. Held-out: 22 clusters never trained on (63 valid / 119 near-mi
 | length-matched subset (72 items) | 0.896 vs 0.746 | +0.150 [+0.103, +0.187] |
 
 Length explains almost nothing here (length-only AUROC 0.535). Same limits as above: one seed, ranking not generation.
+
+## Bio (B2 oncology), same settings plus `--grad-checkpoint`, 14:58-15:20 UTC
+
+Two earlier attempts were stopped by the 4,300 MiB VRAM floor (3,779 and 3,815 MiB free); with gradient checkpointing
+(same gradients, #1223) the minimum free VRAM was 7,979 MiB. Verdict: **MET**. Held-out: 23 clusters (137 valid / 94 near-miss).
+
+| comparison | AUROC | delta (95 % CI) |
+|---|---|---|
+| adapter vs base | 0.726 vs 0.492 | +0.234 [+0.169, +0.314] |
+| adapter vs length-only score | 0.726 vs 0.540 | +0.186 [+0.087, +0.328] |
+| length-matched subset (134 items) | | +0.131 [+0.059, +0.229] |
+
+## Summary of the three domains
+All three adapters trained with prompts pass the held-out gate; the same pipeline without prompts (Wave-2B) could not be evaluated.
+One seed each; ranking of candidates, not generation; not checked against lean4 / biolm / seclm regressions.

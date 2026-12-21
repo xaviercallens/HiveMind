@@ -214,3 +214,16 @@ python scripts/e7b1_run.py analyze-e7b2 --runs <out>
 ## 9. Amendments
 
 None.
+
+### Amendment 1 (owner decisions, 2026-12-21)
+
+The text above this heading is unchanged. SHA-256 of the whole file before this amendment: `01c021bb909a8b01d24c23f49ae079bb8ade1870d5d60f4610f2606de94e9d43`. No run has started; nothing has run on GPU.
+
+Owner decisions (« oui accord » on the proposals, then the model size corrected to « 120M »):
+
+- **Model:** the same 120M model as E7b-1 (existing `120m` profile: hidden 1,024, FFN 3,072, 16 heads, vocab 32,000, untied embeddings): 121,134,080 parameters for A and B (equal shapes), 120,083,456 for C. No 150M profile exists in the harness.
+- **Design D2:** stage 1 = A,B x seeds {1,2} + C x seed {1}; seed 3 for A and B only if both stage-1 seeds satisfy `d_s <= -δ`; early stop (K1) **on**.
+- **Margin:** δ = 0.02 log-PPL. **Test set:** the same 384 E7b-1 test sequences. **Tokens:** 100M per run, one epoch (3,051 steps of 32,768 tokens; micro-batch 4 x grad-accum 8). **OrthoInj:** unchanged (Amendment 2 of the E7b pre-registration).
+- **Evaluation overhead (O-7):** measured on the first run; the 5 % figure above is an assumption until then.
+- **Start:** only from a frozen checkout of the branch that fixes the CUDA RNG-resume bug (`feat/x3-g0pp-and-e7b-resume-fix`, not merged at this date); not before.
+- **Hours** (from the measured E7b-1 120M step times, 3.3 s/step for A/B and 1.77 s/step for C): stage 1 **12.7 h** training, 13.3 h with the assumed 5 % overhead; with seed 3 **18.3 h** / 19.2 h. Kill criterion K4 limits: 15.9 h (stage 1) and 22.9 h (with seed 3).

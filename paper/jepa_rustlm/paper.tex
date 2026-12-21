@@ -79,7 +79,7 @@ prose-drift measurement, and the zero-forgetting figures above do not apply to i
 
 \textbf{Held-out evaluation.} 22 task clusters never trained on (63 valid / 119 near-miss candidates); score = mean
 per-token log-probability of the code given the prompt; cluster bootstrap, 10{,}000 resamples. Verdict of the
-pre-stated gate: \texttt{MET}.
+pre-stated gate for this single-seed run: \texttt{MET} (not reproduced on corrected data; see the replication paragraph below).
 \begin{center}
 \begin{tabular}{lll}
 \toprule
@@ -99,6 +99,8 @@ refers to the adapter registry only). The same pipeline run earlier that day wit
 
 Length explains almost nothing here (length-only AUROC $0.535$). One held-out item was dropped as a near-duplicate of
 training data. The bootstrap resamples all 26 held-out clusters; 22 of them contain both valid and near-miss candidates (the count the 12-cluster floor uses), the other 4 contain one class only.
+
+\textbf{Replication on corrected data (21 December 2026).} On 21 December 2026 the quantum and bio adapters were retrained on corrected data (length bias removed, no held-out cluster of the second wave used in training) and the held-out gate returned \texttt{NOT\_MET} in both (quantum: $+0.107$ over base [$0.019, 0.198$], $-0.053$ vs a length-only score [$-0.195, 0.107$]; bio: $+0.006$ [$-0.081, 0.096$]). \textbf{rust\_verus was not re-run}, so the result above is unreplicated. Because the two domains that were re-run did not reproduce their 20 December gains, the $+0.141$ over base reported here should be read as a single-seed result on data that may carry a length shortcut and overlap with held-out tasks, not as a confirmed improvement. The limits stand: ranking, not generation; one seed; no regression check. \emph{Source:} \texttt{docs/JEPA\_X2\_DPO\_V2\_REPLICATION\_2026-12-21.md}.
 
 \section{Public \& Hugging Face Datasets}
 \begin{itemize}

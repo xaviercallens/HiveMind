@@ -34,6 +34,7 @@ import torch
 
 from hivemind.core import e7b1_corpus as corpus_mod
 from hivemind.core import e7b1_harness as H
+from hivemind.core import e7b2_plan
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA_ROOT = Path("/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/e7b1")
@@ -168,7 +169,47 @@ def cmd_prepare(args: argparse.Namespace) -> int:
     return 0
 
 
+MODEL_SIZES = {  # §4.1: 120M-350M. "120m" is the harness default; "350m" is not memory-tested on the T4.
+    "120m": H.ModelConfig(),
+    "350m": H.ModelConfig(hidden_size=2048, intermediate_size=6144, num_attention_heads=32, num_key_value_heads=32),
+}
+
+
+def config_from_args(args: argparse.Namespace, tokens_per_run: int | None) -> H.HarnessConfig:
+    """Profile + optional E7b-2 overrides (`--model-size`, `--micro-batch`, `--grad-accum`). Tokens per step
+    must stay 32,768 unless the owner changes the pre-registration."""
+    over: dict = {}
+    if tokens_per_run is not None:
+        over["tokens_per_run"] = tokens_per_run
+    if getattr(args, "model_size", None):
+        over["model"] = MODEL_SIZES[args.model_size]
+    if getattr(args, "micro_batch", None):
+        over["micro_batch"] = args.micro_batch
+    if getattr(args, "grad_accum", None):
+        over["grad_accum"] = args.grad_accum
+    cfg = H.profile(args.profile, **over)
+    if args.profile == "prereg" and cfg.tokens_per_step != H.PREREG_PROFILE.tokens_per_step:
+        raise SystemExit(f"tokens per step is {cfg.tokens_per_step}; the plan keeps {H.PREREG_PROFILE.tokens_per_step} "
+                         "(micro-batch x grad-accum x seq-len)")
+    return cfg
+
+
+def parse_arms_seeds(arms: str, seeds: str) -> tuple[tuple[str, ...], tuple[int, ...]]:
+    arm_t = tuple(a for a in arms.split(",") if a)
+    if not arm_t or any(a not in H.ARMS for a in arm_t):
+        raise SystemExit(f"--arms must be a comma list from {H.ARMS}, got {arms!r}")
+    try:
+        seed_t = tuple(int(x) for x in seeds.split(",") if x)
+    except ValueError as exc:
+        raise SystemExit(f"--seeds must be a comma list of integers, got {seeds!r}") from exc
+    if not seed_t or len(set(seed_t)) != len(seed_t):
+        raise SystemExit("--seeds must be non-empty and without repeats")
+    return arm_t, seed_t
+
+
 def plan_report(cfg: H.HarnessConfig) -> dict:
+    from transformers import Qwen2ForCausalLM  # noqa: F401  (import before the meta-device context: a lazy first import inside it fails)
+
     with torch.device("meta"):
         counts = {arm: H.param_counts(H.build_arm_model(arm, cfg, 1, "meta")) for arm in H.ARMS}
     return {"profile": cfg.profile, "tokens_per_run": cfg.tokens_per_run, "tokens_per_step": cfg.tokens_per_step,
@@ -177,8 +218,19 @@ def plan_report(cfg: H.HarnessConfig) -> dict:
 
 
 def cmd_plan(args: argparse.Namespace) -> int:
-    cfg = H.profile(args.profile, tokens_per_run=args.tokens_per_run)
-    print(json.dumps(plan_report(cfg), indent=1))
+    cfg = config_from_args(args, args.tokens_per_run)
+    report = plan_report(cfg)
+    arms, seeds = parse_arms_seeds(args.arms, args.seeds)
+    report["measured_plan"] = {"arms": arms, "seeds": seeds, **e7b2_plan.plan_hours(cfg, arms, seeds)}
+    print(json.dumps(report, indent=1))
+    return 0
+
+
+def cmd_analyze_e7b2(args: argparse.Namespace) -> int:
+    """E7b-2 primary statistic from finished eval receipts (CPU only)."""
+    a, b = (e7b2_plan.load_terminal_nll(args.runs, arm) for arm in ("A", "B"))
+    stat = e7b2_plan.primary_statistic(a, b, delta=args.delta, resamples=args.resamples)
+    print(json.dumps({"statistic": stat, "verdict": e7b2_plan.primary_verdict(stat)}, indent=1))
     return 0
 
 
@@ -320,15 +372,14 @@ def cmd_run(args: argparse.Namespace) -> int:
     if args.tokens_per_run is None:
         raise SystemExit("--tokens-per-run is required: the pre-registration's >= 100M tokens and the 3.5 h cap "
                          "conflict (Amendment 2 recommends 33,300,000; docs/E7B1_HARNESS_OWNER_CHOICES.md, O-1)")
-    cfg = H.profile(args.profile, tokens_per_run=args.tokens_per_run)
-    central = H.estimate_hours(cfg, TFLOPS_ASSUMPTIONS[1])["total_hours"]
+    cfg = config_from_args(args, args.tokens_per_run)
+    arms, seeds = parse_arms_seeds(args.arms, args.seeds)
+    central = H.estimate_hours(cfg, TFLOPS_ASSUMPTIONS[1], arms=arms, seeds=len(seeds))["total_hours"]
     if central > args.max_estimated_hours and not args.owner_approved_over_budget:
         raise SystemExit(f"estimated {central:.1f} h (at {TFLOPS_ASSUMPTIONS[1]} TFLOPS) exceeds "
                          f"--max-estimated-hours {args.max_estimated_hours}; pass --owner-approved-over-budget "
                          "only with the owner's written approval")
     out = H.check_output_dir(args.out)
-    arms = tuple(args.arms.split(","))
-    seeds = tuple(int(s) for s in args.seeds.split(","))
     window = RunWindow(args.window_utc) if args.window_utc else None
     manifest = corpus_mod.verify_corpus(args.corpus)
     need = cfg.total_steps * cfg.tokens_per_step
@@ -406,6 +457,11 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("plan")
     p.add_argument("--profile", default="prereg")
     p.add_argument("--tokens-per-run", type=int, default=H.PREREG_PROFILE.tokens_per_run)
+    p.add_argument("--arms", default=",".join(H.ARMS))
+    p.add_argument("--seeds", default=",".join(map(str, H.SEEDS)))
+    p.add_argument("--model-size", choices=sorted(MODEL_SIZES), default=None)
+    p.add_argument("--micro-batch", type=int, default=None)
+    p.add_argument("--grad-accum", type=int, default=None)
     p.set_defaults(func=cmd_plan)
     p = sub.add_parser("run")
     p.add_argument("--profile", default="prereg")
@@ -414,6 +470,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--out", default=str(DATA_ROOT / "runs"))
     p.add_argument("--arms", default=",".join(H.ARMS))
     p.add_argument("--seeds", default=",".join(map(str, H.SEEDS)))
+    p.add_argument("--model-size", choices=sorted(MODEL_SIZES), default=None)
+    p.add_argument("--micro-batch", type=int, default=None)
+    p.add_argument("--grad-accum", type=int, default=None)
     p.add_argument("--max-estimated-hours", type=float, default=3.5)
     p.add_argument("--owner-approved-over-budget", action="store_true")
     p.add_argument("--window-utc", default=None, help="daily run window, e.g. 07:00-16:30 (hard stop)")
@@ -421,6 +480,11 @@ def main(argv: list[str] | None = None) -> int:
                    help="start even if the central estimate exceeds the time left in the window")
     p.add_argument("--dry-run", action="store_true", help="validate everything and print the plan; no GPU")
     p.set_defaults(func=cmd_run)
+    p = sub.add_parser("analyze-e7b2")
+    p.add_argument("--runs", required=True, help="directory with eval_A/B_seed*.json receipts")
+    p.add_argument("--delta", type=float, default=e7b2_plan.DEFAULT_DELTA)
+    p.add_argument("--resamples", type=int, default=10_000)
+    p.set_defaults(func=cmd_analyze_e7b2)
     p = sub.add_parser("smoke")
     p.add_argument("--out", default=str(DATA_ROOT))
     p.add_argument("--synthetic", action="store_true", help="skip local sources, use random tokens")

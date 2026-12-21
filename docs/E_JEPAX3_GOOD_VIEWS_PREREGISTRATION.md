@@ -168,3 +168,27 @@ split are reported. If validation or test falls below 96 classes, the verdict is
 
 **A5. Unchanged.** Hypotheses, arms, metrics, statistics, G1 to G4, the X3-0 precondition (X3-2 stays NOT RUN until the X3-0 baseline
 exists), seeds, splits by class and family instance, scoring validation once and test once. No other setting may change after G0' is computed.
+
+### Amendment 2 (2026-12-21): a stricter anti-degeneracy gate, G0''
+
+Written by Claude Code at the owner's request ("oui", to drafting it), before any quantity defined here has been computed. Previous SHA-256 of this file:
+`68e296bdb566a3c49e4f88a0787a6038c4da713e5f80939f399c3a9b51f0407a`. The text above this heading is unchanged. It needs the owner's review before the X3-2 "go".
+
+**Why.** Amendment 1's G0' passes with delta' = 0.879, but each family component is a complete weighted graph (1.0 within a class, 0.3 across classes), so
+its algebraic connectivity is large by construction: G0' only rules out fragmented components. The purpose of an anti-degeneracy gate is different: to
+check that the task is not solvable from surface statistics, in which case a retrieval gain of arm A over arms B and C would say little about "good views".
+
+**What is already known.** Nothing about the quantity below has been computed on this data.
+
+**A6. G0'' = G0' AND the surface-baseline condition S.** All of the following are computed on the **validation** split only (never test), with the
+renderings left after Amendment 1 (A3, A4):
+- *Baseline 1 (character n-grams).* L2-normalised TF-IDF vectors over character 3- to 5-grams of each rendering; cosine retrieval of the other renderings of a query's class among all validation renderings, R@1 as defined in section 4.5 (per-class mean of query hits).
+- *Baseline 2 (gate multiset).* The multiset of gate names of each rendering (parsed from the text), L2-normalised counts, same retrieval.
+- *Baseline 3 (nuisance only).* The same retrieval using only the language (OpenQASM or Python), the number of qubits and the token length bucket (quartiles of the train split) as a one-hot vector.
+- **Condition S:** max(R@1 of baselines 1, 2) **<= 0.70** and R@1 of baseline 3 **<= 0.10**. The first bound leaves at least 0.30 of headroom above what surface statistics already retrieve, so that the G1 margin (+0.10) is reachable and means something; the second excludes nuisance features as a shortcut.
+- If S fails the verdict is NOT RUN, as for G0 and G0'. The values, thresholds and splits are not changed afterwards, and no view generation or filter is tuned to pass.
+- The three R@1 values are written into the X3-2 receipt whatever the outcome, and reported next to the trained arms.
+
+**A7. Reading of a pass.** G0'' is a necessary condition for an interpretable result, not evidence for the hypothesis. A trained arm A is expected to be compared with the surface baselines too: R@1(A) must exceed the best surface baseline by at least 0.10 for G1 to count as a gain over surface statistics (reported; the gates G1 to G4 of section 5 are unchanged).
+
+**A8. Unchanged.** Everything in Amendment 1 (A1 to A5), hypotheses, arms, statistics, G1 to G4, the X3-0 precondition, seeds and splits.

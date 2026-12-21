@@ -77,7 +77,7 @@ prose-drift measurement, and the zero-forgetting figures above do not apply to i
 
 \textbf{Held-out evaluation.} 23 task clusters never trained on (122 valid / 62 near-miss candidates); score = mean
 per-token log-probability of the code given the prompt; cluster bootstrap, 10{,}000 resamples. Verdict of the
-pre-stated gate: \texttt{MET}.
+pre-stated gate for this single-seed run: \texttt{MET} (not reproduced on corrected data; see the replication paragraph below).
 \begin{center}
 \begin{tabular}{lll}
 \toprule
@@ -97,6 +97,8 @@ refers to the adapter registry only). The same pipeline run earlier that day wit
 
 Two held-out clusters are the same task in two banks (\nolinkurl{q_test_bell_psi_minus}, \nolinkurl{qb2_val_bell_psi_minus}), so the clusters are not fully independent and the CI is slightly optimistic. The
 margin over the length-only score is small (lower bound $+0.016$).
+
+\textbf{Replication on corrected data (21 December 2026).} On 21 December 2026 the quantum and bio adapters were retrained and re-evaluated on corrected data (\texttt{candidates\_v2}: the length bias between valid and near-miss candidates removed, and no held-out cluster of the second evaluation wave used in training), with the same recipe, one seed, same held-out protocol (cluster bootstrap, $10{,}000$ resamples). \textbf{The held-out gate returned \texttt{NOT\_MET} in both domains; the earlier gain did not replicate.} Quantum ($46$ held-out clusters; $200$ valid / $280$ near-miss): adapter AUROC $0.578$ vs base $0.471$, $\Delta=+0.107$ [$0.019, 0.198$]; vs the length-only score ($0.631$) $\Delta=-0.053$ [$-0.195, 0.107$]; length-matched subset $+0.071$ [$0.035, 0.109$]. The interval against length-only includes $0$. Bio ($42$ clusters; $221/240$): adapter $0.606$ vs base $0.600$, $\Delta=+0.006$ [$-0.081, 0.096$]; vs length-only ($0.500$) $+0.106$ [$-0.024, 0.238$]; length-matched $+0.046$ [$0.011, 0.088$]. \textbf{Reading.} The $+0.14$ to $+0.23$ gains of the 20 December runs are not reproduced on length-balanced, decontaminated training data. The best current estimate of the effect is small: in quantum about $+0.11$ over the base model and not above a length-only score; in bio none. The 20 December \texttt{MET} results should be read as single-seed results on data with a length shortcut and possible overlap with held-out tasks, not as a confirmed improvement. The limits stand: the evaluation ranks candidates, it does not measure generation; one seed; no regression check. \emph{Source:} \texttt{docs/JEPA\_X2\_DPO\_V2\_REPLICATION\_2026-12-21.md}, receipts \texttt{E\_JEPAX2\_\{QUANTUM,BIO\}\_DPO\_V2\_\{RECEIPT,HELDOUT\_EVAL\}\_2026-12-21.json}.
 
 \textbf{E17 (\texttt{JEPA-X$^3$}, oracle-verified good views), quantum first.} The 48-task quantum oracle instrument
 X3-0 passes its audit (48/48 positives pass, 48/48 negatives fail on an assertion; merged PR \#1222); its 5-seed

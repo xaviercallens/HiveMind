@@ -214,8 +214,18 @@ class Result:
     error: str = ""
     n_tests: int = 0
     tiers: List[TierLog] = field(default_factory=list)
+    judge: Optional[Dict[str, Any]] = None  # set only with --judge differential (arm S)
+    route: Optional[Dict[str, Any]] = None  # set only with --router jx-h4 (arm T); information only
 
     def as_dict(self) -> Dict[str, Any]:
+        d = self._base_dict()
+        if self.judge is not None:
+            d["judge"] = self.judge
+        if self.route is not None:
+            d["route"] = self.route
+        return d
+
+    def _base_dict(self) -> Dict[str, Any]:
         return {"verdict": self.verdict, "verdict_text": self.detail, "tier": self.tier, "model": TIER_MODELS.get(self.tier), "candidates": self.candidates,
                 "repair_rounds": self.repair_rounds, "generated_tokens": self.tokens, "seconds": round(self.seconds, 2), "model_seconds": round(self.model_seconds, 2),
                 "gate_verdict": self.gate_verdict, "tests": self.n_tests, "error": self.error,
@@ -272,11 +282,39 @@ class Assistant:
 
     def __init__(self, client: oll.Client, ladder: Sequence[str] = ("1.5b", "3b", "7b"), ctx: int = DEFAULT_CTX, max_rounds: int = 3, budget_mib: int = DEFAULT_BUDGET_MIB,
                  num_predict: int = DEFAULT_TOKENS, residency: Optional[Residency] = None, log: Callable[[str], None] = lambda m: None,
-                 cascade_log: Optional[Path] = None, log_traces: bool = False) -> None:
+                 cascade_log: Optional[Path] = None, log_traces: bool = False, judge: str = "", router: Any = None) -> None:
         self.client, self.ladder, self.ctx, self.max_rounds, self.num_predict, self.log = client, list(ladder), int(ctx), int(max_rounds), int(num_predict), log
         self.residency = residency or Residency(client, budget_mib, log=log)
         self.cascade_log = Path(cascade_log).expanduser() if cascade_log else None
         self.log_traces = bool(log_traces)
+        if judge not in ("", "differential"):
+            raise GwayaLiteError(f"unknown judge {judge!r}; choose 'differential'")
+        self.judge, self.router = judge, router  # both off by default: the plain ladder (arm R)
+
+    def _apply_judge(self, prompt: str, tests: Sequence[str], res: Result) -> None:
+        """Arm S: judge A on an accepted candidate.  Not confirmed -> AUDITED (abstain, never VERIFIED); any error -> UNVERIFIED (fail closed)."""
+        import gwaya_arms as arms  # lazy: the default path never imports the judge
+
+        try:
+            a = arms.run_judge_a(self.client.chat, TIER_MODELS[res.tier], data.build_messages(prompt, tests[0]), prompt, tests[0], "", res.code, ctx=self.ctx,
+                                 num_predict=self.num_predict, temperature=SAMPLE_T, top_p=SAMPLE_TOP_P, keep_alive=KEEP_ALIVE, seed_fn=_seed,
+                                 gate_timeout_s=GATE_TIMEOUT_S, gate_mem_mb=GATE_MEM_MB)
+        except Exception as exc:  # noqa: BLE001
+            res.verdict, res.error = UNVERIFIED, f"judge A failed: {type(exc).__name__}"
+            res.detail = f"UNVERIFIED (judge A could not run, so the candidate is not accepted: {type(exc).__name__})"
+            res.judge = {"mode": "differential", "status": "UNVERIFIED", "reason": type(exc).__name__}
+            return
+        status = str(a["a_status"])
+        res.judge = {"mode": "differential", "status": status, "reason": a["a_reason"], "second_candidate_found": bool(a.get("second_found")), "extra_seconds": round(a["extra_seconds"], 2)}
+        res.model_seconds += a["extra_seconds"]
+        if status == "VERIFIED":
+            res.detail += " AND judge A (differential test against a second sample) confirmed"
+        elif status == "UNVERIFIED":
+            res.verdict, res.error = UNVERIFIED, "judge A could not run: " + str(a["a_reason"])
+            res.detail = f"UNVERIFIED (judge A could not run: {a['a_reason']})"
+        else:
+            res.verdict = AUDITED
+            res.detail = f"AUDITED (passed your test(s) but judge A did not confirm it: {a['a_reason']}; NOT verified)"
 
     @staticmethod
     def _classify_bucket(err: str) -> str:
@@ -364,6 +402,10 @@ class Assistant:
         t0 = time.monotonic()
         acc = {"tokens": 0, "prompt_tokens": 0, "model_s": 0.0}
         res = Result(verdict=FAILED, n_tests=len(tests))
+        if self.router is not None:  # arm T: the router only names a specialist/tier; it never generates and never changes the ladder or the verdict
+            import gwaya_arms as arms
+
+            res.route = arms.safe_route(self.router, prompt)
         best_code = ""
         first_failed_code = ""
         first_failed_err = ""
@@ -373,6 +415,9 @@ class Assistant:
             res.tier = tl.tier if tl else (ladder[-1] if ladder else "")
             res.candidates, res.repair_rounds = sum(t.candidates for t in res.tiers), sum(t.repair_rounds for t in res.tiers)
             res.tokens, res.prompt_tokens, res.model_seconds, res.seconds = int(acc["tokens"]), int(acc["prompt_tokens"]), acc["model_s"], time.monotonic() - t0
+            if self.judge and res.verdict == VERIFIED and tests:
+                self._apply_judge(prompt, tests, res)
+                res.seconds = time.monotonic() - t0
             self._emit_cascade_event(prompt, res, first_failed_code, first_failed_err)
             return res
 
@@ -437,6 +482,10 @@ def render_provenance(r: Result) -> str:
              f"candidates tried: {r.candidates} | repair rounds: {r.repair_rounds} | generated tokens: {r.tokens} | seconds: {r.seconds:.1f} (model {r.model_seconds:.1f})",
              f"gate: {r.gate_verdict or 'n/a'} | tests: {r.n_tests} | tiers: " + "; ".join(f"{t.tier}={t.candidates}c/{t.repair_rounds}r{'+' if t.passed else '-'}" for t in r.tiers),
              "sandbox: e15 namespace sandbox (NOT GWAYA's Bubblewrap oracle, no seccomp)", "NOTE: " + CAVEAT]
+    if r.judge is not None:
+        lines.insert(2, f"judge A (differential): {r.judge.get('status')} ({r.judge.get('reason')})")
+    if r.route is not None:
+        lines.insert(2, f"router (information only, ladder unchanged): {r.route.get('adapter_id')} confidence {r.route.get('confidence')} specialist {r.route.get('specialist')}")
     return "\n".join(lines)
 
 
@@ -448,6 +497,15 @@ def render_reply(r: Result) -> str:
 
 
 def gwaya_field(r: Result) -> Dict[str, Any]:
+    d = _gwaya_field_base(r)
+    if r.judge is not None:
+        d["judge"] = r.judge
+    if r.route is not None:
+        d["route"] = r.route
+    return d
+
+
+def _gwaya_field_base(r: Result) -> Dict[str, Any]:
     return {"verdict": r.verdict, "verdict_text": r.detail, "tier": r.tier, "candidates": r.candidates, "repair_rounds": r.repair_rounds, "seconds": round(r.seconds, 2),
             "generated_tokens": r.tokens, "gate_verdict": r.gate_verdict, "tests": r.n_tests, "caveat": CAVEAT}
 
@@ -703,6 +761,8 @@ def _common(p: argparse.ArgumentParser) -> None:
     p.add_argument("--max-resident-mib", type=int, default=DEFAULT_BUDGET_MIB, help="GPU budget for resident Ollama models (default %(default)s)")
     p.add_argument("--ollama-url", default=oll.DEFAULT_URL, help="local Ollama URL (default %(default)s; non-local URLs are refused)")
     p.add_argument("--cascade-log", default="", help="optional JSONL path to append open-weight vs frontier telemetry events")
+    p.add_argument("--judge", choices=("differential",), default=None, help="OFF by default. 'differential': GWAYA judge A (arm S); a candidate A does not confirm becomes AUDITED, a judge error UNVERIFIED")
+    p.add_argument("--router", choices=("jx-h4",), default=None, help="OFF by default. 'jx-h4': CPU routing head (arm T); names a registered specialist as information only, never generates, never changes the ladder")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -729,6 +789,21 @@ def build_parser() -> argparse.ArgumentParser:
     return ap
 
 
+def build_arms(args: argparse.Namespace) -> Dict[str, Any]:
+    """Assistant kwargs for the opt-in arms.  Empty (so nothing is imported) unless a flag is given."""
+    kw: Dict[str, Any] = {}
+    if getattr(args, "judge", None):
+        kw["judge"] = args.judge
+    if getattr(args, "router", None):
+        import gwaya_arms as arms
+
+        try:
+            kw["router"] = arms.Router()
+        except Exception as exc:  # noqa: BLE001
+            raise GwayaLiteError(f"--router {args.router}: routing head unavailable ({type(exc).__name__}); not starting") from None
+    return kw
+
+
 def cmd_ask(args: argparse.Namespace, client: Optional[oll.Client] = None) -> int:
     tests = list(args.test)
     if args.tests:
@@ -742,7 +817,7 @@ def cmd_ask(args: argparse.Namespace, client: Optional[oll.Client] = None) -> in
     cascade_path = Path(args.cascade_log) if getattr(args, "cascade_log", "") else None
     asst = Assistant(client, ladder, args.ctx, args.max_rounds, args.max_resident_mib, min(args.max_tokens, MAX_TOKENS_CAP),
                      log=lambda m: print("[gwaya-lite] " + m, file=sys.stderr),
-                     cascade_log=cascade_path, log_traces=bool(getattr(args, "log_cascade_traces", False)))
+                     cascade_log=cascade_path, log_traces=bool(getattr(args, "log_cascade_traces", False)), **build_arms(args))
     try:
         with signal_guard():
             r = asst.solve(args.prompt, tests)
@@ -764,7 +839,7 @@ def cmd_serve(args: argparse.Namespace, client: Optional[oll.Client] = None, rea
     log = lambda m: print(time.strftime("%H:%M:%S ") + m, file=sys.stderr, flush=True)  # noqa: E731
     cascade_path = Path(args.cascade_log) if getattr(args, "cascade_log", "") else None
     asst = Assistant(client, ladder, args.ctx, args.max_rounds, args.max_resident_mib, log=log,
-                     cascade_log=cascade_path, log_traces=bool(args.log_prompts))
+                     cascade_log=cascade_path, log_traces=bool(args.log_prompts), **build_arms(args))
     gw = Gateway(asst, key, args.log_prompts, _is_loopback_host(args.host), log)
     httpd = build_server(gw, args.host, args.port)
     try:

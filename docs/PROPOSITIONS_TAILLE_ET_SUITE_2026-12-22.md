@@ -48,3 +48,25 @@ Pré-enregistrement en cours (agent) : question principale = le prior appris bat
 | 22 déc. après-midi | G0'' (CPU), X3-2 si les portes passent |
 | soir du 22 | téléchargement et mesure du 14B ; essai de développement 7b contre 7b -> 14b |
 | 23 déc. | confirmation GWAYA v3 si le jeu de problèmes est prêt ; E7b-2 (12 h de T4) dans la fenêtre restante |
+
+## 7. Modèles Qwen plus récents : ce qui existe et ce qui tient (relevé du 21 décembre 2026, bibliothèque Ollama)
+
+Relevé fait sur les pages publiques d'Ollama ; les capacités annoncées ne sont pas mesurées ici. Contrainte de la machine : T4 de 15,3 Go avec un plancher de 4,3 Go libres, soit environ **10,5 Go** pour le modèle et son cache ; 29 Go de RAM hôte (22 Go disponibles).
+
+| Modèle | Tailles disponibles (poids Ollama) | Licence relevée | Tient sur le T4 ? |
+|---|---|---|---|
+| `qwen4` | 35B-A3B (MoE, 3 B actifs) : 37 Go par défaut ; étiquette `q4_K_M` existe | Apache 2.0 | **non** tel quel ; un essai avec experts en RAM serait lent |
+| `qwen3.8` | 27B seulement : 18-19 Go | non relevée | **non** |
+| `qwen3.8-flash-next` | 125B (MLX, 105 Go), aperçu expérimental de l'architecture de Qwen4 | Qwen Community License 1.0 | non |
+| `qwen3.6` | 27B : 18 Go | non relevée | non |
+| `qwen3.5` | 0,8B, 2B, 4B (3,3 Go), « latest » 6,6 Go, 27B (17 Go), 35B (22 Go), 122B | non relevée | **oui** pour 0,8B à « latest » (6,6 Go) |
+| `qwen3` | 4B, 8B (5,2 Go), **14B (9,3 Go)**, 30B-A3B (19 Go), 32B | non relevée | **oui** jusqu'à 14B ; la fenêtre de 14B est de 40K |
+| `qwen3-coder` | 30B-A3B (19 Go), 480B | non relevée | non (experts en RAM) |
+| `qwen2.5-coder:14b` | 14B (9 Go) | Apache 2.0 (à reverifier) | **oui**, téléchargé le 21 décembre ; VRAM à mesurer |
+
+Conséquences :
+1. **Il n'existe pas de Qwen 3.8 ou Qwen 4 de petite taille** : les plus récents sont trop gros pour ce T4 sous le plancher de VRAM. Ils ne peuvent pas entrer dans l'échelle actuelle.
+2. **Ce qu'on peut tester aujourd'hui** (dense, tient) : `qwen2.5-coder:14b` et `qwen3:14b` ou `qwen3.5` (« latest ») comme étages au-dessus du 7B, avec le même juge A et les mêmes garde-fous.
+3. **Pour viser Qwen 3.8 (27B) ou Qwen 4 (35B-A3B)** : une session **Spot avec un GPU de 24 Go** (par exemple L4, quelques heures), sous le budget mensuel de 150 USD, est la voie réaliste. Plan : même banc d'évaluation, mêmes seuils, comparaison à `qwen2.5-coder:7b` et `14b`. **Création d'une VM = décision du propriétaire** ; je prépare le plan et le coût estimé, je ne la crée pas.
+4. **Avant tout** : vérifier la licence de chaque modèle choisi (la page Ollama ne l'affiche pas toujours) et son comportement en mode « thinking » (les générations longues changent le coût GPU).
+5. **Prochaine mesure à faire** : VRAM et vitesse de `qwen2.5-coder:14b` à 4 096 de contexte, dès que le T4 est libre (après la baseline X3-0, le 22 décembre vers 14:30).

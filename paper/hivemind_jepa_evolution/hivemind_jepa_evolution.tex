@@ -305,6 +305,15 @@ The X3-2 trainer (open draft PR \#1228) has not run. For E7b, a real full/termin
 scheduled, not run. \textbf{No JEPA-X$^3$ result exists yet.}
 \end{itemize}
 None of these results changes the measured LLM-JEPA result of Section~\ref{sec:measured} or the \projected\ scale section (Section~\ref{sec:scale}).
+\subsection*{Positive signals and their caveats (21 December 2026)}
+Two results of 21 December 2026 show a favourable signal inside an official verdict that is not favourable. The verdicts stand; this rubric adds context and does not change them. \emph{Source:} merged PR~\#1242, \texttt{docs/E7B1\_AND\_GWAYA\_V2\_RESULTS\_2026-12-21.md}, receipts \texttt{E\_AUTORESEARCH\_GWH12\_VERIFIER\_CONFIRMATION\_V2\_T4\_2026-12-21.json} and \texttt{E\_E7B1\_FINAL\_RECEIPT\_2026-12-21.json}.
+\begin{itemize}
+  \item \textbf{GWAYA confirmation v2 (pre-registered, $241$ fresh \texttt{mbpp-train} problems, one seed).} \emph{Official verdict: \texttt{INCONCLUSIVE}}, because the 1.5b tier has $99$ \texttt{VERIFIED} candidates, below the pre-registered floor of $100$; the floor was not lowered. \emph{Positive signal:} differential testing (judge A) cut the false-\texttt{VERIFIED} rate by a factor of about $2$ to $3$ against the single visible test (1.5b $18.3\% \to 5.1\%$, 3b $14.1\% \to 5.2\%$, 7b $8.9\% \to 4.2\%$); 3b and 7b pass the guards; the whole ladder 1.5b$\to$3b$\to$7b gives $185/241$ \texttt{VERIFIED} (coverage $76.8\%$) with $5.4\%$ false-\texttt{VERIFIED} [$3.0, 9.7$]; starting the ladder at 3b gives $181/241$, $5.0\%$ [$2.6, 9.2$], with $14\%$ less GPU time. \emph{Caveats:} one seed; MBPP only; the Wilson intervals are wide and the limits lie inside them; the per-tier policy was chosen after seeing the first confirmation; on 7b the candidate is the control loop, so non-regression is trivial; and \texttt{VERIFIED} is not ``correct''.
+  \item \textbf{E7b-1 (looped backbone, terminal KV sharing).} \emph{Official verdict: \texttt{NOT\_MET}.} \emph{Positive signal:} terminal KV sharing reduces the measured KV bytes by $3.0\times$ ($100.7$\,MB $\to 33.6$\,MB at $2{,}048$ context) with no measurable perplexity loss. \emph{Caveats:} the $3\times$ is relative to the \emph{unshared} looped model; the untied $4$-block baseline uses the same $4$ KV banks and is better (log-perplexity of arm A worse by $+0.071$ [$0.067, 0.075$]) and $2.5\times$ faster; the saving is equally free for the fixed-depth arm B, so it is not evidence for the learned depth prior or for \texttt{OrthoInj}; $120$M parameters and $33.3$M tokens instead of the pre-registered $100$M; no downstream probes.
+\end{itemize}
+\textbf{Next steps (proposals, not results).} A larger E7b-2, to test whether the learned depth prior helps at the planned token scale; and a model-size choice for GWAYA (smaller tiers dropped from the ladder), pending a pre-registered check. Neither has been run.
+
+
 
 \section*{Acknowledgments and disclosure}
 This proposal, its code and the experiments it reports were produced with an AI coding assistant (Claude, Anthropic)

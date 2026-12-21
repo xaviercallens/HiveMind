@@ -20,7 +20,7 @@
 
 <br/>
 
-[![Release](https://img.shields.io/badge/Release-v2.16.0%20(Season%2035%20Live%20Ops%20%26%20365%2B%20PRs)-00f0ff?style=for-the-badge)](https://github.com/xaviercallens/HiveMind/releases/tag/v2.11.0)
+[![Release](https://img.shields.io/badge/Release-v2.16.0%20(Season%2035%20Live%20Ops%20%26%20365%2B%20PRs)-00f0ff?style=for-the-badge)](https://github.com/xaviercallens/HiveMind/releases/tag/v2.16.0)
 [![Sign Up & Login](https://img.shields.io/badge/Sign_Up_%26_Login-%2B100_HMT_Free_API_Key-22c55e?style=for-the-badge&logo=googlecloud)](https://hivemind-openrouter-1003063861791.us-central1.run.app/signup)
 [![Live OpenRouter](https://img.shields.io/badge/Live_OpenRouter_Gateway-15_Models_Online-10b981?style=for-the-badge&logo=googlecloud)](https://hivemind-openrouter-cfhmhmvv5a-uc.a.run.app)
 [![Join in 5 Languages](https://img.shields.io/badge/Join_HiveMind-FR_%E2%80%A2_EN_%E2%80%A2_ES_%E2%80%A2_DE_%E2%80%A2_ZH-38bdf8?style=for-the-badge&logo=googlecloud)](https://hivemind-openrouter-cfhmhmvv5a-uc.a.run.app/rejoindre?lang=fr)

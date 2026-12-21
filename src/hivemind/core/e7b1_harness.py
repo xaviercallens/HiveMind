@@ -631,11 +631,17 @@ def _rng_state(device: torch.device) -> dict[str, Any]:
     return state
 
 
+def _as_rng_tensor(x: Any) -> torch.Tensor:
+    """RNG states must be CPU uint8 tensors; `torch.load(map_location=cuda)` moves them to the GPU."""
+    t = x if isinstance(x, torch.Tensor) else torch.as_tensor(np.asarray(x))
+    return t.detach().to(device="cpu", dtype=torch.uint8).contiguous()
+
+
 def _set_rng_state(state: dict[str, Any], device: torch.device) -> None:
-    torch.set_rng_state(state["cpu"])
+    torch.set_rng_state(_as_rng_tensor(state["cpu"]))
     np.random.set_state(state["numpy"])
     if device.type == "cuda" and "cuda" in state:
-        torch.cuda.set_rng_state(state["cuda"], device)
+        torch.cuda.set_rng_state(_as_rng_tensor(state["cuda"]), device)
 
 
 def save_checkpoint(path: Path, model, optimizer, scaler, prior, state: TrainState, cfg: HarnessConfig,

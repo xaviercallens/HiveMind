@@ -247,6 +247,41 @@ def test_resume_is_bit_identical_to_straight_training(tmp_path: Path, arm: str) 
         assert s1["prior_final_probs"] == s2["prior_final_probs"]
 
 
+def test_resume_survives_rng_state_with_wrong_dtype(tmp_path: Path) -> None:
+    """Regression: resuming on CUDA failed with `RNG state must be a torch.ByteTensor` because
+    `torch.load(map_location=cuda)` hands back RNG tensors off the CPU. Simulated here by storing
+    the saved RNG tensor with a wrong dtype; resume must still be bit-identical."""
+    cpu = torch.device("cpu")
+    stream = _stream(tmp_path)
+    straight, _ = H.train_arm("A", 2, TINY, stream, tmp_path / "straight", cpu)
+    H.train_arm("A", 2, TINY, stream, tmp_path / "resumed", cpu, max_steps=2)
+    ck = tmp_path / "resumed" / "ckpt.pt"
+    payload = torch.load(ck, map_location=cpu, weights_only=False)
+    payload["rng"]["cpu"] = payload["rng"]["cpu"].to(torch.int64)
+    with pytest.raises(TypeError):  # the unfixed call would have failed this way
+        torch.set_rng_state(payload["rng"]["cpu"])
+    torch.save(payload, ck)
+    resumed, s2 = H.train_arm("A", 2, TINY, stream, tmp_path / "resumed", cpu)
+    assert s2["resumed_from_step"] == 2
+    for (n, p), (_, q) in zip(straight.state_dict().items(), resumed.state_dict().items()):
+        assert torch.equal(p, q), n
+
+
+def test_set_rng_state_normalises_device_and_dtype(monkeypatch) -> None:
+    seen: dict[str, torch.Tensor] = {}
+    monkeypatch.setattr(torch.cuda, "set_rng_state", lambda t, device=None: seen.update(cuda=t))
+    torch.manual_seed(5)
+    state = H._rng_state(torch.device("cpu"))
+    cpu_state = state["cpu"].clone()
+    state["cpu"] = state["cpu"].to(torch.int64)
+    state["cuda"] = cpu_state.to(torch.int16)  # stands in for a tensor that came back off-CPU
+    torch.manual_seed(99)
+    H._set_rng_state(state, torch.device("cuda", 0))
+    assert torch.equal(torch.get_rng_state(), cpu_state)
+    assert seen["cuda"].dtype == torch.uint8 and seen["cuda"].device.type == "cpu"
+    assert torch.equal(seen["cuda"], cpu_state)
+
+
 def test_checkpoint_refuses_a_different_config(tmp_path: Path) -> None:
     stream = _stream(tmp_path)
     H.train_arm("C", 1, TINY, stream, tmp_path / "run", torch.device("cpu"), max_steps=1)

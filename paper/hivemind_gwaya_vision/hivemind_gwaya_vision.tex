@@ -1,5 +1,6 @@
 \documentclass[11pt]{article}
 \usepackage[a4paper,margin=2.4cm]{geometry}
+\usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern,booktabs,enumitem,amsmath,amssymb,amsthm,hyperref,array,longtable}
 \usepackage[table]{xcolor}
@@ -15,7 +16,10 @@
 \date{}
 \begin{document}
 \maketitle
+\begin{center}\fbox{\parbox{0.92\linewidth}{\small\textbf{Status: draft / vision, not peer reviewed. Nothing here is a result unless a receipt (a pull request or a measured number) is cited next to it.} The system described does not exist yet. Where a number appears it is quoted from the project's own records, one seed unless stated, and several earlier gains did not replicate. No person or institution endorses this draft.}}\end{center}
 \begin{abstract}
+\noindent\textbf{In plain English.} We want AI helpers that are checked by a strict, automatic referee before their answers are trusted. This draft imagines how three kinds of helpers (specialists, a ``good comparison'' model, and a router) could work together under that referee. Today the evidence is small: one specialist effect shrank or vanished when we tested it more carefully, and the other two helpers do not exist yet. We list what we would measure next and what would make us give up. An appendix in French and English explains all this without jargon.\medskip
+
 \noindent\textbf{Status: vision paper. No result of this paper is new empirical evidence.} We describe how three layers of the HiveMind JEPA programme---specialists (X$^2$), a good-view representation (X$^3$) and a router with latent critic (X$^4$)---could be nested under GWAYA, the project's fail-closed deterministic verification layer, and what each layer would have to guarantee for the next. Today, X$^2$ shows at most a small effect, X$^3$ has no result, and X$^4$ is a safe interlock that has not been switched on. We list falsifiable milestones with kill criteria, and we give six small statements about the formal core, checked by the Lean~4 kernel (\code{lean4/JepaNestingSpec.lean}): why the original E17 gate G0 could not be passed, and why a fail-closed composition cannot have a larger false-accept mass than its deterministic judge. Everything else is stated as conjecture.
 \end{abstract}
 
@@ -154,4 +158,28 @@ Good views for JEPAs: Balestriero and LeCun~\cite{balestriero2026platonic} (abst
 \bibitem{lecun2006tutorial} Y.~LeCun, S.~Chopra, R.~Hadsell, M.~Ranzato, and F.~Huang, ``A Tutorial on Energy-Based Learning,'' in \textit{Predicting Structured Data}, MIT Press, 2006.
 \bibitem{moura2021lean4} L.~de~Moura and S.~Ullrich, ``The Lean 4 Theorem Prover and Programming Language,'' in \textit{Proc.\ CADE-28}, 2021.
 \end{thebibliography}
+\appendix
+\section{Appendix in simple words / Appendice en mots simples}
+\subsection*{English (for everyone)}
+\textbf{What are we trying to do?} We are building AI helpers that write code and proofs. The hard part is not getting an answer; it is knowing whether to trust it. So we put a strict checker in charge.
+
+\textbf{What is GWAYA?} GWAYA is that checker. It does not write anything. It runs the answer through automatic tests and says ``yes'' only if every check passes. If something cannot be checked, the answer is \emph{no} by default. Think of a door that stays locked unless the right key turns. Even so, ``yes'' does not mean ``correct'': in our tests, 5 to 7 answers in 100 that got a ``yes'' were still wrong.
+
+\textbf{X$^2$, X$^3$, X$^4$ in plain words.} X$^2$ is a team of specialists (quantum, security, and so on) who \emph{propose} answers. X$^3$ would be a way of comparing answers by what they mean rather than how they look, so that good proposals can be ranked. X$^4$ would be a dispatcher that sends each question to the right specialist and gives a rough opinion; it never writes answers itself. GWAYA sits at the end and decides. If the dispatcher or the ranking is wrong, the checker can still say no; the cost is wasted time, not wrong answers let through. (A short mathematical argument for this is checked by a computer in the Lean~4 file that comes with the draft. It does not say how often the checker itself is wrong.)
+
+\textbf{What has been measured, and what has not.} The specialists showed a good effect in one first test, but when we repeated it on fairer data the effect was small for one domain and absent for another. X$^3$ has no result: our first test could not be passed by design, and we had to change it openly. X$^4$ exists only as a safe, switched-off connection plus a simple dispatcher. Our attempt to make the checker more reliable did not reach its goal. Nothing here shows that the whole system works.
+
+\textbf{What next, and when would we stop?} We will run the missing baseline tests first. If a simple method that only looks at the surface of answers does as well as X$^3$, we drop X$^3$. If the new dispatcher is no better than the current one, we keep the current one. If the opinion model is no better than just measuring answer length, we do not use it. We will write each test down before running it.
+
+\subsection*{Français (pour tout le monde)}
+\textbf{Que cherchons-nous à faire\,?} Nous construisons des assistants IA qui écrivent du code et des preuves. Le plus difficile n'est pas d'obtenir une réponse, mais de savoir si on peut s'y fier. Nous confions donc le dernier mot à un vérificateur strict.
+
+\textbf{Qu'est-ce que GWAYA\,?} GWAYA est ce vérificateur. Il n'écrit rien. Il fait passer la réponse par des tests automatiques et ne dit « oui » que si tout passe. Si une vérification est impossible, la réponse par défaut est « non ». Pensez à une porte qui reste fermée tant que la bonne clé n'a pas tourné. Mais « oui » ne veut pas dire « juste » : dans nos essais, 5 à 7 réponses sur 100 acceptées étaient quand même fausses.
+
+\textbf{X$^2$, X$^3$, X$^4$ en mots simples.} X$^2$ est une équipe de spécialistes (quantique, sécurité, etc.) qui \emph{proposent} des réponses. X$^3$ serait une manière de comparer les réponses selon leur sens et non leur apparence, pour classer les bonnes propositions. X$^4$ serait un aiguilleur qui envoie chaque question au bon spécialiste et donne un avis approximatif ; il n'écrit jamais de réponse. GWAYA est à la fin et tranche. Si l'aiguilleur ou le classement se trompe, le vérificateur peut encore dire non : on perd du temps, mais on ne laisse pas passer de fausses réponses à cause de cela. (Un court raisonnement mathématique l'établit ; il est vérifié par ordinateur dans le fichier Lean~4 joint au brouillon. Il ne dit pas à quelle fréquence le vérificateur lui-même se trompe.)
+
+\textbf{Ce qui est mesuré, et ce qui ne l'est pas.} Les spécialistes ont montré un bon effet lors d'un premier test ; en le refaisant sur des données plus équitables, l'effet est petit pour un domaine et absent pour un autre. X$^3$ n'a aucun résultat : notre premier test ne pouvait pas être réussi par construction, et nous l'avons modifié ouvertement. X$^4$ n'existe que sous forme d'une connexion sûre et éteinte et d'un aiguilleur simple. Notre tentative pour rendre le vérificateur plus fiable n'a pas atteint son but. Rien ici ne montre que le système complet fonctionne.
+
+\textbf{Et ensuite, quand s'arrêterait-on\,?} Nous ferons d'abord les tests de référence manquants. Si une méthode simple qui ne regarde que la surface des réponses fait aussi bien que X$^3$, nous abandonnons X$^3$. Si le nouvel aiguilleur n'est pas meilleur que l'actuel, nous gardons l'actuel. Si le modèle d'avis ne fait pas mieux que la simple longueur de la réponse, nous ne l'utilisons pas. Chaque test sera écrit à l'avance avant d'être lancé.
+
 \end{document}

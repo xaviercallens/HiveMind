@@ -271,6 +271,11 @@ def stage_verify(out: Path, sources: list[SourceSpec], args: argparse.Namespace,
     eligible: dict[str, list[tuple[str, str]]] = defaultdict(list)
     for src, rel in by_file:
         eligible[spec_by[src].verify_env].append((src, rel))
+    (out / "verification").mkdir(parents=True, exist_ok=True)
+    atomic_write_text(
+        out / "verification" / "eligible_files.jsonl",
+        "".join(json.dumps({"source": a, "relpath": b}) + "\n" for a, b in sorted(by_file)),
+    )
     # queue: env by env (page cache stays warm), hash order inside; built after resume filtering
     queue: list[tuple[str, str, str]] = []
     for key in VERIFY_ENVS:
@@ -288,7 +293,7 @@ def stage_verify(out: Path, sources: list[SourceSpec], args: argparse.Namespace,
     # pass 1: a per-source quota (counting files already done) so every eligible source gets a
     # sample before the largest one fills the night; envs whose kernel was loaded last go first.
     quota = dict(kv.split("=") for kv in args.quota.split(",") if kv) if args.quota else {}
-    have = Counter(src for src, _ in done_files)
+    have = Counter(src for src, rel in done_files if (src, rel) in by_file)
     first: list[tuple[str, str, str]] = []
     rest: list[tuple[str, str, str]] = []
     for q in queue:
@@ -378,12 +383,17 @@ def summarize_verification(out: Path, m: dict[str, Any]) -> None:
         if p.is_file():
             for rec in iter_jsonl(p):
                 current_ids.add(rec["pair_id"])
+    elig_p = out / "verification" / "eligible_files.jsonl"
+    elig = {(r["source"], r["relpath"]) for r in iter_jsonl(elig_p)} if elig_p.is_file() else None
     latest: dict[tuple[str, str], dict[str, Any]] = {}
     stale = 0
+    not_eligible = 0
     rax = _repo_axiom_names(m)
     if res_p.is_file():
         for row in iter_jsonl(res_p):
-            if row_accepted(row, rax):
+            if elig is not None and (row["source"], row["relpath"]) not in elig:
+                not_eligible += 1  # checked before the import-parser fix: imports cannot resolve
+            elif row_accepted(row, rax):
                 latest[(row["source"], row["relpath"])] = row
             else:
                 stale += 1
@@ -421,6 +431,7 @@ def summarize_verification(out: Path, m: dict[str, Any]) -> None:
                    "toolchain + Mathlib rev (equivalent to `lake env`)")
     ver["superseded_rows_ignored"] = stale
     ver["v1_rows_accepted"] = v1_used
+    ver["rows_for_ineligible_files_ignored"] = not_eligible
     ver["check_version"] = CHECK_VERSION
     ver["summarized_utc"] = now_utc()
     save_manifest(out, m)

@@ -756,6 +756,25 @@ For the looped-model direction of Huang et al.~\cite{huang2026looped1,huang2026l
 \subsection{Summary of what is and is not shown}
 Shown, on one seed each: with task prompts, a near-miss preference adapter on a 7B model ranks oracle-valid code above near-misses better than its base, on clusters never trained on, in quantum, rust\_verus and bio. Not shown: any gain in generation, any absence of regression in other domains, any JEPA-objective result from these runs, and any result of E17 or E7b-1. The most transferable lesson of the day is procedural: a pipeline that trained without prompts produced nothing that could be claimed, and a pre-registered gate that no graph could pass had to be amended openly before training rather than tuned afterwards.
 
+
+% ============================================================================
+\section{Works Read and Used}
+\label{sec:works_read}
+% ============================================================================
+\noindent\textit{Added 21 December 2026, after the archived version. The ``read'' status is taken from the repository's own notes, not from memory; where the notes do not say, this is said. A work being listed here does not mean its authors know of, or endorse, this project.}
+\begin{itemize}[leftmargin=1.6em,itemsep=3pt]
+  \item \textbf{Balestriero and LeCun}, \emph{Proving and Improving the Platonic Representation Hypothesis with JEPAs}~\cite{balestriero2026platonic}. \emph{Read through the abstract and secondary analyses; the arXiv page was not reachable from our environment} (\texttt{docs/E\_JEPAX3\_GOOD\_VIEWS\_PREREGISTRATION.md}). Used for the good-views idea behind the E17 / \texttt{JEPA-X$^3$} design; any detail beyond the abstract is our reading of secondary analyses and may be wrong.
+  \item \textbf{Huang et al.}, \emph{Towards Looped Models Done Right, Part II}~\cite{huang2026looped2}. \emph{Read by the coordinating agent} for the E7b pre-registration (\texttt{docs/E7B\_LOOPED\_BACKBONE\_TERMINAL\_KV\_PREREGISTRATION.md}, \S ``Who decided''). Used for terminal-KV sharing and \texttt{OrthoInj} in the form of its eq.~8 (E7b-0, E7b-1) and for Lemma~1 as formalised in \texttt{HiveMindSpec.lean} Theorems 169--175.
+  \item \textbf{Huang et al.}, \emph{Towards Looped Models Done Right, Part I}~\cite{huang2026looped1}. The repository quotes its figures in an audited-claims table (input injection $+5.49$ on HumanEval+, $-3.60$ on MATH500); \emph{the notes do not record whether it was read in full.} Used to switch prelude injection off on lean4, physics and math routes.
+  \item \textbf{LeJEPA / SIGReg} (Balestriero and LeCun)~\cite{lejepa}. Cited in the repository without an identifier; \emph{no reading status is recorded.} Used as the anti-collapse term of the X3-2 trainer and in the pre-norm \texttt{SIGReg} of the \texttt{JEPA-X} line.
+  \item \textbf{LeCun et al.}, \emph{A Tutorial on Energy-Based Learning}~\cite{lecun2006tutorial}. Cited for the energy-based reading of scores in Section~\ref{sec:dec2026_update}; the notes do not record how much of it was read.
+  \item \textbf{Geiping et al.}, Huginn~\cite{geiping2025huginn}. Referred to as the ``Huginn-style'' sandwich topology (Prelude, recurrent core, Coda) in the E7b pre-registration, through Part~I; \emph{the repository does not cite the paper itself with an identifier, and we did not read it for this project.}
+  \item \textbf{Ouro} (\texttt{arXiv:2510.25741}~\cite{ouro2025}). Named in the E7b pre-registration and in a code docstring as the full-stack-loop comparator; \emph{read only through Part~I's comparison.}
+  \item \textbf{Rafailov et al.}, \emph{Direct Preference Optimization}~\cite{rafailov2023dpo}. The loss family behind the near-miss adapters of Section~\ref{sec:dec2026_update} (length-normalised, reference-anchored variant); \emph{standard reference, no reading status recorded.}
+  \item Not listed because the repository does not cite them: RL-Halting, Parcae.
+\end{itemize}
+\textbf{Where to go next.} A separate prospective paper, \emph{GWAYA and the Nesting of JEPA-X$^2$, X$^3$ and X$^4$} (\texttt{paper/hivemind\_gwaya\_vision/hivemind\_gwaya\_vision.tex}), sets out, as vision and not as result, how the specialist, good-view and router layers could be combined under the deterministic verification layer, with milestones and kill criteria and a small Lean~4 core (\texttt{lean4/JepaNestingSpec.lean}).
+
 % ============================================================================
 \section{Conclusion and Reproducibility}
 \label{sec:conclusion}
@@ -774,6 +793,10 @@ By scaling our controlled empirical and formal study by $>3{,}280\times$ in para
 \bibitem{balestriero2026platonic} R.~Balestriero and Y.~LeCun, ``Proving and Improving the Platonic Representation Hypothesis with JEPAs,'' \textit{arXiv:2610.39302}, 2026.
 \bibitem{huang2026looped1} B.~Huang, C.~Shi, J.~Chen, \textit{et al.} (IFM / USC / CMU), ``Towards Looped Models Done Right, Part I: Topology, Input Injection, Recurrent-State Design,'' \textit{arXiv:2610.23036}, 2026.
 \bibitem{huang2026looped2} B.~Huang, C.~Shi, J.~Chen, \textit{et al.} (IFM / USC / CMU), ``Towards Looped Models Done Right, Part II: Rethinking at Fixed Points,'' \textit{arXiv:2610.06833}, 2026.
+\bibitem{lejepa} R.~Balestriero and Y.~LeCun, ``LeJEPA: Provable and Scalable Self-Supervised Learning Without the Heuristics,'' preprint, 2025 (as cited in the repository; identifier not re-verified).
+\bibitem{geiping2025huginn} J.~Geiping \textit{et al.}, ``Scaling up Test-Time Compute with Latent Reasoning: A Recurrent Depth Approach,'' \textit{arXiv:2502.05171}, 2025 (identifier from the project notes; not re-verified by tool).
+\bibitem{ouro2025} ``Ouro'' looped language model, \textit{arXiv:2510.25741}, as cited in \texttt{src/hivemind/core/btm\_upcycle.py} (title and authors not re-verified).
+\bibitem{rafailov2023dpo} R.~Rafailov \textit{et al.}, ``Direct Preference Optimization: Your Language Model Is Secretly a Reward Model,'' in \textit{Proc.\ NeurIPS}, 2023.
 \bibitem{oord2018cpc} A.~van~den~Oord, Y.~Li, and O.~Vinyals, ``Representation Learning with Contrastive Predictive Coding,'' \textit{arXiv:1807.03748}, 2018.
 \bibitem{moura2021lean4} L.~de~Moura and S.~Ullrich, ``The Lean 4 Theorem Prover and Programming Language,'' in \textit{Proc.\ CADE-28}, 2021, pp.~625--635.
 \bibitem{buzzard2024flt} K.~Buzzard et al., ``Formalising Fermat's Last Theorem in Lean 4 (\texttt{ImperialCollegeLondon/FLT}),'' Imperial College London, 2024--2026, \url{https://github.com/ImperialCollegeLondon/FLT}.

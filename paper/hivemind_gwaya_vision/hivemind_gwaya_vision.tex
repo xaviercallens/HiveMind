@@ -1,0 +1,157 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=2.4cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,booktabs,enumitem,amsmath,amssymb,amsthm,hyperref,array,longtable}
+\usepackage[table]{xcolor}
+\hypersetup{colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black,citecolor=blue!50!black}
+\newtheorem{proposition}{Proposition}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\vision}{\textsc{[vision]}}
+\newcommand{\measured}{\textsc{[measured]}}
+\newcommand{\kernel}{\textsc{[kernel-checked]}}
+\newcommand{\conj}{\textsc{[conjecture]}}
+\title{GWAYA and the Nesting of JEPA-X$^2$, X$^3$ and X$^4$:\\ A Prospective Vision, Its Falsifiable Milestones, and a Small Formal Core}
+\author{HiveMind project (working draft, 21 December 2026)}
+\date{}
+\begin{document}
+\maketitle
+\begin{abstract}
+\noindent\textbf{Status: vision paper. No result of this paper is new empirical evidence.} We describe how three layers of the HiveMind JEPA programme---specialists (X$^2$), a good-view representation (X$^3$) and a router with latent critic (X$^4$)---could be nested under GWAYA, the project's fail-closed deterministic verification layer, and what each layer would have to guarantee for the next. Today, X$^2$ shows at most a small effect, X$^3$ has no result, and X$^4$ is a safe interlock that has not been switched on. We list falsifiable milestones with kill criteria, and we give six small statements about the formal core, checked by the Lean~4 kernel (\code{lean4/JepaNestingSpec.lean}): why the original E17 gate G0 could not be passed, and why a fail-closed composition cannot have a larger false-accept mass than its deterministic judge. Everything else is stated as conjecture.
+\end{abstract}
+
+\section{Preface: scope and labels}
+This is a prospective paper. The system it describes \emph{does not exist yet}: the layers are at different stages, and their composition is specified (as a fail-closed Stage-0 interlock) but not exercised. Every statement carries one of four labels: \measured{} (a number from a receipt or merged pull request, quoted without rounding up), \kernel{} (accepted by the Lean~4 kernel in this repository), \vision{} (design intent, no evidence), or \conj{} (a precise claim we neither proved nor measured). No result here is endorsed by, or attributed to, any outside researcher.
+
+\paragraph{What ``GWAYA'' means here.} We use the term as the repository does, and only that way: the \emph{fail-closed deterministic verification and judging layer}. Concretely: the vendored zero-stub / hostile AST audit (\code{third_party/gwaya/ast_audit.py}, unchanged upstream) with the HiveMind read-only wrapper that filters \code{TODO}/\code{FIXME} markers (\code{src/hivemind/jepa/autoresearch_verify.py}); the sandbox gate \code{scripts/e15_gate.py}; the GWAYA-Lite ladder \code{scripts/gwaya_lite.py} (1.5b $\to$ 3b $\to$ 7b; greedy, samples, repair; verdicts \code{VERIFIED}, \code{AUDITED}, \code{UNVERIFIED}, \code{FAILED}); GWAYA$^2$, which is an inference budget plus a deterministic final judge (\code{docs/GWAYA2_JEPA_X4_INTERLOCKED_ARCHITECTURE.md}, \code{src/hivemind/jepa/gwaya2_jepax4_interlock.py}); and the per-domain oracles (Lean~4, ASan, Stim, Verus, SUNDIALS). The held-out AUROC gate with its adapter registry (\code{src/hivemind/jepa/heldout_adapter_gate.py}) applies the same fail-closed idea to \emph{promotion} of adapters.
+
+\section{What GWAYA guarantees today, and what it does not}
+\paragraph{Guarantees (by construction).} (i) An output is \code{VERIFIED} only if the audit is clean \emph{and} the user-supplied tests pass in the sandbox; (ii) if the gate or sandbox cannot run, the verdict is \code{UNVERIFIED}, never a pass; (iii) the hostile-AST suite is blocked $6/6$ with the read-only wrapper against $5/6$ for the raw audit (\measured, PR~\#1215); (iv) the vendored auditor is byte-identical to upstream.
+\paragraph{Limits (measured).}
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt]
+\item \emph{\code{VERIFIED} is not correct.} In E16, $5$--$7\%$ of \code{VERIFIED} solutions still failed the hidden tests (precision $92.6$--$94.8\%$; \code{artifacts/experiments/E16_gwaya_lite_t4_report.json}) \measured. A single visible test cannot distinguish a program that passes it from one that is right.
+\item \emph{Repair is mostly sterile.} Repair rounds $1$--$3$ rescued $1/115$ ($0.87\%$) while using $342$ calls; diverse sampling rescued $58$ (E16, $771$ problem runs) \measured. Hence the GW-H1/H2 defaults ($k$-sampling, escalation on failure, little repair).
+\item \emph{Verifier confirmation: \code{NOT MET}.} On $398$ fresh \code{mbpp-train} problems (one seed, PR~\#1221), differential testing (A: two independently sampled accepted candidates must agree on generated inputs) gave false-\code{VERIFIED} $8.3\%$ ($20/240$, limit $7.5\%$, fail) on 1.5b, $4.3\%$ ($11/258$, pass) on 3b, $4.5\%$ ($13/292$) on 7b, where visible pass@1 fell $3.0$ points (limit $-1$) so 7b failed too. Property tests (B) changed almost nothing \measured.
+\item \emph{Oracle coverage.} The judge is only as good as its oracle for the domain: a Lean~4 kernel is sound for the statement it checks (not for whether the statement was the intended one); a unit test is not.
+\end{itemize}
+
+\section{The nesting problem}
+\subsection{Layers and roles}
+\begin{center}\small
+\begin{tabular}{@{}p{1.6cm}p{3.6cm}p{4.7cm}p{4.3cm}@{}}
+\toprule
+Layer & Role (design) & Interface it exposes & Present status \\
+\midrule
+X$^2$ & $11$ domain specialists (7B + adapters) \emph{propose} candidates & text candidate + domain tag & near-miss DPO adapters; small effect at best (\S\ref{sec:state}) \\
+X$^3$ & good-view representation: embeds candidates/tasks so that oracle-equivalent realisations are close & embedding $z\in\mathbb R^d$, a similarity score & no result; instruments only \\
+X$^4$ & router + latent critic over the $11$ specialists; \emph{never a generator} & route $\in$ registry $\cup\{\bot\}$, critic score & \code{JX-H4} router on CPU; critic absent; interlock \code{STAGE0_SAFE_INTERLOCK} \\
+GWAYA / GWAYA$^2$ & allocates inference budget; deterministic final judge & verdict $\in\{$VERIFIED, AUDITED, UNVERIFIED, FAILED$\}$ & operating (GWAYA-Lite); false-\code{VERIFIED} $5$--$7\%$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+Data flow \vision: task $\to$ X$^4$ routes (or refuses: out-of-distribution) $\to$ GWAYA$^2$ budget plan $\to$ X$^2$ specialist samples $k$ candidates $\to$ X$^3$/X$^4$-critic rank them (scores only reorder the work; they never accept) $\to$ GWAYA audit and oracle decide $\to$ escalate to a larger tier on failure.
+
+\subsection{Interfaces, invariants, failure modes}
+\begin{longtable}{@{}p{2.4cm}p{4.5cm}p{3.9cm}p{3.6cm}@{}}
+\toprule
+Interface & Invariant required & Typical failure & Containment \\
+\midrule
+\endhead
+X$^4\to$ registry & route is one of the $11$ registered specialists or $\bot$; unknown input yields $\bot$ & wrong specialist; false OOD accept & fail-closed: $\bot$ rejects; a wrong route costs compute and recall, not soundness \\
+X$^2\to$ X$^3$ & candidate is embedded after prompt normalisation, so length and formatting are not the signal & embedding learns surface cues (the X$^2$ v1$\to$v2 lesson: length bias) & surface baselines on validation (TF-IDF, gate-multiset) must be beaten; nuisance probe \\
+X$^3\to$ X$^4$ critic & score ranks oracle-valid above near-miss on unseen clusters beyond a length-only score & critic = length detector; collapse & held-out AUROC gate with length control and cluster bootstrap \\
+X$^4$/X$^3\to$ GWAYA & scores only \emph{order} candidates and set budgets; acceptance depends on the judge alone & score leakage into acceptance (``critic says fine'') & structural: acceptance predicate must imply judge acceptance (Prop.~\ref{prop:b}) \\
+GWAYA $\to$ output & \code{VERIFIED} means audit clean and oracle pass, nothing more & oracle too weak (single visible test) & stronger oracles per domain; report false-\code{VERIFIED} rate, never ``correct'' \\
+\bottomrule
+\end{longtable}
+
+\subsection{Where a fail-closed judge bounds the risk of a wrong router or critic, and where it cannot}
+\textbf{It can} bound soundness: if system acceptance \emph{requires} judge acceptance, then, in any finite weighted outcome space and with \emph{no independence assumption}, the false-accept mass of the composed system is at most that of the judge (Proposition~\ref{prop:b}, \kernel). A wrong router or critic can then only waste compute or lower recall. An escalation ladder of $k$ attempts has false-accept mass at most the sum of per-attempt masses (union bound, \kernel).
+
+\textbf{It cannot} (i) bound the judge's own false-accept rate---that is the empirical $5$--$7\%$ above, and the confirmation attempt failed; (ii) guarantee that the judge's rate is the same after routing: the router and critic change the \emph{distribution of candidates the judge sees}, and the bound is relative to that distribution (a better critic could concentrate candidates on near-misses that the oracle accepts, raising the conditional false-accept rate) \conj; (iii) protect recall or cost: a router that sends tasks to the wrong specialist is safe but useless; (iv) protect against a wrong \emph{oracle}, e.g.\ a formal statement that is not the intended one.
+
+\section{Where we are}\label{sec:state}
+\begin{center}\small
+\begin{tabular}{@{}p{3.1cm}p{7.9cm}p{3cm}@{}}
+\toprule
+Item & State (quoted from receipts) & Status \\
+\midrule
+X$^2$ v1 (20 Dec) & held-out gate MET: quantum AUROC $0.729$ vs base $0.518$, rust $0.860$ vs $0.719$, bio $0.726$ vs $0.492$; $22$--$23$ clusters, one seed & not replicated \\
+X$^2$ v2 (21 Dec) & length-balanced decontaminated data: quantum $0.578$ vs $0.471$ ($+0.107$ [$0.019,0.198$]; below length-only $0.631$), bio $0.606$ vs $0.600$ ($+0.006$) & \code{NOT_MET}: small effect at best \\
+X$^3$ (E17) & original G0 unsatisfiable (Prop.~\ref{prop:a}); Amendment~1 G0$'$ passes ($\delta'=0.879$) but is near-trivial; Amendment~2 (G0$''$) requires surface baselines (TF-IDF / gate-multiset R@1 $\le 0.70$, nuisance $\le 0.10$) on validation; X3-0 baseline not run; X3-2 trainer ready (PRs \#1222--\#1228, \#1236) & no result \\
+X$^4$ $\times$ GWAYA$^2$ & fail-closed convergence gate; \code{STAGE0_SAFE_INTERLOCK}; \code{JX-H4} router CPU screen: $<2$\,ms/query, $0\%$ OOD false positive, $93.75\%$ hidden (PR \#1215) & Stage~0 only \\
+E7b (looped backbone) & E7b-0 G0 MET on CPU with a tiny random model; E7b-1 running on the T4 as of this writing & no result yet \\
+GW-H1/H2 verifier & confirmation not met (differential testing A helps; property tests B do not) & \code{NOT MET} \\
+Open-weight autonomy test & usefulness $0.4$ vs $1.6$ for a frontier baseline, $n=5$, self-scored & weak \\
+Lean~4 & $2.33$M zero-sorry pairs corpus (PR \#1234); kernel-verified sample & corpus, not a model result \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{What X$^3$ and X$^4$ we could realistically reach}
+Reading the table honestly, the next defensible target is \emph{not} a better generator. It is (a) a representation that provably does more than surface similarity on oracle-equivalence, used only to \emph{rank and retrieve} before GWAYA, and (b) a critic whose held-out advantage over a length-only score is demonstrated before it is allowed to set budgets. Reaching X$^3$ means beating cheap baselines; reaching X$^4$ means adding value over the existing router and over simply sampling more under the judge. All thresholds below marked ``proposed'' are \vision{} and would have to be pre-registered before any run; existing pre-registrations are not edited by this paper.
+
+\begin{center}\small
+\begin{longtable}{@{}p{0.7cm}p{3.9cm}p{4.3cm}p{4.5cm}@{}}
+\toprule
+ID & Milestone & Gate & Kill criterion (abandon the idea) \\
+\midrule
+\endhead
+M1 & X3-0 baseline run (5 seeds, GPU) & instrument valid; surface baselines measured under the G0$''$ definitions & TF-IDF / gate-multiset R@1 $>0.70$ or nuisance $>0.10$: the instrument cannot separate view quality from surface; stop the good-view claim in that domain \\
+M2 & X3-2 trainer arms vs controls (pre-registered) & weighted-positive arm beats the pre-registered controls on held-out retrieval, with seeds & no arm beats the best surface baseline on validation: abandon X$^3$ as an embedding for this domain \\
+M3 & X$^3$ as pre-judge ranker in GWAYA & at equal false-\code{VERIFIED}, fewer judge calls per verified item (proposed) & no reduction versus random order and versus a length-only ranker: drop X$^3$ from the pipeline \\
+M4 & X$^4$ router with X$^3$ features vs \code{JX-H4} & non-inferior on the $93.75\%$ hidden set and $0\%$ OOD false positive, plus a measurable gain (proposed margin) & no gain over \code{JX-H4}: keep \code{JX-H4}, remove X$^3$ features from the router \\
+M5 & latent critic held-out gate & AUROC beats the length-only score with a CI excluding $0$ on a length-balanced decontaminated set, in $\ge2$ domains, replicated on a second seed (proposed; this is the test X$^2$ v2 failed) & critic $\le$ length-only: no critic; the router stays budget-only \\
+M6 & E7b-1 (T4, running) & pre-registered gate of the E7b document & not met: the looped backbone leaves the X$^4$ plan; GWAYA budget stays \code{k}-sampling \\
+M7 & verifier v2 (GW-H1/H2 follow-up) & false-\code{VERIFIED} reduced on all tiers without losing visible pass@1 beyond the limit & differential testing again fails at 7b: report \code{VERIFIED} as audit+visible-test only, permanently \\
+M8 & Stage-1 convergence gate & gate in \code{evaluate_jepax4_convergence_gate()}: E17, E7b, GW-H1/H2, \code{JX-H4} all MET, hostile AST block rate $1.0$, free VRAM $\ge4{,}300$\,MiB, $11$ specialists & any component not MET: stay at Stage~0; nothing is promoted by argument \\
+\bottomrule
+\end{longtable}
+\end{center}
+
+\section{Formal core (Lean~4)}\label{sec:lean}
+File \code{lean4/JepaNestingSpec.lean}, core Lean only (no Mathlib). Checked with \code{lake env lean JepaNestingSpec.lean} (toolchain \code{leanprover/lean4:v4.33.0-rc2}); the kernel accepted all statements below, with no unproven holes and the axiom footprints recorded in the repository's pull request (\code{propext} and \code{Quot.sound} only, within the standard footprint). \medskip
+
+\begin{proposition}[A: why G0 was unsatisfiable]\label{prop:a}\kernel{} (i) \code{lap_indicator_closed}: if no edge of nonzero weight leaves a vertex set $S$, the weighted Laplacian $(Lx)_i=\sum_j w_{ij}(x_i-x_j)$ annihilates the indicator of $S$. (ii) \code{gap_zero_of_kernel_prefix}: if the first $c$ ordered eigenvalues are $0$, every gap $\mu_{k+1}-\mu_k$ with $k+1<c$ is $0$. (iii) \code{gate_unsatisfiable}: then the gate $\delta\ge0.05$ (written $5\le100\,\delta$) fails for every such $k$.
+\end{proposition}
+\emph{Scope.} Not proved here: that $c$ components give $c$ \emph{linearly independent} kernel vectors, and the identification of the zero-eigenvalue multiplicity with the number of components (spectral theorem, needs Mathlib). Together with the standard fact these are the reason G0 with $c\ge64$ components and $k=16$ was \code{unsatisfiable}; (i)--(iii) are the kernel-checked part of that argument.
+
+\begin{proposition}[B: GWAYA composition]\label{prop:b}\kernel{} In a finite list of outcomes with natural weights (no independence): (i) \code{composed_false_accept_le_judge}: if system acceptance implies judge acceptance, the mass of ``system accepts and wrong'' is $\le$ the mass of ``judge accepts and wrong''; (ii) \code{fail_closed_router_le_judge}: this holds for acceptance $=$ (route in registry) $\wedge$ (judge accepts); (iii) \code{ladder_false_accept_union}: for a ladder of attempts, false-accept mass $\le$ the sum over attempts of the judge's false-accept mass on each.
+\end{proposition}
+\emph{Assumed exactly:} only that acceptance requires the judge's acceptance of the same outcome. \emph{Not proved:} any bound on the judge's own rate; invariance of that rate under routing (\S3.3). Weights are naturals, so a probability is a ratio of masses with a common total.
+
+\paragraph{Axiom audit} (\code{#print axioms}, run on this machine, \code{nice -n 10 taskset -c 0 lake env lean JepaNestingSpec.lean}):
+\begin{center}\small\begin{tabular}{@{}ll@{}}
+\code{lap_indicator_closed} & \code{[propext]}\\
+\code{gap_zero_of_kernel_prefix} & no axioms\\
+\code{gate_unsatisfiable} & \code{[propext, Quot.sound]}\\
+\code{composed_false_accept_le_judge} & \code{[propext, Quot.sound]}\\
+\code{fail_closed_router_le_judge} & \code{[propext, Quot.sound]}\\
+\code{ladder_false_accept_union} & \code{[propext, Quot.sound]}
+\end{tabular}\end{center}
+
+\paragraph{Conjectures, not proved.} \conj{} (C1) Under a critic that is calibrated on held-out clusters, ordering candidates by critic score before the judge lowers the expected number of judge calls to the first accepted item; (C2) the judge's conditional false-accept rate is monotone in how adversarial (near-miss-heavy) the candidate distribution is; (C3) $\ker(V_0)$-compatible \code{OrthoInj} (\code{HiveMindSpec.lean}, Theorems 169--175) transfers from the exact algebra to a trained looped backbone. None is claimed.
+
+\section{Risks and negative results so far}
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt]
+\item The X$^2$ gain did not replicate on length-balanced data (\S\ref{sec:state}); the earlier ``MET'' reflected, at least in part, length bias. Empty-prompt training (Wave-2B) produced nothing claimable.
+\item A pre-registered gate (G0) that no graph could pass had to be amended openly; Amendment~1 is near-trivial. Gates must be checked for satisfiability \emph{before} registration.
+\item The verifier confirmation failed; \code{VERIFIED} stays weak. The router is safe only because the judge, not the router, decides.
+\item Self-scored autonomy test with $n=5$ is anecdote.
+\item Compute governance: GPU work is Spot, $\ge4{,}300$\,MiB free VRAM is required on the T4, and no GPU is used by this paper.
+\item The nesting may simply not help: sampling more under the judge could dominate any X$^3$/X$^4$ addition. M3--M5 exist to find out.
+\end{itemize}
+
+\section{Related work (verified in repository notes)}
+Good views for JEPAs: Balestriero and LeCun~\cite{balestriero2026platonic} (abstract and secondary analyses only). Anti-collapse regularisation: LeJEPA/SIGReg, as used in the X$^3$ trainer~\cite{lejepa}. Looped backbones and input injection: Huang et al.~\cite{huang2026looped1,huang2026looped2}; Huginn~\cite{geiping2025huginn}. Preference training: DPO~\cite{rafailov2023dpo}. Energy-based framing: LeCun et al.~\cite{lecun2006tutorial}. Lean~4: de Moura and Ullrich~\cite{moura2021lean4}. No claim is made that any author endorses this programme.
+
+\begin{thebibliography}{9}
+\bibitem{balestriero2026platonic} R.~Balestriero and Y.~LeCun, ``Proving and Improving the Platonic Representation Hypothesis with JEPAs,'' \textit{arXiv:2610.39302}, 2026.
+\bibitem{lejepa} R.~Balestriero and Y.~LeCun, ``LeJEPA: Provable and Scalable Self-Supervised Learning Without the Heuristics,'' preprint, 2025 (as cited in the repository; identifier not re-verified here).
+\bibitem{huang2026looped1} B.~Huang \textit{et al.}, ``Towards Looped Models Done Right, Part I: Topology, Input Injection, Recurrent-State Design,'' \textit{arXiv:2610.23036}, 2026.
+\bibitem{huang2026looped2} B.~Huang \textit{et al.}, ``Towards Looped Models Done Right, Part II: Rethinking at Fixed Points,'' \textit{arXiv:2610.06833}, 2026.
+\bibitem{geiping2025huginn} J.~Geiping \textit{et al.}, ``Scaling up Test-Time Compute with Latent Reasoning: A Recurrent Depth Approach (Huginn),'' \textit{arXiv:2502.05171}, 2025 (identifier from the project owner's notes; not re-verified by tool here).
+\bibitem{rafailov2023dpo} R.~Rafailov \textit{et al.}, ``Direct Preference Optimization: Your Language Model Is Secretly a Reward Model,'' NeurIPS 2023.
+\bibitem{lecun2006tutorial} Y.~LeCun, S.~Chopra, R.~Hadsell, M.~Ranzato, and F.~Huang, ``A Tutorial on Energy-Based Learning,'' in \textit{Predicting Structured Data}, MIT Press, 2006.
+\bibitem{moura2021lean4} L.~de~Moura and S.~Ullrich, ``The Lean 4 Theorem Prover and Programming Language,'' in \textit{Proc.\ CADE-28}, 2021.
+\end{thebibliography}
+\end{document}

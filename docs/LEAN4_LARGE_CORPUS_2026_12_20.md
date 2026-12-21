@@ -88,6 +88,11 @@ miniF2F drops 4 -> 43, mostly Mathlib `Archive/Imo` problems in a different form
 after the kernel controls had passed it was relaunched once more with a per-source quota pass
 (navierstokes 30, PNT 30, Mathlib 300 files before the openai-math remainder), an
 `abnormal_exit` verdict for a `lean` killed by a signal, and an in-script deadline of 06:15.
+At 23:26 (`c7c85d55`) the header import parser was fixed: it had stopped at a leading copyright
+comment, so files with repo-internal imports looked import-free and were queued (they could only
+fail; 243 PNT pairs got `no_axiom_report` that way). At 04:12 (`758110ed`) the summary and the
+quota were restricted to files that are eligible under the fixed parser; rows for other files are
+reported as `rows_for_ineligible_files_ignored`.
 
 Benchmark self-match control (no Lean): every indexed statement matches itself -- miniF2F
 488/488, ProofNet 371/371, ProofNet-lean4 374/374, and 371/371 ProofNet statements after

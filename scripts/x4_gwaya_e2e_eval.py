@@ -33,7 +33,6 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Sequence
 
-os.environ.setdefault("CUDA_VISIBLE_DEVICES", "")  # CPU-only unless a real run is explicitly started (the GPU is used by Ollama, never by this process)
 
 HERE = Path(__file__).resolve().parent
 REPO_ROOT = HERE.parent

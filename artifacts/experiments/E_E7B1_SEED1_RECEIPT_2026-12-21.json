@@ -1,0 +1,275 @@
+{
+ "amendment_1": "all arms trained and evaluated with domain=None; domain used only for the breakdown",
+ "arms": {
+  "A": {
+   "by_domain": {
+    "code": {
+     "delta_kv_ppl": 4.033453147678223e-05,
+     "n": 128,
+     "ppl_full": 50.714714424403454,
+     "ppl_terminal": 50.71675997864874
+    },
+    "math": {
+     "delta_kv_ppl": 0.0001549421691984243,
+     "n": 128,
+     "ppl_full": 13.126203697605426,
+     "ppl_terminal": 13.128237500079672
+    },
+    "prose": {
+     "delta_kv_ppl": -3.483272026261197e-05,
+     "n": 128,
+     "ppl_full": 46.08938655595618,
+     "ppl_terminal": 46.087781137247205
+    }
+   },
+   "eval_receipt": "eval_A_seed1.json",
+   "eval_receipt_sha256": "52d71458e812a5979a9e62940bf099dc2ec2ad89e265475130b68a3bcea0b1b6",
+   "train": {
+    "arm": "A",
+    "checkpoint_sha256": "6e97e943789a928ed775e778c73a043b6ba941110db0fd546b7665b6307bf518",
+    "depth_histogram": {
+     "1": 426,
+     "10": 211,
+     "11": 134,
+     "12": 89,
+     "13": 58,
+     "14": 44,
+     "15": 26,
+     "16": 19,
+     "17": 13,
+     "18": 5,
+     "19": 4,
+     "2": 1077,
+     "20": 5,
+     "21": 1,
+     "22": 3,
+     "3": 1288,
+     "4": 1318,
+     "5": 1101,
+     "6": 897,
+     "7": 677,
+     "8": 436,
+     "9": 296
+    },
+    "final_train_loss": 3.1911815106868744,
+    "nonfinite_microbatches": 0,
+    "params": {
+     "embedding_and_head": 65536000,
+     "non_embedding": 55598080,
+     "total": 121134080
+    },
+    "planned_steps": 1016,
+    "prior_expected_depth": 4.998571565826431,
+    "prior_final_probs": [
+     0.056376,
+     0.127109,
+     0.164459,
+     0.159544,
+     0.140035,
+     0.108083,
+     0.078,
+     0.054956,
+     0.037629,
+     0.025695,
+     0.015733,
+     0.011017,
+     0.007228,
+     0.004972,
+     0.002825,
+     0.002047,
+     0.001422,
+     0.000855,
+     0.000628,
+     0.000429,
+     0.000279,
+     0.000191,
+     0.000141,
+     9.9e-05,
+     7e-05,
+     4.9e-05,
+     3.5e-05,
+     2.5e-05,
+     1.8e-05,
+     1.3e-05,
+     1e-05,
+     2.7e-05
+    ],
+    "resumed_from_step": null,
+    "seed": 1,
+    "skipped_steps": 0,
+    "steps": 1016,
+    "stopped_early": false,
+    "tokens_seen": 33292288,
+    "train_wall_s": 3417.78
+   }
+  },
+  "B": {
+   "by_domain": {
+    "code": {
+     "delta_kv_ppl": -1.253738590589748e-05,
+     "n": 128,
+     "ppl_full": 56.17853873866467,
+     "ppl_terminal": 56.17783440664488
+    },
+    "math": {
+     "delta_kv_ppl": -0.00012605587799008333,
+     "n": 128,
+     "ppl_full": 13.916334343262719,
+     "ppl_terminal": 13.914580107518676
+    },
+    "prose": {
+     "delta_kv_ppl": -0.00010691011627206315,
+     "n": 128,
+     "ppl_full": 46.98013621054514,
+     "ppl_terminal": 46.975113558720395
+    }
+   },
+   "eval_receipt": "eval_B_seed1.json",
+   "eval_receipt_sha256": "3338770cdac893868b2be30e8aca9f098b16c2c4d3d9b5751672989d34c15da0",
+   "train": {
+    "arm": "B",
+    "checkpoint_sha256": "b838ab6021a984b7035f5a799d0288ac0f7200c984b1c3de50bce20fbab430ff",
+    "depth_histogram": {
+     "5": 8128
+    },
+    "final_train_loss": 3.2410860657691956,
+    "nonfinite_microbatches": 0,
+    "params": {
+     "embedding_and_head": 65536000,
+     "non_embedding": 55598080,
+     "total": 121134080
+    },
+    "planned_steps": 1016,
+    "resumed_from_step": null,
+    "seed": 1,
+    "skipped_steps": 0,
+    "steps": 1016,
+    "stopped_early": false,
+    "tokens_seen": 33292288,
+    "train_wall_s": 3437.32
+   }
+  },
+  "C": {
+   "by_domain": {
+    "code": {
+     "n": 128,
+     "ppl_full": 46.069388100093335
+    },
+    "math": {
+     "n": 128,
+     "ppl_full": 11.939156802899742
+    },
+    "prose": {
+     "n": 128,
+     "ppl_full": 42.039011636072054
+    }
+   },
+   "eval_receipt": "eval_C_seed1.json",
+   "eval_receipt_sha256": "560dd23cf49517cf1b59f79d8eb3c78f138911991b0f8ea02539d0fc82da7049",
+   "train": {
+    "arm": "C",
+    "checkpoint_sha256": "beef8b58076ae93e443007b06a54f3f2bb84aa8bcde88e5c764f5d7bf0ac8931",
+    "depth_histogram": {
+     "1": 8128
+    },
+    "final_train_loss": 3.111228972673416,
+    "nonfinite_microbatches": 0,
+    "params": {
+     "embedding_and_head": 65536000,
+     "non_embedding": 54547456,
+     "total": 120083456
+    },
+    "planned_steps": 1016,
+    "resumed_from_step": null,
+    "seed": 1,
+    "skipped_steps": 0,
+    "steps": 1016,
+    "stopped_early": false,
+    "tokens_seen": 33292288,
+    "train_wall_s": 1823.4
+   }
+  }
+ },
+ "config": {
+  "arm_b_injection": "part2_add",
+  "betas": [
+   0.9,
+   0.95
+  ],
+  "bootstrap_resamples": 10000,
+  "bptt_window_a": 3,
+  "bptt_window_b": 3,
+  "checkpoint_every_s": 3600.0,
+  "decay_frac": 0.1,
+  "eval_batch": 8,
+  "grad_accum": 8,
+  "grad_clip": 1.0,
+  "lambda_entropy": 0.01,
+  "lambda_mean": 1.0,
+  "latency_batches": [
+   1,
+   4
+  ],
+  "latency_new_tokens": 64,
+  "latency_prompt": 128,
+  "log_every_steps": 50,
+  "max_consecutive_nonfinite_steps": 50,
+  "memory_contexts": [
+   1024,
+   2048,
+   4096
+  ],
+  "micro_batch": 4,
+  "min_free_vram_mib": 4300,
+  "min_lr_ratio": 0.1,
+  "model": {
+   "hidden_size": 1024,
+   "intermediate_size": 3072,
+   "max_position_embeddings": 4096,
+   "num_attention_heads": 16,
+   "num_key_value_heads": 16,
+   "tie_word_embeddings": false,
+   "vocab_size": 32000
+  },
+  "orthoinj_variant": "part2_full",
+  "peak_lr": 0.001,
+  "pln_sigma": 0.5,
+  "prefill_frac": 0.5,
+  "prior_ema": 0.95,
+  "prior_lr": 0.001,
+  "prior_warmup_updates": 32,
+  "profile": "prereg",
+  "r_max": 32,
+  "recurrence": 5,
+  "residual_sequences": 32,
+  "residual_steps": 12,
+  "residual_tol": 0.05,
+  "seq_len": 1024,
+  "tokens_per_run": 33300000,
+  "warmup_frac": 0.05,
+  "weight_decay": 0.1
+ },
+ "config_sha256": "ddfdd9a4be8ebe98419920817bfe4b36bc3247bed86eaa3319995d0e2fa0918d",
+ "content_sha256": "3847958ece4bc7ed7074cffe30d0b4e0140881cc483713088172f839547c0616",
+ "corpus": {
+  "corpus": "e7b1-code-math-prose-v1",
+  "dir": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/e7b1/corpus",
+  "manifest_sha256": "4291a55a54749a38c3b8b234eeb3c8085442984696048b3b10e9e5d1f8e4a71a"
+ },
+ "device": "cuda:0",
+ "experiment": "E7b-1",
+ "git": {
+  "commit": "74667c2d3c80d728080938fa19ac296021b62224",
+  "dirty": false
+ },
+ "host": "socreateai-agora-hermes-node1",
+ "prereg": {
+  "amendment_1_present": true,
+  "path": "docs/E7B_LOOPED_BACKBONE_TERMINAL_KV_PREREGISTRATION.md",
+  "sha256": "85a0a85896508efaca93ebcc0d103900cb5b5ea65bebc5d4bb636f5656be16f2"
+ },
+ "seed": 1,
+ "smoke": false,
+ "torch": "2.12.1+cu130",
+ "written_at": "2026-12-21T19:10:05.506491+00:00"
+}

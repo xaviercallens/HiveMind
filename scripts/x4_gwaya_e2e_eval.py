@@ -45,6 +45,7 @@ import e15_gate as gate_mod  # noqa: E402
 import e16_ollama as oll  # noqa: E402
 import gwaya_lite as gl  # noqa: E402
 import gwaya_property_layer as layer  # noqa: E402
+from gwaya_arms import EXTRA_DRAWS, EXTRA_IDX, Router, registry_domain, run_judge_a  # noqa: E402,F401
 from hivemind.jepa.autoresearch_verify import (  # noqa: E402
     OOD_FALLBACK_ADAPTER_ID,
     SingleShotHiddenVault,
@@ -56,7 +57,6 @@ SCHEMA = "hivemind.x4_gwaya.e2e_eval/1"
 ARMS = ("R", "S", "T", "U")
 LADDER = ("1.5b", "3b", "7b")
 CTX, NUM_PREDICT, MAX_ROUNDS = 4096, 512, 3
-EXTRA_DRAWS, EXTRA_IDX = 3, 200  # same second-candidate rule as the GW-H1/H2 confirmation (sample indices 200-202)
 SPLIT_SEED, DEV_FRACTION = 20261222, 1 / 3
 BOOT_SEED, BOOT_RESAMPLES = 20261223, 10_000
 T4_MIN_FREE_VRAM_MIB = 4300  # AGENTS.md floor
@@ -219,33 +219,7 @@ def consume_test_split(ledger: Path, split_ids_sha: str, config_sha: str, mode: 
 
 
 # ============================================================ router
-class Router:
-    """JX-H4 candidate routing head (CPU).  ``decide`` returns (adapter_id, confidence, is_specialist)."""
-
-    def __init__(self) -> None:
-        import importlib.util
-
-        from hivemind.jepa.autoresearch_verify import train_compact_routing_head
-
-        d = REPO_ROOT / "scripts" / "autoresearch_verify" / "jx_h4"
-        spec = importlib.util.spec_from_file_location("x4e2e_jx_h4_screen", d / "run_jx_h4_cpu_screen.py")
-        screen = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(screen)
-        spec2 = importlib.util.spec_from_file_location("x4e2e_jx_h4_policy", d / "routing_policy.py")
-        pol = importlib.util.module_from_spec(spec2)
-        spec2.loader.exec_module(pol)
-        self.policy_sha256 = hashlib.sha256((d / "routing_policy.py").read_bytes()).hexdigest()
-        self.head = train_compact_routing_head(screen.TRAIN_EXAMPLES, config=pol.CANDIDATE_CONFIG)
-
-    def decide(self, prompt: str) -> Dict[str, Any]:
-        adapter, conf, margin, _ = self.head.predict(prompt)
-        return {"adapter_id": adapter, "confidence": round(float(conf), 4), "margin": round(float(margin), 4), "specialist": adapter != OOD_FALLBACK_ADAPTER_ID}
-
-
-def registry_domain(adapter_id: str) -> str:
-    from hivemind.jepa.autoresearch_verify import JEPA_X_SPECIALIST_REGISTRY
-
-    return JEPA_X_SPECIALIST_REGISTRY[adapter_id].domain if adapter_id in JEPA_X_SPECIALIST_REGISTRY else ""
+# Router / registry_domain live in gwaya_arms (shared with the gateway); re-exported here under the same names.
 
 
 # ============================================================ generation (one cache, shared by all arms)
@@ -309,18 +283,9 @@ class Runner:
             return self._cache[ck]
         out = {"a_status": layer.AUDITED, "a_reason": "not accepted by R", "extra_seconds": 0.0}
         if r["verdict"] == gl.VERIFIED:
-            tier = r["tier"]
-            second = None
-            for j in range(EXTRA_DRAWS):
-                opts = {"num_ctx": CTX, "seed": gl._seed(item.user_text, EXTRA_IDX + j), "num_predict": NUM_PREDICT, "temperature": gl.SAMPLE_T, "top_p": gl.SAMPLE_TOP_P}
-                res = self.client.chat(gl.TIER_MODELS[tier], item.messages, opts, gl.KEEP_ALIVE)
-                out["extra_seconds"] += (res["total_duration"] - res["load_duration"]) / 1e9
-                cand = data.extract_code(res["text"]) or ""
-                if cand and gate_mod.gate(cand, item.visible_tests[:1], item.setup, gl.GATE_TIMEOUT_S, gl.GATE_MEM_MB, True).accepted:
-                    second = cand
-                    break
-            lr = layer.differential_check(r["code"], second, item.user_text, item.visible_tests[0], item.setup)
-            out.update(a_status=lr.status, a_reason=lr.reason[:120], second_found=second is not None)
+            out = run_judge_a(self.client.chat, gl.TIER_MODELS[r["tier"]], item.messages, item.user_text, item.visible_tests[0], item.setup, r["code"], ctx=CTX,
+                              num_predict=NUM_PREDICT, temperature=gl.SAMPLE_T, top_p=gl.SAMPLE_TOP_P, keep_alive=gl.KEEP_ALIVE, seed_fn=gl._seed,
+                              gate_timeout_s=gl.GATE_TIMEOUT_S, gate_mem_mb=gl.GATE_MEM_MB)
         self._cache[ck] = out
         return out
 

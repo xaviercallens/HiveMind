@@ -113,6 +113,8 @@ def test_thresholds_are_the_amendments():
 
 
 def test_evaluate_and_filter_end_to_end_on_synthetic_split():
+    pytest.importorskip("stim")  # G0' is recomputed through scripts/jepax3_g0prime.py -> X3-1 (stim, qiskit)
+    pytest.importorskip("qiskit")
     views = []
     for split in ("train", "val"):
         for fam in range(3):

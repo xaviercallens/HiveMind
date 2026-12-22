@@ -70,3 +70,31 @@ Conséquences :
 3. **Pour viser Qwen 3.8 (27B) ou Qwen 4 (35B-A3B)** : une session **Spot avec un GPU de 24 Go** (par exemple L4, quelques heures), sous le budget mensuel de 150 USD, est la voie réaliste. Plan : même banc d'évaluation, mêmes seuils, comparaison à `qwen2.5-coder:7b` et `14b`. **Création d'une VM = décision du propriétaire** ; je prépare le plan et le coût estimé, je ne la crée pas.
 4. **Avant tout** : vérifier la licence de chaque modèle choisi (la page Ollama ne l'affiche pas toujours) et son comportement en mode « thinking » (les générations longues changent le coût GPU).
 5. **Prochaine mesure à faire** : VRAM et vitesse de `qwen2.5-coder:14b` à 4 096 de contexte, dès que le T4 est libre (après la baseline X3-0, le 22 décembre vers 14:30).
+
+## 8. Mise à jour du 22 décembre (matin)
+
+Le texte ci-dessus n'est pas modifié ; cette section le complète et corrige deux points.
+
+**Décisions du propriétaire depuis la rédaction.** `qwen2.5-coder:14b` : oui. E7b-2 : modèle 120M, plan séquentiel, δ = 0,02
+(`docs/E7B2_PLANNED_SCALE_PREREGISTRATION.md`, Amendement 1). X3-2 : autorisé après la baseline X3-0. Seuils modestes pour la suite
+et gain jugé sur l'ensemble du système (`docs/PLAN_2026-12-21.md`, mise à jour du 22).
+
+**Conséquence pour la section 3.** Proposition : un seul garde-fou de 7,5 % de faux VERIFIED pour toutes les configurations, au lieu de
+7,5 % / 5,5 %. À fixer dans la pré-inscription de la confirmation v3, avant le run.
+
+**Corrections de la section 7 (relevé du registre Ollama le 22 décembre).**
+
+| Modèle | Taille | Licence | Sur la T4 (environ 10 Go utilisables sous le plancher de 4 300 MiB) |
+|---|---|---|---|
+| `qwen4:35b-a3b` | 37 Go, y compris pour l'étiquette `q4_K_M` | Apache 2.0 | **non** : dépasse aussi la mémoire de la machine (29 Go de RAM) |
+| `qwen3.8:27b` | 17 Go (27,3 milliards de paramètres, Q4_K_M, contexte 262 144, vision, outils, raisonnement) | **Apache 2.0** (lue sur la fiche du modèle) | seulement avec une partie des couches sur le processeur ; **téléchargé, non mesuré** |
+| `qwen2.5-coder:14b` | 9,0 Go | Apache 2.0 (lue sur la fiche du modèle) | estimation : juste au-dessus du plancher ; **téléchargé, non mesuré** |
+
+**Mesure programmée.** `agora_control/verified_runs/qwen_measure_20261222/` : mémoire GPU, mémoire vive et tokens par seconde pour le
+14B et le 27B, 45 minutes au plus, après X3-2. Le premier essai de chaque modèle charge peu de couches ; le second est calculé à
+partir du premier avec 700 MiB de marge ; le 27B n'est chargé que si le 14B a montré que la limite de couches est respectée. Ce n'est
+pas une mesure de qualité.
+
+**Session Spot avec un GPU de 24 Go (point 3 de la section 7).** Non retenue pour l'instant : la consigne est « si la T4 le permet ».
+Aucune VM n'est créée.
+

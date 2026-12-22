@@ -102,6 +102,8 @@ training data. The bootstrap resamples all 26 held-out clusters; 22 of them cont
 
 \textbf{Replication on corrected data (21 December 2026).} On 21 December 2026 the quantum and bio adapters were retrained on corrected data (length bias removed, no held-out cluster of the second wave used in training) and the held-out gate returned \texttt{NOT\_MET} in both (quantum: $+0.107$ over base [$0.019, 0.198$], $-0.053$ vs a length-only score [$-0.195, 0.107$]; bio: $+0.006$ [$-0.081, 0.096$]). \textbf{rust\_verus was not re-run}, so the result above is unreplicated. Because the two domains that were re-run did not reproduce their 20 December gains, the $+0.141$ over base reported here should be read as a single-seed result on data that may carry a length shortcut and overlap with held-out tasks, not as a confirmed improvement. The limits stand: ranking, not generation; one seed; no regression check. \emph{Source:} \texttt{docs/JEPA\_X2\_DPO\_V2\_REPLICATION\_2026-12-21.md}.
 
+\textbf{Sweep of 22 December 2026.} The pre-registered v3 sweep (\texttt{docs/E\_JEPAX2\_DPO\_V3\_PREREGISTRATION.md}) ran for Quantum and Bio and returned \texttt{NOT\_MET} in both, with a small gain at equal length ($+0.065$ [$0.028, 0.102$] and $+0.099$ [$0.051, 0.155$] AUROC). \textbf{rust\_verus was again not run}: no corrected training file (\texttt{candidates\_v2}) exists for this domain, and the sweep refuses it (\texttt{SKIPPED\_NO\_TRAIN\_DATA}). The Rust result above therefore remains a single-seed result on uncorrected data. \emph{Source:} \texttt{docs/JEPA\_X2\_DPO\_V3\_RESULTS\_2026-12-22.md} (PR~\#1250).
+
 \section{Public \& Hugging Face Datasets}
 \begin{itemize}
   \item \texttt{nuprl/MultiPL-E (humaneval-rs, mbpp-rs)}

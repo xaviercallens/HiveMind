@@ -809,8 +809,10 @@ def check_x3_0(repo: Path) -> dict:
     ok = []
     for h in hits:
         with contextlib.suppress(json.JSONDecodeError, OSError):
-            json.loads(h.read_text())
-            ok.append(h.name)
+            d = json.loads(h.read_text())
+            # only a complete baseline counts: rescore_jepa_x_bio_quantum.py writes {"partial": true, ...} after each seed
+            if isinstance(d, dict) and d.get("verdict") == "BASELINE_RECORDED" and not d.get("partial"):
+                ok.append(h.name)
     return {"pass": bool(ok), "receipts": ok, "glob": f"artifacts/experiments/{X3_0_GLOB}"}
 
 
@@ -1072,7 +1074,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--receipt", default=None, help="also write the receipt here (real mode only), e.g. "
                     "artifacts/experiments/E_JEPAX3_GOODVIEWS_X3_2_<date>.json")
     ap.add_argument("--lease", default=str(LEASE_PATH))
-    ap.add_argument("--device", default="cuda")
+    ap.add_argument("--device", default="cuda:0")   # an index is required by torch.cuda.set_per_process_memory_fraction
     ap.add_argument("--smoke", action="store_true", help="CPU, tiny encoder, a few hundred items; not a result")
     ap.add_argument("--threads", type=int, default=2)
     ap.add_argument("--grad-checkpoint", action="store_true", help="activation checkpointing (same math, less VRAM)")

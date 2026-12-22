@@ -1,0 +1,408 @@
+{
+ "builder": "scripts/build_jepa_x2_candidates_v3.py",
+ "data_dir": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/candidates_v3",
+ "domains": {
+  "bio": {
+   "allocation": {
+    "heldout_from_v2": [
+     "b1_genetic_scripts_run_proofreading_stage_removal_test_py_fold",
+     "b1_onco_callens_maurin_kal_py_frailty_log",
+     "b1_onco_cellmodel_dual_py_shrunk_factor",
+     "bio_train_kmer_entropy",
+     "bio_train_three_frame_start_count",
+     "biob2_train_roman_ajcc_stage",
+     "biob2_train_tcga_patient_dedup"
+    ],
+    "heldout_from_wave2": 29,
+    "trace": [
+     "wave-2 groups -> held-out: 29 clusters",
+     "stop moving v2 clusters to held-out: the train + inner-val pool would fall below 20 + 12",
+     "held-out after v2 moves: 36 clusters (target 48)",
+     "inner-val: 12 clusters, 44 positives (target 60), train keeps 20 clusters (floor 20)"
+    ],
+    "val_clusters": [
+     "b1_onco_callens_maurin_lia_py_weight",
+     "b1_onco_callens_maurin_res_py_sensitivity",
+     "b1_onco_cellmodel_dual_py_observed_expected",
+     "biob2_train_cpm_normalize",
+     "biob2_train_phipson_smyth_p",
+     "biob2_train_zscore_sample",
+     "pin_bio_pearson",
+     "pin_bio_predicted_delta",
+     "pin_bio_r0_no_change",
+     "pin_bio_r2_abundance",
+     "pin_bio_top_k_idx",
+     "pin_bio_zrank"
+    ]
+   },
+   "criterion_length_only_in_band_every_split": true,
+   "files": {
+    "bio_heldout_candidates.json": "b7398e4e933f436a2eaa72c0d51cc631ef94bc4984a4ad03261adf3dacd68b57",
+    "bio_train_candidates.jsonl": "b796b951170e80e3dc521f4494a8e614dcce13b1cf89205387132072dcd99460",
+    "bio_trainval_candidates.jsonl": "d14940fdfa06b798c71ef20a3947baa3106ff37d05b47302a111b48a80f37a52",
+    "bio_val_candidates.jsonl": "2572765355dedbfeb1fc5d7ca15533da963622096f6f7ec0a3fdcf1d629cf311"
+   },
+   "heldout_clusters_target_met": false,
+   "inner_val_positives_target_met": false,
+   "inputs": {
+    "candidates_v2_sha256": "edc576aabc27009bd50f71da63cc928155549b8edb997c75a9c5cd91010c27f8",
+    "wave2_heldout_sha256": "abcedc29a0938fdd47fe6384c0b8749b19de60fd27c7813f15b009fe36e3f720"
+   },
+   "overlaps": {
+    "clusters_train_heldout": 0,
+    "clusters_train_val": 0,
+    "clusters_val_heldout": 0,
+    "code_train_heldout": 0,
+    "code_train_val": 0,
+    "code_val_heldout": 0,
+    "links_trainside_heldout": 0,
+    "prompt_train_heldout": 0,
+    "prompt_train_val": 0,
+    "prompt_val_heldout": 0
+   },
+   "pool": {
+    "clusters": 74,
+    "clusters_by_origin": {
+     "v2": 42,
+     "wave2": 32
+    },
+    "clusters_without_length_window": [
+     "bio_test_find_tata_positions",
+     "bio_test_gravy_hydropathy",
+     "bio_test_isoelectric_point",
+     "bio_train_hamming_dna",
+     "bio_train_net_charge_ph7",
+     "bio_train_rev_comp"
+    ],
+    "gwaya_dropped": 10,
+    "link_groups_multi": [
+     [
+      "biob2_test_d_brd9_differential",
+      "biob2_val_spearman_constant_guard"
+     ]
+    ],
+    "links": [
+     [
+      "biob2_test_d_brd9_differential",
+      "biob2_val_spearman_constant_guard",
+      [
+       "fn:_rk"
+      ]
+     ]
+    ],
+    "rows": 1089
+   },
+   "splits": {
+    "heldout": {
+     "candidates": 270,
+     "clusters": 36,
+     "items": 270,
+     "length_matched_subset": {
+      "items": 270,
+      "mixed_clusters": 36
+     },
+     "length_only_auroc": 0.504609,
+     "length_only_direction": "longer_is_valid",
+     "length_only_in_band": true,
+     "length_only_raw_auroc": 0.504609,
+     "mixed_clusters": 36,
+     "negatives": 135,
+     "positives": 135
+    },
+    "inner_val": {
+     "candidates": 88,
+     "clusters": 12,
+     "items": 88,
+     "length_matched_subset": {
+      "items": 88,
+      "mixed_clusters": 12
+     },
+     "length_only_auroc": 0.502066,
+     "length_only_direction": "longer_is_valid",
+     "length_only_in_band": true,
+     "length_only_raw_auroc": 0.502066,
+     "mixed_clusters": 12,
+     "negatives": 44,
+     "positives": 44,
+     "trainer_pairs": {
+      "length_matched_10pct": 168,
+      "length_only_auroc_items_in_pairs": 0.502066,
+      "pairs": 168,
+      "positives_in_pairs": 44,
+      "stats": {
+       "clusters_seen": 12,
+       "dropped_empty": 0,
+       "dropped_placeholders": 0,
+       "input_candidates": 88,
+       "pairs_emitted": 168,
+       "skipped_unpaired_clusters": 0
+      },
+      "unique_items_in_pairs": 88
+     }
+    },
+    "train": {
+     "candidates": 156,
+     "clusters": 20,
+     "items": 156,
+     "length_matched_subset": {
+      "items": 156,
+      "mixed_clusters": 20
+     },
+     "length_only_auroc": 0.501561,
+     "length_only_direction": "longer_is_valid",
+     "length_only_in_band": true,
+     "length_only_raw_auroc": 0.501561,
+     "mixed_clusters": 20,
+     "negatives": 78,
+     "positives": 78,
+     "trainer_pairs": {
+      "length_matched_10pct": 306,
+      "length_only_auroc_items_in_pairs": 0.501561,
+      "pairs": 306,
+      "positives_in_pairs": 78,
+      "stats": {
+       "clusters_seen": 20,
+       "dropped_empty": 0,
+       "dropped_placeholders": 0,
+       "input_candidates": 156,
+       "pairs_emitted": 306,
+       "skipped_unpaired_clusters": 0
+      },
+      "unique_items_in_pairs": 156
+     }
+    }
+   },
+   "status": "BUILT",
+   "trainer_reproduction": {
+    "file": "bio_trainval_candidates.jsonl",
+    "max_pairs_per_cluster": 16,
+    "min_val_clusters": 12,
+    "split_seed": 20261222,
+    "val_fraction": 0.01
+   }
+  },
+  "quantum": {
+   "allocation": {
+    "heldout_from_v2": [
+     "q1_qc_cat_lifetime_to_pauli_px_r5",
+     "q1_qc_cpw_inplane_dipole_sign_change",
+     "q1_qc_delayed_mbu_merged_phaseup_table",
+     "q1_qc_underflow_xor_decomposition_r5",
+     "q1_qiskit_coherent_teleportation_ptrace_r3",
+     "q1_qiskit_rzz_ising_gadget_r1",
+     "q1_qiskit_star4_cluster_stabilizers_r5",
+     "q1_stim_entanglement_swapping_r6",
+     "q_train_qft2_circuit",
+     "q_train_stim_3q_bitflip_syndrome",
+     "q_train_swap_from_cx",
+     "w3_qiskit2_floor_zne_guard_r4",
+     "w3_rydberg_dressing_non_cm_witness",
+     "w3_rydberg_strang_2atom_step_r10",
+     "w4_h8_3lrp_chase_cat_llr_r5",
+     "w4_lindblad_dark_state_annihilator",
+     "w4_stim_biased_cat_phase_repetition"
+    ],
+    "heldout_from_wave2": 31,
+    "trace": [
+     "wave-2 groups -> held-out: 31 clusters",
+     "held-out after v2 moves: 48 clusters (target 48)",
+     "inner-val: 16 clusters, 63 positives (target 60), train keeps 23 clusters (floor 20)"
+    ],
+    "val_clusters": [
+     "q1_qc_ldpc_cat_rsa2048_footprint_r5",
+     "q1_qiskit_cy_from_s_sdg_cx_r8",
+     "q1_qiskit_ising_trotter_step_r7",
+     "q1_qiskit_xy_number_conserving_brick_r11",
+     "q1_qutip_dislou_nojump_survival_r7",
+     "q1_qutip_gad_kraus_completeness_r2",
+     "q1_stim_513_perfect_code_commutation_r3",
+     "q1_stim_delayed_mbu_clifford_gadget_r5",
+     "q1_stim_tableau_cz_conjugation_r9",
+     "q_train_cz_from_h_cx",
+     "q_train_ghz_n",
+     "q_train_qutip_dephasing_kraus",
+     "q_train_qutip_ising_ground",
+     "q_train_von_neumann_entropy",
+     "w3_gated_shear_ibp_tail_r19",
+     "w4_astrolabe_e8_lut5_decoder_r8"
+    ]
+   },
+   "criterion_length_only_in_band_every_split": true,
+   "files": {
+    "quantum_heldout_candidates.json": "012a506c52c5e8a9a4622b411beea7d38a4342072f6db9ef613e293a478db2f1",
+    "quantum_train_candidates.jsonl": "ca91fc4cb5849d53a5ac431c3724709173bf88ae2a58173586147699115825e4",
+    "quantum_trainval_candidates.jsonl": "5361b3be2acd7f421fc534d89b92e05059d8cfa3219c81bda8e9bdd496d6b2ca",
+    "quantum_val_candidates.jsonl": "93d21ff9cdf446256bc3dc7dfa9c314e537f56add24721b9cd3a9c1677d639ca"
+   },
+   "heldout_clusters_target_met": true,
+   "inner_val_positives_target_met": true,
+   "inputs": {
+    "candidates_v2_sha256": "006d87928f3594604bc8187152b0a9a9f3135ea2f222ae9918380ca3504bd3bd",
+    "wave2_heldout_sha256": "088077e173d609aa70fde4539944dc0183c914a90045548ef1f664efbbda6b62"
+   },
+   "overlaps": {
+    "clusters_train_heldout": 0,
+    "clusters_train_val": 0,
+    "clusters_val_heldout": 0,
+    "code_train_heldout": 0,
+    "code_train_val": 0,
+    "code_val_heldout": 0,
+    "links_trainside_heldout": 0,
+    "prompt_train_heldout": 0,
+    "prompt_train_val": 0,
+    "prompt_val_heldout": 0
+   },
+   "pool": {
+    "clusters": 90,
+    "clusters_by_origin": {
+     "v2": 58,
+     "wave2": 32
+    },
+    "clusters_without_length_window": [
+     "q1_qutip_coherent_overlap_fidelity_r1",
+     "qb2_test_is_cptp_kraus",
+     "w3_stim_hex_color_plaquette"
+    ],
+    "gwaya_dropped": 0,
+    "link_groups_multi": [
+     [
+      "qb2_val_bell_psi_minus",
+      "qb2_val_bell_psi_plus"
+     ],
+     [
+      "qb2_val_rx_gate",
+      "qb2_val_ry_gate"
+     ]
+    ],
+    "links": [
+     [
+      "qb2_val_bell_psi_minus",
+      "qb2_val_bell_psi_plus",
+      [
+       "code_jaccard"
+      ]
+     ],
+     [
+      "qb2_val_rx_gate",
+      "qb2_val_ry_gate",
+      [
+       "prompt_jaccard",
+       "code_jaccard"
+      ]
+     ]
+    ],
+    "rows": 1386
+   },
+   "splits": {
+    "heldout": {
+     "candidates": 346,
+     "clusters": 48,
+     "items": 346,
+     "length_matched_subset": {
+      "items": 346,
+      "mixed_clusters": 48
+     },
+     "length_only_auroc": 0.504795,
+     "length_only_direction": "longer_is_valid",
+     "length_only_in_band": true,
+     "length_only_raw_auroc": 0.504795,
+     "mixed_clusters": 48,
+     "negatives": 173,
+     "positives": 173
+    },
+    "inner_val": {
+     "candidates": 126,
+     "clusters": 16,
+     "items": 126,
+     "length_matched_subset": {
+      "items": 126,
+      "mixed_clusters": 16
+     },
+     "length_only_auroc": 0.504283,
+     "length_only_direction": "longer_is_valid",
+     "length_only_in_band": true,
+     "length_only_raw_auroc": 0.504283,
+     "mixed_clusters": 16,
+     "negatives": 63,
+     "positives": 63,
+     "trainer_pairs": {
+      "length_matched_10pct": 249,
+      "length_only_auroc_items_in_pairs": 0.504283,
+      "pairs": 249,
+      "positives_in_pairs": 63,
+      "stats": {
+       "clusters_seen": 16,
+       "dropped_empty": 0,
+       "dropped_placeholders": 0,
+       "input_candidates": 126,
+       "pairs_emitted": 249,
+       "skipped_unpaired_clusters": 0
+      },
+      "unique_items_in_pairs": 126
+     }
+    },
+    "train": {
+     "candidates": 184,
+     "clusters": 23,
+     "items": 184,
+     "length_matched_subset": {
+      "items": 184,
+      "mixed_clusters": 23
+     },
+     "length_only_auroc": 0.502068,
+     "length_only_direction": "longer_is_valid",
+     "length_only_in_band": true,
+     "length_only_raw_auroc": 0.502068,
+     "mixed_clusters": 23,
+     "negatives": 92,
+     "positives": 92,
+     "trainer_pairs": {
+      "length_matched_10pct": 368,
+      "length_only_auroc_items_in_pairs": 0.502068,
+      "pairs": 368,
+      "positives_in_pairs": 92,
+      "stats": {
+       "clusters_seen": 23,
+       "dropped_empty": 0,
+       "dropped_placeholders": 0,
+       "input_candidates": 184,
+       "pairs_emitted": 368,
+       "skipped_unpaired_clusters": 0
+      },
+      "unique_items_in_pairs": 184
+     }
+    }
+   },
+   "status": "BUILT",
+   "trainer_reproduction": {
+    "file": "quantum_trainval_candidates.jsonl",
+    "max_pairs_per_cluster": 16,
+    "min_val_clusters": 16,
+    "split_seed": 20261222,
+    "val_fraction": 0.01
+   }
+  },
+  "rust_verus": {
+   "reason": "no training material: the only local rust/verus candidates are the 32 wave-2 held-out clusters, and the rust_dpo_prompted_20261220 / wave2_rust_nearmiss_dpo pairs use verus_test_* clusters that are wave-2 clusters themselves; a train side needs a new oracle (Verus) candidate build, not done here",
+   "status": "EXCLUDED"
+  }
+ },
+ "manifest_sha256": "47c7df8c1321e7c3dd04353d2aa21dd74782f1a08a007c028cee37183fbb8c88",
+ "rule": {
+  "auroc_band": [
+   0.45,
+   0.55
+  ],
+  "auroc_convention": "length-only, oriented at its better direction (gate convention, never below 0.5), on unique (cluster, code) items",
+  "heldout_target": 48,
+  "k_heldout": 8,
+  "k_train_val": 4,
+  "len_window": 0.9,
+  "link_jaccard": 0.7,
+  "split_seed": 20261222,
+  "train_floor_clusters": 20,
+  "val_min_clusters": 12,
+  "val_target_positives": 60
+ },
+ "schema": "hivemind.jepa_x2.candidates_v3_manifest/1"
+}

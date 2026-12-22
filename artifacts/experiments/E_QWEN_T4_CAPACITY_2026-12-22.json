@@ -1,0 +1,114 @@
+{
+ "schema": "agora.qwen_capacity_measure/1",
+ "started_utc": "2026-12-22T14:06:22Z",
+ "floor_mib": 4300,
+ "note": "capacity and speed only; not a quality evaluation",
+ "trials": [
+  {
+   "model": "qwen2.5-coder:14b",
+   "num_gpu": 30,
+   "num_ctx": 4096,
+   "vram_used_before_mib": 0,
+   "gens": [
+    {
+     "wall_s": 290.7,
+     "load_s": 213.3,
+     "eval_tokens": 160,
+     "eval_tok_per_s": 2.1,
+     "prompt_tokens": 66,
+     "prompt_tok_per_s": 48.7,
+     "response_chars": 689,
+     "thinking_chars": 0
+    },
+    {
+     "wall_s": 52.6,
+     "load_s": 0.0,
+     "eval_tokens": 160,
+     "eval_tok_per_s": 3.12,
+     "prompt_tokens": 61,
+     "prompt_tok_per_s": 52.8,
+     "response_chars": 690,
+     "thinking_chars": 0
+    }
+   ],
+   "ollama_ps": [
+    {
+     "name": "qwen2.5-coder:14b",
+     "size": 12384122959,
+     "size_vram": 7504438230,
+     "context_length": 4096
+    }
+   ],
+   "ram_available_min_mib": 23713,
+   "vram_max_used_mib": 7283,
+   "vram_min_free_mib": 7629,
+   "floor_abort": false,
+   "floor_respected": true,
+   "model_vram_mib": 7283
+  },
+  {
+   "model": "qwen2.5-coder:14b",
+   "num_gpu": 40,
+   "num_ctx": 4096,
+   "vram_used_before_mib": 1,
+   "gens": [
+    {
+     "wall_s": 54.2,
+     "load_s": 12.0,
+     "eval_tokens": 160,
+     "eval_tok_per_s": 3.86,
+     "prompt_tokens": 66,
+     "prompt_tok_per_s": 94.9,
+     "response_chars": 689,
+     "thinking_chars": 0
+    },
+    {
+     "wall_s": 35.5,
+     "load_s": 0.0,
+     "eval_tokens": 160,
+     "eval_tok_per_s": 4.61,
+     "prompt_tokens": 61,
+     "prompt_tok_per_s": 105.3,
+     "response_chars": 677,
+     "thinking_chars": 0
+    }
+   ],
+   "ollama_ps": [
+    {
+     "name": "qwen2.5-coder:14b",
+     "size": 12390089785,
+     "size_vram": 9783308451,
+     "context_length": 4096
+    }
+   ],
+   "ram_available_min_mib": 23498,
+   "vram_max_used_mib": 9459,
+   "vram_min_free_mib": 5453,
+   "floor_abort": false,
+   "floor_respected": true,
+   "model_vram_mib": 9458,
+   "chosen_from_first_trial": true
+  },
+  {
+   "model": "qwen3.8:27b",
+   "num_gpu": 14,
+   "num_ctx": 4096,
+   "vram_used_before_mib": 0,
+   "gens": [],
+   "error": "HTTPError: HTTP Error 500: Internal Server Error",
+   "ram_available_min_mib": 25172,
+   "vram_max_used_mib": 105,
+   "vram_min_free_mib": 14807,
+   "floor_abort": false,
+   "floor_respected": true,
+   "model_vram_mib": 105
+  }
+ ],
+ "gpu_before": {
+  "used_mib": 0,
+  "free_mib": 14912
+ },
+ "partial_offload_honoured": true,
+ "finished_utc": "2026-12-22T14:19:05Z",
+ "floor_respected_all": true
+}

@@ -6,6 +6,21 @@ After the first v4 GPU job starts, any change voids the affected domain's result
 No v4 run has been made. Writing this file used no GPU, no model inference and no adapter evaluation. The data step
 (`scripts/build_jepa_x2_candidates_v3.py`) is CPU only.
 
+**Status note, 22 Dec 2026 (runner written, CPU-tested only; no rule changed).** The §4 step 5 runner now exists:
+`scripts/dpo_v4_run.py`, with tests in `tests/test_dpo_v4_run.py`. It needs review before any GPU job.
+
+- **What it does.** It checks the SHA-256 of all four `candidates_v3` files per domain against the manifest. It
+  reproduces the §2 split from `<d>_trainval_candidates.jsonl` and checks the cluster ids against the manifest, in the
+  real and the `--dry-run` trainer path:
+  - Quantum: 23 / 16 clusters, 368 / 249 pairs;
+  - Bio: 20 / 12 clusters, 306 / 168 pairs.
+
+  It then trains c1 with seeds 20261223–25 and claims the three held-out markers only after all three seeds are DONE
+  (§4 step 2). Finally it applies the §5 table: margin +0.01, size floors 48 / 36 mixed clusters.
+- **What was run.** Only CPU tests and a `--dry-run` on the frozen data: a stub trainer and a hash scorer, passed
+  through the real `evaluate_heldout`. No GPU, no model, no lease, no Ollama call.
+- **Still open.** The first real job must calibrate `--need-mib`; the default is the v3 value of 7,000 MiB.
+
 ## 1. Why a v4
 
 v3 (`docs/JEPA_X2_DPO_V3_RESULTS_2026-12-22.md`) ended `NOT_MET` in both domains. Those verdicts stand and are not

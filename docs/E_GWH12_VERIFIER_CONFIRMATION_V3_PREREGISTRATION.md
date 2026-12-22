@@ -31,7 +31,7 @@ wants to ship (an open-weight model doing development and simple tasks under GWA
   not for the benchmark: nothing in v1/v2/v3 was selected on HumanEval, but the benchmark is not virgin for the project (and see §9 on pre-training).
 * While writing the split rule I read the **structure** of the 164 `check` functions (statement kinds, which asserts use which names) and checked on CPU that every canonical
   solution passes its own visible assert, its hidden asserts and the full test (160/160, no model involved). I did not look at any model output on HumanEval.
-* No model has been run for v3. No v3 runner exists yet (§11).
+* No model has been run for v3. The v3 runner exists and is tested on CPU only (§11, note of 22 Dec); it has never run on the T4.
 
 ## 3. The problem set: frozen HumanEval visible/hidden split
 
@@ -75,7 +75,7 @@ docstring: HumanEval's "visible" information is richer than MBPP's (the docstrin
 
 ## 4. Configurations and policy (frozen)
 
-* **Models**: Ollama `qwen2.5-coder:3b` and `qwen2.5-coder:7b` (as Stage A, v1, v2); ctx 4096, `num_predict` 512, seeds per prompt exactly as v2 (`sha256(prompt|index)`), problem order as §3.
+* **Models**: Ollama `qwen2.5-coder:3b` and `qwen2.5-coder:7b-instruct` (the 7b tier of Stage A, v1, v2); ctx 4096, `num_predict` 512, seeds per prompt exactly as v2 (`sha256(prompt|index)`), problem order as §3.
 * **Prompt**: `e15_data.build_messages(prompt, visible_assert)`: the system prompt of E15, the HumanEval prompt (signature + docstring), then "Your code should pass this test:" and the visible assert.
   Setup = the frozen per-problem `setup` (§3 rule 6). The loop's acceptance uses the visible assert only (plus the wrapper audit where the policy uses it).
 * **Per-tier policy (unchanged from v2)**: 3b `k=3, repairs=1` with the wrapper audit (committed `gwaya_escalation_policy.py`); 7b the E16 loop (`k=3, repairs=3`, no wrapper audit).

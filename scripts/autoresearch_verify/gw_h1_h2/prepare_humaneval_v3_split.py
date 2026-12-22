@@ -15,6 +15,9 @@ HumanEval has no separate visible test.  The rule below is fixed before any mode
 * The *hidden verdict* is the full original HumanEval ``test`` followed by ``check(<entry_point>)`` (the standard HumanEval
   judgement, identical to ``e15_data.load_humaneval().all_tests``): it includes every assert, the visible one and the loops.
 * A problem with fewer than 2 qualifying asserts is excluded and listed.
+* *Setup* (run before the candidate code, as in v2) = the prompt's top-level imports (as ``e15_data.humaneval_setup``) followed by every
+  other top-level statement of the prompt except the ``def <entry_point>`` itself (HumanEval/10's helper ``is_palindrome``, HumanEval/64's
+  ``FIX`` string), so a candidate that returns only the entry function is not failed for a missing helper.
 * Problem order: sorted by numeric id, then shuffled with ``random.Random(ORDER_SEED)``.
 
 The dataset code is parsed, never executed.  Output: canonical JSON (sorted keys, fixed separators) whose sha256 is printed.
@@ -102,6 +105,15 @@ def split_check(test_src: str, entry_point: str) -> dict[str, Any]:
     return {"excluded": False, "n_qualifying": len(qual), "n_top_level_asserts": n_top, "visible_assert": rendered[0], "hidden_asserts": rendered[1:]}
 
 
+def prompt_setup(prompt: str, entry_point: str) -> str:
+    """Imports joined by newlines (as ``e15_data.humaneval_setup``), then the other non-entry-point top-level statements."""
+    tree = ast.parse(prompt)
+    imports = [ast.get_source_segment(prompt, n) or "" for n in tree.body if isinstance(n, (ast.Import, ast.ImportFrom))]
+    rest = [ast.get_source_segment(prompt, n) or "" for n in tree.body
+            if not isinstance(n, (ast.Import, ast.ImportFrom)) and not (isinstance(n, ast.FunctionDef) and n.name == entry_point)]
+    return "\n\n".join(x for x in ["\n".join(imports), *rest] if x)
+
+
 def build_split(rows: list[dict[str, str]], seed: int = ORDER_SEED) -> dict[str, Any]:
     """``rows``: HumanEval records (task_id, prompt, test, entry_point).  Deterministic."""
     problems, excluded = [], []
@@ -110,7 +122,7 @@ def build_split(rows: list[dict[str, str]], seed: int = ORDER_SEED) -> dict[str,
         if s["excluded"]:
             excluded.append({"task_id": r["task_id"], "reason": s["reason"], "n_qualifying": s["n_qualifying"]})
             continue
-        problems.append({"task_id": r["task_id"], "entry_point": r["entry_point"], "prompt": r["prompt"], "visible_assert": s["visible_assert"],
+        problems.append({"task_id": r["task_id"], "entry_point": r["entry_point"], "prompt": r["prompt"], "setup": prompt_setup(r["prompt"], r["entry_point"]), "visible_assert": s["visible_assert"],
                          "hidden_asserts": s["hidden_asserts"], "n_qualifying": s["n_qualifying"], "n_top_level_asserts": s["n_top_level_asserts"],
                          "hidden_verdict_test": r["test"] + "\n\ncheck(" + r["entry_point"] + ")\n"})
     random.Random(seed).shuffle(problems)

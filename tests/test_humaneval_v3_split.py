@@ -18,7 +18,7 @@ _spec.loader.exec_module(prep)
 
 SPLIT_FILE = ROOT / "artifacts/experiments/GWAYA_V3_HUMANEVAL_SPLIT.json"
 # Frozen in docs/E_GWH12_VERIFIER_CONFIRMATION_V3_PREREGISTRATION.md; changing the split changes these and must be a new pre-registration.
-SPLIT_SHA256 = "408c137bd356340b3c99172f9ef2de6f3643f43a25fbb9adf35786d6dfcb9d19"
+SPLIT_SHA256 = "03aececdfd3727fbed902103bcdec42e04741ebfbb2fe70d8445c64ee3f1b8eb"
 IDS_SHA256 = "a3545e0cf0aed2ae4d018432bc70e3183230ba0a9c59701ad8662dba6c6bb8d9"
 PARQUET_SHA256 = "2f2871a15fbc95b6c683043359f4ed8e144c5a1c4f24f25f66bc51f598dfcfb6"
 EXCLUDED = ["HumanEval/32", "HumanEval/34", "HumanEval/38", "HumanEval/50"]
@@ -62,6 +62,13 @@ def test_rename_is_token_level() -> None:
     assert prep.rename_candidate(src, "g") == 'g("candidate") == candidate_x + g(1)  # candidate'
 
 
+def test_prompt_setup_keeps_imports_and_helpers_not_entry_point() -> None:
+    prompt = 'from typing import List\nimport math\n\nFIX = """x"""\n\ndef helper(a):\n    return a\n\ndef f(xs: List[int]):\n    """doc"""\n'
+    assert prep.prompt_setup(prompt, "f") == 'from typing import List\nimport math\n\nFIX = """x"""\n\ndef helper(a):\n    return a'
+    assert prep.prompt_setup("def f():\n    pass\n", "f") == ""
+    assert prep.prompt_setup("from typing import List\n\ndef f(x: List[int]):\n    pass\n", "f") == "from typing import List"
+
+
 def test_exclusion_under_two_qualifying() -> None:
     one = "def check(candidate):\n    assert True\n    assert candidate(1) == 1\n    for i in range(2):\n        assert candidate(i) == i\n"
     zero = "import random\n\ndef check(candidate):\n    for _ in range(5):\n        s = random.random()\n        assert candidate(s) == s\n"
@@ -96,6 +103,7 @@ def test_committed_split_file_is_frozen() -> None:
     assert len({p["task_id"] for p in s["problems"]}) == 160
     for p in s["problems"]:
         assert p["n_qualifying"] >= 2 and len(p["hidden_asserts"]) == p["n_qualifying"] - 1
+        assert p["setup"] == prep.prompt_setup(p["prompt"], p["entry_point"])
         assert p["visible_assert"].startswith("assert ") and p["entry_point"] in p["visible_assert"]
     # the split rule is reproduced from the stored originals (no dataset code is executed)
     for p in s["problems"]:

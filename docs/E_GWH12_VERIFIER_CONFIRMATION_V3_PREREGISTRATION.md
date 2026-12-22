@@ -49,7 +49,11 @@ and is implemented in `scripts/autoresearch_verify/gw_h1_h2/prepare_humaneval_v3
 4. **Hidden verdict** (what "false-VERIFIED" is measured against) = the full original HumanEval `test` followed by `check(<entry_point>)`: the standard HumanEval judgement,
    identical to `scripts/e15_data.load_humaneval().all_tests`. It contains every assert, **including the visible one and the loop-based ones**, as MBPP's `all_tests` contained the visible test in v2.
 5. **Exclusion**: a problem with fewer than 2 qualifying asserts is excluded (it would have no hidden qualifying assert) and listed.
-6. **Order**: sort by numeric id, then `random.Random(20261223).shuffle`.
+6. **Setup** (executed before the candidate code, as in v2) = the prompt's top-level imports joined by newlines (exactly `e15_data.humaneval_setup`), followed by every other
+   top-level statement of the prompt except the `def <entry_point>` itself. This differs from `humaneval_setup` on two problems only: HumanEval/10 (helper `is_palindrome`,
+   which `make_palindrome` calls) and HumanEval/64 (an unused `FIX` string). Without it a correct candidate that returns only the entry function would fail HumanEval/10 for a
+   missing helper; a candidate that redefines the helper overrides it. Stored per problem as `setup` in the frozen file.
+7. **Order**: sort by numeric id, then `random.Random(20261223).shuffle`.
 
 **Resulting counts (computed 2026-12-22 on this host from the local HF cache, `HF_HUB_OFFLINE=1`).**
 
@@ -63,8 +67,8 @@ and is implemented in `scripts/autoresearch_verify/gw_h1_h2/prepare_humaneval_v3
 | Retained edge cases | HumanEval/33 (4 qualifying of 7 top-level asserts; the 3 using `sort_third` do not qualify), /44 and /53 (loop asserts ignored for the split, still in the hidden verdict), /129 (11 qualifying; one non-assert statement), /151 (6 of 7; the local-variable assert does not qualify) |
 | Visible call repeats a docstring example (heuristic: the `entry_point(...)` call text appears in the prompt, whitespace ignored) | 92 / 160 |
 | `sha256(json.dumps(ids))` (ids in run order, v2 convention) | `a3545e0cf0aed2ae4d018432bc70e3183230ba0a9c59701ad8662dba6c6bb8d9` |
-| **Frozen file** `artifacts/experiments/GWAYA_V3_HUMANEVAL_SPLIT.json` (canonical JSON: sorted keys, `(",", ":")` separators, ASCII), sha256 | **`408c137bd356340b3c99172f9ef2de6f3643f43a25fbb9adf35786d6dfcb9d19`** |
-| CPU control (canonical solutions, no model) | 160/160 pass their visible assert, their hidden asserts and the hidden verdict |
+| **Frozen file** `artifacts/experiments/GWAYA_V3_HUMANEVAL_SPLIT.json` (canonical JSON: sorted keys, `(",", ":")` separators, ASCII), sha256 | **`03aececdfd3727fbed902103bcdec42e04741ebfbb2fe70d8445c64ee3f1b8eb`** |
+| CPU control (canonical solutions, no model; executed as `setup` + candidate + test in a separate `python -I` process, not in the e15 sandbox) | 160/160 pass the visible assert, the hidden asserts and the hidden verdict, both with candidate = prompt + canonical solution and with candidate = the entry-point `def` alone |
 
 The v3 runner must refuse any problem file whose sha256 differs, and any problem id outside this file. The 92/160 overlap means the visible test often adds little beyond the
 docstring: HumanEval's "visible" information is richer than MBPP's (the docstring examples) and this is a difference from v2, not a defect to correct.
@@ -73,7 +77,7 @@ docstring: HumanEval's "visible" information is richer than MBPP's (the docstrin
 
 * **Models**: Ollama `qwen2.5-coder:3b` and `qwen2.5-coder:7b` (as Stage A, v1, v2); ctx 4096, `num_predict` 512, seeds per prompt exactly as v2 (`sha256(prompt|index)`), problem order as §3.
 * **Prompt**: `e15_data.build_messages(prompt, visible_assert)`: the system prompt of E15, the HumanEval prompt (signature + docstring), then "Your code should pass this test:" and the visible assert.
-  Setup = the prompt's top-level imports (`e15_data.humaneval_setup`). The loop's acceptance uses the visible assert only (plus the wrapper audit where the policy uses it).
+  Setup = the frozen per-problem `setup` (§3 rule 6). The loop's acceptance uses the visible assert only (plus the wrapper audit where the policy uses it).
 * **Per-tier policy (unchanged from v2)**: 3b `k=3, repairs=1` with the wrapper audit (committed `gwaya_escalation_policy.py`); 7b the E16 loop (`k=3, repairs=3`, no wrapper audit).
 * **VERIFIED := judge A** on every tier, exactly as v2: the accepted candidate plus `need = 1` further accepted **distinct** candidate (`ast.dump` inequality; at most 3 draws at
   T 0.7, top_p 0.95, indices 200..) that agrees with it on generated inputs (`scripts/gwaya_property_layer.differential_check`, layer sha256
@@ -92,6 +96,7 @@ docstring: HumanEval's "visible" information is richer than MBPP's (the docstrin
 ## 5. Endpoints and metrics
 
 * **Primary (gating), per configuration**: false-VERIFIED rate FV = (VERIFIED ∧ hidden verdict fails) / VERIFIED, point estimate, with the guard **FV ≤ 7.5 %**, and VERIFIED ≥ the floor (§6).
+  The guard is evaluated in integers, never in floating point: **PASS iff `1000 × false ≤ 75 × VERIFIED`** (so 9 false of 120 = exactly 7.5 % passes).
 * **Reported, never gating**, using the definitions of `docs/E_X4_GWAYA_E2E_PREREGISTRATION.md` §4:
   * **ACC** (accepted-correct rate) = (VERIFIED ∧ hidden verdict passes) / n, per configuration; **ΔACC = ACC(ladder 3b → 7b) − ACC(7b alone)** with a **paired bootstrap** 95 % interval
     (problems resampled, 10,000 resamples, seed 20261223). This is the system-level comparison: does climbing from 3b pay, at what GPU cost.
@@ -118,13 +123,13 @@ Probability of reaching the floor, P(VERIFIED ≥ 70) under Binomial(160, covera
 
 | VERIFIED | true 4 % | true 4.5 % | true 5 % | true 7.5 % | true 10 % | true 12 % |
 |---|---|---|---|---|---|---|
-| 70–75 | 0.92 | 0.88 | 0.83 | 0.50 | 0.23 | 0.10 |
+| 70 (at most 5 false) | 0.94 | 0.91 | 0.86 | 0.57 | 0.29 | 0.14 |
 | 89 | 0.93 | 0.89 | 0.84 | 0.50 | 0.20 | 0.08 |
 | 110 | 0.97 | 0.94 | 0.90 | 0.56 | 0.22 | 0.08 |
 | 120 | 0.98 | 0.96 | 0.92 | 0.59 | 0.23 | 0.08 |
 
 Plainly: a configuration whose true rate is at the v2 level (4–5 %) passes with probability 0.83–0.98; a true rate **at** the 7.5 % limit passes about half the time; a true 10 % rate
-still passes about 1 time in 5. With three correlated configurations, P(all three pass) at true 5 % everywhere is between about 0.70 (independent: 0.84 × 0.90 × 0.92 at 89 / 110 / 120 VERIFIED) and 0.84 (fully correlated).
+still passes about 1 time in 4 to 5. With three correlated configurations, P(all three pass) at true 5 % everywhere is between about 0.70 (independent: 0.84 × 0.90 × 0.92 at 89 / 110 / 120 VERIFIED) and 0.84 (fully correlated).
 The guard can refute "well above 7.5 %"; it cannot confirm "below 7.5 %". The Wilson interval is reported next to every verdict.
 
 ## 7. Decision table (fixed before the run)
@@ -134,8 +139,8 @@ Per configuration (3b alone, 7b alone, ladder 3b → 7b):
 | Condition | Decision |
 |---|---|
 | VERIFIED < 70 | **INCONCLUSIVE** (the guard was not tested; nothing is claimed about it) |
-| VERIFIED ≥ 70 and FV ≤ 7.5 % | **PASS** |
-| VERIFIED ≥ 70 and FV > 7.5 % | **FAIL** |
+| VERIFIED ≥ 70 and `1000 × false ≤ 75 × VERIFIED` (FV ≤ 7.5 %) | **PASS** |
+| VERIFIED ≥ 70 and `1000 × false > 75 × VERIFIED` | **FAIL** |
 
 Overall:
 
@@ -181,8 +186,8 @@ The T4 is not touched by this document, the split script or the tests.
 1. Owner merge of this document (registration).
 2. A **v3 runner** (`scripts/autoresearch_verify/gw_h1_h2/run_gwh12_verifier_confirmation_v3.py`, to be written; the v2 runner is not edited): imports the v2 functions
    (`draw_agreeing`, `agreement`, `verify_arm`, `ladder_summary`, checkpoint, hard stop) rather than copying them; loads `GWAYA_V3_HUMANEVAL_SPLIT.json` and refuses any file whose
-   sha256 is not `408c137b…9d19`; builds each problem as an `e15_data.Problem` with `visible_tests=[visible_assert]`, `all_tests=[hidden_verdict_test]`, `setup=humaneval_setup(prompt)`,
-   `messages=build_messages(prompt, visible_assert)`; computes the §5 metrics and the §7 decision; and passes a `--fake` CPU wiring check plus a CPU control that the 160 canonical
+   sha256 is not `03aececd…b8eb`; builds each problem as an `e15_data.Problem` with `visible_tests=[visible_assert]`, `all_tests=[hidden_verdict_test]`, `setup=humaneval_setup(prompt)`,
+   `messages=build_messages(prompt, visible_assert)`, and `setup` from the file; evaluates the guard as the integer comparison of §5; computes the §5 metrics and the §7 decision; and passes a `--fake` CPU wiring check plus a CPU control that the 160 canonical
    solutions are accepted by the sandbox on the visible assert and the hidden verdict. The runner's commit and its tests are reviewed before the go.
 3. Kill criteria as v2: `--hard-stop-utc` required (no new problem after it; checkpoint kept; resume only with the same command, commit and file hash; progress printed as counts only, no rates);
    free VRAM below 4,300 MiB at any problem boundary, a foreign model resident, a refused or lost GPU lease, an unavailable sandbox, an uncommitted change in `scripts/`, `src/`,

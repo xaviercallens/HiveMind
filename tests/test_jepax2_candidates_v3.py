@@ -144,9 +144,30 @@ def test_length_only_auroc_within_bounds_on_confounded_input(tmp_path: Path) -> 
     m = v3.build(tmp_path / "candidates_v3", v2_dir=v2_dir, heldout_dir=ho_dir, domains=["quantum"], **RULE)
     splits = m["domains"]["quantum"]["splits"]
     for name, s in splits.items():
-        assert 0.45 <= s["length_only_auroc"] <= 0.55, (name, s["length_only_auroc"])
+        assert 0.40 <= s["length_only_auroc"] <= 0.60, (name, s["length_only_auroc"])
         assert s["positives"] == s["negatives"]
     assert m["domains"]["quantum"]["criterion_length_only_in_band_every_split"] is True
+    assert m["domains"]["quantum"]["no_sign_flip_train_heldout"] is True
+    assert m["rule"]["auroc_band"] == [0.40, 0.60]
+
+
+def test_band_and_sign_flip_rule() -> None:
+    assert v3.AUROC_BAND == (0.40, 0.60)
+    assert v3.no_sign_flip(0.53, 0.58) and v3.no_sign_flip(0.47, 0.44) and v3.no_sign_flip(0.5, 0.62)
+    assert not v3.no_sign_flip(0.466, 0.629)  # the v3 Quantum case: train "shorter", held-out "longer"
+
+
+def test_refresh_manifest_never_changes_data(tmp_path: Path) -> None:
+    m1 = _build(tmp_path)
+    out = tmp_path / "candidates_v3"
+    before = {p.name: p.read_bytes() for p in out.iterdir() if p.name != "manifest.json"}
+    v2_dir, ho_dir = tmp_path / "candidates_v2", tmp_path / "wave2_heldout_candidates"
+    m2 = v3.build(out, v2_dir=v2_dir, heldout_dir=ho_dir, domains=["quantum"], refresh_manifest=True, **RULE)
+    assert m2["domains"]["quantum"]["files"] == m1["domains"]["quantum"]["files"]
+    assert before == {p.name: p.read_bytes() for p in out.iterdir() if p.name != "manifest.json"}
+    (out / "quantum_train_candidates.jsonl").write_bytes(b"tampered\n")
+    with pytest.raises(v3.Refused, match="differs"):
+        v3.build(out, v2_dir=v2_dir, heldout_dir=ho_dir, domains=["quantum"], refresh_manifest=True, **RULE)
 
 
 def test_choose_window_keeps_every_pair_within_ten_percent() -> None:
@@ -221,3 +242,5 @@ def test_frozen_files_match_committed_manifest() -> None:
             assert v3.file_sha256(FROZEN / name) == sha, name
         assert set(sec["overlaps"].values()) == {0}
         assert sec["criterion_length_only_in_band_every_split"] is True
+        assert sec["no_sign_flip_train_heldout"] is True
+    assert committed["rule"]["auroc_band"] == [0.40, 0.60]

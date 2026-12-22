@@ -76,7 +76,8 @@ VAL_MIN_CLUSTERS = 12
 VAL_TARGET_POS = 60
 TRAIN_FLOOR = 20
 LINK_JACCARD = 0.70
-AUROC_BAND = (0.45, 0.55)
+AUROC_BAND = (0.40, 0.60)  # owner decision 2026-12-22 ~22:00 UTC (was [0.45, 0.55])
+AUROC_BAND_DECISION = "owner decision 2026-12-22: band relaxed from [0.45, 0.55] to [0.40, 0.60]"
 LANGUAGE = "python"
 
 
@@ -464,9 +465,18 @@ def build_domain(domain: str, *, v2_dir: Path, heldout_dir: Path, seed: int = SP
     }
     s = section["splits"]
     section["criterion_length_only_in_band_every_split"] = all(s[k]["length_only_in_band"] for k in s)
+    section["length_direction_train_heldout"] = [s["train"]["length_only_direction"], s["heldout"]["length_only_direction"]]
+    section["no_sign_flip_train_heldout"] = no_sign_flip(s["train"]["length_only_raw_auroc"], s["heldout"]["length_only_raw_auroc"])
+    section["criterion_data_step_met"] = (section["criterion_length_only_in_band_every_split"]
+                                          and section["no_sign_flip_train_heldout"])
     section["heldout_clusters_target_met"] = s["heldout"]["mixed_clusters"] >= HELDOUT_TARGET
     section["inner_val_positives_target_met"] = s["inner_val"]["positives"] >= VAL_TARGET_POS
     return files, section
+
+
+def no_sign_flip(raw_train: float, raw_heldout: float) -> bool:
+    """True unless the raw length-only AUROC points opposite ways on train and held-out (0.5 exactly counts as no sign)."""
+    return (raw_train - 0.5) * (raw_heldout - 0.5) >= 0.0
 
 
 def _multi_groups(groups: Mapping[str, str]) -> list[list[str]]:
@@ -502,12 +512,19 @@ def audit_splits(train: Sequence[Mapping[str, Any]], val: Sequence[Mapping[str, 
 
 def build(out_dir: Path, *, v2_dir: Path = DEFAULT_V2_DIR, heldout_dir: Path = DEFAULT_HELDOUT_DIR,
           domains: Sequence[str] = DOMAINS, seed: int = SPLIT_SEED,
-          prompt_loader: Callable[[str], Mapping[str, str]] | None = None, **rule: int) -> dict[str, Any]:
-    """Build every domain, write ``out_dir`` (must not exist), re-read and re-audit, return the manifest."""
+          prompt_loader: Callable[[str], Mapping[str, str]] | None = None, refresh_manifest: bool = False,
+          **rule: int) -> dict[str, Any]:
+    """Build every domain, write ``out_dir`` (must not exist), re-read and re-audit, return the manifest.
+
+    ``refresh_manifest``: ``out_dir`` must exist and every data file must be byte-identical to a fresh build; only
+    ``manifest.json`` is rewritten (used when a reporting threshold changes, never to change data).
+    """
     out_dir = Path(out_dir)
     guard_out(out_dir)
-    if out_dir.exists():
+    if out_dir.exists() and not refresh_manifest:
         raise Refused(f"{out_dir} exists; v3 files are frozen and never overwritten")
+    if refresh_manifest and not out_dir.is_dir():
+        raise Refused(f"--refresh-manifest needs the frozen directory {out_dir}")
     all_files: dict[str, bytes] = {}
     sections: dict[str, Any] = {}
     for d in domains:
@@ -519,9 +536,14 @@ def build(out_dir: Path, *, v2_dir: Path = DEFAULT_V2_DIR, heldout_dir: Path = D
         all_files.update(files)
     for d, reason in sorted(EXCLUDED_DOMAINS.items()):
         sections.setdefault(d, {"status": "EXCLUDED", "reason": reason})
-    out_dir.mkdir(parents=True)
-    for name, data in sorted(all_files.items()):
-        (out_dir / name).write_bytes(data)
+    if refresh_manifest:
+        for name, data in sorted(all_files.items()):
+            if not (out_dir / name).is_file() or (out_dir / name).read_bytes() != data:
+                raise Refused(f"frozen file {name} differs from a fresh build; refusing to refresh the manifest")
+    else:
+        out_dir.mkdir(parents=True)
+        for name, data in sorted(all_files.items()):
+            (out_dir / name).write_bytes(data)
     verify_written(out_dir, sections)
     manifest = {
         "schema": MANIFEST_SCHEMA, "builder": "scripts/build_jepa_x2_candidates_v3.py", "data_dir": str(out_dir),
@@ -530,7 +552,7 @@ def build(out_dir: Path, *, v2_dir: Path = DEFAULT_V2_DIR, heldout_dir: Path = D
                  "val_min_clusters": rule.get("val_min", VAL_MIN_CLUSTERS),
                  "val_target_positives": rule.get("val_target_pos", VAL_TARGET_POS),
                  "train_floor_clusters": rule.get("train_floor", TRAIN_FLOOR), "link_jaccard": LINK_JACCARD,
-                 "auroc_band": list(AUROC_BAND), "auroc_convention": "length-only, oriented at its better direction "
+                 "auroc_band": list(AUROC_BAND), "auroc_band_decision": AUROC_BAND_DECISION, "auroc_convention": "length-only, oriented at its better direction "
                  "(gate convention, never below 0.5), on unique (cluster, code) items"},
         "domains": sections,
     }
@@ -574,8 +596,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     ap.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR)
     ap.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST, help="committed copy of the manifest")
     ap.add_argument("--domains", nargs="*", default=list(DOMAINS))
+    ap.add_argument("--refresh-manifest", action="store_true",
+                    help="rewrite only manifest.json of an existing frozen directory (data files must be byte-identical)")
     args = ap.parse_args(argv)
-    manifest = build(args.out_dir, v2_dir=args.v2_dir, heldout_dir=args.heldout_dir, domains=args.domains)
+    manifest = build(args.out_dir, v2_dir=args.v2_dir, heldout_dir=args.heldout_dir, domains=args.domains,
+                     refresh_manifest=args.refresh_manifest)
     args.manifest.parent.mkdir(parents=True, exist_ok=True)
     args.manifest.write_text(json.dumps(manifest, indent=1, sort_keys=True) + "\n", encoding="utf-8")
     for d, sec in sorted(manifest["domains"].items()):

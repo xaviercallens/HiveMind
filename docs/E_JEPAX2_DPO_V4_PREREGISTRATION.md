@@ -58,6 +58,13 @@ is the oracle label already recorded in those files.
 5. **The trainer reproduces the split.** Run on `<d>_trainval_candidates.jsonl` with `--split-seed 20261222
    --val-fraction 0.01 --min-val-clusters 16` (Quantum) or `12` (Bio), the trainer gives exactly the inner-val file. The
    builder checks this after writing.
+   - The trainer's `--dry-run` ignores `--min-val-clusters` and uses 1. So v4 passes an exact fraction as well:
+     `--val-fraction 0.41 --min-val-clusters 16` (Quantum: 39 clusters, round(15.99) = 16) and
+     `--val-fraction 0.375 --min-val-clusters 12` (Bio: 32 clusters, 12). These give the same split in dry and real
+     runs.
+   - Checked on 22 Dec with `train_jepa_x2_nearmiss_dpo_t4.py --dry-run` on CPU:
+     - Quantum: 23 train / 16 val clusters, 617 pairs (368 + 249);
+     - Bio: 20 / 12 clusters, 474 pairs (306 + 168).
 
 ### Numbers (from the manifest)
 
@@ -74,8 +81,15 @@ is the oracle label already recorded in those files.
 | Train pairs within 10 % | 368 / 368 | 306 / 306 |
 | Overlap of cluster ids, raw code, prompts, links (train / val / held-out) | all 0 | all 0 |
 
-**The data-step target is met.** Length-only AUROC is in [0.45, 0.55] on every split of both domains. All raw values
-point the same way, so there is no sign flip, and the size of every effect is ≤ 0.005.
+**The data-step target is met.** The target band is **[0.40, 0.60]**: on 22 Dec 2026 (about 22:00 UTC) the owner
+relaxed it from [0.45, 0.55]. Length-only AUROC (oriented, gate convention) is in the band on every split of both
+domains. It also lies inside the old, stricter band.
+
+The raw length direction is the same on train and held-out ("longer is valid" at 0.502 and 0.505), so there is no sign
+flip; the manifest records this as `no_sign_flip_train_heldout`. Every length effect is ≤ 0.005.
+
+The data files are unchanged by the band decision. Only the manifest was re-written, with the builder's
+`--refresh-manifest` mode, which refuses unless every data file is byte-identical to a fresh build.
 
 **Targets not reached, for the owner to weigh:**
 

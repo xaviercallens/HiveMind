@@ -35,6 +35,7 @@
      "pin_bio_zrank"
     ]
    },
+   "criterion_data_step_met": true,
    "criterion_length_only_in_band_every_split": true,
    "files": {
     "bio_heldout_candidates.json": "b7398e4e933f436a2eaa72c0d51cc631ef94bc4984a4ad03261adf3dacd68b57",
@@ -48,6 +49,11 @@
     "candidates_v2_sha256": "edc576aabc27009bd50f71da63cc928155549b8edb997c75a9c5cd91010c27f8",
     "wave2_heldout_sha256": "abcedc29a0938fdd47fe6384c0b8749b19de60fd27c7813f15b009fe36e3f720"
    },
+   "length_direction_train_heldout": [
+    "longer_is_valid",
+    "longer_is_valid"
+   ],
+   "no_sign_flip_train_heldout": true,
    "overlaps": {
     "clusters_train_heldout": 0,
     "clusters_train_val": 0,
@@ -227,6 +233,7 @@
      "w4_astrolabe_e8_lut5_decoder_r8"
     ]
    },
+   "criterion_data_step_met": true,
    "criterion_length_only_in_band_every_split": true,
    "files": {
     "quantum_heldout_candidates.json": "012a506c52c5e8a9a4622b411beea7d38a4342072f6db9ef613e293a478db2f1",
@@ -240,6 +247,11 @@
     "candidates_v2_sha256": "006d87928f3594604bc8187152b0a9a9f3135ea2f222ae9918380ca3504bd3bd",
     "wave2_heldout_sha256": "088077e173d609aa70fde4539944dc0183c914a90045548ef1f664efbbda6b62"
    },
+   "length_direction_train_heldout": [
+    "longer_is_valid",
+    "longer_is_valid"
+   ],
+   "no_sign_flip_train_heldout": true,
    "overlaps": {
     "clusters_train_heldout": 0,
     "clusters_train_val": 0,
@@ -387,12 +399,13 @@
    "status": "EXCLUDED"
   }
  },
- "manifest_sha256": "47c7df8c1321e7c3dd04353d2aa21dd74782f1a08a007c028cee37183fbb8c88",
+ "manifest_sha256": "381fd9da086d9214cdcad0fad08ac02422692366dc5b3c77f23056707c3f9837",
  "rule": {
   "auroc_band": [
-   0.45,
-   0.55
+   0.4,
+   0.6
   ],
+  "auroc_band_decision": "owner decision 2026-12-22: band relaxed from [0.45, 0.55] to [0.40, 0.60]",
   "auroc_convention": "length-only, oriented at its better direction (gate convention, never below 0.5), on unique (cluster, code) items",
   "heldout_target": 48,
   "k_heldout": 8,

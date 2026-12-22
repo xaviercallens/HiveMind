@@ -1,0 +1,90 @@
+{
+  "config": "c8",
+  "config_receipts": {
+    "c1": "fcd385a8d7bad393a040df4ee9f9783f0c269723943fbfab68acf9b2e2fc9417",
+    "c2": "4ef2a56ff1c4c45703ad05ac4988c7368110112ad921d6eb9dc58027dcd30385",
+    "c3": "d859020baa3f5a355befc1171fa7e7ca8af4824a87ca663cf85eabc81a6c7303",
+    "c4": "f69fad05bb5baca9c4a05beedd083fa2a68985def4793710e003fb99048e8419",
+    "c5": "e6a2179f54b754777e71a806088e4f5b32c7edadc324e6c2ebbb766f04dd4e4b",
+    "c6": "c8bdde7a00e8a0a7e3431f5a214a60d38b214f23f15f14c8c80ecb7a5beaa6d4",
+    "c7": "e64b0e10d2b3971725ed985fe1105a8a903983f6670677aa3d61fbea2ca6a67c",
+    "c8": "d683b9bdf8f51476fffb66bfcc738761be86c1117264346b659c443b6f144080"
+  },
+  "domain": "quantum",
+  "length_only_inner_val": {
+    "auroc": 0.5352631578947369,
+    "direction": "shorter_is_valid"
+  },
+  "margin": 0.2744736842105263,
+  "plan_sha256": "91a9560f8178f6cb86bccdc7448121c8a667b9130f465675215603313c6a6da4",
+  "ranking": [
+    {
+      "base_auroc": 0.7289473684210527,
+      "config": "c8",
+      "inner_auroc": 0.8097368421052632,
+      "length_only_auroc": 0.5352631578947369,
+      "margin": 0.2744736842105263,
+      "selected_step": 400
+    },
+    {
+      "base_auroc": 0.7289473684210527,
+      "config": "c4",
+      "inner_auroc": 0.8094736842105263,
+      "length_only_auroc": 0.5352631578947369,
+      "margin": 0.27421052631578946,
+      "selected_step": 200
+    },
+    {
+      "base_auroc": 0.7289473684210527,
+      "config": "c1",
+      "inner_auroc": 0.7944736842105263,
+      "length_only_auroc": 0.5352631578947369,
+      "margin": 0.25921052631578945,
+      "selected_step": 400
+    },
+    {
+      "base_auroc": 0.7289473684210527,
+      "config": "c5",
+      "inner_auroc": 0.7942105263157895,
+      "length_only_auroc": 0.5352631578947369,
+      "margin": 0.2589473684210526,
+      "selected_step": 400
+    },
+    {
+      "base_auroc": 0.7289473684210527,
+      "config": "c6",
+      "inner_auroc": 0.78,
+      "length_only_auroc": 0.5352631578947369,
+      "margin": 0.24473684210526314,
+      "selected_step": 400
+    },
+    {
+      "base_auroc": 0.7289473684210527,
+      "config": "c2",
+      "inner_auroc": 0.7684210526315789,
+      "length_only_auroc": 0.5352631578947369,
+      "margin": 0.233157894736842,
+      "selected_step": 200
+    },
+    {
+      "base_auroc": 0.7289473684210527,
+      "config": "c7",
+      "inner_auroc": 0.7610526315789473,
+      "length_only_auroc": 0.5352631578947369,
+      "margin": 0.22578947368421043,
+      "selected_step": 100
+    },
+    {
+      "base_auroc": 0.7289473684210527,
+      "config": "c3",
+      "inner_auroc": 0.7592105263157894,
+      "length_only_auroc": 0.5352631578947369,
+      "margin": 0.22394736842105256,
+      "selected_step": 100
+    }
+  ],
+  "receipt_sha256": "01f5434fdcb374681b9ef56ab0cff565c7b1de4bf36bb4d005c0b7d2aff1fd6b",
+  "schema": "hivemind.jepa_x2.dpo_v3_selection/1",
+  "selected_step": 400,
+  "verdict": "SELECTED"
+}

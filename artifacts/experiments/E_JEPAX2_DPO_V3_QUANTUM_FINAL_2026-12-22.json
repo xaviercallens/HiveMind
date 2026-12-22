@@ -1,0 +1,43 @@
+{
+  "config": "c8",
+  "domain": "quantum",
+  "heldout_receipts": {
+    "seed1": "db5bce6b90b5ff07a8f6ad2cd1cc0a427ffcd3268d052d5b979b3d4c09082aac",
+    "seed2": "76c6463e68d7048444dddb98569d5bea8b6e459ab567481df5d172099f6b1151",
+    "seed3": "2e9f2051c5ad98dd9a887001436f0591ff94ae6f4f4ca6ab5473282b468c2627"
+  },
+  "length_only_heldout": {
+    "auroc": 0.6289651747470358,
+    "direction": "longer_is_valid"
+  },
+  "plan_sha256": "91a9560f8178f6cb86bccdc7448121c8a667b9130f465675215603313c6a6da4",
+  "receipt_sha256": "d255ce6f9f81d0b524486ee2f6337978db116aace89d871508a58fc87a1c8570",
+  "replication": {
+    "seed2": {
+      "points": {
+        "delta_length_matched": 0.109304,
+        "delta_vs_base": 0.146254,
+        "delta_vs_length": 0.034329
+      },
+      "same_sign": true
+    },
+    "seed3": {
+      "points": {
+        "delta_length_matched": 0.033128,
+        "delta_vs_base": 0.032777,
+        "delta_vs_length": -0.079148
+      },
+      "same_sign": false
+    }
+  },
+  "schema": "hivemind.jepa_x2.dpo_v3_final/1",
+  "seed1": {
+    "reasons": [
+      "delta CI lower bound vs length-only <= 0"
+    ],
+    "verdict": "NOT_MET"
+  },
+  "selected_step": 400,
+  "selection_sha256": "01f5434fdcb374681b9ef56ab0cff565c7b1de4bf36bb4d005c0b7d2aff1fd6b",
+  "verdict": "NOT_MET"
+}

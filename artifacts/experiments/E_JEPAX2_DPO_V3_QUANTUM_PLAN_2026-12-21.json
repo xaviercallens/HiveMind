@@ -1,0 +1,87 @@
+{
+  "domain": "quantum",
+  "heldout": {
+    "clusters": 32,
+    "items": 270,
+    "length_matched": {
+      "items": 142,
+      "mixed_clusters": 31
+    },
+    "length_only": {
+      "auroc": 0.6289651747470358,
+      "direction": "longer_is_valid"
+    },
+    "mixed_clusters": 32,
+    "positives": 181
+  },
+  "heldout_file_sha256": "088077e173d609aa70fde4539944dc0183c914a90045548ef1f664efbbda6b62",
+  "inner_val": {
+    "clusters": 14,
+    "items": 210,
+    "items_sha256": "574940d5ae6ddb10498eda4b2632bb964c9dfe304deef432d782bc626602d24b",
+    "length_only": {
+      "auroc": 0.5352631578947369,
+      "direction": "shorter_is_valid"
+    },
+    "pairs": 224,
+    "positives": 20,
+    "val_clusters": [
+      "q1_qc_cat_lifetime_to_pauli_px_r5",
+      "q1_qc_underflow_xor_decomposition_r5",
+      "q1_qiskit_cy_from_s_sdg_cx_r8",
+      "q1_qutip_dislou_nojump_survival_r7",
+      "q1_qutip_gad_kraus_completeness_r2",
+      "q1_qutip_twomode_cat_joint_parity",
+      "q1_stim_graph_stabilizer_rank_r5",
+      "q_train_cz_from_h_cx",
+      "q_train_stim_bell_parity",
+      "q_train_von_neumann_entropy",
+      "w3_qiskit2_floor_zne_guard_r4",
+      "w3_rydberg_dressing_non_cm_witness",
+      "w3_siegel_symplectic_gram6_r3",
+      "w4_steane_2erasure_unique_decoder_r2"
+    ]
+  },
+  "min_val_clusters": 12,
+  "overlap": {
+    "raw_heldout": 0,
+    "train_heldout": 0,
+    "train_val": 0,
+    "val_heldout": 0
+  },
+  "pair_stats": {
+    "clusters_seen": 58,
+    "dropped_empty": 0,
+    "dropped_placeholders": 0,
+    "input_candidates": 1116,
+    "pairs_emitted": 909,
+    "skipped_unpaired_clusters": 0
+  },
+  "receipt_sha256": "91a9560f8178f6cb86bccdc7448121c8a667b9130f465675215603313c6a6da4",
+  "schema": "hivemind.jepa_x2.dpo_v3_plan/1",
+  "split_meta": {
+    "total_clusters": 58,
+    "train_clusters": 44,
+    "train_items": 685,
+    "val_clusters": 14,
+    "val_items": 224
+  },
+  "split_seed": 20261221,
+  "status": "READY",
+  "train": {
+    "clusters": 44,
+    "items": 656,
+    "length_only": {
+      "auroc": 0.5338980984885422,
+      "direction": "shorter_is_valid"
+    },
+    "pairs": 685,
+    "positives": 70
+  },
+  "train_file_sha256": "006d87928f3594604bc8187152b0a9a9f3135ea2f222ae9918380ca3504bd3bd",
+  "train_pairs_length_matched_10pct": {
+    "kept": 644,
+    "of": 685
+  },
+  "val_fraction": 0.25
+}

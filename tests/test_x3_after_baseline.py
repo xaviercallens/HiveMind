@@ -33,6 +33,9 @@ def make_receipt(path: Path, data: Path, tok: Path, verdict="G0_PP_PASS", s_pass
     path.write_text(json.dumps(r))
 
 
+BASELINE_OK = json.dumps({"schema": "hivemind.jepa_x.rescore.v1", "verdict": "BASELINE_RECORDED", "per_seed": [{"seed": s} for s in range(1, 6)]})
+
+
 @pytest.fixture
 def world(tmp_path):
     repo = tmp_path / "repo"
@@ -76,7 +79,7 @@ def test_times_out_without_baseline_receipt(world):
 
 
 def test_baseline_present_but_no_g0pp_receipt_does_not_launch(world):
-    (world["base"] / "E_JEPAX3_GOODVIEWS_X3_0_BASELINE_2026-12-22.json").write_text("{}")
+    (world["base"] / "E_JEPAX3_GOODVIEWS_X3_0_BASELINE_2026-12-22.json").write_text(BASELINE_OK)
     r = run(world)
     assert r.returncode == 11 and not launched(world)
     assert (world["repo"] / "artifacts" / "experiments" / "E_JEPAX3_GOODVIEWS_X3_0_BASELINE_2026-12-22.json").exists()  # copied for the trainer
@@ -87,22 +90,49 @@ def test_partial_baseline_json_is_not_a_receipt(world):
     assert run(world, hard_stop="+2 seconds").returncode == 75
 
 
+@pytest.mark.parametrize("content", [
+    json.dumps({"partial": True, "per_seed": [{"seed": 1}]}),            # what the X3-0 script writes after each seed
+    json.dumps({"verdict": "NOT_RUN", "per_seed": [{"seed": 1}]}),       # final receipt of an incomplete baseline
+    json.dumps({"verdict": "BASELINE_RECORDED", "partial": True}),
+    "{}", "[]",
+])
+def test_incomplete_baseline_receipt_never_launches(world, content):
+    """Regression (2026-12-22 08:55Z): a per-seed partial receipt was accepted and X3-2 was launched during X3-0."""
+    (world["base"] / "E_JEPAX3_GOODVIEWS_X3_0_BASELINE_2026-12-22.json").write_text(content)
+    make_receipt(world["repo"] / "artifacts" / "experiments" / "E_JEPAX3_GOODVIEWS_G0PP_2026-12-21.json", world["data"], world["tok"])
+    r = run(world, hard_stop="+3 seconds")
+    assert r.returncode == 75 and not launched(world)
+    assert not (world["repo"] / "artifacts" / "experiments" / "E_JEPAX3_GOODVIEWS_X3_0_BASELINE_2026-12-22.json").exists()  # nothing partial is copied
+
+
+def test_launches_once_the_partial_receipt_becomes_complete(world):
+    f = world["base"] / "E_JEPAX3_GOODVIEWS_X3_0_BASELINE_2026-12-22.json"
+    f.write_text(json.dumps({"partial": True, "per_seed": [{"seed": 1}]}))
+    make_receipt(world["repo"] / "artifacts" / "experiments" / "E_JEPAX3_GOODVIEWS_G0PP_2026-12-21.json", world["data"], world["tok"])
+    import threading
+    threading.Timer(3.0, lambda: f.write_text(BASELINE_OK)).start()
+    r = run(world)
+    assert r.returncode == 0 and launched(world), r.stdout + r.stderr
+    copied = world["repo"] / "artifacts" / "experiments" / "E_JEPAX3_GOODVIEWS_X3_0_BASELINE_2026-12-22.json"
+    assert json.loads(copied.read_text())["verdict"] == "BASELINE_RECORDED"
+
+
 @pytest.mark.parametrize("kw", [dict(verdict="NOT_RUN", s_pass=False), dict(tamper=True, verdict="NOT_RUN", s_pass=False)])
 def test_failed_or_tampered_g0pp_receipt_does_not_launch(world, kw):
-    (world["base"] / "E_JEPAX3_GOODVIEWS_X3_0_BASELINE_2026-12-22.json").write_text("{}")
+    (world["base"] / "E_JEPAX3_GOODVIEWS_X3_0_BASELINE_2026-12-22.json").write_text(BASELINE_OK)
     make_receipt(world["repo"] / "artifacts" / "experiments" / "E_JEPAX3_GOODVIEWS_G0PP_2026-12-21.json", world["data"], world["tok"], **kw)
     assert run(world).returncode == 11 and not launched(world)
 
 
 def test_receipt_for_other_data_does_not_launch(world):
-    (world["base"] / "E_JEPAX3_GOODVIEWS_X3_0_BASELINE_2026-12-22.json").write_text("{}")
+    (world["base"] / "E_JEPAX3_GOODVIEWS_X3_0_BASELINE_2026-12-22.json").write_text(BASELINE_OK)
     make_receipt(world["repo"] / "artifacts" / "experiments" / "E_JEPAX3_GOODVIEWS_G0PP_2026-12-21.json", world["data"], world["tok"])
     (world["data"] / "views.jsonl").write_text('{"a": 2}\n')
     assert run(world).returncode == 11 and not launched(world)
 
 
 def test_passing_g0pp_launches_trainer_with_expected_arguments(world):
-    (world["base"] / "E_JEPAX3_GOODVIEWS_X3_0_BASELINE_2026-12-22.json").write_text("{}")
+    (world["base"] / "E_JEPAX3_GOODVIEWS_X3_0_BASELINE_2026-12-22.json").write_text(BASELINE_OK)
     make_receipt(world["repo"] / "artifacts" / "experiments" / "E_JEPAX3_GOODVIEWS_G0PP_2026-12-21.json", world["data"], world["tok"])
     r = run(world, dry=True)
     assert r.returncode == 0 and not launched(world) and "DRY RUN" in r.stderr
@@ -113,7 +143,7 @@ def test_passing_g0pp_launches_trainer_with_expected_arguments(world):
 
 
 def test_trainer_return_code_is_propagated_and_hard_stop_kills_it(world):
-    (world["base"] / "E_JEPAX3_GOODVIEWS_X3_0_BASELINE_2026-12-22.json").write_text("{}")
+    (world["base"] / "E_JEPAX3_GOODVIEWS_X3_0_BASELINE_2026-12-22.json").write_text(BASELINE_OK)
     make_receipt(world["repo"] / "artifacts" / "experiments" / "E_JEPAX3_GOODVIEWS_G0PP_2026-12-21.json", world["data"], world["tok"])
     assert run(world, env={"FAKE_RC": "2"}).returncode == 2
     r = run(world, hard_stop="+4 seconds", env={"FAKE_SLEEP": "30"})

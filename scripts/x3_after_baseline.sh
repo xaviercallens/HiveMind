@@ -10,6 +10,7 @@
 # -> interpreter check (torch with CUDA, tokenizers) -> wait for no resident Ollama model -> PAUSE check again -> trainer under
 # `timeout` until the hard stop. Exit codes: 0 trainer ran and exited 0; 2/3/124.. trainer's own (2 = X3-2 NOT RUN, 3 = aborted, resumable);
 # 10 PAUSE present; 11 G0'' not passed or missing (X3-2 NOT launched); 12 interpreter lacks CUDA torch; 75 timed out waiting.
+# The baseline receipt must be complete (verdict BASELINE_RECORDED, not "partial"); a partial or NOT_RUN receipt keeps the script waiting.
 set -u
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 AGORA=/mnt/disks/disk-socrateai-local-1/agora_control
@@ -49,7 +50,10 @@ found=""
 while :; do
   for d in "$BASELINE_DIR" "$REPO/artifacts/experiments"; do
     for f in "$d"/E_JEPAX3_GOODVIEWS_X3_0_BASELINE_*.json; do
-      [ -f "$f" ] && CUDA_VISIBLE_DEVICES="" "$PY" -c "import json,sys; json.load(open(sys.argv[1]))" "$f" 2>/dev/null && { found="$f"; break 2; }
+      # A receipt counts only when it is COMPLETE: scripts/rescore_jepa_x_bio_quantum.py writes {"partial": true, "per_seed": [...]}
+      # after each seed and the final receipt (verdict BASELINE_RECORDED) only at the end. Accepting any valid JSON launched
+      # X3-2 while X3-0 was still running (2026-12-22 08:55Z).
+      [ -f "$f" ] && CUDA_VISIBLE_DEVICES="" "$PY" -c "import json,sys; d=json.load(open(sys.argv[1])); sys.exit(0 if isinstance(d, dict) and d.get('verdict') == 'BASELINE_RECORDED' and not d.get('partial') else 1)" "$f" 2>/dev/null && { found="$f"; break 2; }
     done
   done
   [ -n "$found" ] && break

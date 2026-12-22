@@ -193,6 +193,14 @@ The T4 is not touched by this document, the split script or the tests.
    free VRAM below 4,300 MiB at any problem boundary, a foreign model resident, a refused or lost GPU lease, an unavailable sandbox, an uncommitted change in `scripts/`, `src/`,
    `third_party/` or this document, or an existing receipt: stop (or refuse to start). At least 10,300 MiB free VRAM at start. No threshold, floor, set, policy or endpoint changes after the run starts.
 
+**Status note, 2026-12-22 (CPU only; no GPU, no Ollama model, no lease, no real run).** Nothing above changes; this records progress only.
+* [ ] 1. Owner merge: not done.
+* [x] 2. Runner written: `scripts/autoresearch_verify/gw_h1_h2/run_gwh12_verifier_confirmation_v3.py` (v2 runner imported, not edited), tests `tests/test_gwh12_confirmation_v3.py`.
+  `--canonical-check` (E15 sandbox, `gate(audit=True)`): **160/160** canonical solutions pass the visible assert, the hidden verdict and the hidden asserts. `--fake` wiring check runs end to end and writes a sealed receipt (not evidence).
+  **Still owed: the owner's review of the runner commit and its tests before the go.**
+* [x] 3. Kill criteria implemented (hard stop + resumable checkpoint, VRAM floor and foreign-model check at every problem boundary, 10,300 MiB at start, shared lease
+  `gwaya-v3` + HiveMind T4 lease, dirty-tree and existing-receipt refusals); tested with mocks only, never against the T4.
+
 ## 12. Command (owner go required; do not run without it)
 
 ```bash

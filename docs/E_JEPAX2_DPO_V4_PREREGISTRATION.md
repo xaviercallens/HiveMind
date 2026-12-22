@@ -104,6 +104,18 @@ give both a training side and a 48-cluster held-out set. Adding Rust needs a new
   - No v1–v3 adapter is used in v4.
 - **Wave-2 results already seen.** People have read the aggregate held-out results of the 31 + 29 wave-2 clusters (v2
   and v3 reports). Nobody tuned anything on them per item. The v4 recipe was chosen without them (§3).
+- **Weak channel: v3 inner-validation clusters now in the held-out set.**
+  - 4 of the 17 Quantum clusters and 3 of the 7 Bio clusters moved from v2 were in the v3 inner-validation split:
+    - Quantum: `q1_qc_cat_lifetime_to_pauli_px_r5`, `q1_qc_underflow_xor_decomposition_r5`,
+      `w3_qiskit2_floor_zne_guard_r4`, `w3_rydberg_dressing_non_cm_witness`;
+    - Bio: `b1_onco_callens_maurin_kal_py_frailty_log`, `b1_onco_cellmodel_dual_py_shrunk_factor`,
+      `bio_train_three_frame_start_count`.
+  - The v3 rankings that chose the v4 recipe (§3) were computed partly on these items. That is 4 / 48 and 3 / 36
+    held-out clusters, used only through ranks of 8 configurations.
+  - This channel is disclosed, not removed. The allocation rule was frozen and the length AUROCs were already seen,
+    so re-splitting now would itself be a choice made after looking.
+  - The owner may ask for a sensitivity line in the results: the verdict recomputed without these 4 / 3 clusters,
+    reported and never gating.
 
 ## 3. Recipe (one, chosen from v3 inner-validation evidence only)
 
@@ -125,6 +137,9 @@ and picked the configuration with the lowest mean rank across the two domains:
 
 - c1's selected step was 400 in both domains, so v4 uses 400.
 - No held-out number from v3 (seed-1 deltas, replication seeds) was used.
+- The v3 inner validation shares 4 Quantum and 3 Bio clusters with the v4 held-out set (see §2, weak channel).
+- The alternative was to keep each domain's own v3 selection: c8 for Quantum, c1 for Bio. It was not taken because
+  the brief asks for one recipe.
 - On Quantum's inner validation c1 is within 0.016 of c8, which is well inside that set's standard error (≈ 0.05).
 
 There is no sweep and no early stopping in v4. Inner validation is scored and reported, and selects nothing.

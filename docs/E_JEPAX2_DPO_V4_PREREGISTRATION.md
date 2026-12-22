@@ -182,7 +182,7 @@ Definitions, all computed on the held-out set:
 
 | Verdict | Rule |
 |---|---|
-| **MET** | Seed 1: the CI lower bound of Δ_base is > 0, the CI lower bound of Δ_len is > 0, and the point gain over the best simple baseline is ≥ +0.02. Seeds 2 and 3: point gain over the best simple baseline > 0 (same sign). |
+| **MET** | Seed 1: the CI lower bound of Δ_base is > 0, the CI lower bound of Δ_len is > 0, and the point gain over the best simple baseline is ≥ +0.01. Seeds 2 and 3: point gain over the best simple baseline > 0 (same sign). |
 | **NOT_MET** | All three seeds scored, size floors met, and the MET rule fails. |
 | **INCONCLUSIVE** | A seed has no held-out receipt (failed run, stop time), or the gate's size floors fail: N ≥ 48, ≥ 24 per class, and mixed clusters ≥ the frozen count (48 Quantum, 36 Bio). |
 
@@ -192,8 +192,8 @@ Definitions, all computed on the held-out set:
   - training `pref_acc`;
   - the CIs for seeds 2 and 3.
 - The two domains are decided separately. `heldout_adapter_gate.MIN_CLUSTERS` is not changed.
-- The +0.02 margin follows the owner's guidance of 22 Dec (modest margin, CI lower bound > 0). BILAN §4 proposed
-  +0.03; the owner picks before merge.
+- The +0.01 margin was chosen by the owner on 22 Dec 2026 ("oui, même 0,01"; modest margin, CI lower bound > 0 kept). BILAN §4 had
+  proposed +0.03 and the first draft +0.02. The owner also accepted 36 held-out clusters for bio (target 48 not reachable with local data).
 
 ## 6. Cost (from v3 receipts)
 

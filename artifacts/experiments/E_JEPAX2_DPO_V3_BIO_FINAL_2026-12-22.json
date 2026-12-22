@@ -1,0 +1,43 @@
+{
+  "config": "c1",
+  "domain": "bio",
+  "heldout_receipts": {
+    "seed1": "f7a6db1e9a6aa8a118f04370dd253ee7364edda9b9d5c1f3365392e8909ba836",
+    "seed2": "964f718ced7997e46ffccc4faf1e88a3fb65cd4f04403124d0413c43ce95fca2",
+    "seed3": "648717eeab25ef387f1f2210021d63ec3530a2f6e551ed1840173a7906b160f5"
+  },
+  "length_only_heldout": {
+    "auroc": 0.5012307692307693,
+    "direction": "longer_is_valid"
+  },
+  "plan_sha256": "2dbb1b806f32d57e856d8241b7bcef9d863fb65ef3d9af1836dacf7a095c35b7",
+  "receipt_sha256": "f7a4c9d7e11c7b0bc154cfca7f150f5ae19e75345d71519dc3542dfed31a045b",
+  "replication": {
+    "seed2": {
+      "points": {
+        "delta_length_matched": 0.053566,
+        "delta_vs_base": 0.058692,
+        "delta_vs_length": 0.056192
+      },
+      "same_sign": true
+    },
+    "seed3": {
+      "points": {
+        "delta_length_matched": 0.048358,
+        "delta_vs_base": 0.054462,
+        "delta_vs_length": 0.051962
+      },
+      "same_sign": true
+    }
+  },
+  "schema": "hivemind.jepa_x2.dpo_v3_final/1",
+  "seed1": {
+    "reasons": [
+      "delta CI lower bound vs length-only <= 0"
+    ],
+    "verdict": "NOT_MET"
+  },
+  "selected_step": 400,
+  "selection_sha256": "fc876b4325a357c3aa13da56af42da4fcc814b562679d2d3f045153b58806dfa",
+  "verdict": "NOT_MET"
+}

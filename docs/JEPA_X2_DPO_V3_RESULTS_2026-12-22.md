@@ -1,7 +1,7 @@
 # JEPA-X² DPO v3 sweep: results (2026-12-22)
 
 Pre-registration: `docs/E_JEPAX2_DPO_V3_PREREGISTRATION.md` (rule applied as written, nothing changed after seeing results).
-Receipts: `artifacts/experiments/dpo_v3_20261221/{quantum,bio}/` (plan, selection, held-out seed 1–3, final).
+Receipts: `artifacts/experiments/E_JEPAX2_DPO_V3_{QUANTUM,BIO}_{PLAN,SELECTION,HELDOUT_SEED1..3,FINAL}_*.json` (copied byte-for-byte from the run directory).
 Run: T4, 21 Dec 19:40 → 22 Dec 02:50 UTC, 8 configurations per domain, selection on the inner validation split only,
 then one held-out scoring of the selected configuration (seed 1) plus two replication seeds.
 

@@ -1,0 +1,86 @@
+{
+  "domain": "bio",
+  "heldout": {
+    "clusters": 32,
+    "items": 330,
+    "length_matched": {
+      "items": 194,
+      "mixed_clusters": 29
+    },
+    "length_only": {
+      "auroc": 0.5012307692307693,
+      "direction": "longer_is_valid"
+    },
+    "mixed_clusters": 32,
+    "positives": 200
+  },
+  "heldout_file_sha256": "abcedc29a0938fdd47fe6384c0b8749b19de60fd27c7813f15b009fe36e3f720",
+  "inner_val": {
+    "clusters": 13,
+    "items": 165,
+    "items_sha256": "be977712ee5ef736f41009d84ca805d31e4e732c72f972c15e4380fd2a7efca2",
+    "length_only": {
+      "auroc": 0.5068131868131869,
+      "direction": "shorter_is_valid"
+    },
+    "pairs": 198,
+    "positives": 35,
+    "val_clusters": [
+      "b1_onco_callens_maurin_kal_py_frailty_log",
+      "b1_onco_cellmodel_clones_py_cells_for_fraction",
+      "b1_onco_cellmodel_dual_py_shrunk_factor",
+      "bio_train_gc_content",
+      "bio_train_net_charge_ph7",
+      "bio_train_three_frame_start_count",
+      "biob2_train_b2m_low_tertile",
+      "biob2_train_colon_sidedness",
+      "biob2_train_msi_mantis_call",
+      "biob2_train_phipson_smyth_p",
+      "pin_bio_pearson",
+      "pin_bio_predicted_delta",
+      "pin_bio_zrank"
+    ]
+  },
+  "min_val_clusters": 12,
+  "overlap": {
+    "raw_heldout": 0,
+    "train_heldout": 0,
+    "train_val": 0,
+    "val_heldout": 0
+  },
+  "pair_stats": {
+    "clusters_seen": 42,
+    "dropped_empty": 0,
+    "dropped_placeholders": 9,
+    "input_candidates": 759,
+    "pairs_emitted": 624,
+    "skipped_unpaired_clusters": 0
+  },
+  "receipt_sha256": "2dbb1b806f32d57e856d8241b7bcef9d863fb65ef3d9af1836dacf7a095c35b7",
+  "schema": "hivemind.jepa_x2.dpo_v3_plan/1",
+  "split_meta": {
+    "total_clusters": 42,
+    "train_clusters": 29,
+    "train_items": 426,
+    "val_clusters": 13,
+    "val_items": 198
+  },
+  "split_seed": 20261221,
+  "status": "READY",
+  "train": {
+    "clusters": 29,
+    "items": 400,
+    "length_only": {
+      "auroc": 0.5803952569169961,
+      "direction": "shorter_is_valid"
+    },
+    "pairs": 426,
+    "positives": 55
+  },
+  "train_file_sha256": "edc576aabc27009bd50f71da63cc928155549b8edb997c75a9c5cd91010c27f8",
+  "train_pairs_length_matched_10pct": {
+    "kept": 407,
+    "of": 426
+  },
+  "val_fraction": 0.3
+}

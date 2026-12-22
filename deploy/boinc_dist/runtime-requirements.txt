@@ -2,7 +2,7 @@
 # Installed into a relocatable standalone CPython 3.10 by scripts/boinc_build_distribution.sh.
 torch==2.13.0
 triton==3.3.1
-transformers==5.17.0
+transformers==5.25.0
 tokenizers==0.23.2
 safetensors==0.8.0
 huggingface_hub==1.33.0

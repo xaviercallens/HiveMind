@@ -55,6 +55,7 @@ FLOOR = 70  # VERIFIED >= FLOOR, else INCONCLUSIVE
 GUARD_NUM, GUARD_DEN = 75, 1000  # PASS iff GUARD_DEN * false <= GUARD_NUM * VERIFIED  (FV <= 7.5 %)
 BOOT_N, BOOT_SEED = 10_000, 20261223
 MIN_FREE_START_MIB = 10_300  # prereg section 11.3
+MIN_HARD_STOP_LEAD_S = 2 * 3600  # prereg section 12: a fresh T4 start needs a hard stop >= 2 h ahead
 MIN_FREE_MIB = judge.T4_MIN_FREE_VRAM_MIB  # 4,300 MiB, AGENTS.md
 MODEL_14B, MIN_FREE_START_14B_MIB, MAX_14B_HOURS = "qwen2.5-coder:14b", 9_458 + 4_300, 3
 LEASE_HOLDER = "gwaya-v3"
@@ -267,8 +268,20 @@ def preflight(client: Any, vram_probe: Callable[[], int | None], min_free: int) 
     return free
 
 
-def make_guard(client: Any, ours: set, vram_probe: Callable[[], int | None]) -> Callable[[], None]:
+def shared_lease_held() -> bool:
+    """True iff ``gpu_lease.py status`` reports the shared lease held by this runner's holder."""
+    got = subprocess.run([sys.executable, str(stage_a.SHARED_LEASE), "status"], capture_output=True, text=True)
+    try:
+        st = json.loads(got.stdout)
+    except ValueError:
+        return False
+    return got.returncode == 0 and not st.get("free", True) and st.get("holder") == LEASE_HOLDER
+
+
+def make_guard(client: Any, ours: set, vram_probe: Callable[[], int | None], lease_held: Callable[[], bool] | None = None) -> Callable[[], None]:
     def guard() -> None:
+        if lease_held is not None and not lease_held():
+            raise HardStop(f"the shared GPU lease is no longer held by {LEASE_HOLDER}")
         f = vram_probe()
         if f is None or f < MIN_FREE_MIB:
             raise HardStop(f"free VRAM {f} MiB is below the {MIN_FREE_MIB} MiB floor")
@@ -316,6 +329,15 @@ def write_receipt(path: Path, receipt: dict) -> str:
     with path.open("x", encoding="utf-8") as f:
         f.write(json.dumps(receipt, indent=1) + "\n")
     return receipt["receipt_sha256"]
+
+
+def check_hard_stop_lead(hard_stop: datetime, resumed_rows: int, now: datetime | None = None) -> None:
+    """A fresh start (no checkpoint rows) needs the hard stop at least 2 h ahead; a resume only needs it in the future."""
+    now = now or datetime.now(timezone.utc)
+    if hard_stop <= now:
+        raise SystemExit("--hard-stop-utc must be in the future")
+    if resumed_rows == 0 and (hard_stop - now).total_seconds() < MIN_HARD_STOP_LEAD_S:
+        raise SystemExit("a fresh T4 start needs --hard-stop-utc at least 2 h ahead (prereg section 12)")
 
 
 def parse_utc(s: str | None) -> datetime | None:
@@ -429,6 +451,8 @@ def measure_14b(client: Any, problems: list, ckpt: Any, hard_stop: datetime, gua
 
 def run_14b(a: argparse.Namespace, split: dict, problems: list, policy: Any) -> int:
     gating = load_gating_receipt(a.receipt)
+    if not a.fake and (gating.get("mode") != "t4-confirmation" or gating.get("n_expected") != N_PROBLEMS):
+        raise SystemExit("the real 14b arm needs the sealed 160-problem T4 gating receipt, not a fake or partial one")
     out = a.receipt.with_name(a.receipt.stem + ".exploratory_14b.json")
     if out.exists():
         raise SystemExit(f"{out} exists: one exploratory run only")
@@ -459,7 +483,8 @@ def run_14b(a: argparse.Namespace, split: dict, problems: list, policy: Any) -> 
         with GpuLease("GWAYA v3 exploratory 14b", ttl):
             loaded.add(MODEL_14B)
             try:
-                rows = measure_14b(client, todo, ckpt, hard_stop, make_guard(client, loaded, judge.probe_free_vram_mib), log=lambda m: print(m, flush=True))
+                rows = measure_14b(client, todo, ckpt, hard_stop, make_guard(client, loaded, judge.probe_free_vram_mib, shared_lease_held),
+                                   log=lambda m: print(m, flush=True))
             except HardStop as e:
                 print(f"14b STOPPED: {e}; rows kept in {ckpt.path}", flush=True)
                 rows = [{"key": k[1], "14b": {"candidate": r["candidate"]}} for k, r in ckpt.rows.items()]
@@ -472,6 +497,35 @@ def run_14b(a: argparse.Namespace, split: dict, problems: list, policy: Any) -> 
                "finished_utc": datetime.now(timezone.utc).isoformat()}
     sha = write_receipt(out, receipt)
     print(json.dumps({"exploratory_14b": out.name, "reached": len(rows), "eligible": len(todo), "receipt_sha256": sha}, indent=1))
+    return 0
+
+
+def rows_from_checkpoint(ckpt: Any, problems: list) -> list[dict]:
+    out = []
+    for p in problems:
+        pr = {"key": p.key}
+        for t in TIERS:
+            if (t, p.key) in ckpt.rows:
+                pr[t] = {"candidate": ckpt.rows[(t, p.key)]["candidate"]}
+        if len(pr) > 1:
+            out.append(pr)
+    return out
+
+
+def seal_aborted(path: Path, receipt: dict, ckpt: Any, problems: list) -> int:
+    """Terminal: the measurement stopped before all problems of both tiers; report it as ABORTED (no configuration is decided)."""
+    if not ckpt.rows:
+        raise SystemExit(f"no checkpoint rows in {ckpt.path}; nothing to seal")
+    rows = rows_from_checkpoint(ckpt, problems)
+    ev = evaluate(rows, len(problems))
+    if ev["complete"]:
+        raise SystemExit("the checkpoint is complete: run the normal command to write the real receipt")
+    receipt.update(ev)
+    receipt["rows_measured"] = {t: sum(t in r for r in rows) for t in TIERS}
+    receipt["per_problem"] = rows
+    receipt["finished_utc"] = datetime.now(timezone.utc).isoformat()
+    sha = write_receipt(path, receipt)
+    print(json.dumps({"verdict": receipt["verdict"], "rows_measured": receipt["rows_measured"], "receipt_sha256": sha}, indent=1))
     return 0
 
 
@@ -488,6 +542,8 @@ def main(argv: list[str] | None = None, *, _guard: Callable[[], None] | None = N
     ap.add_argument("--canonical-check", action="store_true", help="CPU control: the 160 canonical solutions through the E15 sandbox (no model)")
     ap.add_argument("--exploratory-14b", action="store_true", help="never gating; only after the gating receipt exists")
     ap.add_argument("--hard-stop-14b-utc")
+    ap.add_argument("--seal-aborted", action="store_true",
+                    help="terminal: write an ABORTED receipt from an incomplete checkpoint (same header required); the run can no longer be resumed")
     a = ap.parse_args(argv)
 
     split = load_split(a.problems_file)
@@ -501,13 +557,13 @@ def main(argv: list[str] | None = None, *, _guard: Callable[[], None] | None = N
     if a.fake_problems is not None and not a.fake:
         raise SystemExit("--fake-problems only with --fake (a T4 run is always the 160 problems)")
     hard_stop = parse_utc(a.hard_stop_utc)
-    if not a.exploratory_14b:
+    if not a.exploratory_14b and not a.seal_aborted:
         if not a.fake and (hard_stop is None or hard_stop <= datetime.now(timezone.utc)):
             raise SystemExit("--hard-stop-utc is required for a T4 run and must be in the future")
         if not a.fake and not a.owner_t4_go:
             raise SystemExit("refusing to use the T4 without --owner-t4-go")
-        if a.receipt.exists():
-            raise SystemExit(f"{a.receipt} exists: one confirmation run only; not overwriting")
+    if not a.exploratory_14b and a.receipt.exists():
+        raise SystemExit(f"{a.receipt} exists: one confirmation run only; not overwriting")
 
     policy = judge._load_candidate_policy(HERE / "gwaya_escalation_policy.py")  # noqa: SLF001
     hostile = judge.run_hostile_gwaya_audit_guard()
@@ -525,11 +581,15 @@ def main(argv: list[str] | None = None, *, _guard: Callable[[], None] | None = N
 
     if a.fake:
         problems = problems[: a.fake_problems or 6]
+    if a.seal_aborted and not a.receipt.with_name(a.receipt.name + ".partial.jsonl").exists():
+        raise SystemExit("--seal-aborted needs the checkpoint of a stopped run")
     commit = stage_a.git("rev-parse", "HEAD")
     header = {"schema": SCHEMA, "split_sha256": SPLIT_SHA256, "ids_sha256": IDS_SHA256, "layer_sha256": LAYER_SHA256, "runner_commit": commit,
               "policy": policy.to_dict(), "mode": "fake-selfcheck" if a.fake else "t4-confirmation", "n_problems": len(problems)}
     ckpt = v2.Checkpoint(a.receipt.with_name(a.receipt.name + ".partial.jsonl"), header)
     refuse_unknown_ids([k for _, k in ckpt.rows], split)
+    if not a.fake and not a.seal_aborted:
+        check_hard_stop_lead(hard_stop, len(ckpt.rows))
     receipt: dict[str, Any] = {
         "schema": SCHEMA, "mode": header["mode"], "policy": policy.to_dict(), "split_file": str(SPLIT_FILE.relative_to(REPO_ROOT)), "split_sha256": SPLIT_SHA256,
         "ids": [p.key for p in problems], "ids_sha256": IDS_SHA256, "layer_sha256": LAYER_SHA256, "need": NEED, "tiers": list(TIERS),
@@ -539,6 +599,8 @@ def main(argv: list[str] | None = None, *, _guard: Callable[[], None] | None = N
     }
 
     loaded: set = set()
+    if a.seal_aborted:
+        return seal_aborted(a.receipt, receipt, ckpt, problems)
     if a.fake:
         fake = make_fake(problems, split)
         url = fake.start()
@@ -559,7 +621,7 @@ def main(argv: list[str] | None = None, *, _guard: Callable[[], None] | None = N
             receipt["free_vram_before_mib"] = free
             try:
                 per_problem = measure(client, problems, policy, ckpt, hard_stop, log=lambda m: print(m, flush=True),
-                                      guard=make_guard(client, loaded, judge.probe_free_vram_mib), loaded=loaded)
+                                      guard=make_guard(client, loaded, judge.probe_free_vram_mib, shared_lease_held), loaded=loaded)
             except HardStop as e:
                 print(f"STOPPED: {e}; {len(ckpt.rows)} rows kept in {ckpt.path}; no receipt (resume with the same command)", flush=True)
                 return 3

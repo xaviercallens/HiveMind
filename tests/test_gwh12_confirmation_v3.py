@@ -255,3 +255,58 @@ def test_exploratory_14b_requires_gating_receipt_and_takes_unverified_only(tmp_p
     assert gate_r.read_bytes() == before  # the gating receipt is never touched
     ex = json.loads(gate_r.with_name("g.exploratory_14b.json").read_text())
     assert ex["label"].startswith("EXPLORATORY") and ex["problems_reached"] == len(todo) and ex["gating_verdict"] == gating["verdict"]
+
+
+# ---------------------------------------------------------------- added after review: ABORTED receipt, lease loss, 2 h lead, real 14b input
+def test_hard_stop_lead_for_a_fresh_start():
+    now = datetime(2026, 12, 22, 20, 0, tzinfo=timezone.utc)
+    v3.check_hard_stop_lead(now + timedelta(hours=2), 0, now)
+    with pytest.raises(SystemExit, match="2 h ahead"):
+        v3.check_hard_stop_lead(now + timedelta(hours=2) - timedelta(seconds=1), 0, now)
+    v3.check_hard_stop_lead(now + timedelta(minutes=5), 17, now)  # a resume only needs a future stop
+    with pytest.raises(SystemExit, match="future"):
+        v3.check_hard_stop_lead(now, 17, now)
+
+
+def test_guard_stops_when_the_lease_is_lost():
+    fake = FakeOllama({})
+    client = v3.oll.Client(fake.start())
+    try:
+        v3.make_guard(client, set(), lambda: 15000, lambda: True)()
+        with pytest.raises(v3.HardStop, match="lease"):
+            v3.make_guard(client, set(), lambda: 15000, lambda: False)()
+    finally:
+        fake.stop()
+
+
+@needs_sandbox
+@needs_parquet
+def test_seal_aborted_receipt_is_terminal(tmp_path):
+    r = tmp_path / "ab.json"
+    with pytest.raises(SystemExit, match="checkpoint of a stopped run"):
+        v3.main(["--fake", "--fake-problems", "3", "--seal-aborted", "--receipt", str(r)])
+    calls = {"n": 0}
+
+    def stop_after_4() -> None:
+        calls["n"] += 1
+        if calls["n"] > 4:
+            raise v3.HardStop("test stop")
+
+    assert v3.main(["--fake", "--fake-problems", "3", "--receipt", str(r)], _guard=stop_after_4) == 3  # 3b done, 1 of 3 on 7b
+    assert v3.main(["--fake", "--fake-problems", "3", "--seal-aborted", "--receipt", str(r)]) == 0
+    d = json.loads(r.read_text())
+    assert d["verdict"] == "ABORTED" and d["configurations"] == {} and d["rows_measured"] == {"3b": 3, "7b": 1}
+    sealed = d.pop("receipt_sha256")
+    assert v3.judge.canonical_sha256(d) == sealed
+    with pytest.raises(SystemExit, match="exists"):  # sealing ABORTED is terminal: no resume over it
+        v3.main(["--fake", "--fake-problems", "3", "--receipt", str(r)])
+
+
+@needs_sandbox
+@needs_parquet
+def test_real_14b_refuses_a_fake_gating_receipt(tmp_path):
+    gate_r = tmp_path / "g.json"
+    assert v3.main(["--fake", "--fake-problems", "2", "--receipt", str(gate_r)]) == 0
+    a = SimpleNamespace(receipt=gate_r, fake=False)
+    with pytest.raises(SystemExit, match="160-problem T4 gating receipt"):
+        v3.run_14b(a, v3.load_split(), [], None)

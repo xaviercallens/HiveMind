@@ -3,6 +3,59 @@
 Short, measured lessons from HiveMind operations. Each entry says what happened, the evidence, and the rule we now follow.
 Newest first. Add an entry when something costs time, breaks a rule, or misleads a reader.
 
+## LL-2026-12c — JEPA-X³ X3-2, DPO v3, GWAYA v2, E7b-1 and the run incidents of 20–22 December 2026
+
+Context: three days of pre-registered T4 runs while HiveMind was frozen (owner's autonomy mandate). Receipts: PRs #1242, #1244, #1250,
+#1253; summary `docs/BILAN_CONNAISSANCES_2026-12-22.md`, `docs/E17_X3_RESULTS_AND_QWEN_T4_2026-12-22.md`.
+
+### 1. A control arm that matches the surface is what decides; X3-2 is NOT_MET
+
+| Gate | Rule | Result |
+|---|---|---|
+| G1: good views vs bad views | gain of at least +0.10 | **pass**: +0.115 [0.088; 0.141] |
+| G2: good views vs surface-matched pairs | gain of at least +0.05 | **fail**: −0.002 [−0.022; 0.018] |
+| G3 (no collapse), G4 (same sign on 3 seeds) | — | pass |
+
+- What happened: oracle-verified views beat bad views clearly, but pairs that only share surface statistics did exactly as well. The
+  trained encoder (test R@1 0.173) is also far below a gate-counting baseline (0.680 on validation, different split).
+- Rule: always include a surface-matched control arm and compare with the surface baselines **on the same split**. A gain over a weak
+  control (bad views) is not evidence for the mechanism. G2 fails any threshold above 0, so this is not a matter of a strict bar.
+
+### 2. Thresholds: modest, fixed before, never relabelled
+- What happened: the owner judged the pre-registered bars (+0.10, +0.05; 7.5 % / 5.5 % false-VERIFIED) too strict for open-weight models:
+  4–5 % false-VERIFIED is already good, and the gain should be judged on the whole system.
+- Rule: new pre-registrations use small margins (CI lower bound > 0, or a few points), keep every control (length-only, surface
+  baselines, held-out clusters, CIs), and never change a verdict already issued.
+
+### 3. Length explained most of the first DPO "success" (JEPA-X²)
+- What happened: +0.14 to +0.23 AUROC on 20 Dec became +0.05 to +0.10 at equal length (v2, then v3 with an 8-config sweep). In Quantum the
+  held-out set has a length confound opposite to the training data (length-only 0.629 "longer is valid" vs 0.534 "shorter is valid").
+  The selected configs scored 0.81 / 0.73 on a small inner validation (20 and 35 positives) and 0.56 / 0.58 on new clusters.
+- Rule: a length-only (and length-matched) baseline in every gate; fix the data, not the recipe; size the inner validation before a sweep.
+
+### 4. The verifier, not the learned judge, carries the gain today (GWAYA)
+- What happened: differential testing gives 4–5 % false-VERIFIED with 3B/7B (14–18 % with the visible test alone). The confirmation is
+  INCONCLUSIVE only because the 1.5b tier had 99 VERIFIED for a floor of 100.
+- Rule: compute the power and the floor before registering; drop tiers that add little (1.5b: +4 VERIFIED for +16 % GPU).
+
+### 5. Report the robust part of a mixed result (E7b-1)
+- What happened: NOT_MET (looped model worse and 2.5× slower than an untied model of the same memory), but terminal KV sharing cut the
+  KV cache 3× at no perplexity cost, for both looped arms.
+- Rule: a "positive signals" section next to the official verdict, with its caveats; never as a replacement for the verdict.
+
+### 6. Orchestration incidents: each cost GPU time, none changed a verdict
+| Incident | Cause | Fix |
+|---|---|---|
+| X3-0 start failed after 2 min | `ensure_local_drive_caches()` points `HF_HOME` into the frozen checkout; offline mode found an empty dataset cache | `HF_DATASETS_CACHE` in the launcher |
+| X3-2 launched during X3-0 | orchestrator accepted the per-seed **partial** receipt (any valid JSON) | #1252: complete receipt only |
+| X3-2 crashed at start | `--device cuda` has no index; `set_per_process_memory_fraction` rejects it | relaunched with `cuda:0`; #1254 |
+| E7b-1 resume failed on GPU | RNG state reloaded on the wrong device | #1244 |
+| E7b-2 timeout nearly too tight | 12 h for ≈ 11.4 h of measured training | raised from measured step times |
+| F45 projection 2× optimistic | dry-run timing on an idle CPU, run on a shared one | measure under the real load |
+- Rule: replay the loading phase of a frozen checkout off-GPU before a long run; a precondition check must test **completeness**, not
+  parseability; tests must not use `{}` as a valid receipt; set timeouts from measured step times with ≥ 25 % margin; on a Spot VM keep
+  hourly checkpoints, a boot-time resume unit and the keepalive scheduler.
+
 ## LL-2026-12b — Looped models audit (Part I & II, `arXiv:2610.23036` / `arXiv:2610.06833`) & codebase reality check (20 December 2026)
 
 Context: evaluated *Towards Looped Models Done Right* (Benhao Huang et al., IFM / USC / CMU) for GWAYA (`#20`), HiveMind (`#66` / `E7b`), and JEPA-X²–X⁴ while the improvement loop is paused.

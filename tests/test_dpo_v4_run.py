@@ -372,3 +372,95 @@ def test_v3_sweep_constants_untouched() -> None:
     import dpo_v3_sweep as sw
 
     assert (sw.SPLIT_SEED, sw.SEED_BASE, sw.MIN_VAL_CLUSTERS, sw.HELDOUT_MIN_CLUSTERS) == (20261221, 20261220, 12, 23)
+
+
+# ---------------------------------------------------------------------------------------------- real-backend glue (CPU)
+
+
+class _FakeTrainerProcess:
+    """Stands in for the trainer subprocess: writes receipts exactly as the trainer's code writes them."""
+
+    def __init__(self, data: Path, rc: int = 0) -> None:
+        self.data, self.rc, self.cmds = data, rc, []
+
+    def __call__(self, cmd: list[str], **kw) -> int:
+        import train_jepa_x2_nearmiss_dpo_t4 as trainer
+
+        from hivemind.jepa import heldout_adapter_gate as gate
+
+        self.cmds.append(cmd)
+        if self.rc:
+            return self.rc
+        arg = {cmd[i]: cmd[i + 1] for i in range(2, len(cmd) - 1) if cmd[i].startswith("--")}
+        domain, out = arg["--domain"], Path(arg["--output-dir"])
+        sp = v4.load_split(domain, self.data)
+        if "--score-adapter-dir" in cmd:  # trainer._score_saved_adapter
+            items = gate.heldout_items(sp["held_rows"])
+            label = {(i["prompt"], i["code"]): i["label"] for i in items}
+            report = gate.evaluate_heldout(sp["held_rows"], lambda p, c: (0.3 + 0.5 * label[(p, c)] + 0.001 * len(c) % 7, 0.5),
+                                           train_pairs=[p.to_dict() for p in sp["train_pairs"] + sp["val_pairs"]], n_boot=100)
+            gate.write_eval_receipt(Path(arg["--eval-receipt"]), report, adapter_dir=Path(arg["--score-adapter-dir"]),
+                                    base_model="stub", domain=domain)
+            return 0
+        adapter = out / f"{domain}_{arg['--mode']}_adapter"
+        adapter.mkdir(parents=True, exist_ok=True)
+        (adapter / "adapter_model.safetensors").write_bytes(b"stub" + arg["--seed"].encode())
+        (adapter / "adapter_config.json").write_text("{}", encoding="utf-8")
+        items = trainer.inner_val_items(sp["val_pairs"])
+        steps = int(arg["--steps"])
+        inner = {"n_items": len(items), "n_clusters": len({i["cluster"] for i in items}), "items_sha256": trainer.items_sha256(items),
+                 "base_auroc": 0.5, "length_only": trainer.length_only_auroc(items),
+                 "history": [{"step": float(steps), "auroc": 0.6, "delta_vs_base": 0.1}], "stopped_early": False,
+                 "selected_step": steps, "selected_auroc": 0.6}
+        rec = trainer._seal({"schema": "hivemind.jepa_x2.nearmiss_dpo_run_plan/1", "inner_val": inner, "elapsed_s": 1.0,
+                             "adapter_dir": str(adapter), "history": [{"step": float(s), "pref_acc": 0.75} for s in range(1, steps + 1)],
+                             "heldout_eval": {"verdict": "NOT_RUN"}})
+        (out / f"{domain}_{arg['--mode']}_receipt.json").write_text(json.dumps(rec, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        return 0
+
+
+def _real(tmp_path: Path, data: Path, man: Path, proc, monkeypatch, *, held: bool = False) -> v4.V4Run:
+    import t4_gpu_lease as lease
+
+    monkeypatch.setattr(v4, "ollama_resident", dict)
+    monkeypatch.setattr(v4.RealBackend, "_leased", lambda self, cmd: proc(cmd))
+    monkeypatch.setattr(lease, "status", lambda *a, **k: {"held": held, "holder": {"pid": 1} if held else None})
+    be = v4.RealBackend(data_dir=data, need_mib=7000, wait_s=0.0, lock=None, free_fn=lambda: 15000)
+    return v4.V4Run(tmp_path / "out", be, data_dir=data, manifest_path=man, hard_stop=NOW + timedelta(days=1),
+                    free_fn=lambda: 15000, now_fn=lambda: NOW, log=lambda m: None)
+
+
+def test_real_backend_reads_trainer_and_gate_receipts(synth, tmp_path: Path, monkeypatch) -> None:
+    data, man = synth
+    proc = _FakeTrainerProcess(data)
+    res = _real(tmp_path, data, man, proc, monkeypatch).run("bio")
+    assert res["status"] == "MET" and res["dry_run"] is False, res
+    assert len(proc.cmds) == 6 and all("--score-adapter-dir" in c for c in proc.cmds[3:])
+    rec = v4.read_sealed(tmp_path / "out" / "bio" / "seed2" / "seed_receipt.json")
+    assert rec["status"] == "DONE" and rec["pref_acc_last50_non_gating"] == 0.75 and rec["dry_run"] is False
+    final = v4.read_sealed(tmp_path / "out" / "bio" / "final.json")
+    assert final["seeds"]["seed1"]["n_clusters"] == 36 and final["heldout_accessed"] is True
+
+
+def test_real_backend_lease_held_defers_before_claim(synth, tmp_path: Path, monkeypatch) -> None:
+    data, man = synth
+    proc = _FakeTrainerProcess(data)
+    run = _real(tmp_path, data, man, proc, monkeypatch, held=True)
+    assert run.train("bio")["status"] == "TRAINED"
+    with pytest.raises(v4.Deferred, match="not claimed"):
+        run.heldout("bio")
+    assert not list((tmp_path / "out" / "bio").glob("heldout/*.lock"))  # resumable: nothing claimed
+    # lease refused AFTER the claim (exit 75): fail closed, markers stay, no verdict
+    run = _real(tmp_path, data, man, _FakeTrainerProcess(data, rc=v4.EX_TEMPFAIL), monkeypatch, held=False)
+    with pytest.raises(v4.Refused, match="NOT resumable"):
+        run.heldout("bio")
+    assert len(list((tmp_path / "out" / "bio").glob("heldout/*.lock"))) == 3
+    assert not (tmp_path / "out" / "bio" / "final.json").exists()
+
+
+def test_real_backend_trainer_crash_is_failed_not_retried(synth, tmp_path: Path, monkeypatch) -> None:
+    data, man = synth
+    run = _real(tmp_path, data, man, _FakeTrainerProcess(data, rc=1), monkeypatch)
+    assert run.train("quantum")["status"] == "HAS_FAILURES"
+    rec = v4.read_sealed(tmp_path / "out" / "quantum" / "seed1" / "seed_receipt.json")
+    assert rec["status"] == "FAILED" and "exited 1" in rec["error"]

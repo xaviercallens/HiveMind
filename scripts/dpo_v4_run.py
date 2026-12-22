@@ -386,6 +386,20 @@ class RealBackend(v3.RealBackend):
             "--score-adapter-dir", str(adapter_dir), "--eval-receipt", str(receipt_path),
             "--heldout-candidates", str(data_files(domain, self.data_dir)["heldout"])]
 
+    def preflight(self) -> None:
+        """Before the held-out claim: refuse to claim while another job holds the T4 lease or VRAM is short.
+
+        A lease refusal after the claim would leave the markers set and the domain blocked until the owner decides.
+        """
+        import t4_gpu_lease as lease
+
+        st = lease.status(self.lock) if self.lock is not None else lease.status()
+        if st.get("held"):
+            raise Deferred(f"T4 lease held by {st.get('holder')}; held-out markers not claimed")
+        free = self.free_fn()
+        if free is None or free - self.need_mib < FLOOR_MIB:
+            raise Deferred(f"{free} MiB free - {self.need_mib} MiB needed < {FLOOR_MIB} MiB floor; held-out markers not claimed")
+
     def _run(self, cmd: list[str], what: str) -> None:
         rc = self._leased(cmd)
         if rc == EX_TEMPFAIL:
@@ -545,6 +559,9 @@ class V4Run:
             return write_sealed(final, {**base, "heldout_accessed": False, "heldout_receipts": {}, **dec}, exclusive=True)
         n_items = int(plan["heldout"]["items"])
         self._admit(f"{domain}/heldout", 1.0 if self.dry_run else 3 * (LOAD_SECONDS + n_items * SCORE_SECONDS_PER_ITEM))
+        preflight = getattr(self.backend, "preflight", None)
+        if preflight is not None:
+            preflight()
         ho = self.ddir(domain) / "heldout"
         ho.mkdir(parents=True, exist_ok=True)
         claimed: list[Path] = []
@@ -568,8 +585,10 @@ class V4Run:
             try:
                 reports[k] = self.backend.score(domain=domain, adapter_dir=Path(recs[k]["adapter_dir"]),
                                                 receipt_path=ho / f"seed{k}_heldout_receipt.json", seed_k=k, plan=plan)
-            except Deferred:
-                raise
+            except Deferred as exc:
+                # the markers are claimed: this is not resumable; fail closed and leave the decision to the owner
+                raise Refused(f"{domain}/seed{k}: held-out scoring deferred AFTER the held-out claim ({exc}); the markers "
+                              f"stay, no verdict is written; NOT resumable, the owner decides") from exc
             except Exception as exc:  # noqa: BLE001 - recorded: that seed has no held-out receipt
                 self.log(f"[{domain}/seed{k}] held-out scoring FAILED: {type(exc).__name__}: {exc}")
                 reports[k] = None

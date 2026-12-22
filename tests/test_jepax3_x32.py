@@ -389,11 +389,28 @@ def test_missing_x3_0_baseline_is_not_run_before_any_training(tmp_path):
     assert not list((tmp_path / "out").glob("A1"))
 
 
+@pytest.mark.parametrize("content", ['{"partial": true, "per_seed": [{"seed": 1}]}', '{"verdict": "NOT_RUN"}', "{}", "[]", '{"half": '])
+def test_incomplete_x3_0_receipt_does_not_count(tmp_path, content):
+    """Regression (2026-12-22): a per-seed partial X3-0 receipt must not satisfy the precondition."""
+    exp = tmp_path / "artifacts" / "experiments"
+    exp.mkdir(parents=True)
+    (exp / "E_JEPAX3_GOODVIEWS_X3_0_BASELINE_2026-12-22.json").write_text(content)
+    assert t.check_x3_0(tmp_path)["pass"] is False
+    (exp / "E_JEPAX3_GOODVIEWS_X3_0_BASELINE_2026-12-22.json").write_text(json.dumps({"verdict": "BASELINE_RECORDED", "per_seed": [1, 2, 3, 4, 5]}))
+    assert t.check_x3_0(tmp_path)["pass"] is True
+
+
+def test_default_device_has_an_index():
+    """torch.cuda.set_per_process_memory_fraction rejects torch.device("cuda") without an index (crash of 2026-12-22 14:06 UTC)."""
+    src = Path(t.__file__).read_text()
+    assert 'ap.add_argument("--device", default="cuda:0")' in src
+
+
 def test_real_mode_refuses_cpu_and_failing_g0prime(tmp_path):
     _write_synth_export(tmp_path / "data")
     exp = tmp_path / "repo" / "artifacts" / "experiments"
     exp.mkdir(parents=True)
-    (exp / "E_JEPAX3_GOODVIEWS_X3_0_BASELINE_2026-12-21.json").write_text("{}")
+    (exp / "E_JEPAX3_GOODVIEWS_X3_0_BASELINE_2026-12-21.json").write_text(json.dumps({"verdict": "BASELINE_RECORDED", "per_seed": []}))
     run = t.Run(_args(tmp_path, tmp_path / "data"), TINY, smoke=False)
     r = run.execute(fake_tok, "cpu")  # no G0' receipt in the fake repo
     assert r["verdict"] == "NOT_RUN" and "G0'" in r["reason"]

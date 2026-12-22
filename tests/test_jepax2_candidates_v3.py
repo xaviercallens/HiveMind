@@ -7,9 +7,9 @@ Run: CUDA_VISIBLE_DEVICES="" python -m pytest tests/test_jepax2_candidates_v3.py
 from __future__ import annotations
 
 import json
-from pathlib import Path
 import random
 import sys
+from pathlib import Path
 
 import pytest
 
@@ -18,7 +18,7 @@ for _p in (str(ROOT / "scripts"), str(ROOT / "src")):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-import build_jepa_x2_candidates_v3 as v3  # noqa: E402
+import build_jepa_x2_candidates_v3 as v3
 
 RULE = {"heldout_target": 14, "val_min": 3, "val_target_pos": 8, "train_floor": 5}
 LETTERS = "abcdefghijklmnopqrstuvwxyz"
@@ -115,7 +115,10 @@ def test_zero_overlaps_and_trainer_reproduces_val(tmp_path: Path) -> None:
     assert not {r["cluster"] for r in ho} & {"q_train_00", "q_train_01"}
     assert sec["splits"]["heldout"]["mixed_clusters"] == RULE["heldout_target"]
     # the trainer's own split of the trainval file gives exactly the val file (checked again here, independently)
-    from hivemind.jepa.nearmiss_dpo_objective import build_within_cluster_preference_pairs, split_clusters_disjoint
+    from hivemind.jepa.nearmiss_dpo_objective import (
+        build_within_cluster_preference_pairs,
+        split_clusters_disjoint,
+    )
 
     rep = sec["trainer_reproduction"]
     pairs, _ = build_within_cluster_preference_pairs(_rows(out / rep["file"]), max_pairs_per_cluster=16, language="python")
@@ -131,6 +134,7 @@ def test_zero_overlaps_and_trainer_reproduces_val(tmp_path: Path) -> None:
 
 def test_length_only_auroc_within_bounds_on_confounded_input(tmp_path: Path) -> None:
     import train_jepa_x2_nearmiss_dpo_t4 as trainer
+
     from hivemind.jepa import heldout_adapter_gate as gate
 
     v2_dir, ho_dir = _write_inputs(tmp_path)
@@ -146,7 +150,7 @@ def test_length_only_auroc_within_bounds_on_confounded_input(tmp_path: Path) -> 
 
 
 def test_choose_window_keeps_every_pair_within_ten_percent() -> None:
-    mk = lambda i, n, lab: {"id": f"c::{lab}{i}", "code": "x" * n, "label": lab}  # noqa: E731
+    mk = lambda i, n, lab: {"id": f"c::{lab}{i}", "code": "x" * n, "label": lab}
     pos = [mk(i, n, 1) for i, n in enumerate((100, 104, 108, 150, 160))]
     neg = [mk(i, n, 0) for i, n in enumerate((40, 101, 106, 109, 155))]
     ps, ns, _ = v3.choose_window(pos, neg, 4, 0.0)
@@ -210,7 +214,7 @@ COMMITTED = v3.DEFAULT_MANIFEST
 @pytest.mark.skipif(not (FROZEN / "manifest.json").is_file() or not COMMITTED.is_file(), reason="frozen v3 data not on this host")
 def test_frozen_files_match_committed_manifest() -> None:
     committed = json.loads(COMMITTED.read_text(encoding="utf-8"))
-    for d, sec in committed["domains"].items():
+    for sec in committed["domains"].values():
         if sec["status"] != "BUILT":
             continue
         for name, sha in sec["files"].items():

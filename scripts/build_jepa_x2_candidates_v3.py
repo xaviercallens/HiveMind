@@ -36,12 +36,12 @@ Deterministic: no timestamps in data files, sorted iteration, seeded hash orders
 from __future__ import annotations
 
 import argparse
-from collections.abc import Callable, Iterable, Mapping, Sequence
 import hashlib
 import json
-from pathlib import Path
 import re
 import sys
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from pathlib import Path
 from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -371,9 +371,12 @@ def allocate(origin: Mapping[str, str], oracle: Mapping[str, str], groups: Mappi
 
 def split_metrics(rows: Sequence[dict[str, Any]], *, as_pairs: bool) -> dict[str, Any]:
     """Counts and length controls computed with the trainer's and the gate's own functions."""
-    from hivemind.jepa import heldout_adapter_gate as gate
-    from hivemind.jepa.nearmiss_dpo_objective import build_within_cluster_preference_pairs
     import train_jepa_x2_nearmiss_dpo_t4 as trainer
+
+    from hivemind.jepa import heldout_adapter_gate as gate
+    from hivemind.jepa.nearmiss_dpo_objective import (
+        build_within_cluster_preference_pairs,
+    )
 
     items = gate.heldout_items(rows)
     lo = trainer.length_only_auroc(items)
@@ -539,7 +542,11 @@ def build(out_dir: Path, *, v2_dir: Path = DEFAULT_V2_DIR, heldout_dir: Path = D
 def verify_written(out_dir: Path, sections: Mapping[str, Any]) -> None:
     """Re-read the written files with the trainer loader: hashes, overlaps and trainer split reproduction."""
     import train_jepa_x2_nearmiss_dpo_t4 as trainer
-    from hivemind.jepa.nearmiss_dpo_objective import build_within_cluster_preference_pairs, split_clusters_disjoint
+
+    from hivemind.jepa.nearmiss_dpo_objective import (
+        build_within_cluster_preference_pairs,
+        split_clusters_disjoint,
+    )
 
     for d, sec in sorted(sections.items()):
         if sec.get("status") != "BUILT":

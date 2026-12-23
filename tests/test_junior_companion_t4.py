@@ -234,9 +234,40 @@ def test_lease_released_and_models_unloaded_on_unexpected_error():
             raise RuntimeError("ollama crashed")
 
     fake = Boom()
-    with pytest.raises(RuntimeError):
-        JuniorCompanionT4(fake).run_batch(tasks(1))
+    out = JuniorCompanionT4(fake).run_batch(tasks(2))
+    assert "backend error" in out["gpu_error"]
+    assert all(o.handled_by == "frontier" for o in out["outcomes"])
     assert not fake.resident and not fake.leased
+
+
+def test_judge_crash_escalates_judged_tasks():
+    class JudgeBoom(FakeT4):
+        def judge_score(self, prompt, code):
+            raise RuntimeError("CUDA error")
+
+    ts = tasks(2)
+    fake = JudgeBoom(domains=quantum(ts))
+    out = JuniorCompanionT4(fake, calibration=CAL).run_batch(ts)
+    assert "backend error" in out["judge_error"]
+    assert all(o.handled_by == "frontier" and o.judge == JudgeStatus.ABSTAIN_UNAVAILABLE.value for o in out["outcomes"])
+    assert not fake.resident and not fake.leased
+
+
+def test_backend_missing_a_method_is_refused():
+    class Partial:
+        def free_mib(self):
+            return 14_912
+
+    with pytest.raises(TypeError):
+        JuniorCompanionT4(Partial())
+
+
+def test_breach_by_underdeclared_footprint_is_detected_one_step_late_not_prevented():
+    """Documents the limit: with a footprint below the true peak, true free VRAM does dip under the floor."""
+    ts = tasks(1)
+    fake = FakeT4(domains=quantum(ts), actual={JUDGE: 11_000})
+    JuniorCompanionT4(fake, calibration=CAL).run_batch(ts)
+    assert min(fake.true_free_trace) < FLOOR_MIB  # this is why peak VRAM must be measured before any go
 
 
 # --------------------------------------------------------------------------------------------------- judge

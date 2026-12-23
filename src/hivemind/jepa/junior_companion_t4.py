@@ -36,7 +36,7 @@ from dataclasses import dataclass, field
 from enum import Enum
 import hashlib
 import json
-from typing import Any, Callable, Mapping, Protocol, Sequence
+from typing import Any, Mapping, Sequence
 
 #: 4,300 MiB, AGENTS.md section 1. Same value as ``gwaya_jepa_x2_bridge.T4_MIN_FREE_VRAM_MIB`` and
 #: ``scripts/t4_gpu_lease.FLOOR_MIB`` (a test checks this); not imported from the bridge because it imports torch.
@@ -170,22 +170,17 @@ def judge_decide(scores: Sequence[float], calibration: JudgeCalibration | None, 
 # --------------------------------------------------------------------------------------------------- backends
 
 
-class Backend(Protocol):
-    """Everything with a side effect. Real implementations live outside this module (none is shipped yet)."""
-
-    def free_mib(self) -> int | None: ...
-    def lease_acquire(self, holder: Mapping[str, Any]) -> bool: ...
-    def lease_release(self) -> None: ...
-    def ollama_resident(self) -> list[str]: ...
-    def ollama_load(self, model: str) -> None: ...
-    def ollama_unload(self, model: str) -> None: ...
-    def generate(self, model: str, task: Mapping[str, Any]) -> list[str]: ...
-    def gwaya_verify(self, task: Mapping[str, Any], code: str) -> str: ...  # "VERIFIED" | "AUDITED" | "FAILED" | ...
-    def judge_load(self) -> None: ...
-    def judge_unload(self) -> None: ...
-    def judge_score(self, prompt: str, code: str) -> float: ...
-    def route(self, prompt: str) -> str: ...  # registry domain, e.g. "quantum"
-    def frontier_solve(self, task: Mapping[str, Any], reason: str) -> Any: ...
+#: Methods a backend must provide. Everything with a side effect goes through these; real implementations live
+#: outside this module (none is written yet, see the plan section 9). Signatures:
+#:   free_mib() -> int | None                        lease_acquire(holder: Mapping) -> bool      lease_release() -> None
+#:   ollama_resident() -> list[str]                  ollama_load(model) -> None                  ollama_unload(model) -> None
+#:   generate(model, task) -> list[str]              gwaya_verify(task, code) -> "VERIFIED" | "AUDITED" | "FAILED" | ...
+#:   judge_load() -> None                            judge_unload() -> None                      judge_score(prompt, code) -> float
+#:   route(prompt) -> registry domain (e.g. "quantum")                                           frontier_solve(task, reason) -> Any
+BACKEND_METHODS: tuple[str, ...] = (
+    "free_mib", "lease_acquire", "lease_release", "ollama_resident", "ollama_load", "ollama_unload", "generate",
+    "gwaya_verify", "judge_load", "judge_unload", "judge_score", "route", "frontier_solve",
+)
 
 
 class FloorBreached(RuntimeError):
@@ -205,7 +200,7 @@ class TaskOutcome:
 
 @dataclass
 class JuniorCompanionT4:
-    backend: Backend
+    backend: Any  # provides BACKEND_METHODS
     generator: str = "qwen2.5-coder:7b"
     judge_name: str = "judge:jepax2-dpo-v4-quantum"
     judge_domains: frozenset[str] = frozenset({"quantum"})
@@ -216,6 +211,13 @@ class JuniorCompanionT4:
     floor_mib: int = FLOOR_MIB
     log: list[dict[str, Any]] = field(default_factory=list)
     _ours: set[str] = field(default_factory=set)
+
+    def __post_init__(self) -> None:
+        missing = [m for m in BACKEND_METHODS if not callable(getattr(self.backend, m, None))]
+        if missing:
+            raise TypeError(f"backend lacks {missing}")
+        if self.generator not in FOOTPRINTS or self.judge_name not in FOOTPRINTS:
+            raise KeyError("generator and judge need a FOOTPRINTS entry (no footprint, no admission)")
 
     # ------------------------------------------------------------------ guarded GPU steps
 
@@ -286,6 +288,8 @@ class JuniorCompanionT4:
                         verified[task["task_id"]] = [c for c, v in zip(cands, verdicts) if v == "VERIFIED"]
                 except FloorBreached as exc:
                     gpu_error = f"phase_G: {exc}"
+                except Exception as exc:  # backend failure (e.g. Ollama crash): fail closed, tasks escalate
+                    gpu_error = f"phase_G: backend error {type(exc).__name__}: {exc}"
                 finally:
                     self._unload(self.generator)
 
@@ -300,6 +304,8 @@ class JuniorCompanionT4:
                             self._check_floor(f"judged:{task['task_id']}")
                     except FloorBreached as exc:
                         judge_error = f"phase_J: {exc}"
+                    except Exception as exc:  # judge process failure: fail closed, judged tasks escalate
+                        judge_error = f"phase_J: backend error {type(exc).__name__}: {exc}"
                     finally:
                         self._unload(self.judge_name)
         finally:

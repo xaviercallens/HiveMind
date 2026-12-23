@@ -217,9 +217,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--owner-t4-go", action="store_true")
     ap.add_argument("--hard-stop-utc")
     ap.add_argument("--receipt", type=Path)
+    ap.add_argument("--domain", choices=("quantum", "bio"), default=None, help="owner decision 2026-12-23: run each domain separately")
     a = ap.parse_args(argv)
     req = load_requests(a.requests)
     tasks = req["tasks"]
+    if a.domain:
+        tasks = [t for t in tasks if t["domain"] == a.domain]
     if a.dry_run:
         be = DryBackend(tasks)
         cal = JudgeCalibration(threshold=-1.0, target_precision=0.9, achieved_precision=0.9, n_items=0, n_clusters=0,
@@ -255,6 +258,7 @@ def main(argv: list[str] | None = None) -> int:
     body = {"schema": SCHEMA, "started_utc": started.strftime("%Y-%m-%dT%H:%M:%S+00:00"),
             "finished_utc": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%S+00:00"),
             "requests_sha256": REQUESTS_SHA256,
+            "domain_filter": a.domain,
             "measure_receipt_sha256": meas["receipt_sha256"],
             "calibrations": {d: (c.__dict__ if c else None) for d, c in cals.items()},
             "generator": "qwen3.5:9b", "frontier": "stub (records only, no call)", "router_report": jb.router_domains([t["prompt"] for t in tasks]),

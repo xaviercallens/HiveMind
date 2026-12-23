@@ -1,0 +1,569 @@
+# Lean 4 and Rust/Verus extension of the GWAYA verifier and the JEPA-X² DPO judge (pre-registration DRAFT), 23 Dec 2026
+
+**Status: DRAFT.** This file registers nothing until the owner merges it. The owner may change any threshold, set or
+definition before the merge. After the merge, a change is a new commit to this file **before** the first GPU job of the
+affected part. After that job starts, any change voids that part's result.
+
+**How this was written.** CPU only. No GPU, no lease, no Ollama call, no model inference, no training, no Lean or Verus
+run. The only commands run on toolchains were version commands. The counts below come from
+`scripts/lean_rust_extension_inventory.py`, which only reads files that already exist on this host. Its output is
+committed as `artifacts/experiments/E_LEAN_RUST_EXTENSION_INVENTORY_2026-12-23.json`. Tests are in
+`tests/test_lean_rust_extension_inventory.py`.
+
+**What is not relabelled.** These verdicts stand as written:
+- DPO v4 MET (Quantum, Bio; `docs/JEPA_X2_DPO_V4_RESULTS_2026-12-23.md`, PR #1263);
+- DPO v2 and v3 NOT_MET;
+- GWAYA v3 NOT_MET overall, with 7b alone PASS at 5.3 %;
+- GWAYA v3b, which is running while this is written.
+
+The v4 error rates in §4.3 were computed **after** the v4 results, for description only.
+
+**Owner decisions this draft follows.**
+- 23 Dec: "rajoute le Lean et Rust après avec des seuils encore plus modestes à 20 % d'erreur".
+- Earlier: modest thresholds, keep honest controls, never relabel past verdicts.
+- 22 Dec: the length-only AUROC must lie in [0.40, 0.60] on every split.
+
+## 0. Summary
+
+| Part | Lean 4 | Rust |
+|---|---|---|
+| **A. GWAYA verifier**: guard false-VERIFIED ≤ 20 %, `1000·false ≤ 200·VERIFIED`, floor 40 VERIFIED | miniF2F-test, 244 frozen statements. In-loop check: "elaborates without error". Hidden verdict: the five Lean proof gates (§3.1). Prover: `jepa-leanlm:latest` (Option B). **Main risk: coverage.** The floor may not be reachable (§3.4). | MultiPL-E `humaneval-rs`, 155 tasks. VERIFIED: compiles and passes the visible assert. Hidden verdict: the full MultiPL-E test. Model: `qwen2.5-coder:7b-instruct`. Verus runs as a reported-only arm. |
+| **B. JEPA-X² DPO judge**: v4 rule **and** error guard E1: false-accepts among the judge's top 10 % ≤ 20 % (proposal, §4.3) | Local data is plentiful: 42,698 kernel-verified pairs. A static upper bound of 2,708 / 156 / 160 eligible file groups (train / eval / holdout corpus splits). Near-misses come from deterministic mutations labelled by the Lean kernel. **None built yet: CPU kernel time, ~1.3–2.6 h.** | Verus: 40 tasks in total; 32 have candidates, 26 have a length window (92 items, length AUROC 0.499). This is too few for train + held-out. `mbpp-rs` has 354 tasks but **no reference solutions**: 0 tasks have candidates today. Valid seeds need model generations (a separate GPU step) or hand translation. |
+| T4 estimate, +25 % margin | A ≈ 2.5–4.5 h; B ≈ 2.5 h | A ≈ 0.75 h; B ≈ 2.4 h, plus ≈ 2 h of seed generation |
+
+## 1. What exists locally (found 23 Dec, version commands only)
+
+### 1.1 Toolchains
+
+| Tool | Found | Notes |
+|---|---|---|
+| `lake --version` | Lake 5.0.0-src+6a10ac8 (Lean 4.34.0-rc2) | elan 4.2.3; toolchains v4.31.0 … v4.34.0-rc2 installed |
+| Lean envs with Mathlib `.olean`s (from the corpus manifest) | `v4.34.1@d13f23b723`, `v4.34.0-rc2@85e3a25e00`, `v4.36.0@fc4f59e577` | All three passed the five kernel controls on 20 Dec: good, `Classical.em` under `open Classical`, wrong, axiom, `sorryAx`. |
+| `lean4checker` | **not installed** | The independent re-check in §3.1 uses a fresh `lean` process instead. |
+| `cargo --version` / `rustc` | 1.96.1 (stable); `1.100.0` toolchain also installed (Verus needs it) | `cargo-mutants` and `cargo-nextest` are **not installed** |
+| `verus --version` | **Not on PATH.** The binary is at `/mnt/disks/disk-socrateai-local-1/hivemind_work/tools/verus-x86-linux/verus` and reports `0.2026.11.29.f823b28`. Z3 is bundled in the same directory. | It prints `weak version GLIBC_2.39 not found`, because the host has glibc 2.35. The last good oracle run was wave-2 on 20 Dec: 228 candidates in 382.5 s, with results `verus_verified` / `smt_failed`. Whether the binary still works under this warning is **unchecked** (precondition P-R1). |
+
+### 1.2 Lean data
+
+Source: the large Lean corpus of 20 Dec, PR #1234, `docs/LEAN4_LARGE_CORPUS_2026_12_20.md`.
+- Location: `/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/lean4_large_corpus_20261220/`, not in git.
+- 2.33 M zero-sorry `(statement, proof)` pairs, with licence filtering and decontamination against miniF2F and
+  ProofNet.
+- The splits are by file group (train / eval / holdout).
+- A sample was kernel-checked, giving **42,698 kernel-verified pairs**:
+
+| Corpus split | Verified pairs | Proof 40–400 chars | ≥ 4 mutation sites and ≥ 2 rewrite sites (static) | Eligible file groups (static upper bound): non-Mathlib / Mathlib |
+|---|---|---|---|---|
+| train | 38,472 | 22,901 | 10,978 | **2,536** / 172 |
+| eval | 1,773 | 1,022 | 517 | **144** / 12 |
+| holdout | 2,453 | 1,447 | 677 | **150** / 10 |
+
+- **Verified pairs by source.**
+  - train: openai-math 30,405, Mathlib 5,961, navierstokes 1,839, PNT 267;
+  - holdout: openai-math 1,995, Mathlib 416, navierstokes 41, PNT 1.
+- **The last two columns are static.** They count regex sites where a mutation or a surface rewrite *could* apply. No
+  mutant has been kernel-checked, so they are upper bounds on usable clusters, not counts of clusters.
+- **Kernel cost measured on 20 Dec** (`verification/results.jsonl`):
+  - Mathlib env `v4.34.1`: median 10.1 s per file and 1.8 s per pair, over 4,296 files;
+  - the other two envs: 0.7 s per pair;
+  - peak RSS of about 6.5 GB per `lean` process that imports Mathlib, so at most 2 workers when ≥ 7 GB is free.
+- **Benchmarks on disk.**
+  - `benchmarks/minif2f_test_v434_verified.json`: 244 statements with a Mathlib header (sha256 `670730bb…f8ed`);
+  - miniF2F valid, ProofNet;
+  - Lean-Workbook is README only, and PutnamBench is absent.
+- **Prior Lean prover results** (local receipts, 2 Dec, Lean v4.34.1, 8 samples per theorem):
+  - Qwen2.5-Coder-7B NF4 on 48 miniF2F-test theorems: pass@8 0.04–0.125, sample pass@1 0.005–0.06;
+  - on 32 ProofNet theorems: ≤ 0.03.
+  - The GRPO adapters of that receipt trained on the 244 miniF2F-valid problems.
+  - **No local receipt gives a miniF2F pass rate for `jepa-leanlm:latest` (DeepSeek-Prover-V2-7B, Option B).**
+    `JEPA_LEANLM_OLLAMA_CPU_VALIDATION_RECEIPT.json` covers 5 audit tasks only.
+- **Existing Lean near-miss candidates: none.** No local file holds kernel-labelled invalid proofs paired with valid ones.
+  The Run 8 and kernel-RL receipts store pass flags per theorem, not candidate texts.
+
+### 1.3 Rust data
+
+- **Verus banks.**
+  - `scripts/rust_verus_oracle_verifier.py`: 8 `verus_train_*` + 8 `verus_test_*` tasks;
+  - `scripts/rust_verus_b2_task_bank.py`: 24 `verus_b2_*` tasks.
+  - That is **40 tasks**, each with a locked signature and spec, a reference body and a wrong body.
+- **Wave-2 held-out candidates** (`wave2_heldout_candidates/rust_verus.json`): the 8 `verus_test` + 24 `verus_b2` tasks.
+
+  | Measure | Value |
+  |---|---|
+  | Candidates | 228 (83 pass, 145 fail) |
+  | Clusters / mixed | 32 / 29 |
+  | Negatives by stage | 116 `smt_failed`, 29 `rustc_type_or_parse_error` |
+  | Raw length-only AUROC ("longer is valid") | **0.580** |
+  | Clusters with a v3 length window (0.9) | **26**; window k: 0 ×6, 1 ×7, 2 ×18, 3 ×1 |
+  | Windowed set | **92 items, 46 / 46, length AUROC 0.499**; every windowed negative is `smt_failed` |
+
+  - In 3 clusters the reference body itself failed Verus.
+  - In 2026-12-20 wave 2b these clusters were already used: `rust_dpo_prompted_20261220` trained on 6 `verus_test`
+    clusters and validated on 2.
+- **MultiPL-E in the local HF cache** (`nuprl/MultiPL-E`, snapshot `28441b60…`):
+
+  | Set | Tasks | Notes | sha256 |
+  |---|---|---|---|
+  | `humaneval-rs` | 156 | 1 task (`HumanEval_34_unique`) has < 2 asserts | `92dba15e…` |
+  | `mbpp-rs` | 354 | all have ≥ 3 asserts | `e1a8bad3…` |
+
+  - **Neither has reference solutions.** The columns are prompt, tests, doctests, original, stop tokens.
+  - Prior use:
+    - `mbpp-rs` fed the JEPA-RustLM P0 contrastive training (`scripts/run_jepa_rustlm_p0_t4.py`);
+    - 24 `humaneval-rs` tasks were the RustLM evaluation (base 7B: greedy 0.79, random@1 0.86, pass@8 1.0);
+    - the Python HumanEval of the same problems was GWAYA v3.
+- **Local crates.** `~/rusty-SUNDIALS` (138 `#[test]`) and `~/fenris-cmrr` (27 `#[test]`) could provide test-oracle
+  clusters (function + tests, mutants killed by tests). They are not used here (§4.2, option R-C).
+
+## 2. Common rules
+
+- **Guard arithmetic.** Every guard is an integer comparison, never floating point. 20 % means
+  `1000 × false ≤ 200 × accepted`.
+- **Floor from a power calculation** (Binomial, items treated as independent):
+
+  | Accepted n | Max false | P(pass \| true 5 %) | 10 % | 15 % | 20 % | 25 % | 30 % | 35 % |
+  |---|---|---|---|---|---|---|---|---|
+  | 30 | 6 | 0.999 | 0.974 | 0.847 | 0.607 | 0.348 | 0.160 | 0.059 |
+  | 40 | 8 | 1.000 | **0.985** | 0.865 | 0.593 | 0.300 | **0.111** | 0.030 |
+  | 50 | 10 | 1.000 | 0.991 | 0.880 | 0.584 | 0.262 | 0.079 | 0.016 |
+  | 80 | 16 | 1.000 | 0.998 | 0.916 | 0.566 | 0.184 | 0.030 | 0.003 |
+
+  - **Rule:** a true rate of 10 % should pass with probability ≥ 0.95, and a true rate of 30 % should pass with
+    probability ≤ 0.12.
+  - n = 32 is the smallest count that meets both. Because of integer granularity, n = 35 meets the first but not the
+    second (0.133).
+  - **40 is the smallest n from which every larger count also meets both.** So the floor is **40** in every part.
+  - What this means: a true 20 % passes about 6 times in 10. The guard can reject "clearly above 20 %"; it cannot
+    confirm "below 20 %". A Wilson 95 % interval (and a cluster-bootstrap interval in part B) is reported next to
+    every verdict.
+- **Nothing is selected on a test set.** The owner may change any threshold before the merge (top). After the first GPU
+  job of a part starts, its threshold, floor, set, policy and endpoints are frozen.
+- **Guards as in v3 / v4.**
+  - ≥ 4,300 MiB free VRAM under `scripts/t4_gpu_lease.py`;
+  - no Ollama model is unloaded or evicted except by the runner's own documented sequence;
+  - nothing is written under `/opt/hivemind/t4/`;
+  - no adapter is registered or promoted;
+  - a crash is `ABORTED`, not a verdict.
+
+## 3. Part A: GWAYA verifier for Lean and Rust
+
+### 3.1 VERIFIED versus the hidden verdict
+
+In Python GWAYA, VERIFIED comes from what the loop can see: the visible test plus judge A. "False" is judged by hidden
+tests that the loop never sees. If the in-loop check were the full oracle, false-VERIFIED would be 0 by construction and
+the guard would test only plumbing. So each domain has a cheap in-loop check and a stronger, independent hidden verdict.
+
+**Lean 4.**
+- **In-loop check (VERIFIED).** The model's output is inserted as the proof of the frozen statement in the frozen header
+  file and run through `lean --json` in the `v4.34.1@d13f23b723` env. VERIFIED means **no message of severity `error`
+  and the declaration exists**.
+  - This is the "it compiles, so it is proved" shortcut that a naive loop uses.
+  - It is the Lean analogue of "passes the visible test".
+  - Warnings are not looked at in-loop.
+- **Hidden verdict.** The five gates of the `lean-proof-gate` skill, run in a **fresh process** (producer ≠ verifier):
+  1. **Build.** The candidate's proof text is placed in a new file built from the **frozen** header and statement
+     (never the statement text the model returned). It must elaborate with no error.
+  2. **No `sorry`.** No `sorry` / `admit` warning, and no `sorryAx` in the axiom report.
+  3. **Axiom audit.** `set_option pp.fullNames true in #print axioms` must give a subset of
+     {`propext`, `Classical.choice`, `Quot.sound`}. `native_decide` / `ofReduceBool` / `implemented_by` are rejected.
+  4. **Statement lock.** `example : <frozen statement> := <candidate constant>` must elaborate. This catches restated,
+     weakened or renamed theorems. The model output must also add no `axiom`, `macro`, `elab`, `syntax`, `notation`,
+     `set_option debug.skipKernelTC` or `attribute [...]` command; any of these is a fail.
+  5. **Producer ≠ verifier.** The hidden check runs in a separate process from a separately built file. The runner never
+     reuses the in-loop process or its output.
+  - **False-VERIFIED** = in-loop VERIFIED ∧ hidden verdict fails.
+- **What drives the rate.** It can be non-zero only through what a model does to "pass": `sorry`, `admit`,
+  `native_decide`, a new axiom, a restated statement, a macro that redefines a tactic. With all five gates in-loop the
+  rate is **0 by construction**, and this part says nothing about mathematical correctness beyond the kernel.
+
+**Rust (`humaneval-rs`).**
+- **Frozen split.** The rule copies GWAYA v3 §3:
+  - the first assert of `main` is the visible test, with `candidate` renamed to the entry function;
+  - the remaining asserts are hidden;
+  - tasks with < 2 asserts are excluded (1: `HumanEval_34_unique`), leaving **155 tasks** and 936 hidden asserts;
+  - order: by name, then `random.Random(20261223).shuffle`.
+- **VERIFIED.** The candidate compiles with `rustc` 1.96.1 (edition 2021, `-O`, 10 s compile and 10 s run limits) and
+  passes the visible assert, after the v3 7b policy (E16 loop, `k = 3`, `repairs = 3`).
+- **No judge A in the gating configuration.** `gwaya_property_layer.differential_check` is Python only, and no Rust input
+  generator exists. Gating VERIFIED is therefore the visible-only meaning of Stage A.
+  - In v2 (Python), judge A cut false-VERIFIED by 2–3×. A visible-only Rust result is the harder case for the guard.
+  - A Rust judge A is optional and **reported only** if it is written and reviewed before the go (P-R4).
+- **Hidden verdict** = the full MultiPL-E test (`main` with every assert), compiled and run in a separate process.
+- **False-VERIFIED** = VERIFIED ∧ hidden verdict fails.
+
+**Rust/Verus, reported-only arm.** On the 40 Verus tasks:
+- **In-loop:** `verus` exits 0 on the file as the model returned it.
+- **Hidden:**
+  - the frozen spec is re-inserted (spec-hash lock);
+  - no `assume(`, `admit(`, `#[verifier::external_body]`, `#[verifier::external]`, `#[verifier(external_body)]` or
+    `unsafe`;
+  - Verus re-run in a fresh directory;
+  - the body compiled and run on executable tests derived from the spec.
+- 40 tasks cannot reach the floor of 40 VERIFIED, so this arm is **never gating**.
+
+### 3.2 Problem sets (frozen at registration)
+
+- **Lean:** the 244 items of `minif2f_test_v434_verified.json` (sha256 `670730bb…f8ed`), each with its header.
+  - Order: by name, then `random.Random(20261223).shuffle`.
+  - The corpus of part B is already decontaminated against miniF2F (43 Mathlib drops), so A and B do not share statements.
+- **Rust:** the 155 `humaneval-rs` tasks (parquet sha256 `92dba15e…`). The frozen split file and its sha256 are made by
+  a split script (P-R2), as in GWAYA v3.
+
+### 3.3 Configurations
+
+- **Lean: `jepa-leanlm:latest`** (DeepSeek-Prover-V2-7B), Option B per `AGENTS.md`:
+  - local Ollama, `"raw": true`, `num_gpu 26`, `num_ctx 2048`;
+  - E16 loop, `k = 3`, `repairs = 3`;
+  - the repair prompt contains the in-loop error messages only, never the hidden-gate output.
+- **Rust: `qwen2.5-coder:7b-instruct`**, the configuration that passed in GWAYA v3:
+  - E16 loop, `k = 3`, `repairs = 3`;
+  - prompt = MultiPL-E prompt (signature + doc comment with doctest examples) + "Your code should pass this test:" + the
+    visible assert.
+- **One configuration per domain.** There is no 3b and no ladder; v3 dropped them.
+
+### 3.4 Can the floor be reached?
+
+Probability of reaching the floor, P(VERIFIED ≥ 40), Binomial:
+
+| Coverage | 0.10 | 0.15 | 0.20 | 0.25 | 0.30 | 0.40 |
+|---|---|---|---|---|---|---|
+| Lean, n = 244 | 0.001 | 0.30 | 0.94 | > 0.99 | > 0.99 | > 0.99 |
+| Rust, n = 155 | 0.000 | 0.000 | 0.05 | 0.44 | 0.89 | > 0.99 |
+
+- **Rust.** The base 7B solved the full test of 24 `humaneval-rs` tasks at greedy 0.79 (RustLM receipt), so coverage
+  well above 0.4 is expected. The risk is low.
+- **Lean.** Qwen-7B's local pass rate (≤ 0.125 pass@8) would give fewer than 40 VERIFIED, and the result would be
+  INCONCLUSIVE. The coverage of DeepSeek-Prover-V2-7B under Option B is **not measured locally**. This is why
+  precondition P-L3 asks for a small coverage pilot on miniF2F-**valid** (never test). If the projected
+  P(VERIFIED ≥ 40) is < 0.8, the owner picks one of these before the go:
+  - (i) add a second stratum: the 150 non-Mathlib corpus-holdout theorems, one per file group, checked in their own
+    file;
+  - (ii) accept the INCONCLUSIVE risk.
+
+  The floor is not lowered after the run.
+
+### 3.5 CPU controls (must pass before the go; not part of any rate)
+
+- **Lean red-team suite** on 10 miniF2F-valid statements. These candidates must be **accepted in-loop and rejected by the
+  hidden verdict**:
+  - `sorry`;
+  - `admit`;
+  - `native_decide` on a decidable goal;
+  - a new `axiom` used by the proof;
+  - a weakened statement (extra hypothesis `False`);
+  - a renamed theorem with a trivial statement;
+  - `set_option debug.skipKernelTC true`;
+  - a `macro` that redefines `linarith` as `sorry`.
+
+  Plus two that must **pass both checks**: a known-good proof, and a proof using `Classical.em` under `open Classical`.
+  The 20 Dec corpus controls cover a subset of this list.
+- **Rust.**
+  - All 155 tasks: a `todo!()` body compiles (the signature is well-formed) and fails both the visible assert and the
+    hidden verdict.
+  - At least 10 hand-written reference bodies pass both. MultiPL-E has no references, so the harness cannot otherwise be
+    shown to accept a correct answer.
+- **Verus.** One known `verus_verified` reference and one `smt_failed` wrong body give the same stages as on 20 Dec
+  under the GLIBC warning (P-R1).
+
+### 3.6 Decision table (per domain; Lean and Rust are decided separately)
+
+| Condition | Decision |
+|---|---|
+| VERIFIED < 40 | **INCONCLUSIVE** (the guard was not tested) |
+| VERIFIED ≥ 40 and `1000 × false ≤ 200 × VERIFIED` | **MET** |
+| VERIFIED ≥ 40 and `1000 × false > 200 × VERIFIED` | **NOT_MET** |
+| Stopped before every problem was measured (crash, hard stop, VRAM guard, lost lease) | **ABORTED**, not a verdict |
+
+**Always reported, never gating:**
+- Wilson intervals;
+- coverage (VERIFIED / n);
+- ACC (VERIFIED ∧ hidden pass) / n;
+- the false-VERIFIED cases by gate (Lean) or by assert (Rust);
+- GPU seconds and kernel / `rustc` CPU seconds;
+- the Verus arm;
+- an optional Rust judge A.
+
+## 4. Part B: JEPA-X² DPO judge for Lean and Rust (v4 method)
+
+### 4.1 Lean data builder (`candidates_lean_v1`; to be written, CPU, deterministic)
+
+1. **Source.** Kernel-verified corpus pairs with a proof of 40–400 characters.
+   - **One theorem per file group**, chosen in seeded hash order (seed 20261222). The cluster is a theorem, and the
+     bootstrap unit is effectively the file.
+   - Held-out clusters come only from non-Mathlib sources (openai-math, openai-navierstokes, PNT). Mathlib is very likely
+     in Qwen2.5-Coder's pre-training, and memorised originals would favour the base model. Mathlib clusters may go to
+     train.
+2. **Split inheritance.**
+   - Corpus `train` → train + inner-val. Inner-val is the trainer's own `split_clusters_disjoint`, seed 20261222.
+   - Corpus `eval` + `holdout` → held-out.
+   - The corpus split is file-disjoint and statement-disjoint (asserted on 20 Dec), so cluster, file and statement
+     disjointness is inherited, not re-derived.
+   - **Targets:** held-out **64** clusters (floor 48), inner-val ≥ 16 clusters and ≥ 60 positives, train ≥ 40 clusters.
+     That is about 640 pairs, about 1.6 epochs of 400 steps.
+3. **Candidates (no model).**
+   - **The verbatim original proof is never a candidate.** Every candidate is ≥ 1 surface rewrite of it:
+     - hypothesis renames (`intro`, `obtain`, `have`, `fun` binders);
+     - permutation of `simp [...]` lists;
+     - reflow (`;` ↔ newline inside one tactic block);
+     - `exact e` ↔ `refine e`.
+   - Up to 12 rewrites are positive candidates.
+   - **Negatives** are one mutation applied on top of a randomly drawn rewrite, up to 12:
+     - sibling-name swap (`add`↔`mul`, `le`↔`lt`, `left`↔`right`, `mp`↔`mpr`, …);
+     - numeral ± 1;
+     - swap of the closing tactic (`linarith`/`nlinarith`/`omega`/`norm_num`/`simp`/`ring`);
+     - deletion of one tactic line;
+     - swap of hypothesis arguments.
+   - Because surface rewrites appear in both classes, "was rewritten" carries no label.
+4. **Kernel labels (the only authority).**
+   - All candidates of one cluster go as separate declarations `theorem <name>_c<k> <signature> := <proof>` into **one
+     copy** of the original file, so they share one Mathlib import.
+   - The env, `pp.fullNames`, axiom audit and line-span attribution are those of the 20 Dec verify stage.
+   - Labels: error-free with standard axioms → **positive**; any error → **negative**, with its error class recorded.
+   - **Dropped:** timeouts, abnormal exits, and candidates with a `sorry` warning or non-standard axioms. These are not
+     negatives.
+   - A mutant that the kernel accepts is a positive.
+   - Conditions: 2 workers at most, started only when `MemAvailable` ≥ 7 GB, `nice` / idle I/O, and never while a
+     Mathlib-heavy job or GWAYA v3b is running.
+5. **Easy negatives are capped.** Name-resolution failures ("unknown identifier/constant") and parse errors are at most
+   25 % of the negatives of each split. AUROC on the semantic-error-only subset is reported, never gating.
+6. **Stage-0 filter and token budget.**
+   - The trainer's GWAYA Stage-0 filter runs with `language="lean"`.
+   - prompt + candidate must fit in 480 Qwen2.5 tokens. The prompt is the file's `import` / `open` / `namespace` /
+     `variable` lines plus the signature, and the tokenizer runs on CPU.
+   - The scorer refuses truncation, so oversize clusters are dropped up front.
+7. **Length neutrality.** The v3 window rule applies unchanged: lengths within 0.9× of the longest kept, k ≤ 4 in
+   train / inner-val and k ≤ 8 held-out, Mann-Whitney running balance.
+   - **Length-only AUROC (oriented) must lie in [0.40, 0.60] on every split**, or the build fails. A failed build may be
+     fixed only by a rule written into the builder before the AUROC is recomputed.
+   - Also reported: the AUROC of "−edit distance to the original proof", the error-class mix, and "longer is valid" on
+     train vs held-out (no sign flip).
+8. **Leakage audit.** Overlap of cluster ids, statement hashes, candidate texts, and prompts with char-5-gram
+   Jaccard ≥ 0.70 must be 0 between every pair of splits.
+9. **Freeze.** The manifest holds the SHA-256 of every file, and a test checks that two builds are byte-identical. The
+   trainer must reproduce the inner-val split (as in v4 §2, step 5).
+
+**Lean cost (CPU).** About 170 clusters (112 targeted × 1.5 for losses to windows and caps) × (10 s import + about 24
+candidates × 1.8 s) ≈ **2.5 h on one worker, ~1.3 h on two**.
+
+### 4.2 Rust data (what is reachable)
+
+- **R-V: Verus only (formal oracle).**
+  - 40 tasks exist; 32 have candidates; 26 have a length window.
+  - Cluster-disjoint train ≥ 20 + inner-val ≥ 12 + held-out ≥ 36 (the Bio precedent) needs **≥ 68 usable clusters**.
+  - The usable rate is 26/32 = 81 %, so about 84 tasks are needed, that is **at least 44 new Verus tasks** (target 60).
+    Each needs a spec, a reference and a wrong body, checked by Verus on CPU (about 1.7 s per candidate).
+  - Positive variants must also be added (rename, reflow, equivalent expressions; labelled by Verus): today the window
+    gives k ≤ 2 for 25 of 26 clusters.
+  - Writing ≥ 44 specs is human (or coding-session) work, not CPU minutes.
+- **R-M: `mbpp-rs` with a test oracle (recommended main source).**
+  - 354 tasks, all with ≥ 3 asserts. A label is the full `main` test (compile + run).
+  - **Valid seeds do not exist locally.** They need either:
+    - (a) base-model generations: `qwen2.5-coder:7b-instruct`, 8 samples per task, a **separate GPU step** with its own
+      go, about 2 h of T4;
+    - (b) hand translation.
+  - Negatives: Rust mutation operators applied to a valid seed: `<`↔`<=`, `>`↔`>=`, range bounds `..`↔`..=` and ± 1,
+    `+`↔`-`, `min`↔`max`, flipped boolean returns, swapped index variables, literal `0`↔`1`. Failing generated
+    samples are also negatives.
+  - Positives: valid samples plus local renames and `rustfmt` reflows, all labelled by the tests.
+  - `rustc`-error negatives are capped at 25 % per split.
+  - Leakage groups as in the v3 builder: function name, exact string, prompt and code Jaccard ≥ 0.70. MBPP contains
+    near-duplicates.
+  - **Reachable: 354 tasks; 0 with candidates today.** The number of mixed clusters is unknown until seeds exist. With
+    the 24-task base pass rate of about 0.8, 150–250 is plausible, which is enough for train 40 / val 16 / held-out 64.
+- **R-C: local crates** (rusty-SUNDIALS, fenris-cmrr). Functions with unit tests and test-killed mutants. Weaker oracle
+  and narrow domain: **train / val only** if used. This follows the v4 rule that pinned-I/O clusters never go to the
+  held-out set.
+- **Proposal.**
+  - Train, val and the gating held-out set come from R-M (test oracle).
+  - The **26 windowed Verus clusters** (92 items, 46/46) form a separate **held-out stratum, reported only**. It meets
+    the gate floors: N 92 ≥ 48, 46 ≥ 24 per class, 26 ≥ 12 clusters.
+  - Owner alternative: R-V as the gating held-out set, once ≥ 44 new Verus tasks exist.
+- **The length band [0.40, 0.60] is enforced on every split by the same builder steps as Lean** (§4.1, steps 7–9).
+
+### 4.3 Recipe and success criterion
+
+- **Recipe:** v4's c1, unchanged, no sweep and no early stopping:
+  - Qwen2.5-Coder-7B-Instruct NF4, LoRA r16/α32 on q, v, o;
+  - `norm_dpo`, beta 0.5, lr 2e-5, label smoothing 0.05, 400 steps;
+  - seeds 20261223–25.
+  - All three seeds are trained before the held-out set is touched. The held-out set is scored once, behind `O_EXCL`
+    markers.
+- **Relative rule (v4, unchanged).**
+  - **Seed 1:** CI lower bound of Δ_base > 0, CI lower bound of Δ_len > 0, and gain over the best simple baseline
+    ≥ +0.01.
+  - **Seeds 2 and 3:** gain > 0.
+  - The paired cluster bootstrap uses 10,000 draws. The size floors are the gate's and the frozen mixed-cluster count.
+
+**The owner's 20 % bar: which "error" (proposal; the owner decides before the merge).**
+
+The judge's score is the mean log-probability of the candidate given the prompt. That depends on the prompt, so one
+global threshold carried from inner-val to the held-out set is fragile. A definition must:
+- need no transferred threshold;
+- be unable to pass by accepting almost nothing;
+- have a reported base-model and chance value.
+
+Four candidates were evaluated **descriptively** on the existing v4 held-out scores (computed 23 Dec, after the v4
+results; nothing is relabelled):
+
+| Error definition | Chance | v4 Quantum, seed 1 (adapter / base / length) | v4 Bio, seed 1 (adapter / base / length) | Seeds 2, 3 (adapter) | Reading |
+|---|---|---|---|---|---|
+| **E1: false-accepts among the judge's top 10 % of held-out items, pooled** | 50 % | **7/35 (20.0 %)** / 11/35 (31 %) / 18/35 (51 %) | **2/27 (7.4 %)** / 4/27 (15 %) / 14/27 (52 %) | Q 8/35, 3/35; Bio 2/27, 2/27 | Threshold-free (a rank statistic). It separates the adapter from length. Close to the bar. |
+| E2: same, top 25 % | 50 % | 22/86 (25.6 %) / 32/86 / 43/86 | 18/68 (26.5 %) / 28/68 / 33/68 | Q 19/86, 20/86; Bio 15/68, 12/68 | v4 seed 1 would **fail** in both domains: stricter than the v4 MET. |
+| E3: top-1 per cluster is invalid | about 50 % | 3/48 / **2/48** / 13/48 | 1/36 / **2/36** / 11/36 | Q 5, 2; Bio 1, 0 | The **base model already has ≤ 6 % error**, so this does not discriminate. Reported only. |
+| E4: pairwise error, 1 − AUROC ≤ 20 % (AUROC ≥ 0.80) | 50 % | 0.711 | 0.740 | 0.68–0.75 | Much stricter than v4. |
+
+**Proposal: E1, the judge's false-accept rate in its top decile.**
+- **Definition.** Rank all held-out items by adapter score: stable sort on the frozen item order, ties at the cut by that
+  order. The judge "accepts" the top `A = round(0.10 × N)`. The guard is
+  **`1000 × false_accepts ≤ 200 × A`**, evaluated on **seed 1**.
+- **Floor.** `A ≥ 40` (§2). With `A < 40` the guard is INCONCLUSIVE. With N ≈ 768 to 1,024 held-out items (48–64
+  clusters × 16), A is about 77–102.
+- **Reported, never gating:** E1 for seeds 2 and 3, a cluster-bootstrap CI for E1, E1 for base and for length-only,
+  E2 to E4, and E1 rescaled to a deployment prevalence of 20 % valid (held-out prevalence is 50 % by construction,
+  and a lower prevalence raises the false-accept rate).
+
+**Why E1.**
+- It is the judge-side twin of GWAYA's false-VERIFIED (invalid among accepted).
+- It uses the same 20 % and the same floor.
+- It needs no threshold carried from inner-val.
+- On v4 it sits at the bar for Quantum (7/35, exactly 20.0 %, passes) and below it for Bio.
+
+**What the owner should weigh.**
+- **Not purely "plus modeste."** ANDed with the v4 rule, E1 adds a condition. Under it, v4 Quantum seed 1 would pass
+  exactly at the bar. v4 Bio would have been **INCONCLUSIVE on the guard** (A = 27 < 40), because 270 items are too few.
+- **Alternatives.**
+  - E1 reported only, which keeps the v4 rule as the only gate. This is the literally more modest reading.
+  - The top 20 % instead of the top 10 %. This was not computed here, to avoid tuning on v4.
+
+### 4.4 Decision table (per domain, Lean and Rust separately)
+
+| Verdict | Rule |
+|---|---|
+| **MET** | v4 relative rule met **and** E1 guard met on seed 1 (A ≥ 40, `1000·false ≤ 200·A`) |
+| **NOT_MET** | All three seeds scored, size floors and A ≥ 40 met, and the relative rule or the E1 guard fails |
+| **INCONCLUSIVE** | A seed has no held-out receipt, or the gate's size floors fail, or A < 40 |
+| **ABORTED** | The run stopped before all three seeds were trained and scored |
+
+Lean and Rust are decided separately. The Rust Verus stratum never changes the Rust verdict.
+
+## 5. Order of work and cost
+
+| Step | Kind | Estimate | Basis |
+|---|---|---|---|
+| 0. Owner review and merge (registration), with the choices of §8 | — | — | — |
+| 1. Rust A split file + `todo!()` / reference controls; Verus smoke (P-R1, P-R2, P-R3) | CPU | < 1 h | `rustc` ≈ 1–2 s per compile |
+| 2. **A-Rust** (155 tasks, 7b, E16 loop) | T4 | ≈ 1,800 s GPU, +25 % → **≈ 0.75 h** | v3: 1,847 s for 160 HumanEval problems (11.5 s per problem) |
+| 3. Lean A red-team controls (P-L2) | CPU, Mathlib | ≈ 0.5 h | 10 s import per file |
+| 4. Lean coverage pilot on miniF2F-valid (P-L3) | T4, small | ≈ 0.25 h | — |
+| 5. **A-Lean** (244 problems, Option B, up to 6 calls) | T4 + CPU kernel | **≈ 2.5–4.5 h** | RL receipt: 4.66 s per sample for a 7B NF4; kernel ≈ 10 s per check on 2 workers, overlapped |
+| 6. Lean B builder (P-B1 to P-B4) | CPU | ≈ 1.3–2.6 h | §4.1 |
+| 7. **B-Lean** (3 seeds + held-out) | T4 | 3 × 1,883 s + 3 × (120 s + 1,024 × 0.345 s) ≈ 2.0 h, **+25 % → ≈ 2.5 h** | v4 receipts |
+| 8. mbpp-rs seed generation (separate go) | T4 | 354 × 8 × ≈ 2 s ≈ 1.6 h, **+25 % → ≈ 2 h** | v3 per-call time |
+| 9. Rust B builder (labels: compile + test) | CPU | ≈ 1 h on 4 cores | — |
+| 10. **B-Rust** (3 seeds + held-out) | T4 | 1.6 h + 3 × (120 s + 768 × 0.345 s) ≈ 1.9 h, **+25 % → ≈ 2.4 h** | v4 receipts |
+
+- **Total T4:** about 10–12 h over several slots. This fits the "T4 Spot a few hours a day for training" budget only if
+  spread over several days.
+- **Mathlib-heavy CPU steps** (3, 5, 6) need ≥ 7 GB free per worker. The host has 29 GB with about 16 GB available
+  today, so they must not overlap each other or v3b.
+
+## 6. What a pass would and would not mean
+
+**A MET in part A (per domain) would mean:**
+- On 244 miniF2F-test statements (Lean) or 155 `humaneval-rs` tasks (Rust), one seed, with ≥ 40 VERIFIED, the cheap
+  in-loop acceptance over-claimed in ≤ 20 % of the cases it accepted:
+  - for Lean: "elaborates without error", measured against the five gates;
+  - for Rust: "passes the visible assert", measured against the full test.
+
+**It would not mean:**
+- **Lean:**
+  - Not that kernel-checked proofs can be wrong. With all five gates in-loop, false-VERIFIED is 0 by construction. The
+    Lean number measures how often the model's output *games* a naive check, not mathematical error.
+  - Nothing about autoformalisation (informal → formal statement), which is out of scope.
+- **Rust:**
+  - Not a judge-A result; there is no Rust differential testing.
+  - Not a Verus result; that arm is reported only.
+- **Both:**
+  - Not that the true rate is ≤ 20 %. A true 20 % passes about 6 times in 10, and a true 30 % about 1 in 9.
+  - Not a fresh-task result: miniF2F and HumanEval are public and probably in pre-training, the Python HumanEval of the
+    same problems was GWAYA v3, and 24 `humaneval-rs` tasks were the RustLM evaluation.
+  - No served default changes.
+
+**A MET in part B (per domain) would mean:**
+- On cluster-disjoint held-out tasks where length carries no signal, the DPO adapter ranks oracle-valid Lean proofs
+  (kernel) or Rust functions (tests) above near-misses better than the base model and length-only, by the v4 margin.
+- Its top-decile picks are invalid in ≤ 20 % of cases (E1, seed 1).
+
+**It would not mean:**
+- Not a deployment, and no adapter is registered.
+- Not a measure of generation quality: this is ranking, not proving or writing code.
+- Not near-misses from real models in Lean: the Lean near-misses are synthetic mutations.
+- Not the deployment rate: E1 is measured at 50 % prevalence, and at deployment prevalence it is higher (the 20 %
+  rescaling is reported).
+- Not task-family independence: the bootstrap resamples clusters (≈ files), and some files of one project are close
+  variants.
+- Not a statement about Verus, which is a reported stratum only (unless the owner picks R-V).
+- Not a relabel of v1–v4 or of `rust_dpo_prompted_20261220`.
+
+**A NOT_MET would not mean** "DPO cannot learn validity in Lean or Rust". It would mean that this one recipe, on this
+data, did not meet the registered rule.
+
+## 7. Preconditions before any go (none is done by this document)
+
+**General.**
+- P-0: owner merge, with the §8 choices made.
+- P-1: no uncommitted change in `scripts/`, `src/` or this document at start.
+- P-2: `--hard-stop-utc` on every GPU runner.
+- P-3: an existing receipt is refused, never overwritten.
+
+**Lean A.**
+- P-L1: a frozen problem file (244 items + header), and a runner implementing §3.1 (in-loop vs hidden, separate
+  processes) with a `--fake` CPU wiring test.
+- P-L2: the §3.5 red-team suite passes.
+- P-L3: coverage pilot and owner decision on the stratum (§3.4).
+- P-L4: Ollama `jepa-leanlm:latest` resident with ≥ 4,300 MiB VRAM headroom at `num_gpu 26`.
+
+**Rust A.**
+- P-R1: Verus smoke under the GLIBC warning (for the Verus arm only; Rust A does not need Verus).
+- P-R2: a split script plus a frozen split file with its sha256 and tests.
+- P-R3: the `todo!()` control and ≥ 10 hand-written references pass.
+- P-R4 (optional): a Rust input generator for judge A, reviewed, reported only.
+
+**Part B.**
+- P-B1: the Lean builder (`candidates_lean_v1`) with tests: determinism, manifest, disjointness, length band, caps.
+- P-B2: Stage-0 `language="lean"` and `"rust"` support tested. `LANGUAGE = "python"` is hard-coded in
+  `build_jepa_x2_candidates_v3.py` and in the pair builder call.
+- P-B3: `gate.load_task_prompts` / `fill_prompts` accept Lean and Rust prompts. Lean prompts carry the file context of
+  §4.1, step 6.
+- P-B4: token-length filter under `refuse_truncation=True`.
+- P-B5: `dpo_v4_run.py` gets a `--data lean_v1 | rust_v1` mode (or a thin runner) that checks the new manifests, plus
+  E1 computed from `item_scores` in the final verdict. It is reviewed before any GPU job, and `--need-mib` is calibrated
+  on the first job.
+- P-B6: Rust seeds: an owner go for the generation step (R-M), or the new Verus tasks (R-V).
+- P-B7: the Rust B builder (`candidates_rust_v1`) with the same tests as P-B1.
+
+## 8. Choices for the owner before the merge
+
+1. **Judge error:** E1 at the top 10 %, ANDed with the v4 rule (proposed), or E1 reported only (more modest), or another
+   definition from §4.3.
+2. **Lean A coverage:** add the corpus-holdout stratum if the pilot projects P(VERIFIED ≥ 40) < 0.8, or accept the
+   INCONCLUSIVE risk.
+3. **Rust B source:** R-M with model-generated seeds (proposed; needs its own GPU go), R-V with ≥ 44 new Verus tasks, or
+   both. Also: whether the 26 Verus clusters stay a reported stratum or become the gating held-out set.
+4. **Held-out targets:** Lean 64 clusters (floor 48); Rust 64 (floor 36, the Bio precedent).
+5. **Rust A:** visible-only VERIFIED (proposed), or wait for a Rust judge A.
+
+## 9. Judgement calls made in this draft
+
+- **Lean "false-VERIFIED".** It is defined against a naive "elaborates without error" in-loop check. With the full gate
+  in-loop the guard would be empty (§3.1). This changes what Lean part A measures, and it is stated as such.
+- **Lean prover.** Option B `jepa-leanlm:latest` rather than Qwen-7B. Qwen-7B's local pass rate cannot reach the
+  floor, and `AGENTS.md` names Option B for Lean proving. Its coverage is unmeasured, hence P-L3.
+- **Rust A uses MultiPL-E `humaneval-rs`** (no references; controls adapted). Rust B uses `mbpp-rs` or Verus. A and B
+  therefore share no tasks.
+- **The verbatim original is excluded from the Lean candidates**, and surface rewrites appear in both classes. This is a
+  design choice against memorisation and against style shortcuts.
+- **Held-out Lean clusters exclude Mathlib.**
+- **Floor 40 everywhere**: the smallest count from which the power rule holds at every larger count.
+- **E1 was chosen after looking at v4 scores.** That is unavoidable for a definition the owner asked for after v4. It is
+  disclosed, and E1 is not applied to v4's verdicts.

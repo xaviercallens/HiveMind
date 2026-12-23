@@ -676,3 +676,43 @@ Ollama, no GPU" rule of this preparation. The completions are not used for anyth
 real run now requires the lease lock to be held by an **ancestor** of the process (`/proc/locks`), the lock path is read
 at call time, and the test blocks `urlopen` and checks that a lock held by an unrelated process is refused. At 14:03 UTC
 Ollama reported no loaded model and the T4 had 14.8 GB free.
+
+## 11. Runners and the queued chain `lean-rust-night` (23 Dec, after the owner's scheduling message)
+
+Owner, 23 Dec 2026: "prévois Lean et après Rust pendant la nuit si la GPU est libre, sinon demain après-midi après les
+vrais tests end-to-end junior Hermes". This is also the owner go for the Rust seed-generation step (P-B6). Nothing below
+has run on the GPU when this section is written; all tests are CPU-only with every model, compiler, kernel, lease and
+network call mocked.
+
+**Runners (P-B5, P-L1, P-R2 to P-R3, P-B7).**
+
+| Part | Script | What it does |
+|---|---|---|
+| B, both | `scripts/dpo_lean_rust_run.py` (`--data lean_v1` / `rust_v1`) | Imports `dpo_v4_run.py` and reuses its plan checks, trainer/scorer backends, `O_EXCL` held-out markers, sealed receipts and decision table (§4.3, §4.4); v4's quantum/bio constants are untouched (tested). Refuses unless the builder's `assembled/manifest.json` says PASS, the 480-token filter was applied, every file SHA-256 matches and `labels_sha256` matches. Split: `--min-val-clusters` = the builder's inner-val count n_val, `--val-fraction` = n_val / (train + val clusters), split seed 20261222; the plan refuses unless the trainer's split equals the builder's `val.jsonl`. Floors: N ≥ 48, ≥ 24 per class, mixed held-out clusters ≥ the assembled count (≥ 48 Lean, ≥ 36 Rust). Writes `e1_report.json` (E1–E4, base and length-only, cluster bootstrap, 20 % prevalence rescaling) next to `final.json`: **reported only**. |
+| A, Lean | `scripts/lean_a_verifier_run.py` | §3.1 reading (i). A candidate is a Lean block replacing the frozen declaration; for the raw prover it is `<frozen signature> := by\n  <completion>`. In-loop: no error and a declared theorem exists. Hidden: the proof text after `:=` of the frozen name, placed after the frozen header and frozen signature in a fresh `lean` process; gates 1–5 as in §3.1. `redteam` (CPU, P-L2: known-good proofs found by a fixed tactic list on miniF2F-valid, then the §3.5 cases; `native_decide` only on statements whose known-good tactic is `decide`, ≥ 1 required; the `linarith` macro is written as `macro_rules`), `pilot` (P-L3, 24 miniF2F-valid statements, projection P(VERIFIED ≥ 40) at n = 244), `run` (refuses unless the red-team receipt is PASS and the projection is ≥ 0.8, or the owner has written `OWNER_DECISION_L3.json` with `{"choice": "ii"}`). Option (i) of §8 choice 2 (the corpus-holdout stratum) is **not implemented**. |
+| A, Rust | `scripts/rust_a_verifier_run.py` | §3.1 Rust, `qwen2.5-coder:7b-instruct`, E16 loop. P-R3: 13 hand-written reference bodies pass visible and hidden (`artifacts/experiments/E_LEAN_RUST_RUST_A_REFERENCE_CONTROL_2026-12-23.json`); the runner refuses unless that control and the `todo!()` control are clean. |
+| B, Rust data | `scripts/rust_seed_generation.py`, `scripts/build_rust_nearmiss_v1.py` | Seeds: resumable, guard before every call, receipt only when every sample exists. Builder: labels by the full MultiPL-E test (`rustc`, CPU), rewrites and mutants, windows, easy cap (compile errors ≤ 25 %), leakage groups, length band, token filter, manifest (§4.2 R-M). The 26 windowed Verus clusters are **not** built as a reported stratum (not done). |
+
+Every GPU runner: `--hard-stop-utc` with `+00:00`; the HiveMind T4 flock (`t4_gpu_lease.py`, held by an ancestor for
+the Ollama runners, by the DPO trainer wrapper otherwise); free VRAM ≥ 4,300 MiB before every call or training job; no
+Ollama model it did not load (never evicted); only its own model unloaded; exit 75 = deferred and resumable, no verdict.
+
+**Chain** `scripts/lean_rust_night_chain.py`, started by the user unit `lean-rust-night` through
+`/mnt/disks/disk-socrateai-local-1/agora_control/verified_runs/lean_rust_night/launch.sh`:
+- the launcher waits until `gwaya-v3b-after-dpo`, `junior-t4-measure` and `lean-nearmiss-build` are inactive, then
+  requires this document and the runners on `origin/main` (PR #1264 merged by the owner); otherwise it logs
+  "NOT launched: PR #1264 not merged" and exits 75. It runs a detached checkout of `origin/main` under
+  `/mnt/disks/disk-socrateai-local-1/agora_control/worktrees/lean-rust-run`;
+- order: Lean B → Lean A (red-team, pilot, test) → Rust seeds → Rust labelling (CPU) → Rust B → Rust A;
+- windows: tonight until 06:30 UTC on 24 Dec (step hard stops 06:20); then closed for the junior end-to-end tests; it
+  reopens when `verified_runs/junior_e2e/DONE` exists or at 13:00 UTC on 24 Dec, whichever comes first, and closes at
+  23:00 UTC on 24 Dec (hard stops 22:50). A deferred step resumes in the next window;
+- before every T4 step: no foreign Ollama model resident and the shared lease `gpu_lease.py` free; the chain holds it
+  (holder `lean-rust-night`) for the step;
+- a failed step is recorded and not retried; Rust labelling needs the seeds, Rust B needs a PASS Rust build; Lean A and
+  Lean B are independent. Output: `/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/lean_rust_night_20261223/`.
+
+**Defaults taken for the open §8 choices, for the owner to confirm or change before the merge:** choice 2 — the pilot
+decides, and below 0.8 Lean A waits for the owner's file (no stratum is added automatically); choice 3 — R-M with
+model-generated seeds, no Verus stratum; choice 4 — targets as written; choice 5 — visible-only VERIFIED; choice 6 —
+reading (i).

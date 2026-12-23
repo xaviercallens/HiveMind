@@ -173,3 +173,9 @@ def test_dry_run_prints_without_running(tmp_path: Path, capsys) -> None:
     assert ch.main(["--dry-run", "--out", str(tmp_path / "o")]) == 0
     out = capsys.readouterr().out
     assert "dry run: nothing executed" in out and "rust_seed_generation.py" in out and "Z\"" not in out
+
+
+def test_step_env_has_toolchains_and_no_gpu_for_cpu_steps() -> None:
+    env = ch._env(False)
+    assert ".cargo/bin" in env["PATH"] and ".elan/bin" in env["PATH"] and env["CUDA_VISIBLE_DEVICES"] == ""
+    assert "CUDA_VISIBLE_DEVICES" not in ch._env(True) and ch._env(True)["HF_HUB_OFFLINE"] == "1"

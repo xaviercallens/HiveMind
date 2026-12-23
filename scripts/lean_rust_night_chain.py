@@ -152,7 +152,9 @@ def lease_release() -> None:
 
 
 def _env(cuda: bool) -> dict[str, str]:
-    env = dict(os.environ, PYTHONPATH="src", HF_HUB_OFFLINE="1", PYTHONHASHSEED="0")
+    home = Path.home()
+    path = ":".join([str(home / ".cargo" / "bin"), str(home / ".elan" / "bin"), os.environ.get("PATH", "/usr/bin:/bin")])
+    env = dict(os.environ, PYTHONPATH="src", HF_HUB_OFFLINE="1", PYTHONHASHSEED="0", PATH=path)  # user units lack cargo/elan
     if cuda:
         env["PYTORCH_CUDA_ALLOC_CONF"] = "expandable_segments:True"
         env.pop("CUDA_VISIBLE_DEVICES", None)

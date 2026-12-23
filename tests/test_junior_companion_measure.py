@@ -362,7 +362,8 @@ def test_per_domain_calibrations_quantum_ranked_bio_uncalibrated_generic_gwaya_a
     jc = JuniorCompanionT4(be, calibrations={"quantum": CALQ, "bio": None})
     out = {o.task_id: o for o in jc.run_batch(ts)["outcomes"]}
     assert out["quantum"].handled_by == "junior" and out["quantum"].judge == "RANKED"
-    assert out["bio"].handled_by == "frontier" and out["bio"].reason == "judge_abstain_uncalibrated"
+    # owner decision of 2026-12-23: an uncalibrated bio judge -> GWAYA alone (junior), not frontier
+    assert out["bio"].handled_by == "junior" and out["bio"].judge == "ABSTAIN_UNCALIBRATED"
     assert out["generic"].handled_by == "junior" and out["generic"].judge == "ABSTAIN_OUT_OF_DOMAIN"
     assert be.scored == ["quantum"]  # the judge scores only calibrated in-domain tasks, with their domain
     assert jc.generator == "qwen3.5:9b"

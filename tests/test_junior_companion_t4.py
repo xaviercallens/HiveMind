@@ -443,3 +443,19 @@ def test_owner_default_accepts_gwaya_alone_out_of_domain():
     """Owner decision of 2026-12-23: the default delivers GWAYA-VERIFIED answers outside the judge's MET domain."""
     assert JuniorCompanionT4.__dataclass_fields__["accept_when_judge_out_of_domain"].default is True
 
+
+
+def test_owner_rule_bio_uncalibrated_accepts_gwaya_alone():
+    """Owner decision of 2026-12-23: an uncalibrated bio judge does not escalate; the GWAYA-VERIFIED answer is delivered."""
+    ts = tasks(3)
+    fake = FakeT4(domains={t["prompt"]: "bio" for t in ts})
+    out = JuniorCompanionT4(fake, calibration=None, judge_domains=frozenset({"quantum", "bio"})).run_batch(ts)
+    assert all(o.handled_by == "junior" and o.judge == JudgeStatus.ABSTAIN_UNCALIBRATED.value for o in out["outcomes"])
+    assert not any(c[0] in ("judge_load", "judge_score") for c in fake.calls)
+
+
+def test_owner_rule_does_not_apply_to_quantum():
+    ts = tasks(3)
+    fake = FakeT4(domains=quantum(ts))
+    out = JuniorCompanionT4(fake, calibration=None).run_batch(ts)
+    assert all(o.handled_by == "frontier" for o in out["outcomes"])

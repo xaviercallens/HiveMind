@@ -144,3 +144,6 @@ Frozen 23 Dec 2026 by `scripts/build_junior_first_test_requests.py` (exclusive c
   * maximum code Jaccard 0.181 (limit 0.70);
   * no id or function-name collision.
 * Tokens (prompt + reference, judge tokenizer): maximum 345, so none is over the 512 cap.
+
+## Amendment (23 Dec 2026, before any run)
+Owner decision: an UNCALIBRATED bio judge does not escalate; bio requests are accepted on GWAYA verification alone (`accept_gwaya_alone_when_uncalibrated = {"bio"}`). Guard and metrics unchanged; bio false-accepts are counted against the 10 % guard like any junior answer.

@@ -217,6 +217,10 @@ class JuniorCompanionT4:
     #: judge abstains *because the task is outside its MET domain* (arm-S behaviour). True by default since that decision;
     #: False = escalate. An uncalibrated in-domain judge always escalates; a GWAYA reject always escalates.
     accept_when_judge_out_of_domain: bool = True
+    #: Owner decision of 2026-12-23 ("accepte GWAYA seul pour le bio"): in these domains, when the in-domain judge is
+    #: UNCALIBRATED, deliver the GWAYA-VERIFIED answer instead of escalating. A calibrated judge still ranks/vetoes; a GWAYA
+    #: reject or an unavailable judge still escalates.
+    accept_gwaya_alone_when_uncalibrated: frozenset[str] = frozenset({"bio"})
     floor_mib: int = FLOOR_MIB
     log: list[dict[str, Any]] = field(default_factory=list)
     _ours: set[str] = field(default_factory=set)
@@ -364,6 +368,9 @@ class JuniorCompanionT4:
         decision = judge_decide(scores or [0.0] * len(verified), calibration, in_domain)
         if decision.status is JudgeStatus.RANKED:
             return TaskOutcome(task["task_id"], "junior", "gwaya_verified+judge_ranked", verified[decision.chosen],
+                               gwaya, decision.status.value)
+        if decision.status is JudgeStatus.ABSTAIN_UNCALIBRATED and domain in self.accept_gwaya_alone_when_uncalibrated:
+            return TaskOutcome(task["task_id"], "junior", "gwaya_verified (judge uncalibrated, owner: GWAYA alone)", verified[0],
                                gwaya, decision.status.value)
         if decision.status is JudgeStatus.ABSTAIN_OUT_OF_DOMAIN and self.accept_when_judge_out_of_domain:
             return TaskOutcome(task["task_id"], "junior", "gwaya_verified (judge out of domain)", verified[0],

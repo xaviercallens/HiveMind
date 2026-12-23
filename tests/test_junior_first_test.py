@@ -43,10 +43,11 @@ def test_dry_pipeline_counts_false_accepts_and_uncalibrated_escalations():
     # wrong_code passes the visible assert (f(1) == 1) and fails a hidden one: every junior answer on it is a false accept
     q = m["quantum"]
     assert q["junior"] == 30 and q["junior_wrong"] == sum(1 for t in tasks[:30] if be.hid[t["task_id"]] is False)
-    assert m["bio"]["junior"] == 0 and m["bio"]["reasons"] == {"judge_abstain_uncalibrated": 10}
-    assert m["all"]["jacs"] == q["junior_correct"] / 40
+    # owner decision of 2026-12-23: uncalibrated bio judge -> GWAYA alone, so the 10 bio tasks are handled by the junior
+    assert m["bio"]["junior"] == 10
+    assert m["all"]["jacs"] == (q["junior_correct"] + m["bio"]["junior_correct"]) / 40
     assert m["quantum"]["control_gwaya_alone"]["verified"] == 30
-    assert len(out["batches"]) == 2 and len(be.frontier.records) == 10
+    assert len(out["batches"]) == 2 and len(be.frontier.records) == 0  # bio no longer escalates (owner rule of 23 Dec)
 
 
 def test_decision_rule():
@@ -90,7 +91,7 @@ def test_frozen_request_set_has_its_sha_and_dry_runs():
     assert all(t["controls"]["pass"] for t in req["tasks"])
     be = ft.DryBackend(req["tasks"])
     out = ft.run(req["tasks"], be, {"quantum": CAL, "bio": None}, lambda i: be.hid.get(i))
-    assert out["complete"] and out["metrics"]["bio"]["junior"] == 0
+    assert out["complete"] and out["metrics"]["bio"]["junior"] == 40  # owner rule: GWAYA alone for an uncalibrated bio judge
 
 
 def test_infrastructure_error_in_a_batch_makes_the_run_aborted_report_only():

@@ -204,3 +204,6 @@ caps, because nothing is truncated. The T4 measurement probes both 512- and 1024
 logs `/mnt/disks/disk-socrateai-local-1/agora_control/verified_runs/junior_t4_measure/`). Item 7 (real backends) is
 `src/hivemind/jepa/junior_companion_backends.py`, with a frontier **stub** that records escalations and calls nothing.
 Item 6 (CPU judge) is not done.
+
+## Owner decision (23 Dec 2026, ~16:20 UTC)
+"Accepte GWAYA seul pour le bio": if the bio judge stays UNCALIBRATED after inner-validation calibration, bio requests are delivered on GWAYA verification alone (no escalation). `accept_gwaya_alone_when_uncalibrated = {"bio"}`. Quantum keeps the judge rule (uncalibrated quantum escalates); a GWAYA reject always escalates.

@@ -7,7 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
-import lean_rust_extension_inventory as inv  # noqa: E402
+import lean_rust_extension_inventory as inv
 
 
 def test_guard_integer_form_boundary():

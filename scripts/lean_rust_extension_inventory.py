@@ -25,8 +25,9 @@ import json
 import re
 import statistics
 import sys
+from collections.abc import Mapping, Sequence
 from pathlib import Path
-from typing import Any, Mapping, Sequence
+from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DATA_ROOT = Path("/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa")
@@ -90,7 +91,7 @@ def false_accepts_at_top(rows: Sequence[tuple[float, int]], q: float) -> tuple[i
 
     Ties at the cut are broken by the given order (stable sort), so callers must pass a fixed order.
     """
-    accepted = int(round(q * len(rows)))
+    accepted = round(q * len(rows))
     ranked = sorted(rows, key=lambda t: -t[0])[:accepted]
     return sum(1 for t in ranked if t[1] == 0), accepted
 

@@ -298,8 +298,13 @@ Probability of reaching the floor, P(VERIFIED ≥ 40), Binomial:
    - Corpus `eval` + `holdout` → held-out.
    - The corpus split is file-disjoint and statement-disjoint (asserted on 20 Dec), so cluster, file and statement
      disjointness is inherited, not re-derived.
-   - **Targets:** held-out **64** clusters (floor 48), inner-val ≥ 16 clusters and ≥ 60 positives, train ≥ 40 clusters.
-     That is about 640 pairs, about 1.6 epochs of 400 steps.
+   - **Targets:** held-out **64** clusters (floor 48) **and at least 400 held-out items**; inner-val ≥ 16 clusters and
+     ≥ 60 positives; train ≥ 40 clusters. The train target is about 640 pairs, about 1.6 epochs of 400 steps.
+   - **Why 400 items.** The E1 guard (§4.3) needs `round(0.10 × N) ≥ 40`. At v4's item density (about 7.2 items per
+     held-out cluster after the windows), 48 clusters give about 346 items, so A = 35 and E1 would be INCONCLUSIVE
+     whatever the judge does. 64 clusters give about 460 items, so A ≈ 46. If the windows leave fewer than 400
+     items, the builder takes more held-out clusters from the 294 eligible non-Mathlib eval + holdout groups, in the
+     same seeded order, before any score is seen.
 3. **Candidates (no model).**
    - **The verbatim original proof is never a candidate.** Every candidate is ≥ 1 surface rewrite of it:
      - hypothesis renames (`intro`, `obtain`, `have`, `fun` binders);
@@ -355,6 +360,9 @@ candidates × 1.8 s) ≈ **2.5 h on one worker, ~1.3 h on two**.
   - Positive variants must also be added (rename, reflow, equivalent expressions; labelled by Verus): today the window
     gives k ≤ 2 for 25 of 26 clusters.
   - Writing ≥ 44 specs is human (or coding-session) work, not CPU minutes.
+  - The E1 floor (A ≥ 40) also needs **≥ 400 held-out items**. At about 3.5 items per windowed Verus cluster today, that
+    would take more than 100 held-out Verus clusters unless positive variants raise k, so R-V alone is unlikely to
+    reach the E1 floor.
 - **R-M: `mbpp-rs` with a test oracle (recommended main source).**
   - 354 tasks, all with ≥ 3 asserts. A label is the full `main` test (compile + run).
   - **Valid seeds do not exist locally.** They need either:
@@ -368,6 +376,7 @@ candidates × 1.8 s) ≈ **2.5 h on one worker, ~1.3 h on two**.
   - `rustc`-error negatives are capped at 25 % per split.
   - Leakage groups as in the v3 builder: function name, exact string, prompt and code Jaccard ≥ 0.70. MBPP contains
     near-duplicates.
+  - **Held-out size:** at least 400 items (for E1), and a target of 64 clusters.
   - **Reachable: 354 tasks; 0 with candidates today.** The number of mixed clusters is unknown until seeds exist. With
     the 24-task base pass rate of about 0.8, 150–250 is plausible, which is enough for train 40 / val 16 / held-out 64.
 - **R-C: local crates** (rusty-SUNDIALS, fenris-cmrr). Functions with unit tests and test-killed mutants. Weaker oracle
@@ -416,8 +425,10 @@ results; nothing is relabelled):
 - **Definition.** Rank all held-out items by adapter score: stable sort on the frozen item order, ties at the cut by that
   order. The judge "accepts" the top `A = round(0.10 × N)`. The guard is
   **`1000 × false_accepts ≤ 200 × A`**, evaluated on **seed 1**.
-- **Floor.** `A ≥ 40` (§2). With `A < 40` the guard is INCONCLUSIVE. With N ≈ 768 to 1,024 held-out items (48–64
-  clusters × 16), A is about 77–102.
+- **Floor.** `A ≥ 40` (§2), which needs **N ≥ 400 held-out items**. With `A < 40` the guard is INCONCLUSIVE. That is
+  why §4.1 and §4.2 set an item floor of 400 as well as the cluster targets.
+  - At v4's density (about 7.2 items per cluster), 64 clusters give N ≈ 460 and A ≈ 46.
+  - With full windows (16 items per cluster), N can reach 1,024 and A ≈ 102.
 - **Reported, never gating:** E1 for seeds 2 and 3, a cluster-bootstrap CI for E1, E1 for base and for length-only,
   E2 to E4, and E1 rescaled to a deployment prevalence of 20 % valid (held-out prevalence is 50 % by construction,
   and a lower prevalence raises the false-accept rate).
@@ -441,7 +452,7 @@ results; nothing is relabelled):
 |---|---|
 | **MET** | v4 relative rule met **and** E1 guard met on seed 1 (A ≥ 40, `1000·false ≤ 200·A`) |
 | **NOT_MET** | All three seeds scored, size floors and A ≥ 40 met, and the relative rule or the E1 guard fails |
-| **INCONCLUSIVE** | A seed has no held-out receipt, or the gate's size floors fail, or A < 40 |
+| **INCONCLUSIVE** | A seed has no held-out receipt, or the gate's size floors fail, or A < 40 (by design, any held-out set with N < 400 items) |
 | **ABORTED** | The run stopped before all three seeds were trained and scored |
 
 Lean and Rust are decided separately. The Rust Verus stratum never changes the Rust verdict.
@@ -457,7 +468,7 @@ Lean and Rust are decided separately. The Rust Verus stratum never changes the R
 | 4. Lean coverage pilot on miniF2F-valid (P-L3) | T4, small | ≈ 0.25 h | — |
 | 5. **A-Lean** (244 problems, Option B, up to 6 calls) | T4 + CPU kernel | **≈ 2.5–4.5 h** | RL receipt: 4.66 s per sample for a 7B NF4; kernel ≈ 10 s per check on 2 workers, overlapped |
 | 6. Lean B builder (P-B1 to P-B4) | CPU | ≈ 1.3–2.6 h | §4.1 |
-| 7. **B-Lean** (3 seeds + held-out) | T4 | 3 × 1,883 s + 3 × (120 s + 1,024 × 0.345 s) ≈ 2.0 h, **+25 % → ≈ 2.5 h** | v4 receipts |
+| 7. **B-Lean** (3 seeds + held-out) | T4 | 3 × 1,883 s + 3 × (120 s + 1,024 × 0.345 s) ≈ 2.0 h, **+25 % → ≈ 2.5 h** | v4 receipts; 1,024 items is the upper bound, and at about 460 items scoring takes about 0.15 h less |
 | 8. mbpp-rs seed generation (separate go) | T4 | 354 × 8 × ≈ 2 s ≈ 1.6 h, **+25 % → ≈ 2 h** | v3 per-call time |
 | 9. Rust B builder (labels: compile + test) | CPU | ≈ 1 h on 4 cores | — |
 | 10. **B-Rust** (3 seeds + held-out) | T4 | 1.6 h + 3 × (120 s + 768 × 0.345 s) ≈ 1.9 h, **+25 % → ≈ 2.4 h** | v4 receipts |
@@ -524,7 +535,8 @@ data, did not meet the registered rule.
 - P-L4: Ollama `jepa-leanlm:latest` resident with ≥ 4,300 MiB VRAM headroom at `num_gpu 26`.
 
 **Rust A.**
-- P-R1: Verus smoke under the GLIBC warning (for the Verus arm only; Rust A does not need Verus).
+- P-R1: Verus smoke under the GLIBC warning, plus the executable tests derived from each Verus spec that the hidden
+  verdict of the Verus arm needs (§3.1). These are for the reported-only Verus arm; Rust A does not need Verus.
 - P-R2: a split script plus a frozen split file with its sha256 and tests.
 - P-R3: the `todo!()` control and ≥ 10 hand-written references pass.
 - P-R4 (optional): a Rust input generator for judge A, reviewed, reported only.
@@ -550,8 +562,17 @@ data, did not meet the registered rule.
    INCONCLUSIVE risk.
 3. **Rust B source:** R-M with model-generated seeds (proposed; needs its own GPU go), R-V with ≥ 44 new Verus tasks, or
    both. Also: whether the 26 Verus clusters stay a reported stratum or become the gating held-out set.
-4. **Held-out targets:** Lean 64 clusters (floor 48); Rust 64 (floor 36, the Bio precedent).
+4. **Held-out targets:** Lean 64 clusters (floor 48); Rust 64 (floor 36, the Bio precedent). In both domains, also at
+   least **400 held-out items**, which the E1 floor needs (§4.3). Without the item floor, E1 is INCONCLUSIVE at v4
+   density.
 5. **Rust A:** visible-only VERIFIED (proposed), or wait for a Rust judge A.
+6. **Lean A, meaning of VERIFIED.** The brief says "VERIFIED = passes the domain oracle (Lean kernel check)". Two
+   readings:
+   - **(i) Proposed: a naive in-loop check** ("elaborates without error") measured against a hidden five-gate verdict
+     (§3.1). Lean A then measures how often the model's output games that check.
+   - **(ii) The brief's literal reading: all five gates in-loop.** False-VERIFIED is then 0 by construction, and Lean A
+     reduces to coverage (VERIFIED ≥ 40) plus the red-team plumbing controls of §3.5.
+   - The owner decides. The red-team suite and the coverage floor apply under both readings.
 
 ## 9. Judgement calls made in this draft
 
@@ -564,6 +585,9 @@ data, did not meet the registered rule.
 - **The verbatim original is excluded from the Lean candidates**, and surface rewrites appear in both classes. This is a
   design choice against memorisation and against style shortcuts.
 - **Held-out Lean clusters exclude Mathlib.**
-- **Floor 40 everywhere**: the smallest count from which the power rule holds at every larger count.
+- **Floor 40 everywhere**: the smallest count from which the power rule holds at every larger count. The 30 %-pass
+  cutoff of ≤ 0.12 is itself a design choice; a cutoff of ≤ 0.10 would give 41.
+- **Lean VERIFIED is the naive in-loop check (reading (i) of §8, choice 6).** This differs from the literal brief and is
+  left to the owner.
 - **E1 was chosen after looking at v4 scores.** That is unavoidable for a definition the owner asked for after v4. It is
   disclosed, and E1 is not applied to v4's verdicts.

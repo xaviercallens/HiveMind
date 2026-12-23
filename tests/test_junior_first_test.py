@@ -91,3 +91,39 @@ def test_frozen_request_set_has_its_sha_and_dry_runs():
     be = ft.DryBackend(req["tasks"])
     out = ft.run(req["tasks"], be, {"quantum": CAL, "bio": None}, lambda i: be.hid.get(i))
     assert out["complete"] and out["metrics"]["bio"]["junior"] == 0
+
+
+def test_infrastructure_error_in_a_batch_makes_the_run_aborted_report_only():
+    tasks = [_task(i, "quantum") for i in range(40)]
+
+    class LeaseLostOnBatch2(ft.DryBackend):
+        n = 0
+
+        def lease_acquire(self, h):
+            self.n += 1
+            return self.n == 1
+
+    be = LeaseLostOnBatch2(tasks)
+    out = ft.run(tasks, be, {"quantum": CAL}, lambda i: be.hid.get(i))
+    assert out["metrics"]["decision"] == "ABORTED" and out["metrics"]["report_only"]
+    assert out["batches"][1]["gpu_error"] == "lease_unavailable" and "stopped" in out["batches"][2]
+
+
+def test_judge_prompt_follows_the_dpo_v4_template_and_is_used_by_the_backend():
+    from hivemind.jepa import junior_companion_backends as jb
+
+    req = ft.load_requests()
+    for t in req["tasks"]:
+        jp = jb.judge_prompt(t["prompt"], t["reference_code"], t["entry_point"])
+        assert jp.startswith(t["prompt"].rstrip() + "\n```python\ndef " + t["entry_point"] + "(") and jp.endswith(":\n")
+
+    seen = []
+
+    class J:
+        def score(self, prompt, code, domain):
+            seen.append(prompt)
+            return {"ok": True, "score": -0.5}
+
+    rb = jb.RealBackend(ollama=jb.OllamaHTTP(), leases=jb.SharedLeases(), gwaya=None, judge=J(), frontier=jb.FrontierStub(),
+                        domains={"p": "quantum"}, judge_prompts={"p": "p\n```python\ndef f(x):\n"})
+    assert rb.judge_score("p", "def f(x):\n    return x\n", "quantum") == -0.5 and seen == ["p\n```python\ndef f(x):\n"]

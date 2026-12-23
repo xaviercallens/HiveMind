@@ -143,15 +143,21 @@ def run(tasks: list[dict], backend: Any, calibrations: Mapping[str, JudgeCalibra
         outcomes += res["outcomes"]
         batches.append({"first": k, "n": res["n_tasks"], "gpu_error": res["gpu_error"], "judge_error": res["judge_error"],
                         "min_free_mib_seen": res["min_free_mib_seen"], "wall_s": round(time.monotonic() - t0, 1)})
+        infra = res["gpu_error"] or res["judge_error"]
         # amortise the batch's judge phase and loads over its tasks
         gen = sum(tb.wall.get(t["task_id"], 0.0) for t in tasks[k:k + batch])
         extra = max(0.0, batches[-1]["wall_s"] - gen) / max(1, res["n_tasks"])
         for t in tasks[k:k + batch]:
             tb.wall[t["task_id"]] = tb.wall.get(t["task_id"], 0.0) + extra
+        if infra:  # lease / floor / Ollama / judge failure: the batch escalated for infrastructure reasons
+            batches.append({"first": k + batch, "stopped": f"infrastructure error in batch {k // batch}: {infra}"})
+            break
     hidden = {t["task_id"]: hidden_fn(t["task_id"]) for t in tasks}
     metrics = score(outcomes, tasks, hidden, tb.wall)
-    if len(outcomes) != len(tasks):
-        metrics["decision"] = "ABORTED"  # incomplete: never scored as PASS/FAIL
+    infra_errors = [b for b in batches if b.get("gpu_error") or b.get("judge_error")]
+    if len(outcomes) != len(tasks) or infra_errors:
+        metrics["decision"] = "ABORTED"  # incomplete or infrastructure-escalated: metrics are report-only
+        metrics["report_only"] = True
     return {"complete": len(outcomes) == len(tasks), "batches": batches, "metrics": metrics,
             "outcomes": [{"task_id": o.task_id, "domain": next(t["domain"] for t in tasks if t["task_id"] == o.task_id),
                           "handled_by": o.handled_by, "reason": o.reason, "judge": o.judge, "gwaya": o.gwaya,
@@ -239,7 +245,9 @@ def main(argv: list[str] | None = None) -> int:
     backend = jb.RealBackend(ollama=ollama, leases=jb.SharedLeases(purpose="junior companion first test",
                                                                    ttl_s=int((hard_stop - datetime.now(UTC)).total_seconds()) + 600),
                              gwaya=gw, judge=jb.JudgeProcess(adapters), frontier=jb.FrontierStub(),
-                             domains={t["prompt"]: t["domain"] for t in tasks})
+                             domains={t["prompt"]: t["domain"] for t in tasks},
+                             judge_prompts={t["prompt"]: jb.judge_prompt(t["prompt"], t["reference_code"], t["entry_point"])
+                                            for t in tasks})
     started = datetime.now(UTC)
     out = run(tasks, backend, cals, gw.hidden, hard_stop=hard_stop)
     body = {"schema": SCHEMA, "started_utc": started.strftime("%Y-%m-%dT%H:%M:%S+00:00"),

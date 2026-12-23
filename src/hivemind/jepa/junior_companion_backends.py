@@ -417,6 +417,21 @@ class FrontierStub:
         return rec
 
 
+# ----------------------------------------------------------------------------------------------- judge prompt
+
+
+def judge_prompt(request: str, reference_code: str, entry_point: str) -> str:
+    """The judge's conditioning text, in the template of the DPO v4 data (val_pairs / task banks):
+    ``<request>`` + ````\n```python\n```` + the ``def`` line of the requested function (signature only; the request
+    already states it). The mean log-prob is conditioned on this, as in training and in the inner-val calibration."""
+    import re
+
+    m = re.search(rf"^def {re.escape(entry_point)}\(.*$", reference_code, re.M)
+    if m is None:
+        raise ValueError(f"no `def {entry_point}(` line in the reference")
+    return request.rstrip() + "\n```python\n" + m.group(0).rstrip() + "\n"
+
+
 # ----------------------------------------------------------------------------------------------- composite
 
 
@@ -434,6 +449,8 @@ class RealBackend:
     judge: JudgeProcess
     frontier: FrontierStub
     domains: Mapping[str, str]  # prompt -> declared domain
+    #: request prompt -> judge prompt (``judge_prompt``); the 512-token cap applies to judge prompt + code
+    judge_prompts: Mapping[str, str] = field(default_factory=dict)
     free_fn: Callable[[], int | None] = nvidia_free_mib
     judge_refusals: list[dict] = field(default_factory=list)
 
@@ -470,7 +487,7 @@ class RealBackend:
 
     def judge_score(self, prompt: str, code: str, domain: str | None = None) -> float:
         dom = domain or self.route(prompt)
-        res = self.judge.score(prompt, code, dom)
+        res = self.judge.score(self.judge_prompts.get(prompt, prompt), code, dom)
         if not res.get("ok"):
             # a candidate the evaluated scorer cannot take (too long): it gets -inf, i.e. never above a threshold
             self.judge_refusals.append({"domain": dom, "reason": res.get("reason")})

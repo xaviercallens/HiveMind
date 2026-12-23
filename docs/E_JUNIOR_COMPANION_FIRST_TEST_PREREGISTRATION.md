@@ -20,7 +20,10 @@ how often is an answer it hands out wrong, and what does each request cost in ti
   Bio: seed 1 (registry `E_JEPAX2_DPO_V4_BIO_ADAPTER_REGISTRY_2026-12-23.json`).
   Seeds chosen by the inner-validation rule only.
   Score = `completion_mean_logp`, the evaluated scorer (max_len 1024, truncation refused). A candidate over 512 tokens
-  (prompt + code) is refused and escalates.
+  (judge prompt + code) is refused and escalates.
+  **Judge prompt** (`junior_companion_backends.judge_prompt`) follows the template of the DPO v4 data (`val_pairs.jsonl`,
+  task banks): the request, then ```` ```python ````, then the `def` line of the requested function (signature only; the
+  request already states it). The score is conditioned on this text, as in training and in the inner-val calibration.
 * **Thresholds:** one per domain, fitted **only on that adapter's inner-validation split** by `calibrate_threshold`.
   It takes the smallest threshold whose accepted set reaches precision 0.90, needing ≥ 48 items, ≥ 12 clusters and ≥ 10 accepted.
   A domain stays **uncalibrated** in two cases:
@@ -76,7 +79,9 @@ Built by `scripts/build_junior_first_test_requests.py` from `scripts/junior_firs
 * **PASS** iff JACS ≥ **0.20** and junior false-accept ≤ **0.10** (the owner's guard), with ≥ 10 junior answers. Point estimates decide; the Wilson bounds are reported next to them.
 * **FAIL** if either threshold is missed with ≥ 10 junior answers.
 * **INCONCLUSIVE** if the junior answers fewer than 10 requests.
-* **ABORTED** if the run did not finish (hard stop, lease, floor). An aborted run is not re-run without a new owner decision.
+* **ABORTED** if the run did not finish (hard stop), or if any batch hit an infrastructure error (lease lost, floor, Ollama or
+  judge failure). Those batches escalate for reasons unrelated to the junior. Metrics are then reported as report-only, and the
+  run stops starting new batches. An aborted run is not re-run without a new owner decision.
 * Scored **once**; no threshold, prompt, task or seed is changed after the first look at any outcome.
 
 With about 80 requests, the Wilson half-width at 20 % is about ±9 points.
@@ -94,6 +99,11 @@ This first test can show that the junior is useful or clearly not useful. It can
 
 ## 7. Known limitations
 
+* **Owner decision needed before the go.** The bio judge may come out UNCALIBRATED: its inner-val set is 88 items in 12
+  clusters, inner AUROC ≈ 0.68, at the calibration minimums. Reaching precision 0.90 with ≥ 10 accepted items may be
+  impossible. Under the current policy, an uncalibrated in-domain judge escalates, so all 40 bio requests would go to the
+  frontier. PASS would then need JACS ≈ 40 % on the quantum half alone. The alternative is GWAYA-alone for an uncalibrated
+  domain, which the policy does not allow today. The choice belongs to the owner, before the run, after reading the calibration receipts.
 * **Inner-val precision does not transfer to deployment.** Inner-val pairs are reference code against near-miss mutations,
   about 50 % positive. Here the judges see GWAYA-VERIFIED candidates, most of them already correct. The deployed veto rate is
   measured here, not predicted.

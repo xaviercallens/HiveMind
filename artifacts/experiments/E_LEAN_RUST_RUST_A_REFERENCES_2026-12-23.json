@@ -1,0 +1,15 @@
+{
+ "HumanEval_12_longest": "    let mut best: Option<String> = None;\n    for s in strings {\n        if best.as_ref().map_or(true, |b| s.len() > b.len()) {\n            best = Some(s);\n        }\n    }\n    best\n",
+ "HumanEval_15_string_sequence": "    (0..=n).map(|i| i.to_string()).collect::<Vec<_>>().join(\" \")\n",
+ "HumanEval_18_how_many_times": "    let (s, t) = (string.as_bytes(), substring.as_bytes());\n    if t.is_empty() || t.len() > s.len() {\n        return 0;\n    }\n    s.windows(t.len()).filter(|w| *w == t).count() as isize\n",
+ "HumanEval_28_concatenate": "    strings.concat()\n",
+ "HumanEval_31_is_prime": "    if n < 2 {\n        return false;\n    }\n    let mut d = 2;\n    while d * d <= n {\n        if n % d == 0 {\n            return false;\n        }\n        d += 1;\n    }\n    true\n",
+ "HumanEval_35_max_element": "    *l.iter().max().unwrap()\n",
+ "HumanEval_46_fib4": "    let mut v: Vec<isize> = vec![0, 0, 2, 0];\n    if n < 4 {\n        return v[n as usize];\n    }\n    for _ in 4..=n {\n        let s = v[0] + v[1] + v[2] + v[3];\n        v = vec![v[1], v[2], v[3], s];\n    }\n    v[3]\n",
+ "HumanEval_51_remove_vowels": "    text.chars().filter(|c| !\"aeiouAEIOU\".contains(*c)).collect()\n",
+ "HumanEval_53_add": "    x + y\n",
+ "HumanEval_54_same_chars": "    use std::collections::HashSet;\n    let a: HashSet<char> = s0.chars().collect();\n    let b: HashSet<char> = s1.chars().collect();\n    a == b\n",
+ "HumanEval_55_fib": "    let (mut a, mut b) = (0isize, 1isize);\n    for _ in 0..n {\n        let c = a + b;\n        a = b;\n        b = c;\n    }\n    a\n",
+ "HumanEval_57_monotonic": "    let inc = l.windows(2).all(|w| w[0] <= w[1]);\n    let dec = l.windows(2).all(|w| w[0] >= w[1]);\n    inc || dec\n",
+ "HumanEval_62_derivative": "    xs.iter().enumerate().skip(1).map(|(i, &x)| i as isize * x).collect()\n"
+}

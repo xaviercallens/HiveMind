@@ -368,6 +368,9 @@ class GwayaRunner:
     think: bool | None = False
     v3b: Any = None
     rows: dict[str, dict] = field(default_factory=dict)
+    #: generation limit per draw. None = the v3b/stage A loop's own NUM_PREDICT (512, used by the first quantum run).
+    #: Amendment 4 (owner, 23 Dec 2026): 2048 for the bio run and later runs; nothing else in the request changes.
+    num_predict: int | None = None
 
     def __post_init__(self) -> None:
         if self.v3b is None:
@@ -378,7 +381,17 @@ class GwayaRunner:
         arm = v3b.Arm(model, "junior", self.think, (self.num_gpu,))
         raw = v3b.oll.Client(timeout=v3b.CLIENT_TIMEOUT_S)
         self.ollama.ours.add(model)
-        return v3b.ArmClient(raw, arm, self.num_gpu)
+        ac = v3b.ArmClient(raw, arm, self.num_gpu)
+        if self.num_predict is not None:
+            base_body, n = ac.body, int(self.num_predict)
+
+            def body(messages: list, options: dict | None, keep_alive: Any) -> dict:
+                b = base_body(messages, options, keep_alive)
+                b["options"]["num_predict"] = n  # overrides the loop's 512; think, num_ctx, seeds, temperatures unchanged
+                return b
+
+            ac.body = body
+        return ac
 
     def generate(self, model: str, task: Mapping[str, Any]) -> list[str]:
         v3b = self.v3b
@@ -400,6 +413,36 @@ class GwayaRunner:
     def hidden(self, task_id: str) -> bool | None:
         row = self.rows.get(task_id) or {}
         return bool(row["hidden"]) if row.get("accepted") else None
+
+    def assert_split(self, task: Mapping[str, Any]) -> dict | None:
+        """Amendment 4: run the accepted code against the visible assert and against **each** hidden assert separately,
+        in the same GWAYA sandbox and with the same call as the whole-set hidden verdict (``stage_a.Tier.attempt``).
+        CPU only; scoring only (the scheduler never sees it). Stored in the row as ``per_assert``. None if no code."""
+        row = self.rows.get(task["task_id"]) or {}
+        if not row.get("accepted"):
+            return None
+        if "per_assert" not in row:
+            sa = self.v3b.stage_a
+            setup = task.get("setup", "")
+
+            def one(t: str) -> dict:
+                g = sa.gate_mod.gate(row["code"], [t], setup, sa.gl.GATE_TIMEOUT_S, sa.gl.GATE_MEM_MB, True)
+                return {"pass": bool(g.accepted), "verdict": str(g.verdict)}
+
+            vis = one(task["visible_assert"])
+            hid = [one(t) for t in task["hidden_asserts"]]
+            row["per_assert"] = {"visible": vis["pass"], "hidden": [h["pass"] for h in hid],
+                                 "verdicts": [vis["verdict"]] + [h["verdict"] for h in hid]}
+        return row["per_assert"]
+
+    def length_stops(self, task_ids: Sequence[str]) -> dict:
+        """Generation calls cut by num_predict (``done_reason == "length"``), summed over the given tasks' rows."""
+        calls = stops = all_cut = 0
+        for i in task_ids:
+            g = (self.rows.get(i) or {}).get("gen") or {}
+            c, s = int(g.get("calls", 0) or 0), int(g.get("length_stops", 0) or 0)
+            calls, stops, all_cut = calls + c, stops + s, all_cut + (c > 0 and s == c)
+        return {"calls": calls, "length_stops": stops, "tasks_every_draw_cut": all_cut, "num_predict": self.num_predict}
 
 
 # ----------------------------------------------------------------------------------------------- frontier

@@ -1,0 +1,110 @@
+{
+  "data_sha256": {
+    "quantum_heldout_candidates.json": "012a506c52c5e8a9a4622b411beea7d38a4342072f6db9ef613e293a478db2f1",
+    "quantum_train_candidates.jsonl": "ca91fc4cb5849d53a5ac431c3724709173bf88ae2a58173586147699115825e4",
+    "quantum_trainval_candidates.jsonl": "5361b3be2acd7f421fc534d89b92e05059d8cfa3219c81bda8e9bdd496d6b2ca",
+    "quantum_val_candidates.jsonl": "93d21ff9cdf446256bc3dc7dfa9c314e537f56add24721b9cd3a9c1677d639ca"
+  },
+  "domain": "quantum",
+  "dry_run": false,
+  "floors": {
+    "mixed_clusters": 48,
+    "n": 48,
+    "per_class": 24
+  },
+  "heldout": {
+    "clusters": 48,
+    "items": 346,
+    "length_matched": {
+      "items": 346,
+      "mixed_clusters": 48
+    },
+    "length_only": {
+      "auroc": 0.5047946807444285,
+      "direction": "longer_is_valid"
+    },
+    "mixed_clusters": 48,
+    "positives": 173
+  },
+  "inner_val": {
+    "clusters": 16,
+    "items": 126,
+    "items_sha256": "eafd9e0eef67332b2283187fb1a78bd251713cbbeb06d4ae5f86924883a11839",
+    "length_only": {
+      "auroc": 0.5042831947593852,
+      "direction": "longer_is_valid"
+    },
+    "pairs": 249,
+    "positives": 63,
+    "val_clusters": [
+      "q1_qc_ldpc_cat_rsa2048_footprint_r5",
+      "q1_qiskit_cy_from_s_sdg_cx_r8",
+      "q1_qiskit_ising_trotter_step_r7",
+      "q1_qiskit_xy_number_conserving_brick_r11",
+      "q1_qutip_dislou_nojump_survival_r7",
+      "q1_qutip_gad_kraus_completeness_r2",
+      "q1_stim_513_perfect_code_commutation_r3",
+      "q1_stim_delayed_mbu_clifford_gadget_r5",
+      "q1_stim_tableau_cz_conjugation_r9",
+      "q_train_cz_from_h_cx",
+      "q_train_ghz_n",
+      "q_train_qutip_dephasing_kraus",
+      "q_train_qutip_ising_ground",
+      "q_train_von_neumann_entropy",
+      "w3_gated_shear_ibp_tail_r19",
+      "w4_astrolabe_e8_lut5_decoder_r8"
+    ]
+  },
+  "manifest_sha256": "381fd9da086d9214cdcad0fad08ac02422692366dc5b3c77f23056707c3f9837",
+  "margin": 0.01,
+  "overlap": {
+    "train_val": 0,
+    "trainval_heldout": 0
+  },
+  "pair_stats": {
+    "clusters_seen": 39,
+    "dropped_empty": 0,
+    "dropped_placeholders": 0,
+    "input_candidates": 310,
+    "pairs_emitted": 617,
+    "skipped_unpaired_clusters": 0
+  },
+  "receipt_sha256": "fe291303b597f118b9da6100dc1e6f70a4ec679fbc27222f9ea9a5a0f868ab36",
+  "recipe": {
+    "beta": 0.5,
+    "config_id": "c1",
+    "gamma": 0.25,
+    "grad_checkpoint": true,
+    "label_smoothing": 0.05,
+    "lr": 2e-05,
+    "max_len": 512,
+    "max_pairs_per_cluster": 16,
+    "mode": "norm_dpo",
+    "pairing": "all",
+    "scale": "7b",
+    "steps": 400
+  },
+  "schema": "hivemind.jepa_x2.dpo_v4_plan/1",
+  "split_args": {
+    "min_val_clusters": 16,
+    "val_fraction": 0.41
+  },
+  "split_meta": {
+    "total_clusters": 39,
+    "train_clusters": 23,
+    "train_items": 368,
+    "val_clusters": 16,
+    "val_items": 249
+  },
+  "split_seed": 20261222,
+  "status": "READY",
+  "train": {
+    "clusters": 23,
+    "pairs": 368
+  },
+  "train_seeds": {
+    "1": 20261223,
+    "2": 20261224,
+    "3": 20261225
+  }
+}

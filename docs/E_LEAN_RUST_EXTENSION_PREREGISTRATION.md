@@ -631,11 +631,15 @@ Nothing here is a verdict. It records what the CPU preparation measured so far.
 - **Plan.** 3,002 file groups, one theorem each: 294 held-out (144 corpus eval + 150 corpus holdout, no Mathlib) and
   2,708 train (172 Mathlib). This matches the static upper bound of §1.2. `plan.jsonl` sha256 `aafae0c8…92ea`. Queue:
   held-out first, then train; inside each, env by env, seeded hash order.
+- **Prompt leakage, checked on the plan before any label** (prompt = header lines + signature, char-5-gram Jaccard
+  ≥ 0.70): 3 train groups (openai-math) are linked to held-out groups. Assembly drops them from train.
 - **Check file.** The source file up to the chosen theorem, then the original declaration (re-checked as a positive
   control), then the candidates; everything after is cut. Each block ends with
   `set_option pp.fullNames true in #print axioms`. The env is the one that verified the source on 20 Dec.
-- **5-group smoke run** (held-out openai-math groups, env `v4.34.1`, one worker):
-  - controls: 5/5 originals verified; the five kernel controls of 20 Dec gave the expected verdicts;
+- **5-group smoke run** (the first 5 held-out openai-math groups of an earlier plan order, sha256 `d841bb3b…`, with
+  the same selection; env `v4.34.1`; one worker):
+  - controls: 5/5 originals verified; the five kernel controls (the 20 Dec set) were re-run on 23 Dec and gave the
+    expected verdicts;
   - 109 candidates: 49 rewrites (47 kernel-accepted, 2 rejected: `refine` → `exact` left a placeholder) and
     60 mutants (**60 rejected, 0 accepted**); no timeout, no `sorry`, no print-line-only error;
   - negatives by class: 44 semantic, 18 name-resolution, 0 parse (29 % easy before the cap);

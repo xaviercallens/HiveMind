@@ -772,8 +772,9 @@ def stage_label(out: Path, args: argparse.Namespace, *, run=None) -> None:
                 ctl[env] = run_kernel_controls(env, out / "work")
                 write_atomic(ctl_p, json.dumps(ctl, indent=1, sort_keys=True).encode())
                 log(out, f"kernel controls {env}: {ctl[env]['verdicts']} passed={ctl[env]['passed']}")
-            if not ctl[env]["passed"]:
-                raise Refused(f"kernel controls failed on {env}; nothing labelled")
+            if not ctl[env]["passed"]:  # fail closed for that env only (as the corpus driver does)
+                queue = [r for r in queue if r["env"] != env]
+                log(out, f"label: env {env} dropped (kernel controls failed); its groups are not labelled")
     work = out / "work"
     margin = args.file_timeout_s + 30
     n = 0

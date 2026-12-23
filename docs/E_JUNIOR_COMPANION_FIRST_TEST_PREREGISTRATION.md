@@ -111,4 +111,26 @@ This first test can show that the junior is useful or clearly not useful. It can
 
 ## 9. Frozen request set
 
-(Filled at freeze; see the commit that adds the request file.)
+Frozen 23 Dec 2026 by `scripts/build_junior_first_test_requests.py` (exclusive create; never edited afterwards):
+
+* file sha256 **`628ed626e9c7b317e3604fa0b57a53e899cc48f6bef02bf55e5b9c331998fb8c`**; ids sha256 `fd12d6f3d3cd2dd89ed95efdae20a5ff3f35dad2dd28a8d43a9c2ff7bf95871c`;
+* **80 requests: 40 quantum, 40 bio. None was dropped.**
+* Quantum sources: QC repo commit `8180e95ffbe7992ec92ebd86becf387462ab0d64`, under `solvers/`:
+  * `alice_bob_sdk_tutorials` (23 tasks);
+  * `four_domain_algorithms` (8);
+  * `cat_noise_models` (3);
+  * `qiskit_floor_callback` (2);
+  * `error_benchmark` (3);
+  * `kickmix_kaggle_benchmarks` (1).
+* Library cross-checks:
+  * quantum: 36 of 40 (Qiskit 13, Stim 11, QuTiP 9, NumPy 1, the repo's own functions 2), run in a separate oracle venv with qiskit 2.6.3, stim 1.16.0 and qutip 5.2.3;
+  * bio: 24 of 40 (SciPy / NumPy; Biopython is not installed).
+* Controls in the GWAYA sandbox:
+  * all 80 references pass all their hidden asserts;
+  * all 80 near-misses fail at least one hidden assert;
+  * all 80 near-misses **pass the visible assert**: every task carries a visible-test trap.
+* Overlap against 7,318 texts (candidates_v3 both domains, task banks, HumanEval v3 split, QC repo `quantumlm_loop` tasks and shards):
+  * maximum prompt Jaccard 0.146;
+  * maximum code Jaccard 0.181 (limit 0.70);
+  * no id or function-name collision.
+* Tokens (prompt + reference, judge tokenizer): maximum 345, so none is over the 512 cap.

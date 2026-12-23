@@ -82,3 +82,12 @@ def test_freezer_drops_reused_names_and_near_duplicate_text():
     assert rep[t_new["task_id"]]["drop_reasons"] == []
     assert any("entry point" in r for r in rep[t_name["task_id"]]["drop_reasons"])
     assert any("prompt jaccard" in r for r in rep[t_text["task_id"]]["drop_reasons"])
+
+
+def test_frozen_request_set_has_its_sha_and_dry_runs():
+    req = ft.load_requests()
+    assert len(req["tasks"]) == 80 and req["n_by_domain"] == {"quantum": 40, "bio": 40} and req["dropped"] == []
+    assert all(t["controls"]["pass"] for t in req["tasks"])
+    be = ft.DryBackend(req["tasks"])
+    out = ft.run(req["tasks"], be, {"quantum": CAL, "bio": None}, lambda i: be.hid.get(i))
+    assert out["complete"] and out["metrics"]["bio"]["junior"] == 0

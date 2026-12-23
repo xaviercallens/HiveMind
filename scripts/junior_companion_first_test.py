@@ -34,6 +34,7 @@ from hivemind.jepa.junior_companion_t4 import JudgeCalibration, JuniorCompanionT
 UTC = timezone.utc  # noqa: UP017
 SCHEMA = "hivemind.junior_companion.first_test/1"
 REQUESTS = ROOT / "artifacts/experiments/E_JUNIOR_FIRST_TEST_REQUESTS_2026-12-23.json"
+REQUESTS_SHA256 = "628ed626e9c7b317e3604fa0b57a53e899cc48f6bef02bf55e5b9c331998fb8c"  # frozen 23 Dec (prereg section 9)
 BATCH = 20
 #: decision rule (pre-registered): PASS iff JACS >= 0.20 and junior false-accept <= 0.10, with >= 10 junior answers;
 #: fewer junior answers -> INCONCLUSIVE. Wilson 95 % bounds are reported, never gate.
@@ -54,9 +55,8 @@ def seal(payload: Mapping[str, Any]) -> dict:
     return out
 
 
-def load_requests(path: Path = REQUESTS) -> dict:
+def load_requests(path: Path = REQUESTS, want: str = REQUESTS_SHA256) -> dict:
     raw = path.read_bytes()
-    want = path.with_name(path.name + ".sha256").read_text().split()[0]
     if hashlib.sha256(raw).hexdigest() != want:
         raise SystemExit(f"{path} does not have its frozen sha256 {want}")
     return json.loads(raw)
@@ -244,7 +244,7 @@ def main(argv: list[str] | None = None) -> int:
     out = run(tasks, backend, cals, gw.hidden, hard_stop=hard_stop)
     body = {"schema": SCHEMA, "started_utc": started.strftime("%Y-%m-%dT%H:%M:%S+00:00"),
             "finished_utc": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%S+00:00"),
-            "requests_sha256": a.requests.with_name(a.requests.name + ".sha256").read_text().split()[0],
+            "requests_sha256": REQUESTS_SHA256,
             "measure_receipt_sha256": meas["receipt_sha256"],
             "calibrations": {d: (c.__dict__ if c else None) for d, c in cals.items()},
             "generator": "qwen3.5:9b", "frontier": "stub (records only, no call)", "router_report": jb.router_domains([t["prompt"] for t in tasks]),

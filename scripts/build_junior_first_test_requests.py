@@ -155,6 +155,18 @@ def controls(task: dict) -> dict:
     return r
 
 
+def run_cross_checks(mod_name: str, python: str) -> dict[str, str]:
+    """The task module's ``cross_checks()`` in ``python`` (a venv with the libraries); any mismatch fails the freeze."""
+    import os
+
+    code = f"import json, {mod_name} as m; print(json.dumps(m.cross_checks()))"
+    got = subprocess.run([python, "-c", code], cwd=str(SCRIPTS), capture_output=True, text=True,
+                         env={**os.environ, "CUDA_VISIBLE_DEVICES": "", "PYTHONPATH": str(SCRIPTS)})
+    if got.returncode != 0:
+        raise SystemExit(f"cross-checks of {mod_name} failed in {python}: {got.stderr[-800:]}")
+    return json.loads(got.stdout.strip().splitlines()[-1])
+
+
 def token_counts(tasks: list[dict]) -> dict[str, int] | None:
     try:
         import os
@@ -182,7 +194,10 @@ def validate(tasks: list[dict], domain: str) -> None:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--cross-check-python", action="append", default=[],
+                    help="domain=python for that domain's library cross-checks (default: this interpreter)")
     a = ap.parse_args(argv)
+    xpy = dict(x.split("=", 1) for x in a.cross_check_python)
     if a.out.exists():
         print(f"REFUSED: {a.out} exists (the set is frozen once)", file=sys.stderr)
         return 2
@@ -192,7 +207,7 @@ def main(argv: list[str] | None = None) -> int:
         mod = importlib.import_module(mod_name)
         module_sha[mod_name] = sha256_hex(Path(mod.__file__).read_bytes())
         validate(mod.TASKS, dom)
-        xchecks.update(mod.cross_checks())
+        xchecks.update(run_cross_checks(mod_name, xpy.get(dom, sys.executable)))
         all_tasks += [dict(t) for t in mod.TASKS]
     corp = corpus()
     ov = overlap(all_tasks, corp)
@@ -213,6 +228,7 @@ def main(argv: list[str] | None = None) -> int:
     body = {
         "schema": SCHEMA, "created_utc": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%S+00:00"),
         "rule": __doc__.split("\n\n", 2)[1],
+        "cross_check_python": {d: xpy.get(d, sys.executable) for d in MODULES},
         "sources": {"qc_repo": "xaviercallens/SocrateAI-Scientific-QuantumComputing", "qc_commit": qc_commit,
                     "task_modules_sha256": module_sha, "candidates_v3_dir": str(CANDIDATES_V3),
                     "humaneval_split_sha256": sha256_hex(HUMANEVAL_SPLIT.read_bytes()), "corpus_texts": len(corp)},

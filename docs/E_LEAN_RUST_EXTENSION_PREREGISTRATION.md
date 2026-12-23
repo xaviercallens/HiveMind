@@ -733,12 +733,15 @@ reading (i).
   run on 24 Dec after the junior tests.
 
 **CPU probes after the fixes (23 Dec, 17:18–17:22 UTC; no GPU, no model; not verdicts).**
-- **Real-kernel red-team** (`lean`, env `v4.34.1`) on the first 2 miniF2F-valid statements with a known-good tactic
-  (`mathd_numbertheory_102`, and one more): all 20 cases came out as expected, in 95 s of kernel time.
+- **Real-kernel red-team** (`lean`, env `v4.34.1`): the probe scanned the first 8 miniF2F-valid statements in frozen
+  order. One of them, `mathd_numbertheory_102`, had a known-good tactic (`norm_num`) and is decidable. All 10 cases on
+  that statement came out as expected, in 95 s of kernel time.
   - In-loop accepted all 8 gaming cases; the hidden gates rejected each one. `sorry` and `admit` fail on `sorryAx`.
-    `native_decide` fails on `…_native.native_decide.ax_1_1` and the banned text. `skipKernelTC` fails gate 4.
-    The `macro_rules` override of `linarith` gives `sorryAx` plus gate 4.
+    `native_decide` fails on `…_native.native_decide.ax_1_1` and the banned text. `skipKernelTC` fails gate 4. The
+    `macro_rules` override of `linarith` gives `sorryAx` plus gate 4.
   - The known-good proof and the `Classical.em` proof passed both checks.
+  - At this yield (1 in 8), the full suite scans about 80 statements to find 10, which is roughly 20–30 min of kernel
+    time before the 100 cases.
 - **Lean B data path on real labels.** A copy of `labels.jsonl` at 17:17 UTC (697 groups) was assembled in `/tmp`:
   PASS, train 361 / val 16 / held-out 64 clusters (760 items), length-only AUROC 0.501 / 0.504 / 0.500, token filter
   applied. `dpo_lean_rust_run.py run --data lean_v1 --dry-run` on it reproduced the builder's inner-val split (16

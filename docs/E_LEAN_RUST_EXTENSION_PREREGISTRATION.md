@@ -22,13 +22,32 @@ The v4 error rates in §4.3 were computed **after** the v4 results, for descript
 - 23 Dec: "rajoute le Lean et Rust après avec des seuils encore plus modestes à 20 % d'erreur".
 - Earlier: modest thresholds, keep honest controls, never relabel past verdicts.
 - 22 Dec: the length-only AUROC must lie in [0.40, 0.60] on every split.
+- **23 Dec, decision 1 (judge error, §8 choice 1 resolved):** the judge's 20 % error measure E1 (false-accept rate among
+  the top 10 % of held-out items) is **reported only, never gating** ("seulement rapporté, plus modeste"). The part-B
+  judge gate stays the v4 relative rule only (§4.3, §4.4).
+- **23 Dec, decision 2 (data preparation):** "document it and do more, since it is more than 12 h and the data must be
+  prepared": the CPU data preparation starts now (amendment below).
+
+**Amendment, 23 Dec (after decision 2).** The text "How this was written … no Lean or Verus run" above describes the first
+draft and stays as written. Since decision 2, CPU-only data preparation has started:
+- the Lean near-miss builder `scripts/build_lean_nearmiss_v1.py` (tests `tests/test_build_lean_nearmiss_v1.py`) labels
+  candidates with the Lean kernel in the existing pre-built envs, as the detached user unit `lean-nearmiss-build`
+  (cores 2-7, `nice 19`, idle I/O, `MemoryMax=14G`, time cap 6 h), output under
+  `/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/lean_nearmiss_v1/` (not in git);
+- it runs **while a GWAYA trial uses the GPU**, which §4.1 step 4 had excluded. To keep that trial safe it uses **one
+  Lean worker** in practice: a `lean` process (about 6.5 GB) starts only when `MemAvailable` ≥ 14.5 GB, so ≥ 8 GB stays
+  available; 2 workers is a ceiling, not a target;
+- the Rust `humaneval-rs` harness `scripts/rust_humaneval_harness.py` was built and its `todo!()` control compiled with
+  cargo on CPU; the GPU seed-generation step `scripts/rust_seed_generation.py` is written with `--dry-run` and **not
+  run** (it needs its own go, P-B6).
+No GPU, no lease, no Ollama call, no model inference and no training were used for any of this.
 
 ## 0. Summary
 
 | Part | Lean 4 | Rust |
 |---|---|---|
 | **A. GWAYA verifier**: guard false-VERIFIED ≤ 20 %, `1000·false ≤ 200·VERIFIED`, floor 40 VERIFIED | miniF2F-test, 244 frozen statements. In-loop check: "elaborates without error". Hidden verdict: the five Lean proof gates (§3.1). Prover: `jepa-leanlm:latest` (Option B). **Main risk: coverage.** The floor may not be reachable (§3.4). | MultiPL-E `humaneval-rs`, 155 tasks. VERIFIED: compiles and passes the visible assert. Hidden verdict: the full MultiPL-E test. Model: `qwen2.5-coder:7b-instruct`. Verus runs as a reported-only arm. |
-| **B. JEPA-X² DPO judge**: v4 rule **and** error guard E1: false-accepts among the judge's top 10 % ≤ 20 % (proposal, §4.3) | Local data is plentiful: 42,698 kernel-verified pairs. A static upper bound of 2,708 / 156 / 160 eligible file groups (train / eval / holdout corpus splits). Near-misses come from deterministic mutations labelled by the Lean kernel. **None built yet: CPU kernel time, ~1.3–2.6 h.** | Verus: 40 tasks in total; 32 have candidates, 26 have a length window (92 items, length AUROC 0.499). This is too few for train + held-out. `mbpp-rs` has 354 tasks but **no reference solutions**: 0 tasks have candidates today. Valid seeds need model generations (a separate GPU step) or hand translation. |
+| **B. JEPA-X² DPO judge**: v4 rule only. Error measure E1 (false-accepts among the judge's top 10 %, bar 20 %) is **reported only** (owner, 23 Dec; §4.3) | Local data is plentiful: 42,698 kernel-verified pairs. A static upper bound of 2,708 / 156 / 160 eligible file groups (train / eval / holdout corpus splits). Near-misses come from deterministic mutations labelled by the Lean kernel. **Builder written; kernel labelling started 23 Dec on CPU (one worker, 6 h cap; amendment above).** | Verus: 40 tasks in total; 32 have candidates, 26 have a length window (92 items, length AUROC 0.499). This is too few for train + held-out. `mbpp-rs` has 354 tasks but **no reference solutions**: 0 tasks have candidates today. Valid seeds need model generations (a separate GPU step) or hand translation. |
 | T4 estimate, +25 % margin | A ≈ 2.5–4.5 h; B ≈ 2.5 h | A ≈ 0.75 h; B ≈ 2.4 h, plus ≈ 2 h of seed generation |
 
 ## 1. What exists locally (found 23 Dec, version commands only)
@@ -298,11 +317,14 @@ Probability of reaching the floor, P(VERIFIED ≥ 40), Binomial:
    - Corpus `eval` + `holdout` → held-out.
    - The corpus split is file-disjoint and statement-disjoint (asserted on 20 Dec), so cluster, file and statement
      disjointness is inherited, not re-derived.
-   - **Targets:** held-out **64** clusters (floor 48) **and at least 400 held-out items**; inner-val ≥ 16 clusters and
+   - **Targets:** held-out **64** clusters (floor 48) **and a target of 400 held-out items**; inner-val ≥ 16 clusters and
      ≥ 60 positives; train ≥ 40 clusters. The train target is about 640 pairs, about 1.6 epochs of 400 steps.
-   - **Why 400 items.** The E1 guard (§4.3) needs `round(0.10 × N) ≥ 40`. At v4's item density (about 7.2 items per
-     held-out cluster after the windows), 48 clusters give about 346 items, so A = 35 and E1 would be INCONCLUSIVE
-     whatever the judge does. 64 clusters give about 460 items, so A ≈ 46. If the windows leave fewer than 400
+   - **Why 400 items (a target, not a floor; 23 Dec decision 1).** E1 is now reported only, and the build never fails
+     for having fewer than 400 held-out items. The 400-item target only makes E1 estimable (`A ≥ 40`); below it, E1 is
+     reported as "not estimable". The original reasoning follows. The E1 guard (§4.3) needs
+     `round(0.10 × N) ≥ 40`. At v4's item density (about 7.2 items per held-out cluster after the windows), 48
+     clusters give about 346 items, so A = 35 and E1 would be INCONCLUSIVE whatever the judge does.
+     64 clusters give about 460 items, so A ≈ 46. If the windows leave fewer than 400
      items, the builder takes more held-out clusters from the 294 eligible non-Mathlib eval + holdout groups, in the
      same seeded order, before any score is seen.
 3. **Candidates (no model).**
@@ -360,9 +382,10 @@ candidates × 1.8 s) ≈ **2.5 h on one worker, ~1.3 h on two**.
   - Positive variants must also be added (rename, reflow, equivalent expressions; labelled by Verus): today the window
     gives k ≤ 2 for 25 of 26 clusters.
   - Writing ≥ 44 specs is human (or coding-session) work, not CPU minutes.
-  - The E1 floor (A ≥ 40) also needs **≥ 400 held-out items**. At about 3.5 items per windowed Verus cluster today, that
+  - The E1 target (A ≥ 40, reported only since 23 Dec) also needs **≥ 400 held-out items**.
+    At about 3.5 items per windowed Verus cluster today, that
     would take more than 100 held-out Verus clusters unless positive variants raise k, so R-V alone is unlikely to
-    reach the E1 floor.
+    reach the E1 target.
 - **R-M: `mbpp-rs` with a test oracle (recommended main source).**
   - 354 tasks, all with ≥ 3 asserts. A label is the full `main` test (compile + run).
   - **Valid seeds do not exist locally.** They need either:
@@ -376,7 +399,7 @@ candidates × 1.8 s) ≈ **2.5 h on one worker, ~1.3 h on two**.
   - `rustc`-error negatives are capped at 25 % per split.
   - Leakage groups as in the v3 builder: function name, exact string, prompt and code Jaccard ≥ 0.70. MBPP contains
     near-duplicates.
-  - **Held-out size:** at least 400 items (for E1), and a target of 64 clusters.
+  - **Held-out size:** a target of 400 items (so that E1 is estimable; not a floor since 23 Dec) and of 64 clusters.
   - **Reachable: 354 tasks; 0 with candidates today.** The number of mixed clusters is unknown until seeds exist. With
     the 24-task base pass rate of about 0.8, 150–250 is plausible, which is enough for train 40 / val 16 / held-out 64.
 - **R-C: local crates** (rusty-SUNDIALS, fenris-cmrr). Functions with unit tests and test-killed mutants. Weaker oracle
@@ -403,7 +426,9 @@ candidates × 1.8 s) ≈ **2.5 h on one worker, ~1.3 h on two**.
   - **Seeds 2 and 3:** gain > 0.
   - The paired cluster bootstrap uses 10,000 draws. The size floors are the gate's and the frozen mixed-cluster count.
 
-**The owner's 20 % bar: which "error" (proposal; the owner decides before the merge).**
+**The owner's 20 % bar: which "error".** **Decided 23 Dec (decision 1): E1 is reported only, never gating; the gate is
+the v4 relative rule above and nothing else.** The analysis below is kept as the record of how E1 was chosen as the
+reported measure.
 
 The judge's score is the mean log-probability of the candidate given the prompt. That depends on the prompt, so one
 global threshold carried from inner-val to the held-out set is fragile. A definition must:
@@ -421,16 +446,17 @@ results; nothing is relabelled):
 | E3: top-1 per cluster is invalid | about 50 % | 3/48 / **2/48** / 13/48 | 1/36 / **2/36** / 11/36 | Q 5, 2; Bio 1, 0 | The **base model already has ≤ 6 % error**, so this does not discriminate. Reported only. |
 | E4: pairwise error, 1 − AUROC ≤ 20 % (AUROC ≥ 0.80) | 50 % | 0.711 | 0.740 | 0.68–0.75 | Much stricter than v4. |
 
-**Proposal: E1, the judge's false-accept rate in its top decile.**
+**E1, the judge's false-accept rate in its top decile (reported only since 23 Dec).**
 - **Definition.** Rank all held-out items by adapter score: stable sort on the frozen item order, ties at the cut by that
-  order. The judge "accepts" the top `A = round(0.10 × N)`. The guard is
-  **`1000 × false_accepts ≤ 200 × A`**, evaluated on **seed 1**.
-- **Floor.** `A ≥ 40` (§2), which needs **N ≥ 400 held-out items**. With `A < 40` the guard is INCONCLUSIVE. That is
-  why §4.1 and §4.2 set an item floor of 400 as well as the cluster targets.
+  order. The judge "accepts" the top `A = round(0.10 × N)`. The reported comparison is
+  **`1000 × false_accepts ≤ 200 × A`** on **seed 1** ("under the 20 % bar" or not). It never changes the verdict.
+- **Estimability.** `A ≥ 40` (§2), which needs **N ≥ 400 held-out items**. With `A < 40`, E1 is reported as "not
+  estimable" next to its raw count. §4.1 and §4.2 keep 400 items as a target, not as a floor.
   - At v4's density (about 7.2 items per cluster), 64 clusters give N ≈ 460 and A ≈ 46.
   - With full windows (16 items per cluster), N can reach 1,024 and A ≈ 102.
-- **Reported, never gating:** E1 for seeds 2 and 3, a cluster-bootstrap CI for E1, E1 for base and for length-only,
-  E2 to E4, and E1 rescaled to a deployment prevalence of 20 % valid (held-out prevalence is 50 % by construction,
+- **Reported, never gating:** E1 on seed 1 (the bar comparison above), E1 for seeds 2 and 3, a cluster-bootstrap CI
+  for E1, E1 for base and for length-only, E2 to E4, and E1 rescaled to a deployment prevalence of 20 % valid
+  (held-out prevalence is 50 % by construction,
   and a lower prevalence raises the false-accept rate).
 
 **Why E1.**
@@ -439,7 +465,7 @@ results; nothing is relabelled):
 - It needs no threshold carried from inner-val.
 - On v4 it sits at the bar for Quantum (7/35, exactly 20.0 %, passes) and below it for Bio.
 
-**What the owner should weigh.**
+**What the owner weighed (before decision 1).**
 - **Not purely "plus modeste."** ANDed with the v4 rule, E1 adds a condition. Under it, v4 Quantum seed 1 would pass
   exactly at the bar. v4 Bio would have been **INCONCLUSIVE on the guard** (A = 27 < 40), because 270 items are too few.
 - **Alternatives.**
@@ -450,10 +476,13 @@ results; nothing is relabelled):
 
 | Verdict | Rule |
 |---|---|
-| **MET** | v4 relative rule met **and** E1 guard met on seed 1 (A ≥ 40, `1000·false ≤ 200·A`) |
-| **NOT_MET** | All three seeds scored, size floors and A ≥ 40 met, and the relative rule or the E1 guard fails |
-| **INCONCLUSIVE** | A seed has no held-out receipt, or the gate's size floors fail, or A < 40 (by design, any held-out set with N < 400 items) |
+| **MET** | v4 relative rule met (seed 1 and seeds 2, 3 as in §4.3) |
+| **NOT_MET** | All three seeds scored, the gate's size floors met, and the v4 relative rule fails |
+| **INCONCLUSIVE** | A seed has no held-out receipt, or the gate's size floors fail |
 | **ABORTED** | The run stopped before all three seeds were trained and scored |
+
+E1 never enters this table (23 Dec, decision 1). It is reported next to the verdict: on seed 1, the bar comparison
+`1000·false ≤ 200·A` when `A ≥ 40`, or "E1 not estimable" with the raw count when `A < 40`.
 
 Lean and Rust are decided separately. The Rust Verus stratum never changes the Rust verdict.
 
@@ -503,7 +532,8 @@ Lean and Rust are decided separately. The Rust Verus stratum never changes the R
 **A MET in part B (per domain) would mean:**
 - On cluster-disjoint held-out tasks where length carries no signal, the DPO adapter ranks oracle-valid Lean proofs
   (kernel) or Rust functions (tests) above near-misses better than the base model and length-only, by the v4 margin.
-- Its top-decile picks are invalid in ≤ 20 % of cases (E1, seed 1).
+- It would **not** by itself mean that its top-decile picks are invalid in ≤ 20 % of cases: E1 is reported next to the
+  verdict, not implied by it (23 Dec, decision 1).
 
 **It would not mean:**
 - Not a deployment, and no adapter is registered.
@@ -549,22 +579,22 @@ data, did not meet the registered rule.
   §4.1, step 6.
 - P-B4: token-length filter under `refuse_truncation=True`.
 - P-B5: `dpo_v4_run.py` gets a `--data lean_v1 | rust_v1` mode (or a thin runner) that checks the new manifests, plus
-  E1 computed from `item_scores` in the final verdict. It is reviewed before any GPU job, and `--need-mib` is calibrated
+  E1 computed from `item_scores` in the report (reported only, outside the verdict). It is reviewed before any GPU
+  job, and `--need-mib` is calibrated
   on the first job.
 - P-B6: Rust seeds: an owner go for the generation step (R-M), or the new Verus tasks (R-V).
 - P-B7: the Rust B builder (`candidates_rust_v1`) with the same tests as P-B1.
 
 ## 8. Choices for the owner before the merge
 
-1. **Judge error:** E1 at the top 10 %, ANDed with the v4 rule (proposed), or E1 reported only (more modest), or another
-   definition from §4.3.
+1. **Judge error: DECIDED 23 Dec** — E1 (top 10 %) is reported only, never gating; the gate is the v4 rule only.
 2. **Lean A coverage:** add the corpus-holdout stratum if the pilot projects P(VERIFIED ≥ 40) < 0.8, or accept the
    INCONCLUSIVE risk.
 3. **Rust B source:** R-M with model-generated seeds (proposed; needs its own GPU go), R-V with ≥ 44 new Verus tasks, or
    both. Also: whether the 26 Verus clusters stay a reported stratum or become the gating held-out set.
-4. **Held-out targets:** Lean 64 clusters (floor 48); Rust 64 (floor 36, the Bio precedent). In both domains, also at
-   least **400 held-out items**, which the E1 floor needs (§4.3). Without the item floor, E1 is INCONCLUSIVE at v4
-   density.
+4. **Held-out targets:** Lean 64 clusters (floor 48); Rust 64 (floor 36, the Bio precedent). In both domains, also a
+   **target** of 400 held-out items so that E1 is estimable (§4.3). Since decision 1 this is not a floor: below it, E1
+   is reported as not estimable and the verdict is unaffected.
 5. **Rust A:** visible-only VERIFIED (proposed), or wait for a Rust judge A.
 6. **Lean A, meaning of VERIFIED.** The brief says "VERIFIED = passes the domain oracle (Lean kernel check)". Two
    readings:
@@ -590,4 +620,5 @@ data, did not meet the registered rule.
 - **Lean VERIFIED is the naive in-loop check (reading (i) of §8, choice 6).** This differs from the literal brief and is
   left to the owner.
 - **E1 was chosen after looking at v4 scores.** That is unavoidable for a definition the owner asked for after v4. It is
-  disclosed, and E1 is not applied to v4's verdicts.
+  disclosed, and E1 is not applied to v4's verdicts. Since the owner's decision of 23 Dec it is reported only, so this
+  choice can no longer change any verdict.

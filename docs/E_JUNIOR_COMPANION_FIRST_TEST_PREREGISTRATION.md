@@ -153,3 +153,39 @@ The measurement (run 20261223T161119) reproduced both judges' inner-validation A
 
 ## Amendment 3 (23 Dec 2026, before any run)
 Owner decision: **launch the test one domain at a time** (quantum, then bio), each scored once with its own sealed receipt (`--domain quantum|bio`). Rules, calibrations (precision 0.60, Amendment 2), guard and metrics unchanged; the overall figures are the union of the two receipts.
+
+## Amendment 4 (23 Dec 2026, written 21:05–21:20 UTC; after the first quantum run, before the bio run and before the second quantum run)
+
+The first quantum run is done and stays scored under the rules above. Receipt `junior_first_test_quantum.json` (sha256 `e23b0bce…`): **FAIL**. The junior handled 15 of 40 requests, 13 correct (JACS 0.325) and 2 wrong (false-accept 13.3 % > 10 %). 25 requests escalated because GWAYA rejected every candidate, and the judge (p060) never vetoed. This verdict is **not** relabelled.
+
+**Diagnosis.** That run generated with `num_predict` 512, the v3b/stage A loop's own limit. 91 of 155 generation calls stopped on the length limit. 88 of those were in the 25 escalated requests, and in 12 requests every draw was cut. Truncated code is code that GWAYA rejects.
+
+The owner's decisions below apply to the bio run and to every later run, including a second quantum run.
+
+1. **Modest thresholds** (owner, ~20:50 UTC: « seuils plus modestes, considérant que même traité avec erreur c'est utile pour le senior frontier »). A wrong but correctable junior answer still helps the frontier. Each junior answer gets one of three classes:
+   * **CORRECT**: passes the hidden verdict, i.e. all hidden asserts together, as before.
+   * **CORRECTABLE**: fails the hidden verdict, but passes the visible assert *and* at least 50 % of the hidden asserts, each hidden assert run alone in the same GWAYA sandbox call (`e15_gate.gate(code, [assert], setup, 10 s, 2048 MB, audit on)`). The visible assert is one of the hidden asserts in all 80 tasks, so it counts toward the 50 %: with 7 asserts, 4 must pass. The test is in integers: 2 × passed ≥ number of asserts.
+   * **WRONG**: everything else. An answer with no per-assert data also counts as WRONG (fail closed).
+
+   **New decision rule.** PASS iff (correct + correctable) / n ≥ 0.20 **and** wrong / junior answers ≤ 0.20, with ≥ 10 junior answers; otherwise FAIL, and fewer than 10 junior answers gives INCONCLUSIVE. The comparisons use exact fractions. The original figures (JACS, false-accept) and the original rule's decision are still reported, as `decision_original_rule`. The per-assert split runs on CPU, after every GPU phase, for junior answers only.
+2. **Judge precision per domain** (owner, ~20:50 UTC: « augmente le juge à 80 % pour les prochains »; then ~21:00 UTC: 0.80 is too high for the bio judge, so bio uses 0.70). The thresholds come from the same sealed inner-validation scores of measurement run `run_20261223T161119` (CPU, `scripts/junior_recalibrate_judges.py --target 0.80` and `--target 0.70`, which refuses to overwrite). The runner's default is `--calibration-tag quantum=p080,bio=p070`.
+
+   | receipt | status | threshold | accepted / items | precision | receipt sha256 |
+   |---|---|---|---|---|---|
+   | `junior_judge_calibration_quantum_p080.json` | **CALIBRATED** (used) | −3.058 | 28 / 126 | 0.821 | `96b2b5ad99e7a301b2d2a546e890bea6931bb6170ed74caa40fb5bf48519716d` |
+   | `junior_judge_calibration_bio_p070.json` | **CALIBRATED** (used) | −5.620 | 34 / 88 | 0.706 | `f2dd23bc4e639a1f5a5fe9daf8272a8e95774ac01cbf59322c7f2515a5adce5c` |
+   | `junior_judge_calibration_bio_p080.json` | UNCALIBRATED (not used) | – | – | – | `7864d1d173bd46727e6aa9d747463244911712fd5aee07618274b83bf5261cd4` |
+   | `junior_judge_calibration_quantum_p070.json` | CALIBRATED (not used) | −4.153 | 61 / 126 | 0.705 | `71e40729ac91d74be81ff4d3348cba147bcd5674f92e9eeb151c8e5f7a2c56af` |
+
+   The bio judge is calibrated, so the Amendment 1 fallback (GWAYA alone for an uncalibrated bio judge) does not trigger. The code is kept as the fallback.
+3. **Generation limit** (owner: first 1024 at ~20:50 UTC, then ~21:10 UTC « améliore la limite »: **2048**). `num_predict` is 2048 for the bio run and later runs; the runner option is `--num-predict`, default 2048. Context stays 4096, and prompts are at most about 350 tokens. Nothing else in the request changes: `think: false`, seeds, temperatures and the loop are as before. The first quantum run used 512. Each receipt now records, per domain, the number of generation calls, of length stops, and of requests where every draw was cut, so we can see whether 2048 is enough.
+4. **Second quantum run** (owner, ~21:10 UTC: « refais plus tard les tests quantiques »). A new, separate run, scored once, with its own receipt `junior_first_test_quantum_run2.json` (`--run-tag run2`). It runs under the rules of this amendment: three classes, modest rule, judge p080, num_predict 2048. The first quantum receipt and its FAIL stay as they are. It starts after the bio run, only when the shared GPU lease is free and no Ollama model is resident. It never preempts the Lean/Rust chain. Hard stop: start + 2 h. Give-up time: 25 Dec 06:00 UTC.
+5. **A run that never started writes no receipt.** If nothing was generated in the first batch (lease refused, foreign model or VRAM floor at the start), the runner writes no receipt and exits 75. The launcher may then wait and retry, as the T4 measurement harness does. A run that generated anything is scored once, as before.
+
+**Reported only, no verdict change: the first quantum run under the three classes.** The per-assert split was recomputed on CPU from the code of the 15 junior answers in the receipt, in the same sandbox. The 13 CORRECT answers pass every assert, and the whole-set re-check agrees.
+* `jq_swap_test_p0` passes the visible assert and 3 of 6 hidden asserts: **CORRECTABLE**.
+* `jq_depolarized_bloch` passes the visible assert but only 2 of 6 hidden asserts: **WRONG**.
+* Split: 13 / 1 / 1. Useful 14 / 40 = 0.35, wrong 1 / 15 = 6.7 %. That would pass the Amendment 4 rule.
+* This is information only. That run was registered under the original rule, generated with 512 and used the p060 judge, and its verdict stays **FAIL**.
+
+**Known effect, unchanged by this amendment.** The judge's serving cap of 512 tokens (judge prompt + code) is unchanged. With `num_predict` 2048, longer candidates can now reach a *calibrated* judge. Such a candidate is refused, gets score −∞, is vetoed, and escalates. The receipt counts these under `judge_refusals`.

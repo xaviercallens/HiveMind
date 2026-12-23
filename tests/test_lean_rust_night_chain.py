@@ -130,6 +130,7 @@ def test_order_and_completion(tmp_path: Path) -> None:
     assert len(leases) == 6  # every T4 sub-step under the shared lease; CPU ones not
     st = json.loads(paths.state.read_text())["steps"]
     assert all(v["status"] == "DONE" for v in st.values())
+    assert (paths.out / "CHAIN_FINISHED").is_file()
     calls.clear()
     assert chain.run() == 0 and calls == []  # idempotent
 

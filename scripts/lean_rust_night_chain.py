@@ -359,6 +359,8 @@ class Chain:
             else:
                 self.mark(step, "DONE")
         self.log("chain finished: " + json.dumps({k: v["status"] for k, v in self.state["steps"].items()}))
+        if list(steps) == list(STEPS):
+            (self.p.out / "CHAIN_FINISHED").write_text(iso(datetime.now(UTC)) + "\n", encoding="utf-8")
         return 0
 
 

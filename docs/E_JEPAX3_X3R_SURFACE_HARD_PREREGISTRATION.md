@@ -32,8 +32,9 @@ tell an oracle-equivalence effect from a surface effect. They are hypotheses abo
 
 - **(a) The evaluation could be solved by counting gates.** Each circuit is stored twice, as OpenQASM text and as Qiskit-Python text.
   The protocol counts any other rendering of the query's class as a hit, and the other-language twin of the same circuit is one of
-  them. The twin has the same gate multiset once the QASM spellings `u3` and `cu1` are mapped to `u` and `cp`. Transpilations to the
-  same basis at different optimisation levels also have near-identical multisets. Gate counting therefore reached R@1 = 0.680 on
+  them. G0'' used gate names literally. For the `ibm` and `rot_cx` bases, and for most rewrites, the twin's literal multiset is
+  already identical; only `u`/`u3` and `cp`/`cu1` are spelled differently in the two languages. Transpilations to the same basis at
+  different optimisation levels also have near-identical multisets. Gate counting therefore reached R@1 = 0.680 on
   validation, about four times the trained encoders (0.17 on test; different splits, so this is an indication only).
 - **(b) Half of arm A's positives were wrong-world.** `ARM_A_FAMILY_PROB = 0.5` in `scripts/jepax3_x32_trainer.py`: with probability
   0.5 the positive was a rendering of *another* class of the same family instance, at loss weight 0.3. That family instance shares
@@ -69,6 +70,8 @@ tell an oracle-equivalence effect from a surface effect. They are hypotheses abo
   - then, the smallest sha256 of the two `(class_id, circuit, lang)` keys.
 
   Matching the lengths removes the length shortcut. Classes without a surface-hard pair are left out of evaluation.
+- **Where hard negatives act.** The trainer's loss is prediction plus SIGReg, with no negatives, as in X3-2. Hard negatives
+  therefore act only through the evaluation gallery. They are not used in training.
 - **Evaluation (per-query gallery).** Each of the two designated renderings is a query.
   - Its gallery is its partner, **plus every kept rendering of every other class** in the split, hard negatives included. That is
     about 2,500 candidates, so chance is about 0.0004.
@@ -93,11 +96,13 @@ are identical to the G0'' receipt: train 2,112 classes and 40,789 renderings, va
 | designated pairs: \|ln length ratio\| median / p90 | 0.008 / 0.28 | 0.005 / 0.28 | 0.007 / 0.25 |
 | designated pairs: QASM+Python / same language | 835 / 1,143 | 63 / 57 | 50 / 62 |
 
-- **What drops out.** `qft-5` has no surface-hard pair in val or test, because its transpiled renderings exceed 512 tokens. Two
-  `qft-4` train classes also have none. Test has no `stabilizer-2`, which A4 removed. Every remaining kind × n has 8 classes in val
+- **What drops out.** `qft-5` has no surface-hard pair in any split. Before A3, each of its val classes has 20 renderings, including
+  `ibm`/`u_cz`/`rot_cx` transpilations at O0 and O1. After A3 (> 512 tokens excluded), only the four rewrites remain (`source`,
+  `id_hzh`, `id_two_qubit`, `id_reorder`). They share one gate set, so no pair reaches cosine ≤ 0.5. Counted on the existing views,
+  but not stored in the receipt. Two `qft-4` train classes also have no pair. Test has no `stabilizer-2`, which A4 removed. Every remaining kind × n has 8 classes in val
   and in test. Both evaluation splits stay above the 96-class floor (120 and 112).
-- **Threshold sensitivity.** The number of classes with a pair is the same for every cutoff from 0.3 to 0.7 (val 120, test 112), so
-  the 0.5 threshold is not a tuned value.
+- **Threshold sensitivity** (exploratory, computed during drafting, not in the receipt). The number of classes with a pair is the
+  same for every cutoff from 0.3 to 0.7 (val 120, test 112), so the 0.5 threshold is not a tuned value.
 - **Most frequent designated provenance pairs (val).** `id_hzh+rot_cx-O1` 20, `ibm-O1+u_cz-O1` 15, `ibm-O0+u_cz-O1` 13,
   `id_two_qubit+rot_cx-O1` 9.
 
@@ -117,7 +122,9 @@ negative has cos ≥ 0.95 and a length within ± 10 %.
 - its gate-multiset cosine to the anchor is ≤ 0.5;
 - its length is within a factor 1.25 of the true partner.
 
-3,955 of 3,956 anchors have at least one such partner (median 131 candidates, p10 53), and 3,930 have one in the same family.
+3,955 of 3,956 anchors have at least one such partner (median 131 candidates, p10 53), and 3,930 have one in the same family. This
+count covers only the 3,956 designated-pair anchors. The A' sampler draws from all 278,171 surface-hard train pairs, so the supply over
+that space is computed at X3R-0, before X3R-1.
 
 **Conclusion: the existing X3-1 data supports the design without any generator change.** There is one exception, the test split; see
 §2.3.
@@ -134,8 +141,11 @@ should not.
 are reproduced identically.
 
 To check this, the train and val rows of the new `views.jsonl` must hash to the same value as the old ones; the check is part of
-X3R-0. The `seen[n]` deduplication still guarantees that no new test unitary equals a train or val unitary. Expected yield: about 112
-evaluable test classes (16 families × 8 classes, minus `qft-5`), above the 96 floor. If fewer than 96 test classes have a designated
+X3R-0. The `seen[n]` deduplication still guarantees that no new test unitary equals a train or val unitary. Core circuits are a separate
+matter. A4's `COLLISION_CORES` is hard-coded to v6 and v7, so the X3-1 core-collision check must be re-run for every v8 core against
+all train and val cores. A colliding v8 family is dropped from test by the A4 rule. Expected yield: **112 to 120** evaluable test
+classes, which is 15 kind × n families (all but `qft-5`) × 8 classes, minus any family dropped for a collision. That is above the 96
+floor. If fewer than 96 test classes have a designated
 pair, the verdict is NOT RUN.
 
 The old v7 test split is then retired and never scored again. Re-using v7 instead is possible, but the owner has to choose it, and it
@@ -221,13 +231,13 @@ The statistics are those of E17 §4.6:
 | **G2' surface** | R@1(A') − R@1(best surface baseline on the **same test split**) **> 0** with 95 % CI lower bound **> 0**. The best baseline is the one with the highest test R@1 among B1, B2, B2-literal, B4 and B5, chosen on test because the comparison is on test; B3 is excluded because it is bounded separately |
 | G3 no collapse | RankMe(A') ≥ 0.5 × RankMe(C') |
 | G4 consistency | R@1(A') − R@1(C') > 0 for each of the 3 seeds |
-| Floor | max(R@1(A'), R@1(C')) ≥ 0.05, about 120 times chance |
+| Floor | max(R@1(A'), R@1(C')) ≥ 0.05, about 120 times chance. The floor only decides whether G1' can be read; it never turns a G2' failure into anything other than NOT_MET |
 
 | Verdict | Rule |
 |---|---|
 | **MET** | G0''' holds, G1' to G4 hold, and the floor holds |
-| **NOT_MET** | G0''' holds, the floor holds, and G1' or G2' fails |
-| **INCONCLUSIVE** | G1' and G2' hold but G3 or G4 fails; **or** the floor fails (both arms near chance: the instrument cannot discriminate, and that is not evidence against H1) |
+| **NOT_MET** | G0''' holds and G2' fails (whatever the floor); **or** G0''' and the floor hold and G1' fails |
+| **INCONCLUSIVE** | G1' and G2' hold but G3 or G4 fails; **or** G2' holds while the floor fails (A' − C' is then reported but not read) |
 | **NOT RUN** | G0''' fails, a precondition in §7 is missing, or the budget probe falls below the step floor |
 
 - The untrained encoder's R@1 is reported. If R@1(A') does not exceed it, this is stated next to the verdict; it is not an extra gate.
@@ -259,7 +269,8 @@ GCP cost is about zero, because the GPU is the local T4 of the running VM, so th
 1. **Retrieval:** checkpoint selection on validation and the test scoring use `surface_hard_retrieval` with the designated pairs from
    the X3R-0 receipt. The X3-2 protocol is computed only as a secondary measure.
 2. **Arm A' sampler:** surface-hard positives only (cos ≤ 0.5), with no family edge.
-3. **Arm C' sampler:** as in §4, sharing A''s random stream for the anchor and the true partner.
+3. **Arm C' sampler:** as in §4, sharing A''s random stream for the anchor and the true partner. **Both arms use one anchor set:**
+   any (anchor, partner) draw that has no C' candidate is redrawn in both A' and C'. The size of the excluded set is reported.
 4. **Arms:** drop B, and add scoring of the untrained (step-0) encoder per seed.
 5. **Surface baselines B1–B5** computed on the test split inside the scoring step, after the checkpoints are frozen. They enter the
    bootstrap for G2'.
@@ -269,7 +280,8 @@ GCP cost is about zero, because the GPU is the local T4 of the running VM, so th
    - `--device` defaults to `cuda:0`;
    - the X3-0 precondition must accept only the complete receipt;
    - an X3R-0 receipt check (G0''' pass, views and tokenizer hashes bound) is added, like `jepax3_g0pp.py --check`.
-8. **The fresh v8 test split** (§2.3) or the owner's explicit choice to re-use v7.
+8. **The fresh v8 test split** (§2.3) or the owner's explicit choice to re-use v7. For v8, the core-collision check is re-run against
+   all train and val cores, with the A4 drop rule.
 9. **Repository rules:** no chained `.eval()`, and no `CUDA_VISIBLE_DEVICES` set at import time.
 
 ## 8. What a pass would and would not mean
@@ -297,8 +309,9 @@ or does not beat interaction counting. It would **not** refute the theorem (limi
 1. **Adversarial selection against B2.** The positives are selected to defeat gate-multiset counting. Baselines that were not used in
    the selection (B1, B4, B5) are the honest surface check. A surface feature that none of B1–B5 captures could still help an
    encoder.
-2. **A harder task.** On the easy protocol, X3-2's arm A reached R@1 0.17. The surface-hard protocol may put both arms near chance;
-   the floor rule makes that INCONCLUSIVE, not NOT_MET.
+2. **A harder task.** On the easy protocol, X3-2's arm A reached R@1 0.17. The surface-hard protocol may put both arms near chance.
+   The task can still be solved from text, since interaction counting (B5) reaches 0.173 on val. An encoder near chance therefore
+   fails G2', and the verdict is NOT_MET. The floor only stops the A' − C' difference from being read.
 3. **The views come from one generator.** Rewrites and transpilations of one source circuit share structure, especially the qubit
    interaction pattern; this is why B5 is included.
 4. **The same encoder, budget and seeds as X3-2.** No tuning was done for X3R.

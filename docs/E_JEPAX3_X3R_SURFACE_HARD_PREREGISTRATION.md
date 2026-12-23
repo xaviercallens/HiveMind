@@ -227,11 +227,11 @@ The statistics are those of E17 §4.6:
 | Gate | Condition |
 |---|---|
 | G0''' data | §3 holds (computed: PASS on the existing val), and the test split has ≥ 96 evaluable classes |
-| **G1' primary** | R@1(A') − R@1(C') **≥ +0.02** and 95 % CI lower bound **> 0** |
+| **G1' primary** | R@1(A') − R@1(C') **≥ +0.01** and 95 % CI lower bound **> 0** |
 | **G2' surface** | R@1(A') − R@1(best surface baseline on the **same test split**) **> 0** with 95 % CI lower bound **> 0**. The best baseline is the one with the highest test R@1 among B1, B2, B2-literal, B4 and B5, chosen on test because the comparison is on test; B3 is excluded because it is bounded separately |
-| G3 no collapse | RankMe(A') ≥ 0.5 × RankMe(C') |
+| G3 no collapse | RankMe(A') ≥ 0.4 × RankMe(C') |
 | G4 consistency | R@1(A') − R@1(C') > 0 for each of the 3 seeds |
-| Floor | max(R@1(A'), R@1(C')) ≥ 0.05, about 120 times chance. The floor only decides whether G1' can be read; it never turns a G2' failure into anything other than NOT_MET |
+| Floor | max(R@1(A'), R@1(C')) ≥ 0.03, about 70 times chance. The floor only decides whether G1' can be read; it never turns a G2' failure into anything other than NOT_MET |
 
 | Verdict | Rule |
 |---|---|
@@ -274,7 +274,7 @@ GCP cost is about zero, because the GPU is the local T4 of the running VM, so th
 4. **Arms:** drop B, and add scoring of the untrained (step-0) encoder per seed.
 5. **Surface baselines B1–B5** computed on the test split inside the scoring step, after the checkpoints are frozen. They enter the
    bootstrap for G2'.
-6. **Gate constants:** G1' 0.02, G2' > 0, G3 0.5 × C', G4 versus C', floor 0.05. The receipt must embed the SHA-256 of the X3R-0
+6. **Gate constants:** G1' 0.01, G2' > 0, G3 0.4 × C', G4 versus C', floor 0.03. The receipt must embed the SHA-256 of the X3R-0
    receipt and of this file.
 7. **Launcher checks** (follow-ups from X3-2):
    - `--device` defaults to `cuda:0`;
@@ -299,7 +299,7 @@ GCP cost is about zero, because the GPU is the local T4 of the running VM, so th
   independent;
 - that X3-2 was MET: it stays NOT_MET.
 
-The margin (+0.02) is deliberately modest, as the owner asked. A pass shows that an effect exists, not that it is large.
+The margin (+0.01) is deliberately modest, as the owner asked (decision of 23 Dec 2026, which also lowered the floor to 0.03 and the no-collapse ratio to 0.4). A pass shows that an effect exists, not that it is large.
 
 **A NOT_MET would mean:** at this scale and budget, oracle equivalence adds nothing measurable over surface-matched wrong-world pairing,
 or does not beat interaction counting. It would **not** refute the theorem (limitation 4 of E17 §8).
@@ -321,3 +321,10 @@ or does not beat interaction counting. It would **not** refute the theorem (limi
 ## 10. Amendments
 
 None.
+
+## Owner decisions (23 Dec 2026, before registration)
+The owner validated the three open choices: fresh test families (v8), the C' control as defined in §4, and dropping arm B. He asked for
+modest thresholds: G1' margin +0.01 (was +0.02), floor 0.03 (was 0.05), no-collapse ratio 0.4 (was 0.5). Unchanged: every CI lower bound
+> 0, the surface gate G2' (A' must beat the best surface baseline on the same test split), the sign rule on 3 seeds, and G0''' (≤ 0.30),
+which was computed once on validation before this change and is not re-read.
+

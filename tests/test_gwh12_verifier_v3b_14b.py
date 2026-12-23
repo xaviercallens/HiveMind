@@ -194,12 +194,18 @@ def mock_gpu(total_free=14_912, per_layer=200, n_layers=41, kv=700, thinking=0):
 
 def test_probe_keeps_the_floor():
     try_load, calls = mock_gpu(per_layer=240)  # 41 layers would leave 14912 - 9840 - 700 = 4372 < 4600
-    unloads = []
-    n, log = v3b.probe_num_gpu(try_load, lambda: unloads.append(1), (24, 28, 32, 36, 38, 40, 41), False)
+    n, log = v3b.probe_num_gpu(try_load, lambda: None, (24, 28, 32, 36, 38, 40, 41), False)
     free_at = lambda k: 14_912 - k * 240 - 700  # noqa: E731
-    assert free_at(n) >= 4300 + v3b.PROBE_MARGIN_MIB and n == 38
-    assert all(free_at(c) >= 4300 for c in calls)  # predicted breaches are never loaded: the floor holds at every step
+    assert n == 40 and free_at(40) >= 4300 + v3b.PROBE_MARGIN_MIB > free_at(41)  # the largest value that keeps floor + margin
+    assert 41 not in calls and all(free_at(c) >= 4300 for c in calls)  # a predicted breach is never loaded: the floor holds at every step
     assert log[-1].get("skipped")
+
+
+def test_probe_refines_to_the_largest_fitting_layer_count():
+    try_load, calls = mock_gpu(per_layer=270, n_layers=36)  # all 36 layers leave 4492 < 4600; 35 leave 4762
+    n, log = v3b.probe_num_gpu(try_load, lambda: None, (24, 32, 999), False)
+    assert n == 35 and calls == [24, 32, 33, 34, 35]  # 999 and 36 predicted to breach: never loaded
+    assert any("skipped" in e for e in log)
 
 
 def test_probe_full_offload_stops_and_breach_falls_back():
@@ -207,12 +213,11 @@ def test_probe_full_offload_stops_and_breach_falls_back():
     n, log = v3b.probe_num_gpu(try_load, lambda: None, (24, 32, 999), False)
     assert n == 999 and log[-1]["fully_on_gpu"] and calls == [24, 32, 999]
 
-    seq = iter([{"free_min_mib": 9000, "size_mib": 9000, "size_vram_mib": 4800, "thinking_chars": 0},
-                {"free_min_mib": 4000, "size_mib": 9000, "size_vram_mib": 5200, "thinking_chars": 0},  # unexpected breach
-                {"free_min_mib": 9000, "size_mib": 9000, "size_vram_mib": 4800, "thinking_chars": 0}])
+    free = {24: 9000, 25: 4500, 26: 4000}  # unexpected breaches above 24 (the predictor said they fit)
     unloads = []
-    n, log = v3b.probe_num_gpu(lambda k: next(seq), lambda: unloads.append(1), (24, 26), False)
-    assert n == 24 and unloads == [1] and log[1]["breach"] and log[-1]["reload"]
+    n, log = v3b.probe_num_gpu(lambda k: {"free_min_mib": free[k], "size_mib": 9000, "size_vram_mib": 4800 + 200 * (k - 24), "thinking_chars": 0},
+                               lambda: unloads.append(1), (24, 26), False)
+    assert n == 24 and len(unloads) == 2 and log[1]["breach"] and log[2]["breach"] and log[-1]["reload"]
 
 
 def test_probe_fail_closed_and_think_refusal():

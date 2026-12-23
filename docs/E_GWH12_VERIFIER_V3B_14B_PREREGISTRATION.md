@@ -27,7 +27,7 @@ It is not a fresh test of GWAYA as a method (§9).
 
 * All v1, v2 and v3 results, including the v3 per-problem receipt (7b: 114 VERIFIED, 6 false; 3b: 104 VERIFIED, 13 false).
   The thresholds below are copied from v3 unchanged. They were not tuned on any v3b model.
-* The models were chosen by the owner for **recency**. No HumanEval score of them was used in the choice.
+* The models were chosen by the owner for **recency**. No HumanEval score of them appears in the repository or in the owner's messages about this choice.
 * **No output of `qwen3.5:9b`, `qwen3:14b` or `qwen2.5-coder:14b` on HumanEval has been seen.** v3's exploratory 14b arm never ran, so no receipt of it exists.
 * The T4 capacity measurements of 22 and 23 Dec used two fixed non-HumanEval prompts: `merge_intervals` in Python and `is_balanced` in Rust.
   They give only speed and VRAM for `qwen2.5-coder:14b` (§7): 46 layers, 9,461 MiB, 8.0–10.8 tok/s, and a minimum of 5,451 MiB free with nothing else resident.
@@ -51,9 +51,9 @@ It is not a fresh test of GWAYA as a method (§9).
 
 | Arm | Ollama tag | Role | `think` | `num_gpu` |
 |---|---|---|---|---|
-| `qwen3.5_9b` | `qwen3.5:9b` | **GATING** | `false` | probe ladder 24 → 32 → all (999); all layers expected |
-| `qwen3_14b` | `qwen3:14b` | secondary: judged by the guard and reported, **never gating** | `false` | probe ladder 24, 28, 32, 36, 38, 40, 41 |
-| `qwen2.5-coder_14b` | `qwen2.5-coder:14b` | third arm: **reported only**, optional | not sent | probe ladder 40, 44, 46, 48, 49; 46 measured to fit |
+| `qwen3.5_9b` | `qwen3.5:9b` | **GATING** | `false` | probe ladder 24, 32, all (999) + one-layer refinement; all layers expected |
+| `qwen3_14b` | `qwen3:14b` | secondary: judged by the guard and reported, **never gating** | `false` | probe ladder 24, 28, 32, 36, 40, all (999) + one-layer refinement |
+| `qwen2.5-coder_14b` | `qwen2.5-coder:14b` | third arm: **reported only**, optional | not sent | probe ladder 40, 44, 46, all (999) + one-layer refinement; 46 measured to fit |
 | reference | `qwen2.5-coder:7b-instruct` | v3 result, **not re-run** | — | — |
 
 * **The reference** is the 7b-alone rows of the sealed v3 receipt `E_GWH12_VERIFIER_CONFIRMATION_V3_T4_HUMANEVAL_2026-12-23.json` (PR #1260).
@@ -70,16 +70,20 @@ It is not a fresh test of GWAYA as a method (§9).
     Draws with thinking text and the total thinking characters are reported per arm. They never gate and never exclude a problem.
     Thinking tokens count against `num_predict` 512, as any other output.
 * **Layer offload (`num_gpu`):** each arm's value is fixed by a **capacity probe before any problem is scored**, and logged in the checkpoint header and the receipt.
+  The aim is the owner's rule: **all layers if the floor holds, otherwise the largest value that keeps it.**
   The probe sends one fixed non-HumanEval prompt: an inventory list of about 3,000 tokens with the answer "DONE", context 4096, `num_predict` 64. The rule:
-  1. Try the ladder in ascending order, starting conservatively.
-  2. Before a step, predict its free VRAM from the previous step: free − min(bytes still on CPU, Δlayers × size_vram / layers). If the prediction is below 4,300 + 300 MiB, the step is **not tried**.
-  3. During each load and generation a thread polls `nvidia-smi` free memory. The step is kept only if the **minimum** stays ≥ **4,600 MiB**: the 4,300 MiB floor plus a 300 MiB margin.
-  4. An actual breach is unloaded at once, and the previous step is reloaded and re-checked.
-  5. A model fully on the GPU (`size_vram ≥ size`) ends the ladder.
+  1. **Coarse phase:** try the arm's ladder in ascending order, starting conservatively and ending at 999 (Ollama: all layers).
+  2. **Prediction:** before every step, predict its free VRAM: free at the last kept step − min(MiB still on the CPU, Δlayers × MiB per layer).
+     MiB per layer is the marginal cost between the last two kept steps, or size_vram / layers when only one step is kept.
+     A step predicted below 4,300 + 300 MiB is **never loaded**.
+  3. **Measurement:** during each load and generation a thread polls `nvidia-smi` free memory. A step is kept only if the **minimum** stays ≥ **4,600 MiB**: the 4,300 MiB floor plus a 300 MiB margin.
+     An actual breach is unloaded at once.
+  4. **Refinement phase:** if the coarse phase stopped on a skipped or breached step, climb **one layer at a time** from the best kept value towards that step (at most 10 loads), with the same prediction and keep rules.
+  5. A model fully on the GPU (`size_vram ≥ size`) ends the probe. The best kept value is (re)loaded and re-checked.
   6. If the first step breaches, the arm is refused (fail closed).
 
-  For `qwen2.5-coder:14b`, the 23 Dec measurement gave 46 layers = 9,461 MiB with a minimum of 5,451 MiB free.
-  For `qwen3:14b` (9.3 GB) the probe decides; 40 layers plus the output layer is all. For `qwen3.5:9b`, all layers are expected to fit (owner).
+  For `qwen2.5-coder:14b`, the 23 Dec measurement gave 46 layers = 9,461 MiB with a minimum of 5,451 MiB free. No layer count is assumed for `qwen3:14b` (9.3 GB) or `qwen3.5:9b`: the probe decides.
+  For `qwen3.5:9b` the owner expects all layers to fit.
   On a resume, `num_gpu` is read from the checkpoint and never re-probed. Only the floor is re-checked at reload.
 
 ## 5. Endpoints and metrics
@@ -160,7 +164,7 @@ Add about 15 % of wall-clock overhead (v3 7b: 2,125 s wall for 1,847 GPU-s), plu
 
 * **HumanEval was already used by v3**: the same 160 problems, the same visible and hidden split, and the same judge. v3b changes **only the model**.
   It is therefore **a fair model comparison on a fixed benchmark, not a fresh test of GWAYA as a method**. The method's thresholds and the benchmark are both already known to us.
-* **Pre-training contamination is possible** and is not ruled out. HumanEval (2021) is widely published, and the Qwen3 and Qwen 3.5 training data are newer and larger than Qwen2.5's.
+* **Pre-training contamination is possible** and is not ruled out. HumanEval (2021) is widely published, and the Qwen3 and Qwen 3.5 training data are probably newer and larger than Qwen2.5's (not verified here).
   Absolute coverage and ACC are therefore probably optimistic, and contamination may differ **between** models. That would bias the paired comparison with the 7b in an unknown direction.
   Memorised correct programs tend to make draws identical. Identical draws are skipped, so memorisation lowers coverage more than it raises false agreement, but FV can still be underestimated.
 * General chat models (`qwen3.5:9b`, `qwen3:14b`) and coder models are compared under the coder-oriented E15 system prompt. That prompt is fixed and is not adapted per model.

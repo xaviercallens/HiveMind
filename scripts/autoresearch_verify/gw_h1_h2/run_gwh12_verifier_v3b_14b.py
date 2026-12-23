@@ -66,8 +66,8 @@ class Arm(NamedTuple):  # NamedTuple, not dataclass: this module is loaded by pa
 
 ARMS = {
     "qwen3.5_9b": Arm("qwen3.5:9b", "gating", False, (24, 32, 999)),
-    "qwen3_14b": Arm("qwen3:14b", "secondary", False, (24, 28, 32, 36, 38, 40, 41)),
-    "qwen2.5-coder_14b": Arm("qwen2.5-coder:14b", "reported_only", None, (40, 44, 46, 48, 49)),
+    "qwen3_14b": Arm("qwen3:14b", "secondary", False, (24, 28, 32, 36, 40, 999)),
+    "qwen2.5-coder_14b": Arm("qwen2.5-coder:14b", "reported_only", None, (40, 44, 46, 999)),
 }
 GATING_ARM = "qwen3.5_9b"
 
@@ -149,29 +149,45 @@ def model_digest(client: Any, model: str) -> str | None:
 
 
 # ---------------------------------------------------------------- capacity probe (before any problem is scored)
+PROBE_MAX_REFINE_LOADS = 10  # one-layer refinement steps after the coarse ladder stops
+
+
 def probe_num_gpu(try_load: Callable[[int], dict], unload: Callable[[], None], ladder: tuple[int, ...], think: bool | None,
                   floor: int = MIN_FREE_MIB, margin: int = PROBE_MARGIN_MIB) -> tuple[int, list[dict]]:
-    """Largest ``num_gpu`` of ``ladder`` (ascending) whose load + one context-filling generation keeps free VRAM >= floor + margin.
+    """Largest ``num_gpu`` whose load + one context-filling generation keeps free VRAM >= floor + margin (owner: all layers if the
+    floor holds, else the largest value that keeps it).
 
+    Phase 1 climbs ``ladder`` (ascending).  Phase 2, if the climb stopped on a skipped or breached step and the model is not fully on
+    the GPU, climbs one layer at a time from the best kept value towards that step (at most ``PROBE_MAX_REFINE_LOADS`` loads).
     ``try_load(n)`` loads the model at ``num_gpu = n`` (after unloading it) and runs the fixed probe prompt; it returns
     ``free_min_mib`` (minimum free VRAM polled during load and generation), ``size_mib``, ``size_vram_mib`` (from ``ps``) and ``thinking_chars``.
-    A step predicted to break the floor is not tried; an actual breach is unloaded at once and the previous step is kept;
-    if the first step breaches, the arm is refused (fail closed).  With ``think`` False, any thinking text refuses the arm.
-    The model is left loaded at the chosen value."""
+    Before each step its free VRAM is predicted (marginal MiB per layer from the last two kept steps, else size_vram / n, capped by the
+    bytes still on the CPU); a step predicted below floor + margin is never loaded.  An actual breach is unloaded at once and the best
+    kept value is reloaded; if the first step breaches, the arm is refused (fail closed).  With ``think`` False, any thinking text
+    refuses the arm.  The model is left loaded at the chosen value."""
     log: list[dict] = []
-    best: dict | None = None
-    loaded_at: int | None = None
+    kept: list[dict] = []
+    state = {"loaded_at": None}
     need = floor + margin
-    for n in ladder:
-        if best is not None:
-            remaining = best["size_mib"] - best["size_vram_mib"]
-            per_layer = best["size_vram_mib"] / best["n"]
-            predicted = best["free_min_mib"] - min(remaining, (n - best["n"]) * per_layer)
-            if predicted < need:
-                log.append({"num_gpu": n, "skipped": f"predicted free {predicted:.0f} MiB < {need} MiB"})
-                break
+
+    def predicted(n: int) -> float:
+        b = kept[-1]
+        remaining = b["size_mib"] - b["size_vram_mib"]
+        if len(kept) >= 2 and b["n"] > kept[-2]["n"] and b["size_vram_mib"] > kept[-2]["size_vram_mib"]:
+            per_layer = (b["size_vram_mib"] - kept[-2]["size_vram_mib"]) / (b["n"] - kept[-2]["n"])
+        else:
+            per_layer = b["size_vram_mib"] / b["n"]
+        return b["free_min_mib"] - min(remaining, (n - b["n"]) * per_layer)
+
+    def step(n: int) -> str:
+        """'kept' | 'full' (kept, fully on GPU) | 'skipped' | 'breach'."""
+        if kept:
+            p = predicted(n)
+            if p < need:
+                log.append({"num_gpu": n, "skipped": f"predicted free {p:.0f} MiB < {need} MiB"})
+                return "skipped"
         m = try_load(n)
-        loaded_at = n
+        state["loaded_at"] = n
         entry = {"num_gpu": n, **{k: m.get(k) for k in ("free_min_mib", "size_mib", "size_vram_mib", "thinking_chars", "load_s", "eval_tok_per_s")}}
         log.append(entry)
         if think is False and (m.get("thinking_chars") or 0) > 0:
@@ -180,16 +196,36 @@ def probe_num_gpu(try_load: Callable[[int], dict], unload: Callable[[], None], l
         free = m.get("free_min_mib")
         if free is None or free < need:
             unload()
-            loaded_at = None
+            state["loaded_at"] = None
             entry["breach"] = True
-            break
-        best = {**m, "n": n}
+            return "breach"
+        kept.append({**m, "n": n})
         if m["size_vram_mib"] >= m["size_mib"]:
             entry["fully_on_gpu"] = True
+            return "full"
+        return "kept"
+
+    stopped_at = None
+    for n in ladder:
+        r = step(n)
+        if r == "full":
             break
-    if best is None:
+        if r in ("skipped", "breach"):
+            stopped_at = n
+            break
+    if not kept:
         raise SystemExit(f"capacity probe: even num_gpu={ladder[0]} leaves less than {need} MiB free; arm refused")
-    if loaded_at != best["n"]:
+    if stopped_at is not None:  # phase 2: one layer at a time between the best kept value and the step that did not fit
+        loads = 0
+        n = kept[-1]["n"] + 1
+        while n < stopped_at and loads < PROBE_MAX_REFINE_LOADS:
+            r = step(n)
+            loads += r != "skipped"
+            if r != "kept":
+                break
+            n += 1
+    best = kept[-1]
+    if state["loaded_at"] != best["n"]:
         m = try_load(best["n"])
         log.append({"num_gpu": best["n"], "reload": True, "free_min_mib": m.get("free_min_mib")})
         if m.get("free_min_mib") is None or m["free_min_mib"] < need:

@@ -205,6 +205,8 @@ def load_seeds(seeds_dir: Path) -> tuple[dict[str, list[dict[str, Any]]], dict[s
         raise Refused(f"seed receipt status is {rec.get('status')!r}, not COMPLETE: refused")
     by: dict[str, list[dict[str, Any]]] = collections.defaultdict(list)
     for r in read_jsonl(smp_p):
+        if "header" in r:  # first line written by the resumable seed generator
+            continue
         by[str(r["name"])].append(r)
     for v in by.values():
         v.sort(key=lambda r: int(r["sample"]))

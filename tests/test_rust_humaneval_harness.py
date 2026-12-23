@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import shutil
 import subprocess
 import sys
@@ -127,3 +128,47 @@ def test_seed_dry_run_and_refusals(tmp_path, monkeypatch):
     with open(lock, "a") as f:  # held by this process (as the lease wrapper would, as our ancestor): accepted
         fcntl.flock(f, fcntl.LOCK_EX)
         assert g.lease_held_by_ancestor()
+
+
+def test_seed_generation_resumes_and_guards(tmp_path, monkeypatch):
+    """Resume skips done samples; a foreign model or the hard stop exits 75 with no receipt; all I/O mocked."""
+    monkeypatch.setattr(g.urllib.request, "urlopen", _no_network)
+    pq = tmp_path / "x.parquet"
+    pq.write_bytes(b"parquet")
+    tasks = [{"name": f"t{i}", "prompt": f"fn t{i}() -> i32 {{\n", "stop": ["\n}"]} for i in range(3)]
+    monkeypatch.setattr(g, "load_tasks", lambda subset: (tasks, pq))
+    monkeypatch.setattr(g, "plan", lambda *a: {"fake": True})
+    monkeypatch.setattr(g, "preflight", lambda args: None)
+    monkeypatch.setattr(g, "free_vram_mib", lambda: 14000)
+    state = {"resident": [], "calls": 0, "unloads": 0, "budget": 4}
+
+    def fake_ollama(method, path, body=None, timeout=120.0):
+        if path == "/api/ps":
+            return {"models": [{"name": m} for m in state["resident"]]}
+        if body.get("keep_alive") == 0:
+            state["unloads"] += 1
+            state["resident"] = [m for m in state["resident"] if m != g.MODEL]
+            return {}
+        state["calls"] += 1
+        if g.MODEL not in state["resident"]:
+            state["resident"].append(g.MODEL)
+        if state["calls"] == state["budget"]:
+            state["resident"].append("someone-else:7b")  # another session loads a model mid-run
+        return {"response": f"    {state['calls']}\n"}
+
+    monkeypatch.setattr(g, "_ollama_json", fake_ollama)
+    rc = tmp_path / "seeds" / "mbpp-rs.receipt.json"
+    args = ["--go", "--hard-stop-utc", "2099-01-01T00:00:00+00:00", "--receipt", str(rc), "--samples", "2"]
+    assert g.main(args) == 75 and not rc.exists()
+    assert state["unloads"] == 1 and state["calls"] == 4
+    state["resident"] = []
+    state["budget"] = -1
+    assert g.main(args) == 0 and rc.is_file()
+    lines = (rc.with_suffix(".samples.jsonl")).read_text().splitlines()
+    assert "header" in json.loads(lines[0]) and len(lines) == 1 + 6 and state["calls"] == 6
+    assert json.loads(rc.read_text())["status"] == "COMPLETE"
+    # hard stop in the past at the guard: exit 75, nothing called
+    rc2 = tmp_path / "s2" / "r.json"
+    monkeypatch.setattr(g.time, "time", lambda: 4_102_444_800.0 + 10)  # after 2100-01-01
+    assert g.main(["--go", "--hard-stop-utc", "2099-01-01T00:00:00+00:00", "--receipt", str(rc2)]) == 75
+    assert state["calls"] == 6

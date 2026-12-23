@@ -2,7 +2,7 @@
 # Copyright (c) 2024-2026 Xavier Callens / Project HiveMind. Licensed under the AGPL-3.0.
 """GPU seed generation for the Rust part of the Lean/Rust extension (pre-registration §4.2 R-M, §5 step 8; P-B6).
 
-PREPARED, NOT RUN. MultiPL-E Rust sets have no reference solutions, so valid seeds must come from model samples:
+PREPARED; scheduled by the lean-rust-night chain (owner go, 23 Dec 2026). MultiPL-E Rust sets have no reference solutions, so valid seeds must come from model samples:
 ``qwen2.5-coder:7b-instruct`` on local Ollama, ``--samples`` per task, each later labelled on CPU by the full test.
 
 Sets:
@@ -13,7 +13,8 @@ Sets:
 Modes:
 - ``--dry-run``: no network, no GPU, no torch import. Prints and optionally writes the plan (tasks, calls, estimated
   T4 time). This is the only mode exercised so far.
-- real run: needs ``--go`` (owner go for this step), ``--hard-stop-utc`` (ISO with ``+00:00``), a ``--receipt`` path
+- real run (resumable; a hard stop, a foreign resident model or low VRAM exits 75 without a receipt, and the same
+  command resumes; the receipt is written once, when every sample exists): needs ``--go`` (owner go for this step), ``--hard-stop-utc`` (ISO with ``+00:00``), a ``--receipt`` path
   that does not exist yet, and must run under the shared T4 lease, e.g.::
 
     python scripts/t4_gpu_lease.py run --need-mib 6000 --wait-s 600 -- \
@@ -132,35 +133,123 @@ def preflight(args: argparse.Namespace) -> None:
                          "ancestor of this process)")
 
 
+EX_TEMPFAIL = 75
+FLOOR_MIB = 4300
+KEEP_ALIVE = "5m"
+
+
+def _ollama_json(method: str, path: str, body: dict[str, Any] | None = None, timeout: float = 120.0) -> dict[str, Any]:
+    req = urllib.request.Request(OLLAMA + path, data=None if body is None else json.dumps(body).encode(), method=method,
+                                 headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310 - localhost only
+        return json.loads(resp.read())
+
+
+def resident_models() -> list[str] | None:
+    """Read-only ``GET /api/ps``; None when Ollama cannot be read (treated as unsafe)."""
+    try:
+        return [m["name"] for m in _ollama_json("GET", "/api/ps", timeout=10).get("models", [])]
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def free_vram_mib() -> int | None:
+    import subprocess
+
+    try:
+        out = subprocess.run(["nvidia-smi", "--query-gpu=memory.free", "--format=csv,noheader,nounits"],
+                             capture_output=True, text=True, timeout=20, check=True).stdout
+        return int(out.strip().splitlines()[0])
+    except Exception:  # noqa: BLE001
+        return None
+
+
+class Stop(Exception):
+    """Deferred: resumable, no receipt written (exit 75)."""
+
+
+def guard(hard: float, *, ours_loaded: bool, need_mib: int) -> None:
+    """Before every call: hard stop, no model other than ours resident, free VRAM above the floor."""
+    if time.time() >= hard:
+        raise Stop("hard stop reached")
+    res = resident_models()
+    if res is None:
+        raise Stop("Ollama /api/ps unreadable")
+    foreign = [m for m in res if m != MODEL]
+    if foreign:
+        raise Stop(f"a model this run did not load is resident: {foreign} (never evicted)")
+    if MODEL in res and not ours_loaded:
+        raise Stop(f"{MODEL} is resident but was not loaded by this run (another session uses it)")
+    free = free_vram_mib()
+    need = 0 if MODEL in res else need_mib
+    if free is None or free - need < FLOOR_MIB:
+        raise Stop(f"free VRAM {free} MiB - {need} MiB needed < {FLOOR_MIB} MiB floor")
+
+
+def unload_ours() -> None:
+    try:
+        if MODEL in (resident_models() or []):
+            _ollama_json("POST", "/api/generate", {"model": MODEL, "keep_alive": 0}, timeout=60)
+    except Exception:  # noqa: BLE001 - best effort; Ollama unloads after keep_alive anyway
+        print("warning: unload of our own model failed", file=sys.stderr)
+
+
 def generate(args: argparse.Namespace) -> int:
+    """Resumable: samples already in ``<receipt>.samples.jsonl`` are skipped; the receipt is written once, when every
+    call is done (``COMPLETE``). A hard stop, a foreign model or low VRAM exits 75 with no receipt (resume later)."""
     preflight(args)
     tasks, pq = load_tasks(args.set)
     hard = datetime.fromisoformat(args.hard_stop_utc).timestamp()
     receipt = Path(args.receipt)
     receipt.parent.mkdir(parents=True, exist_ok=True)
     samples_p = receipt.with_suffix(".samples.jsonl")
-    n = 0
+    head = {"header": {"set": args.set, "samples": args.samples, "temperature": args.temperature, "model": MODEL,
+                       "seed": SEED, "source_sha256": hashlib.sha256(pq.read_bytes()).hexdigest()}}
+    done: set[tuple[str, int]] = set()
+    if samples_p.is_file():
+        lines = [json.loads(x) for x in samples_p.read_text(encoding="utf-8").splitlines() if x.strip()]
+        if lines and "header" in lines[0]:
+            if lines[0] != head:
+                raise SystemExit(f"refused: {samples_p} belongs to a different run (header differs)")
+            lines = lines[1:]
+        elif lines:
+            raise SystemExit(f"refused: {samples_p} has no header (written by an older version); the owner decides")
+        done = {(r["name"], int(r["sample"])) for r in lines}
+    else:
+        samples_p.write_text(json.dumps(head) + "\n", encoding="utf-8")
     t0 = time.time()
-    with open(samples_p, "x", encoding="utf-8") as out:
-        for t in tasks:
-            for s in range(args.samples):
-                if time.time() >= hard:
-                    break
-                body = {"model": MODEL, "prompt": INSTRUCTION + t["prompt"], "stream": False,
-                        "options": {"num_ctx": 2048, "num_predict": 512, "temperature": args.temperature,
-                                    "seed": SEED + s, "stop": t["stop"]}}
-                req = urllib.request.Request(OLLAMA + "/api/generate", data=json.dumps(body).encode(),
-                                             headers={"Content-Type": "application/json"})
-                with urllib.request.urlopen(req, timeout=120) as resp:
-                    txt = json.loads(resp.read())["response"]
-                out.write(json.dumps({"name": t["name"], "sample": s, "completion": txt}) + "\n")
-                out.flush()
-                n += 1
-    status = "COMPLETE" if n == len(tasks) * args.samples else "ABORTED"
-    receipt.write_text(json.dumps({"plan": plan(args.set, args.samples, args.temperature), "calls_done": n,
-                                   "status": status, "seconds": round(time.time() - t0, 1),
-                                   "source_parquet": str(pq)}, indent=1) + "\n", encoding="utf-8")
-    return 0 if status == "COMPLETE" else 3
+    n_new = 0
+    loaded = False
+    try:
+        with open(samples_p, "a", encoding="utf-8") as out:
+            for t in tasks:
+                for s in range(args.samples):
+                    if (t["name"], s) in done:
+                        continue
+                    guard(hard, ours_loaded=loaded, need_mib=args.need_mib)
+                    body = {"model": MODEL, "prompt": INSTRUCTION + t["prompt"], "stream": False, "keep_alive": KEEP_ALIVE,
+                            "options": {"num_ctx": 2048, "num_predict": 512, "temperature": args.temperature,
+                                        "seed": SEED + s, "stop": t["stop"]}}
+                    txt = _ollama_json("POST", "/api/generate", body)["response"]
+                    loaded = True
+                    out.write(json.dumps({"name": t["name"], "sample": s, "completion": txt}) + "\n")
+                    out.flush()
+                    os.fsync(out.fileno())
+                    done.add((t["name"], s))
+                    n_new += 1
+    except Stop as exc:
+        print(f"DEFERRED (resumable, no receipt): {exc}; {len(done)} of {len(tasks) * args.samples} samples done",
+              file=sys.stderr)
+        return EX_TEMPFAIL
+    finally:
+        if loaded:
+            unload_ours()
+    with open(receipt, "x", encoding="utf-8") as fh:
+        fh.write(json.dumps({"plan": plan(args.set, args.samples, args.temperature), "calls_done": len(done),
+                             "calls_this_session": n_new, "status": "COMPLETE", "seconds_this_session": round(time.time() - t0, 1),
+                             "samples_sha256": hashlib.sha256(samples_p.read_bytes()).hexdigest(),
+                             "source_parquet": str(pq)}, indent=1) + "\n")
+    return 0
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -173,6 +262,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     ap.add_argument("--go", action="store_true")
     ap.add_argument("--hard-stop-utc", default="")
     ap.add_argument("--receipt", default="")
+    ap.add_argument("--need-mib", type=int, default=6000, help="VRAM the model needs when it is not resident yet")
     args = ap.parse_args(argv)
     if args.dry_run:
         p = plan(args.set, args.samples, args.temperature)

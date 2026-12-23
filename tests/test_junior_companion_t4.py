@@ -285,7 +285,7 @@ def test_judge_abstains_when_uncalibrated():
 def test_judge_abstains_out_of_domain_and_owner_flag_controls_acceptance():
     ts = tasks(2)
     assert all(o.handled_by == "frontier" and o.judge == JudgeStatus.ABSTAIN_OUT_OF_DOMAIN.value
-               for o in JuniorCompanionT4(FakeT4(), calibration=CAL).run_batch(ts)["outcomes"])
+               for o in JuniorCompanionT4(FakeT4(), calibration=CAL, accept_when_judge_out_of_domain=False).run_batch(ts)["outcomes"])
     out = JuniorCompanionT4(FakeT4(), calibration=CAL, accept_when_judge_out_of_domain=True).run_batch(ts)
     assert out["n_junior"] == 2 and out["junior_share"] == 1.0
 
@@ -437,3 +437,9 @@ def test_real_dpo_v4_quantum_receipts_verify(tmp_path):
     for k in (1, 2, 3):
         assert verify_seed(REAL_RUN, k)["domain"] == "quantum"
     assert register_dpo_v4_run(REAL_RUN, tmp_path / "reg.json")["serving_seed"] == "seed3"
+
+
+def test_owner_default_accepts_gwaya_alone_out_of_domain():
+    """Owner decision of 2026-12-23: the default delivers GWAYA-VERIFIED answers outside the judge's MET domain."""
+    assert JuniorCompanionT4.__dataclass_fields__["accept_when_judge_out_of_domain"].default is True
+

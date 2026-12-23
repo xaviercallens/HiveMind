@@ -168,3 +168,10 @@ These are computed on a fresh task set with a frozen dev/test split, scored once
 * No GPU work, no calibration, no real backend, no Hermes wiring, no distillation pre-registration.
 * The GWAYA verifier evidence is limited. The v3 HumanEval receipt's top-level verdict is **NOT_MET**. Only the 7b-alone configuration passed its own limit: 5.3 % false-VERIFIED against 5.5 %. With judge A it kept accepted-correct 0.675, against 0.90 visible-only. v3b (`qwen3.5:9b` gating, guard 10 %) is queued, not run.
 * The judge is MET on quantum only; the bio DPO v4 result is separate (see the PR description).
+
+## Owner decision (23 Dec 2026)
+"Oui, autorise GWAYA seul hors domaine": outside the judge's MET domain (quantum today), a GWAYA-VERIFIED answer is delivered without the
+judge (arm-S behaviour); `accept_when_judge_out_of_domain` now defaults to True. Unchanged: a GWAYA reject always escalates to the
+frontier, an uncalibrated in-domain judge escalates, and the VRAM floor and lease rules hold. Expected error level outside the judge's
+domain: the GWAYA verifier's own false-VERIFIED rate (7b alone 5.3 % on HumanEval v3; qwen3.5:9b being measured, guard 10 %).
+

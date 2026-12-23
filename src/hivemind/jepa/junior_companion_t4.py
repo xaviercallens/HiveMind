@@ -205,9 +205,10 @@ class JuniorCompanionT4:
     judge_name: str = "judge:jepax2-dpo-v4-quantum"
     judge_domains: frozenset[str] = frozenset({"quantum"})
     calibration: JudgeCalibration | None = None
-    #: Owner choice: deliver a GWAYA-VERIFIED answer when the judge abstains *because the task is outside its MET
-    #: domain* (arm-S behaviour). False (default) = escalate. An uncalibrated in-domain judge always escalates.
-    accept_when_judge_out_of_domain: bool = False
+    #: Owner decision of 2026-12-23 ("oui autorise GWAYA seul hors domaine"): deliver a GWAYA-VERIFIED answer when the
+    #: judge abstains *because the task is outside its MET domain* (arm-S behaviour). True by default since that decision;
+    #: False = escalate. An uncalibrated in-domain judge always escalates; a GWAYA reject always escalates.
+    accept_when_judge_out_of_domain: bool = True
     floor_mib: int = FLOOR_MIB
     log: list[dict[str, Any]] = field(default_factory=list)
     _ours: set[str] = field(default_factory=set)

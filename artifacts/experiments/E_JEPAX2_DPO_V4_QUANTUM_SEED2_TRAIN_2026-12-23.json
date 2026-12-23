@@ -1,0 +1,78 @@
+{
+  "adapter_dir": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/dpo_v4_20261223/quantum/seed2/jepa_quantum_norm_dpo_7b_adapter",
+  "adapter_sha256": {
+    "adapter_config.json": "661b8772f208ac86c7684518385b7cfeabc783767d73f652c37e00d3c9979cd9",
+    "adapter_model.safetensors": "7fcd0551ca9543b2b2d81e84ea806de195eb7fbf559f15933be7f122c9f10f60"
+  },
+  "domain": "quantum",
+  "dry_run": false,
+  "inner_val_non_gating": {
+    "base_auroc": 0.6223230032753843,
+    "history": [
+      {
+        "auroc": 0.6860670194003528,
+        "delta_vs_base": 0.0637440161249685,
+        "step": 400.0
+      }
+    ],
+    "items_sha256": "eafd9e0eef67332b2283187fb1a78bd251713cbbeb06d4ae5f86924883a11839",
+    "length_only": {
+      "auroc": 0.5042831947593852,
+      "direction": "longer_is_valid"
+    },
+    "n_clusters": 16,
+    "n_items": 126,
+    "selected_auroc": 0.6860670194003528,
+    "selected_step": 400,
+    "stopped_early": false,
+    "val_clusters": [
+      "q1_qc_ldpc_cat_rsa2048_footprint_r5",
+      "q1_qiskit_cy_from_s_sdg_cx_r8",
+      "q1_qiskit_ising_trotter_step_r7",
+      "q1_qiskit_xy_number_conserving_brick_r11",
+      "q1_qutip_dislou_nojump_survival_r7",
+      "q1_qutip_gad_kraus_completeness_r2",
+      "q1_stim_513_perfect_code_commutation_r3",
+      "q1_stim_delayed_mbu_clifford_gadget_r5",
+      "q1_stim_tableau_cz_conjugation_r9",
+      "q_train_cz_from_h_cx",
+      "q_train_ghz_n",
+      "q_train_qutip_dephasing_kraus",
+      "q_train_qutip_ising_ground",
+      "q_train_von_neumann_entropy",
+      "w3_gated_shear_ibp_tail_r19",
+      "w4_astrolabe_e8_lut5_decoder_r8"
+    ]
+  },
+  "ollama_resident_before": {},
+  "plan_sha256": "fe291303b597f118b9da6100dc1e6f70a4ec679fbc27222f9ea9a5a0f868ab36",
+  "pref_acc_last50_non_gating": 1.0,
+  "receipt_sha256": "7d0da6454cf7142f3b3419e510d7919a5c6730acfca08bab5f58a82237758b66",
+  "recipe": {
+    "beta": 0.5,
+    "config_id": "c1",
+    "gamma": 0.25,
+    "grad_checkpoint": true,
+    "label_smoothing": 0.05,
+    "lr": 2e-05,
+    "max_len": 512,
+    "max_pairs_per_cluster": 16,
+    "mode": "norm_dpo",
+    "pairing": "all",
+    "scale": "7b",
+    "steps": 400
+  },
+  "schema": "hivemind.jepa_x2.dpo_v4_seed_receipt/1",
+  "seed_k": 2,
+  "split_args": {
+    "min_val_clusters": 16,
+    "val_fraction": 0.41
+  },
+  "split_seed": 20261222,
+  "started_utc": "2026-12-23T07:45:00+00:00",
+  "status": "DONE",
+  "train_seed": 20261224,
+  "trainer_elapsed_s": 1258.06,
+  "trainer_receipt_sha256": "096bf7832872e34d2c22b73ec85439aa9fb29bce8cb179f35868c5a87886739f",
+  "wall_s": 1274.6
+}

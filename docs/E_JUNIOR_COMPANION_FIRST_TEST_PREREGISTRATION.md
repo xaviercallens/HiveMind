@@ -1,0 +1,114 @@
+# E-JUNIOR-1: first test of the junior companion on new quantum and bio requests (pre-registration, DRAFT)
+
+Status: **DRAFT, not run.** Owner approval of the preparation and of the T4 measurement: 23 Dec 2026 ("lance la préparation et
+la mesure après 16:11"). The test itself runs once, after the conditions of §6 hold and after the owner's go.
+Plan: `docs/JUNIOR_COMPANION_T4_INTEGRATION_PLAN.md`. Runner: `scripts/junior_companion_first_test.py`.
+
+## 1. Question
+
+On requests the junior has never seen, how many does it handle alone with an answer that is correct,
+how often is an answer it hands out wrong, and what does each request cost in time on the single T4?
+
+## 2. System under test (frozen)
+
+* **Generator / verifier:** `qwen3.5:9b` through Ollama, `think: false`, `num_gpu` 999, ctx 4096 (owner decision of 23 Dec).
+  GWAYA-Lite exactly as in GWAYA v3b: the E16 loop (k = 3 samples, 3 repair rounds, visible assert in the sandbox
+  `e15_gate`, ZeroStubAudit on), then judge A (`need` = 1 further distinct accepted candidate must agree, differential check).
+  The code is the v3b runner's `v2.verify_arm`, imported, not edited.
+* **Judges:** JEPA-X² DPO v4 adapters on NF4 `Qwen/Qwen2.5-Coder-7B-Instruct`, one process, one adapter active at a time.
+  Quantum: seed 3 (registry `E_JEPAX2_DPO_V4_QUANTUM_ADAPTER_REGISTRY_2026-12-23.json`).
+  Bio: seed 1 (registry `E_JEPAX2_DPO_V4_BIO_ADAPTER_REGISTRY_2026-12-23.json`).
+  Seeds chosen by the inner-validation rule only.
+  Score = `completion_mean_logp`, the evaluated scorer (max_len 1024, truncation refused). A candidate over 512 tokens
+  (prompt + code) is refused and escalates.
+* **Thresholds:** one per domain, fitted **only on that adapter's inner-validation split** by `calibrate_threshold`.
+  It takes the smallest threshold whose accepted set reaches precision 0.90, needing ≥ 48 items, ≥ 12 clusters and ≥ 10 accepted.
+  A domain stays **uncalibrated** in two cases:
+  * no threshold qualifies;
+  * the served adapter does not reproduce its receipt's inner-val AUROC within 0.02.
+
+  An uncalibrated in-domain judge abstains, and the task escalates. Fitted by `scripts/junior_companion_t4_measure.py`, phase (d), sealed receipts.
+* **Decision flow** (`JuniorCompanionT4`, unchanged policy):
+  * no GWAYA-VERIFIED candidate → frontier;
+  * VERIFIED and the judge's best score ≥ threshold → **junior answers**;
+  * below the threshold → veto → frontier;
+  * judge uncalibrated or unavailable → frontier;
+  * outside the judges' domains → GWAYA alone (owner decision). This branch does not occur here: every request is quantum or bio.
+* **Routing:** the request's **declared** domain. The JX-H4 router's choice is recorded for each request and reported, never used.
+* **Frontier:** a stub that records the escalation. **No frontier model is called in this test.**
+* **Batches** of 20 requests: one generator load per batch, then one judge load. Both T4 leases, a floor of ≥ 4,300 MiB free, never evicting a foreign model.
+
+## 3. Request set (frozen before any run)
+
+File: `artifacts/experiments/E_JUNIOR_FIRST_TEST_REQUESTS_2026-12-23.json` (sha256 in the `.sha256` file next to it; §9).
+Built by `scripts/build_junior_first_test_requests.py` from `scripts/junior_first_test_tasks_{quantum,bio}.py`.
+
+* **Quantum:** small tasks derived from the owner's repository `xaviercallens/SocrateAI-Scientific-QuantumComputing`
+  (branch `worktree-qc-stream1-prep`, commit in the file; source path per task), owner instruction of 23 Dec.
+* **Bio:** new small tasks written on 23 Dec (sequence analysis, genomics statistics, population genetics, kinetics, pharmacology, ecology).
+* **Oracle:** hidden asserts, at least 6 per task. Expected values come from the reference solution. Where a library exists,
+  they are cross-checked at build time against Qiskit, Stim or QuTiP (quantum) and Biopython, SciPy or NumPy (bio). The result is recorded per task.
+* **Controls, run in the GWAYA sandbox itself.** The reference passes the visible and all hidden asserts. A realistic near-miss
+  (`wrong_code`) fails at least one hidden assert. Whether the near-miss passes the visible assert is recorded: that is the
+  false-accept trap. A task failing a control is dropped and listed.
+* **Never seen.** A task is dropped (and listed) if any of the following holds:
+  * its id or function name is defined in DPO v4's `candidates_v3` (train, val, held-out, both domains), in the domain task
+    banks, in the GWAYA v3/v3b HumanEval split, or in the QC repo's `quantumlm_loop` tasks/shards;
+  * its prompt or its reference code has a 5-gram shingle Jaccard ≥ 0.70 with any text there.
+
+  The maximum similarities are reported.
+* **Scope limit (stated):** the GWAYA sandbox runs `/usr/bin/python3 -I -S`, with no NumPy, Qiskit, Stim or Biopython. Every
+  request therefore asks for **standard-library Python**. The DPO v4 judges were trained and gated on library-style code
+  (Qiskit / Stim / QuTiP, NumPy-based bio). These requests are a **distribution shift for the judges**, and part of what this test measures.
+
+## 4. Metrics (all reported overall and per domain)
+
+* **JACS** (junior accepted-correct share) = requests the junior answered with an answer that passes all hidden asserts, over all requests. Wilson 95 % interval.
+* **Junior false-accept rate** = junior answers failing a hidden assert, over junior answers. Wilson 95 % interval.
+* **Escalated share** = requests sent to the frontier stub, with the reasons (`gwaya_rejected`, `judge_veto`, `judge_abstain_*`, `junior_unavailable`).
+* **Latency per request**: wall time of generation + GWAYA, plus the batch's loads and judge phase amortised over its requests. Mean, median, max.
+* **Control (reported, not gating):** GWAYA alone on the same rows. This is what the junior would have answered without the
+  judges (VERIFIED count, false among them, JACS). The difference shows what the judges' vetoes cost and save.
+* Judge refusals (over 512 tokens), the router's choices, and min free VRAM per batch.
+
+## 5. Decision rule (modest, fixed now)
+
+* **PASS** iff JACS ≥ **0.20** and junior false-accept ≤ **0.10** (the owner's guard), with ≥ 10 junior answers. Point estimates decide; the Wilson bounds are reported next to them.
+* **FAIL** if either threshold is missed with ≥ 10 junior answers.
+* **INCONCLUSIVE** if the junior answers fewer than 10 requests.
+* **ABORTED** if the run did not finish (hard stop, lease, floor). An aborted run is not re-run without a new owner decision.
+* Scored **once**; no threshold, prompt, task or seed is changed after the first look at any outcome.
+
+With about 80 requests, the Wilson half-width at 20 % is about ±9 points.
+This first test can show that the junior is useful or clearly not useful. It cannot tell, say, 15 % from 25 % apart.
+
+## 6. Conditions before the run
+
+1. The T4 measurement (`junior-t4-measure` unit) receipt is sealed and **COMPLETE**:
+   * judge peak VRAM measured;
+   * three swap cycles back to ≥ 14,000 MiB free;
+   * min free ≥ 4,300 MiB.
+2. Both calibration receipts are sealed. Their hashes and status (CALIBRATED / UNCALIBRATED) are committed in an amendment to this file **before** the run.
+3. The request file has its frozen sha256.
+4. Owner go, with a hard stop. The runner refuses otherwise.
+
+## 7. Known limitations
+
+* **Inner-val precision does not transfer to deployment.** Inner-val pairs are reference code against near-miss mutations,
+  about 50 % positive. Here the judges see GWAYA-VERIFIED candidates, most of them already correct. The deployed veto rate is
+  measured here, not predicted.
+* **Hidden asserts are finite.** "Correct" means passing them. A wrong answer that passes all of them counts as correct.
+* **Authorship.** The tasks, their reference solutions and the near-misses were written by AI agents in the same session that
+  built the runner. The library cross-checks and the sandboxed controls are the independent part. The owner may review the
+  frozen file before the go.
+* **One generation path per request** (the v3b loop), one T4, no real Hermes traffic. Frontier quality is not measured.
+* **Small n**: see §5.
+
+## 8. Outputs
+
+* A sealed receipt: per-request outcome, hidden correctness, GWAYA rows, latency, batch VRAM, calibrations used, request-set sha256, measurement receipt sha256.
+* A short report with the metrics of §4 and the decision of §5.
+
+## 9. Frozen request set
+
+(Filled at freeze; see the commit that adds the request file.)

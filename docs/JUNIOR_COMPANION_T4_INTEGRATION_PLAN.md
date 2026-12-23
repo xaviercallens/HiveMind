@@ -25,7 +25,7 @@ Frontier-solved, verified tasks become training data for the junior (distillatio
 | `qwen2.5-coder:3b`, ctx 4096 | 2,713 | yes | E16 report H16b |
 | `qwen2.5-coder:1.5b`, ctx 4096 | 1,651 | yes | E16 report H16b |
 | `qwen2.5-coder:14b`, `num_gpu` 40 | 9,459 | yes | capacity receipt (min free 5,453) |
-| `qwen3.5:9b` | ~7,100 | **no** | ~6.6 GB weights is the owner's figure in the v3b pre-registration (no receipt); +~800 MiB KV/context is my estimate from the 7b's ctx overhead. v3b's probe will measure it |
+| `qwen3.5:9b`, `num_gpu` 999, ctx 4096 | **6,293** | yes | v3b capacity probe (`E_GWH12_VERIFIER_V3B_QWEN35_9B_T4.json`: free 14,912 → min 8,619 MiB); was a ~7,100 estimate before 23 Dec afternoon |
 | JEPA-X² judge (Qwen2.5-Coder-7B-Instruct NF4 + LoRA, transformers) | 7,000 | **no** | `--need-mib` default of `dpo_v3_sweep.py` / `dpo_v4_run.py`, labelled there "UNMEASURED". It is a **training** budget (optimizer state, gradient checkpointing). Inference without gradients should be lower, but `completion_mean_logp` builds fp32 logits of up to 512 × ~152k vocab (~300 MiB), so it is not negligible. The trainer receipt's `min_free_vram_mib: 4300` is the configured floor, not an observed minimum |
 
 The scheduler adds a **1,000 MiB margin** (`UNMEASURED_MARGIN_MIB`) to every unmeasured footprint at admission.
@@ -175,3 +175,32 @@ judge (arm-S behaviour); `accept_when_judge_out_of_domain` now defaults to True.
 frontier, an uncalibrated in-domain judge escalates, and the VRAM floor and lease rules hold. Expected error level outside the judge's
 domain: the GWAYA verifier's own false-VERIFIED rate (7b alone 5.3 % on HumanEval v3; qwen3.5:9b being measured, guard 10 %).
 
+
+## Owner decisions (23 Dec 2026, afternoon) and what changed
+
+1. **Default generator/verifier of the junior: `qwen3.5:9b`** (think false, `num_gpu` 999, ctx 4096).
+   Evidence: GWAYA v3b gating arm PASS, 8 false-VERIFIED out of 107 VERIFIED (7.5 %) under the 10 % guard, fully on the T4,
+   25.17 tok/s (`E_GWH12_VERIFIER_V3B_QWEN35_9B_T4.json`). `qwen2.5-coder:7b-instruct` stays the scientific reference
+   (6/114 = 5.3 %, v3). `JuniorCompanionT4.generator` now defaults to `qwen3.5:9b`.
+   Its footprint is now **measured**: the v3b capacity probe (context-filling generation, `num_gpu` 999) went from 14,912 to a
+   minimum of 8,619 MiB free, i.e. **6,293 MiB** (replaces the 7,100 MiB estimate in §2).
+2. GWAYA alone is accepted outside the judges' MET domains (already the default, see above).
+3. **Judges: DPO v4 MET in quantum and in bio.** The bio adapters are registered in a new file,
+   `artifacts/experiments/E_JEPAX2_DPO_V4_BIO_ADAPTER_REGISTRY_2026-12-23.json` (same code as quantum; `final.json`
+   receipt `79aece5e…`; every seal and adapter hash re-verified). **Bio serving seed: seed 1**, by the same rule (highest
+   inner-val `selected_auroc`: 0.6777 / 0.6772 / 0.6586). Quantum stays seed 3.
+   Both adapters are served by **one judge process** (one NF4 base, `load_adapter` + `set_adapter`; one adapter active at a
+   time, which is the evaluated "base + this adapter" model). Each domain has its own threshold (`calibrations`).
+4. Modest thresholds fixed before the test; honest controls: `docs/E_JUNIOR_COMPANION_FIRST_TEST_PREREGISTRATION.md`.
+
+**Correction to §5 ("max_len 512").** The held-out receipts and the trainer's inner-val scoring both scored with
+`completion_mean_logp(..., max_len=max(1024, 512) = 1024, refuse_truncation=True)`. The evaluated scorer therefore takes up to
+1024 tokens, never truncating. The judge worker (`scripts/junior_judge_worker.py`) uses exactly that scorer; calibration
+scores every inner-val item at 1024 (so `items_sha256` matches the receipts). In serving, a candidate whose prompt + code is over
+**512 tokens** (the owner's cap) is refused before scoring and escalates. Scores of anything that fits are identical under both
+caps, because nothing is truncated. The T4 measurement probes both 512- and 1024-token inputs.
+
+**§9 status.** Items 1–5 are implemented in `scripts/junior_companion_t4_measure.py` and scheduled (unit `junior-t4-measure`,
+logs `/mnt/disks/disk-socrateai-local-1/agora_control/verified_runs/junior_t4_measure/`). Item 7 (real backends) is
+`src/hivemind/jepa/junior_companion_backends.py`, with a frontier **stub** that records escalations and calls nothing.
+Item 6 (CPU judge) is not done.

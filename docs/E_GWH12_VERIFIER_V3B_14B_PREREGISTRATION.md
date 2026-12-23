@@ -16,6 +16,8 @@ are unchanged and are not relabelled by anything here.
 
 The file names keep "14b" because they were created before the 08:00 decision. The owner asked that nothing else be renamed.
 
+* 2026-12-23, about 09:00 UTC: guard raised to **false-VERIFIED ≤ 10 %** (`1000 × false ≤ 100 × VERIFIED`), floor 70 unchanged. The owner's words: 6 of 114 (the v3 7b) is already good; 11 of 114 is a better, more modest bar. v3's own 7.5 % guard and verdict are not changed.
+
 ## 1. Why
 
 In v3, 7b alone passed its guard: 6 false out of 114 VERIFIED, 5.3 %. 3b failed with 13 of 104, and the ladder failed with 14 of 126.

@@ -30,8 +30,8 @@ from hivemind.jepa.junior_companion_t4 import (
     judge_decide,
 )
 
-GEN = "qwen2.5-coder:7b"
-JUDGE = "judge:jepax2-dpo-v4-quantum"
+GEN = "qwen3.5:9b"  # default generator since the owner decision of 2026-12-23
+JUDGE = "judge:jepax2-dpo-v4-quantum+bio"
 CAL = JudgeCalibration(threshold=-0.5, target_precision=0.9, achieved_precision=0.92, n_items=126, n_clusters=16,
                        n_accepted=40, items_sha256="x")
 
@@ -109,7 +109,7 @@ class FakeT4:
         self.resident.pop(JUDGE, None)
         self._record()
 
-    def judge_score(self, prompt, code):
+    def judge_score(self, prompt, code, domain=None):
         self.calls.append(("judge_score", code))
         return 0.0 if code.endswith("-1") else -1.0
 
@@ -242,7 +242,7 @@ def test_lease_released_and_models_unloaded_on_unexpected_error():
 
 def test_judge_crash_escalates_judged_tasks():
     class JudgeBoom(FakeT4):
-        def judge_score(self, prompt, code):
+        def judge_score(self, prompt, code, domain=None):
             raise RuntimeError("CUDA error")
 
     ts = tasks(2)

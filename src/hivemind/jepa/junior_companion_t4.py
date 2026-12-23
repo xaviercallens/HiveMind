@@ -10,7 +10,7 @@ Decision flow for one batch of tasks::
                                                    +-- rejected -> frontier      +-- abstain / veto -> frontier
 
 Residency policy (why time-sharing): free VRAM with nothing resident was 14,912 MiB (receipts), the floor is
-4,300 MiB, so 10,612 MiB may be resident at once. The 7b generator measured 5,483 MiB (E16, ctx 4096); the NF4
+4,300 MiB, so 10,612 MiB may be resident at once. The default generator qwen3.5:9b measured 6,293 MiB (v3b probe; the 7b 5,483 MiB, E16); the NF4
 judge is budgeted at 7,000 MiB (unmeasured). Together they exceed the budget, so **at most one GPU model is
 resident at a time**: the whole batch is generated, the generator is unloaded, then the judge is loaded once for
 all judge-eligible candidates and unloaded. Every load is admitted only if ``free - need >= floor`` (plus a margin
@@ -67,9 +67,13 @@ FOOTPRINTS: dict[str, Footprint] = {
     "qwen2.5-coder:3b": Footprint(2_713, True, "E16_gwaya_lite_t4_report.json H16b, ctx 4096"),
     "qwen2.5-coder:7b": Footprint(5_483, True, "E16_gwaya_lite_t4_report.json H16a, ctx 4096"),
     "qwen2.5-coder:14b@40": Footprint(9_459, True, "E_QWEN_T4_CAPACITY_2026-12-22.json, num_gpu 40, ctx 4096"),
-    "qwen3.5:9b": Footprint(7_100, False, "planning estimate: ~6.6 GB weights (v3b prereg, owner) + ~800 MiB KV/ctx"),
+    "qwen3.5:9b": Footprint(6_293, True, "E_GWH12_VERIFIER_V3B_QWEN35_9B_T4.json probe: num_gpu 999, ctx 4096, think false, "
+                                         "free_min 8,619 from 14,912 MiB (context-filling generation)"),
     "judge:jepax2-dpo-v4-quantum": Footprint(
         7_000, False, "dpo_v3_sweep.py/dpo_v4_run.py --need-mib default (UNMEASURED training peak of a 7B NF4 run)"),
+    #: one NF4 base, two LoRA adapters (quantum seed3, bio seed1) in one process, one active at a time
+    "judge:jepax2-dpo-v4-quantum+bio": Footprint(
+        7_000, False, "same budget as the quantum judge (UNMEASURED); scripts/junior_companion_t4_measure.py measures it"),
 }
 
 
@@ -171,11 +175,11 @@ def judge_decide(scores: Sequence[float], calibration: JudgeCalibration | None, 
 
 
 #: Methods a backend must provide. Everything with a side effect goes through these; real implementations live
-#: outside this module (none is written yet, see the plan section 9). Signatures:
+#: in ``junior_companion_backends.RealBackend`` (mocks in the tests). Signatures:
 #:   free_mib() -> int | None                        lease_acquire(holder: Mapping) -> bool      lease_release() -> None
 #:   ollama_resident() -> list[str]                  ollama_load(model) -> None                  ollama_unload(model) -> None
 #:   generate(model, task) -> list[str]              gwaya_verify(task, code) -> "VERIFIED" | "AUDITED" | "FAILED" | ...
-#:   judge_load() -> None                            judge_unload() -> None                      judge_score(prompt, code) -> float
+#:   judge_load() -> None                            judge_unload() -> None          judge_score(prompt, code, domain) -> float
 #:   route(prompt) -> registry domain (e.g. "quantum")                                           frontier_solve(task, reason) -> Any
 BACKEND_METHODS: tuple[str, ...] = (
     "free_mib", "lease_acquire", "lease_release", "ollama_resident", "ollama_load", "ollama_unload", "generate",
@@ -201,10 +205,14 @@ class TaskOutcome:
 @dataclass
 class JuniorCompanionT4:
     backend: Any  # provides BACKEND_METHODS
-    generator: str = "qwen2.5-coder:7b"
-    judge_name: str = "judge:jepax2-dpo-v4-quantum"
-    judge_domains: frozenset[str] = frozenset({"quantum"})
+    #: Owner decision of 2026-12-23: qwen3.5:9b is the junior's default generator/verifier (GWAYA v3b PASS 8/107 = 7.5 %
+    #: under the 10 % guard, fully on the T4, ~25 tok/s, think false). qwen2.5-coder:7b stays the scientific reference.
+    generator: str = "qwen3.5:9b"
+    judge_name: str = "judge:jepax2-dpo-v4-quantum+bio"
+    judge_domains: frozenset[str] = frozenset({"quantum", "bio"})
+    #: single-domain calibration (kept for the single-judge case); ``calibrations`` (per domain) takes precedence
     calibration: JudgeCalibration | None = None
+    calibrations: Mapping[str, JudgeCalibration | None] | None = None
     #: Owner decision of 2026-12-23 ("oui autorise GWAYA seul hors domaine"): deliver a GWAYA-VERIFIED answer when the
     #: judge abstains *because the task is outside its MET domain* (arm-S behaviour). True by default since that decision;
     #: False = escalate. An uncalibrated in-domain judge always escalates; a GWAYA reject always escalates.
@@ -219,6 +227,13 @@ class JuniorCompanionT4:
             raise TypeError(f"backend lacks {missing}")
         if self.generator not in FOOTPRINTS or self.judge_name not in FOOTPRINTS:
             raise KeyError("generator and judge need a FOOTPRINTS entry (no footprint, no admission)")
+
+    def calibration_for(self, domain: str) -> JudgeCalibration | None:
+        if domain not in self.judge_domains:
+            return None
+        if self.calibrations is not None:
+            return self.calibrations.get(domain)
+        return self.calibration
 
     # ------------------------------------------------------------------ guarded GPU steps
 
@@ -294,14 +309,15 @@ class JuniorCompanionT4:
                 finally:
                     self._unload(self.generator)
 
-                needs_judge = [t for t in tasks if verified.get(t["task_id"]) and self.calibration is not None
-                               and self.backend.route(t["prompt"]) in self.judge_domains]
+                needs_judge = [t for t in tasks if verified.get(t["task_id"])
+                               and self.calibration_for(self.backend.route(t["prompt"])) is not None]
                 if needs_judge and gpu_error is None:
                     try:  # phase J: one judge load for all eligible tasks
                         self._load(self.judge_name)
                         for task in needs_judge:
+                            dom = self.backend.route(task["prompt"])
                             judge_scores[task["task_id"]] = [
-                                float(self.backend.judge_score(task["prompt"], c)) for c in verified[task["task_id"]]]
+                                float(self.backend.judge_score(task["prompt"], c, dom)) for c in verified[task["task_id"]]]
                             self._check_floor(f"judged:{task['task_id']}")
                     except FloorBreached as exc:
                         judge_error = f"phase_J: {exc}"
@@ -340,10 +356,12 @@ class JuniorCompanionT4:
             return self._escalate(task, f"junior_unavailable: {gpu_error}", gwaya, None)
         if not verified:
             return self._escalate(task, "gwaya_rejected", gwaya, None)  # the judge never sees rejected code
-        in_domain = self.backend.route(task["prompt"]) in self.judge_domains
-        if in_domain and self.calibration is not None and scores is None:
+        domain = self.backend.route(task["prompt"])
+        in_domain = domain in self.judge_domains
+        calibration = self.calibration_for(domain)
+        if in_domain and calibration is not None and scores is None:
             return self._escalate(task, f"judge_unavailable: {judge_error}", gwaya, JudgeStatus.ABSTAIN_UNAVAILABLE.value)
-        decision = judge_decide(scores or [0.0] * len(verified), self.calibration, in_domain)
+        decision = judge_decide(scores or [0.0] * len(verified), calibration, in_domain)
         if decision.status is JudgeStatus.RANKED:
             return TaskOutcome(task["task_id"], "junior", "gwaya_verified+judge_ranked", verified[decision.chosen],
                                gwaya, decision.status.value)

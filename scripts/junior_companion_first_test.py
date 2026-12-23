@@ -212,6 +212,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--requests", type=Path, default=REQUESTS)
     ap.add_argument("--calibration-dir", type=Path)
+    ap.add_argument("--calibration-tag", default="p060", help="owner decision 2026-12-23: precision 0.60 per domain; '' = original 0.90 receipts")
     ap.add_argument("--measure-receipt", type=Path)
     ap.add_argument("--owner-t4-go", action="store_true")
     ap.add_argument("--hard-stop-utc")
@@ -237,7 +238,8 @@ def main(argv: list[str] | None = None) -> int:
     if a.receipt.exists():
         print("REFUSED: the first test is scored once; receipt exists", file=sys.stderr)
         return 2
-    cals = {d: load_calibration(a.calibration_dir / f"junior_judge_calibration_{d}.json") for d in ("quantum", "bio")}
+    sfx = f"_{a.calibration_tag}" if a.calibration_tag else ""
+    cals = {d: load_calibration(a.calibration_dir / f"junior_judge_calibration_{d}{sfx}.json") for d in ("quantum", "bio")}
     adapters = {d: meas["judges"][d]["adapter_dir"] for d in ("quantum", "bio")}
     ollama = jb.OllamaHTTP()
     gw = jb.GwayaRunner(ollama=ollama)

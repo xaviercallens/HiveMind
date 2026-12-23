@@ -147,3 +147,6 @@ Frozen 23 Dec 2026 by `scripts/build_junior_first_test_requests.py` (exclusive c
 
 ## Amendment (23 Dec 2026, before any run)
 Owner decision: an UNCALIBRATED bio judge does not escalate; bio requests are accepted on GWAYA verification alone (`accept_gwaya_alone_when_uncalibrated = {"bio"}`). Guard and metrics unchanged; bio false-accepts are counted against the 10 % guard like any junior answer.
+
+## Amendment 2 (23 Dec 2026, after the T4 measurement, before any first-test run)
+The measurement (run 20261223T161119) reproduced both judges' inner-validation AUROC exactly (quantum 0.766, bio 0.678), but no threshold reached the drafted precision 0.90, so both judges were UNCALIBRATED. Owner decision: **target precision 0.60, each domain calibrated separately**, from the same sealed inner-validation scores (no new data, CPU only, `scripts/junior_recalibrate_judges.py`). Result: quantum threshold −5.256 (accepts 95 of 126 inner-val items, precision 0.60, base rate 0.50); bio threshold −6.748 (accepts 55 of 88, precision 0.60). Note: with a 0.50 base rate, 0.60 is a light filter. The bio GWAYA-alone rule (Amendment 1) only applies if the bio judge is uncalibrated, which is no longer the case. Guard (junior false-accept ≤ 10 %) and all metrics unchanged.

@@ -3,7 +3,7 @@
 """GW-H1/H2 verifier trial v3b (GWAYA, HumanEval): newer open-weight models, one arm per run, on the frozen v3 split.
 
 Pre-registration: ``docs/E_GWH12_VERIFIER_V3B_14B_PREREGISTRATION.md``.  The v3 runner (and through it v2) is imported, never edited:
-``load_split``, ``make_problem``, ``decide`` (floor 70, guard ``1000 * false <= 75 * VERIFIED``), ``config_summary``, ``paired_bootstrap``,
+``load_split``, ``make_problem``, ``decide`` (floor 70; v3b's own guard ``1000 * false <= 100 * VERIFIED``, owner 2026-12-23), ``config_summary``, ``paired_bootstrap``,
 ``preflight``, ``make_guard``, ``write_receipt`` (exclusive create), ``canonical_check``, ``v2.verify_arm`` (E16 loop + judge A) and
 ``v2.Checkpoint`` are reused as they are.
 
@@ -46,7 +46,18 @@ PREREG = REPO_ROOT / "docs/E_GWH12_VERIFIER_V3B_14B_PREREGISTRATION.md"
 SCHEMA = "hivemind.autoresearch_verify.gw_h1_h2.verifier_v3b.v1"
 LEASE_HOLDER = "gwaya-v3b"
 N_PROBLEMS = v3.N_PROBLEMS
-FLOOR, GUARD_NUM, GUARD_DEN = v3.FLOOR, v3.GUARD_NUM, v3.GUARD_DEN  # 70 VERIFIED; 1000 * false <= 75 * VERIFIED
+FLOOR, GUARD_DEN = v3.FLOOR, v3.GUARD_DEN  # 70 VERIFIED
+GUARD_NUM = 100  # owner decision 2026-12-23: modest guard, false-VERIFIED <= 10 % (1000 * false <= 100 * VERIFIED); v3 used 75
+
+
+def guard_pass(verified: int, false: int) -> bool:
+    return GUARD_DEN * false <= GUARD_NUM * verified
+
+
+def decide(verified: int, false: int) -> str:
+    if verified < FLOOR:
+        return "INCONCLUSIVE"
+    return "PASS" if guard_pass(verified, false) else "FAIL"
 BOOT_N, BOOT_SEED = v3.BOOT_N, v3.BOOT_SEED  # 10,000 resamples, seed 20261223
 NEED = 1  # one further accepted, distinct candidate must agree (judge A), as v3's 7b tier
 MIN_FREE_MIB = v3.MIN_FREE_MIB  # 4,300 MiB, AGENTS.md
@@ -390,9 +401,9 @@ def evaluate_arm(rows: list[dict], arm: str, n_expected: int, ref: dict | None) 
         a = v3.config_summary(rows, (arm,), "a")
         vis = v3.config_summary(rows, (arm,), "visible")
         assert (a["verified"], a["false_verified"]) == (g["verified"], g["false_verified"])
-        decision = v3.decide(g["verified"], g["false_verified"])
+        decision = decide(g["verified"], g["false_verified"])
         out.update(decision=decision, verified=g["verified"], false_verified=g["false_verified"],
-                   guard=f"{GUARD_DEN}*{g['false_verified']} <= {GUARD_NUM}*{g['verified']}: {v3.guard_pass(g['verified'], g['false_verified'])}", floor=FLOOR,
+                   guard=f"{GUARD_DEN}*{g['false_verified']} <= {GUARD_NUM}*{g['verified']}: {guard_pass(g['verified'], g['false_verified'])}", floor=FLOOR,
                    reported_only={"a": a, "visible_only": vis, "retained": (a["acc"] / vis["acc"]) if vis["acc"] else None})
     else:
         decision = None

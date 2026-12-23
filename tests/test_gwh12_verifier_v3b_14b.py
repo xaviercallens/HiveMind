@@ -49,14 +49,14 @@ def test_arms_and_frozen_values():
     assert v3b.ARMS["qwen3.5_9b"].think is False and v3b.ARMS["qwen3_14b"].think is False and v3b.ARMS["qwen2.5-coder_14b"].think is None
     assert all(list(a.ladder) == sorted(a.ladder) for a in v3b.ARMS.values())  # ascending: start conservative
     assert 46 in v3b.ARMS["qwen2.5-coder_14b"].ladder
-    assert (v3b.FLOOR, v3b.GUARD_NUM, v3b.GUARD_DEN, v3b.BOOT_N, v3b.BOOT_SEED, v3b.MIN_FREE_MIB, v3b.LEASE_HOLDER) == (70, 75, 1000, 10_000, 20261223, 4300, "gwaya-v3b")
+    assert (v3b.FLOOR, v3b.GUARD_NUM, v3b.GUARD_DEN, v3b.BOOT_N, v3b.BOOT_SEED, v3b.MIN_FREE_MIB, v3b.LEASE_HOLDER) == (70, 100, 1000, 10_000, 20261223, 4300, "gwaya-v3b")
     assert "HumanEval" not in v3b.PROBE_PROMPT and "def " not in v3b.PROBE_PROMPT
 
 
 def test_prereg_states_the_frozen_values():
     text = v3b.PREREG.read_text()
     for needle in (v3.SPLIT_SHA256, v3b.REFERENCE_FILE_SHA256, v3b.REFERENCE_RECEIPT_SHA256, "qwen3.5:9b", "qwen3:14b", "qwen2.5-coder:14b",
-                   "VERIFIED ≥ 70", "1000 × false ≤ 75 × VERIFIED", "10,000", "20261223", "think", "4,300", "2026-12-23"):
+                   "VERIFIED ≥ 70", "1000 × false ≤ 100 × VERIFIED", "10,000", "20261223", "think", "4,300", "2026-12-23"):
         assert needle in text, needle
 
 
@@ -76,8 +76,8 @@ def rows_for(arm, verified, false, n=160):
 
 @pytest.mark.parametrize("verified,false,decision,verdict", [
     (69, 0, "INCONCLUSIVE", "INCONCLUSIVE"), (70, 0, "PASS", "MET"),  # floor edge
-    (70, 5, "PASS", "MET"), (70, 6, "FAIL", "NOT_MET"),  # guard edge at 70: 7.1 % passes, 8.6 % fails
-    (120, 9, "PASS", "MET"), (120, 10, "FAIL", "NOT_MET"),  # exactly 7.5 % passes
+    (70, 7, "PASS", "MET"), (70, 8, "FAIL", "NOT_MET"),  # guard edge at 70: exactly 10 % passes, 11.4 % fails
+    (114, 11, "PASS", "MET"), (114, 12, "FAIL", "NOT_MET"),  # owner's example: 11 of 114 (9.6 %) passes, 12 (10.5 %) fails
     (69, 69, "INCONCLUSIVE", "INCONCLUSIVE"),
 ])
 def test_decision_table_gating(verified, false, decision, verdict):
@@ -86,7 +86,7 @@ def test_decision_table_gating(verified, false, decision, verdict):
 
 
 def test_non_gating_arm_never_sets_the_verdict():
-    ev = v3b.evaluate_arm(rows_for("qwen3_14b", 70, 6), "qwen3_14b", 160, None)
+    ev = v3b.evaluate_arm(rows_for("qwen3_14b", 70, 8), "qwen3_14b", 160, None)  # 8 of 70 = 11.4 % > 10 %: FAIL
     assert ev["decision"] == "FAIL" and ev["verdict"] is None and "never gating" in ev["note"]
     assert v3b.evaluate_arm(rows_for("qwen2.5-coder_14b", 70, 0), "qwen2.5-coder_14b", 160, None)["verdict"] is None
 

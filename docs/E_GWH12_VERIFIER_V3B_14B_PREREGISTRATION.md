@@ -89,7 +89,7 @@ It is not a fresh test of GWAYA as a method (§9).
 ## 5. Endpoints and metrics
 
 * **Gating (`qwen3.5:9b` only):**
-  * FV = (VERIFIED ∧ hidden verdict fails) / VERIFIED. **Guard FV ≤ 7.5 %** as the integer test **`1000 × false ≤ 75 × VERIFIED`**.
+  * FV = (VERIFIED ∧ hidden verdict fails) / VERIFIED. **Guard FV ≤ 10 %** as the integer test **`1000 × false ≤ 100 × VERIFIED`** (owner decision of 23 Dec 2026: 6 of 114 is already good, 11 of 114 is the modest bar; v3 used 7.5 %).
   * **Floor VERIFIED ≥ 70.**
 * **Secondary (`qwen3:14b`):** the same guard and floor give a PASS / FAIL / INCONCLUSIVE **decision**, written in its receipt. It is never a verdict.
 * **Third arm (`qwen2.5-coder:14b`):** the same decision is computed and reported only.
@@ -114,8 +114,8 @@ It is not a fresh test of GWAYA as a method (§9).
 | VERIFIED ≥ 70 and `1000 × false > 75 × VERIFIED` | **FAIL → NOT_MET** |
 | fewer than 160 problems measured (crash, hard stop, guard trip) and sealed with `--seal-aborted` | **ABORTED**: a stop, not a verdict |
 
-* **Granularity:** at 70 VERIFIED, 5 false (7.1 %) passes and 6 false (8.6 %) fails. At 114: 8 pass, 9 fail. At 120: 9 (exactly 7.5 %) passes.
-* **Power:** the same guard as v3 (v3 §6). A true rate of 4–5 % passes with probability about 0.85–0.97, a true 7.5 % about half the time, and a true 10 % about 1 in 4 to 5.
+* **Granularity:** at 70 VERIFIED, 7 false (exactly 10 %) passes and 8 false (11.4 %) fails. At 114: 11 pass, 12 fail. At 120: 12 (exactly 10 %) passes.
+* **Power:** with the 10 % guard (owner, 23 Dec) a true rate of 5 % passes with high probability, a true 10 % about half the time, a true 15 % rarely; the v3 power table (7.5 % guard) no longer applies.
 * **Floor risk:** v3's 7b had 114 VERIFIED of 160 (71 %). At coverage 0.50, P(VERIFIED ≥ 70) = 0.95. At 0.45 it is 0.65.
 
 Secondary and third-arm decisions, every comparison with the 7b, tokens/s and GPU seconds **never change the verdict**.
@@ -172,9 +172,9 @@ Add about 15 % of wall-clock overhead (v3 7b: 2,125 s wall for 1,847 GPU-s), plu
 ## 10. What a PASS would and would not mean
 
 * **A PASS would mean:** on these 160 HumanEval problems, with one seed, the E16 loop with judge A, and `qwen3.5:9b` served with `think: false` at the probed `num_gpu`,
-  the model labels candidates VERIFIED with a false-VERIFIED point estimate ≤ 7.5 % and at least 70 VERIFIED. That makes it an admissible replacement candidate for the 7b in the GWAYA open-weight stack.
+  the model labels candidates VERIFIED with a false-VERIFIED point estimate ≤ 10 % and at least 70 VERIFIED. That makes it an admissible replacement candidate for the 7b in the GWAYA open-weight stack.
 * **A PASS would not mean** any of the following:
-  * that its true rate is below 7.5 %;
+  * that its true rate is below 10 %;
   * that it beats the 7b (only the paired intervals speak to that);
   * that the result transfers to fresh tasks (contamination, §9);
   * that VERIFIED means correct.

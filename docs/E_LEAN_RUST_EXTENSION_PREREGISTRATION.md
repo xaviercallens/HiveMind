@@ -622,3 +622,42 @@ data, did not meet the registered rule.
 - **E1 was chosen after looking at v4 scores.** That is unavoidable for a definition the owner asked for after v4. It is
   disclosed, and E1 is not applied to v4's verdicts. Since the owner's decision of 23 Dec it is reported only, so this
   choice can no longer change any verdict.
+
+## 10. CPU data-preparation log (23 Dec, after decision 2)
+
+Nothing here is a verdict. It records what the CPU preparation measured so far.
+
+**Lean near-miss builder** (`scripts/build_lean_nearmiss_v1.py`, commit `3be1350f`).
+- **Plan.** 3,002 file groups, one theorem each: 294 held-out (144 corpus eval + 150 corpus holdout, no Mathlib) and
+  2,708 train (172 Mathlib). This matches the static upper bound of §1.2. `plan.jsonl` sha256 `aafae0c8…92ea`. Queue:
+  held-out first, then train; inside each, env by env, seeded hash order.
+- **Check file.** The source file up to the chosen theorem, then the original declaration (re-checked as a positive
+  control), then the candidates; everything after is cut. Each block ends with
+  `set_option pp.fullNames true in #print axioms`. The env is the one that verified the source on 20 Dec.
+- **5-group smoke run** (held-out openai-math groups, env `v4.34.1`, one worker):
+  - controls: 5/5 originals verified; the five kernel controls of 20 Dec gave the expected verdicts;
+  - 109 candidates: 49 rewrites (47 kernel-accepted, 2 rejected: `refine` → `exact` left a placeholder) and
+    60 mutants (**60 rejected, 0 accepted**); no timeout, no `sorry`, no print-line-only error;
+  - negatives by class: 44 semantic, 18 name-resolution, 0 parse (29 % easy before the cap);
+  - time: 8.1–12.9 s per group with a warm page cache (0.43 s per candidate); the first, cold Mathlib import took
+    670 s;
+  - raw length-only AUROC of all labelled candidates ("longer is valid") 0.547; after the held-out windows (k ≤ 8):
+    62 items, 31/31, AUROC 0.506, easy negatives 4/31 (2 clusters re-windowed by the 25 % cap).
+- **Full labelling** launched 23 Dec 12:47 UTC as the user unit `lean-nearmiss-build` (one worker, cores 2-7,
+  `nice 19`, idle I/O, `MemoryMax=14G`, `RuntimeMaxSec=21600`). No new group starts after 18:22 UTC; then `assemble`
+  runs. Output and `run.log` are under `/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/lean_nearmiss_v1/`. A
+  restart of the same command resumes; groups already in `labels.jsonl` are not re-checked.
+
+**Rust `humaneval-rs` harness** (`scripts/rust_humaneval_harness.py`).
+- Frozen split: **155 tasks, 936 hidden asserts**, `HumanEval_34_unique` excluded (1 assert). Statements of `main` are
+  split with a string-, char- and bracket-aware splitter. Split file
+  `artifacts/experiments/E_LEAN_RUST_RUST_A_SPLIT_2026-12-23.json`, sha256 `642fc30d…bf8`.
+- `todo!()` control with cargo 1.96.1 (edition 2021, release): **155/155 compile, 0 pass the visible assert, 0 pass the
+  hidden test**; median build 0.27 s (`artifacts/experiments/E_LEAN_RUST_RUST_A_TODO_CONTROL_2026-12-23.json`).
+- One hand-written body (`HumanEval_3_below_zero`) passes both, so the harness can accept a correct answer. P-R3 still
+  needs ≥ 10 such references.
+
+**Rust GPU seed step** (`scripts/rust_seed_generation.py`): written, **not run**. Dry-run plans: `mbpp-rs` (part-B
+data) 354 × 8 = 2,832 calls, ≈ 1.97 h of T4 with the 25 % margin; `humaneval-rs` (part-A harness controls only, never
+part-B data) 156 × 8 = 1,248 calls, ≈ 0.87 h. A real run refuses without `--go`, `--hard-stop-utc`, a new receipt path,
+and the T4 lease held by `scripts/t4_gpu_lease.py`.

@@ -179,8 +179,33 @@ def load_tasks(root: Path = MULTIPL_E) -> tuple[dict[str, dict[str, Any]], Path]
     return tasks, found[0]
 
 
+_FENCE = re.compile(r"```[A-Za-z0-9_+-]*[ \t]*\n(.*?)```", re.DOTALL)
+_FN_DEF = re.compile(r"(?m)^[ \t]*(?:pub\s+)?fn\s+([A-Za-z_][A-Za-z0-9_]*)[^{;]*\{")
+
+
+def _fallback_body(text: str) -> str | None:
+    """A chat-style reply (fenced block and/or a whole ``fn``) reduced to the body of its last non-``main`` fn."""
+    m = _FENCE.search(text)
+    code = m.group(1) if m else text
+    defs = [d for d in _FN_DEF.finditer(code) if d.group(1) != "main"]
+    if not defs:
+        return code if m else None
+    d = defs[-1]
+    i, depth = d.end(), 1
+    while i < len(code) and depth:
+        depth += {"{": 1, "}": -1}.get(code[i], 0)
+        i += 1
+    return code[d.end(): i - 1] if depth == 0 else None
+
+
 def body_of(completion: str) -> str:
-    """The function body: the completion up to (not including) its first ``"\\n}"`` (the MultiPL-E stop token)."""
+    """The function body: the completion up to (not including) its first ``"\\n}"`` (the MultiPL-E stop token).
+
+    Fallback for chat-style replies (a fenced block or a whole function): the body of the last non-``main`` fn."""
+    if "```" in completion or _FN_DEF.match(completion.lstrip("\n")):
+        fb = _fallback_body(completion)
+        if fb is not None:
+            completion = fb.lstrip("\n")
     i = completion.find("\n}")
     body = completion if i < 0 else completion[:i]
     return body.rstrip() + "\n" if body.strip() else ""

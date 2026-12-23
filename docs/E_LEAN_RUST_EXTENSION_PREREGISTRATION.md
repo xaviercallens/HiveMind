@@ -716,3 +716,18 @@ Ollama model it did not load (never evicted); only its own model unloaded; exit 
 decides, and below 0.8 Lean A waits for the owner's file (no stratum is added automatically); choice 3 — R-M with
 model-generated seeds, no Verus stratum; choice 4 — targets as written; choice 5 — visible-only VERIFIED; choice 6 —
 reading (i).
+
+**Fixes after review, before any GPU job (23 Dec, 17:10 UTC).**
+- Lean part B: the builder's prompt ends at the signature and every candidate starts with `by`. The runner therefore
+  appends the declaration's ` := ` to every Lean prompt. It is the same for all candidates of a cluster, so it carries no
+  label.
+- Part B floors: the mixed held-out cluster floor is the pre-registered one (48 Lean, 36 Rust), not the assembled
+  count. The gate drops held-out near-duplicates of training code before scoring. E1 is computed on the scored items and
+  reports how many items were not scored.
+- Lean A red-team: the known-good tactic is the first that works, and decidability (`decide` works) is tested
+  separately. If none of the first 10 statements is decidable, the scan continues until one is.
+- Rust seeds: raw completion of the bare MultiPL-E prompt (no chat template). The builder also reduces a fenced or
+  whole-function reply to the body.
+- Estimates for scheduling: Lean A ≈ 5–7 h (fresh Mathlib-import `lean` processes, one at a time, plus about 1 h of
+  red-team); seeds ≈ 2.5–4 h. So tonight is most likely Lean B plus most or all of Lean A. The Rust steps most likely
+  run on 24 Dec after the junior tests.

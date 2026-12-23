@@ -144,6 +144,8 @@ def test_plan_reproduces_split_and_leaves_v4_domains_alone(tmp_path: Path) -> No
     assert (plan["train"]["clusters"], plan["inner_val"]["clusters"]) == (44, 16)
     assert plan["split_args"] == {"val_fraction": 16 / 60, "min_val_clusters": 16}
     assert plan["floors"]["mixed_clusters"] == 48
+    rows = [json.loads(x) for x in (out / "data" / "lean4_trainval_candidates.jsonl").read_text().splitlines()]
+    assert all(r["prompt"].endswith(" := ") for r in rows)  # Lean: the declaration's := closes the prompt
     for k, v in V4_FROZEN.items():  # quantum / bio entries untouched
         cur = getattr(v4, k)
         assert {d: cur[d] for d in ("quantum", "bio")} == {d: v[d] for d in ("quantum", "bio")}
@@ -243,5 +245,9 @@ def test_e1_definition_counts_ties_by_frozen_order() -> None:
 
 
 def test_e1_missing_item_scores_is_reported_not_raised() -> None:
-    items = _items([(1, 0.0), (0, 0.0)])
+    items = _items([(1, 0.0), (0, 0.0), (1, 1.0)])
     assert lr.e1_for_receipt(items, {"item_scores": []})["status"] == "NO_ITEM_SCORES"
+    # items the gate dropped as near-duplicates of training code are left out and counted
+    rec = {"item_scores": [{"key": lr.item_key(i["prompt"], i["code"]), "adapter": 0.0, "base": 0.0} for i in items[:2]]}
+    out = lr.e1_for_receipt(items, rec, n_boot=0)
+    assert out["status"] == "OK" and out["n_items"] == 2 and out["not_scored_by_gate"] == 1

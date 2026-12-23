@@ -93,7 +93,7 @@ def test_redteam_with_fake_kernel_passes_and_detects_each_gaming_case(monkeypatc
 
 def test_redteam_fails_without_a_decidable_statement() -> None:
     kernel = la.FakeKernel()
-    probs = [{"name": f"v{i}", "signature": f"theorem v{i} (x : ℕ) : x = x"} for i in range(10)]
+    probs = [{"name": f"v{i}_nodec", "signature": f"theorem v{i}_nodec (x : ℕ) : x = x"} for i in range(12)]
     assert la.redteam(kernel, "import Mathlib", probs, log=lambda m: None)["status"] == "FAIL"
 
 
@@ -194,3 +194,18 @@ def test_hard_stop_resume(tmp_path: Path, monkeypatch) -> None:
 def test_fake_mode(tmp_path: Path, capsys) -> None:
     assert la.main(["fake", "--out", str(tmp_path / "f")]) == 0
     assert '"fake": true' in capsys.readouterr().out
+
+
+def test_known_good_with_the_real_tactic_order_and_line_spans() -> None:
+    """norm_num first in the list must not hide decidability; errors are attributed to the right block by line."""
+    kernel = la.FakeKernel()
+    probs = [{"name": f"v{i}_nonorm_nodec" if i < 3 else f"v{i}_nodec" if i < 12 else f"v{i}",
+              "signature": f"theorem v{i}{'_nonorm_nodec' if i < 3 else '_nodec' if i < 12 else ''} (x : ℕ)\n    (h : x = x) : x = x"}
+             for i in range(14)]
+    found = la.find_known_good(kernel, "import Mathlib\nopen Real\n", probs, log=lambda m: None)
+    assert [f["good"] for f in found[:3]] == ["simp"] * 3  # norm_num and decide fail there; simp is next in the list
+    assert [f["good"] for f in found[3:10]] == ["norm_num"] * 7 and not any(f["decidable"] for f in found[:10])
+    assert len(found) == 11 and found[10]["name"] == "v12" and found[10]["decidable"]  # scan continued for a decidable one
+    res = la.redteam(kernel, "import Mathlib\nopen Real\n", probs, log=lambda m: None)
+    assert res["status"] == "PASS", res["failed_cases"]
+    assert res["native_decide_cases"] == 1

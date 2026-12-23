@@ -278,3 +278,13 @@ def test_deadline_z_refused_and_protected_path(tmp_path):
 def test_urlopen_is_blocked():
     with pytest.raises(AssertionError):
         urllib.request.urlopen("http://127.0.0.1:11434/api/ps")
+
+
+def test_body_of_raw_and_chat_style_replies() -> None:
+    raw = "    let mut s = 0;\n    for x in v { s += x; }\n    s\n}\n\nfn main() {}"
+    assert rb.body_of(raw) == "    let mut s = 0;\n    for x in v { s += x; }\n    s\n"
+    fenced = ("Here it is:\n```rust\nfn helper(x: isize) -> isize { x }\n\nfn sum_list(v: Vec<isize>) -> isize {\n"
+              "    let mut s = 0;\n    for x in v {\n        s += x;\n    }\n    s\n}\n\nfn main() {\n    println!(\"{}\", 1);\n}\n```")
+    assert rb.body_of(fenced) == "    let mut s = 0;\n    for x in v {\n        s += x;\n    }\n    s\n"
+    full = "fn sum_list(v: Vec<isize>) -> isize {\n    v.iter().sum()\n}\n"
+    assert rb.body_of(full) == "    v.iter().sum()\n"

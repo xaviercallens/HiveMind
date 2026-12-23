@@ -150,6 +150,7 @@ def test_seed_generation_resumes_and_guards(tmp_path, monkeypatch):
             state["resident"] = [m for m in state["resident"] if m != g.MODEL]
             return {}
         state["calls"] += 1
+        assert body["raw"] is True and body["prompt"].startswith("fn t")  # bare MultiPL-E prompt, raw completion
         if g.MODEL not in state["resident"]:
             state["resident"].append(g.MODEL)
         if state["calls"] == state["budget"]:

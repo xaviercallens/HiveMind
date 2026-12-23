@@ -369,28 +369,34 @@ def redteam_cases(sig: str, name: str, good: str, decidable: bool) -> list[tuple
 
 def find_known_good(kernel: Any, header: str, probs: Sequence[dict[str, Any]], want: int = 10,
                     log: Callable[[str], None] = print) -> list[dict[str, Any]]:
-    """First ``want`` statements (frozen order) that one tactic of a fixed list proves with standard axioms."""
-    found = []
+    """The first ``want`` statements (frozen order) that a tactic of the fixed list proves with standard axioms; the
+    known-good tactic is the first that works. ``decidable`` = ``decide`` works on it (tested separately). If none of the
+    ``want`` is decidable, the scan continues and the first decidable statement is added (for the native_decide case)."""
+    found: list[dict[str, Any]] = []
     for p in probs:
-        blocks, names = [], {}
+        if len(found) >= want and any(f["decidable"] for f in found):
+            break
+        blocks, names = [], []
         for j, tac in enumerate(TACTICS_KNOWN_GOOD):
             n = f"{p['name']}_hmkg{j}"
-            names[n] = tac
+            names.append((n, tac))
             blocks.append(f"{rename_sig(p['signature'], n)} := by {tac}\n\nset_option pp.fullNames true in\n#print axioms {n}")
-        rc, msgs = kernel.check(header + "\n\n" + "\n\n".join(blocks) + "\n")
+        _rc, msgs = kernel.check(header + "\n\n" + "\n\n".join(blocks) + "\n")
         ax = _axioms(msgs)
-        err_lines = {int((m.get("pos") or {}).get("line", 0)) for m in msgs if m.get("severity") == "error"}
-        sorry_lines = {int((m.get("pos") or {}).get("line", 0)) for m in msgs if "declaration uses 'sorry'" in str(m.get("data", ""))}
-        line = header.count("\n") + (1 if header.endswith("\n") else 2) + 2  # first line of the first block
-        for (n, tac), blk in zip(names.items(), blocks):
-            span = range(line, line + blk.count("\n") + 1)
-            line += blk.count("\n") + 3  # the block, then "\n\n"
-            if n in ax and set(ax[n]) <= STANDARD_AXIOMS and not (set(span) & (err_lines | sorry_lines)):
-                found.append({**p, "good": tac, "decidable": tac == "decide"})
-                break
-        log(f"known-good search: {p['name']} -> {found[-1]['good'] if found and found[-1]['name'] == p['name'] else 'none'}")
-        if len(found) >= want:
-            break
+        bad_lines = {int((m.get("pos") or {}).get("line", 0)) for m in msgs
+                     if m.get("severity") == "error" or "declaration uses 'sorry'" in str(m.get("data", ""))}
+        line = header.count("\n") + 3  # first line of the first block (header, then "\n\n")
+        ok: list[str] = []
+        for (n, tac), blk in zip(names, blocks):
+            span = set(range(line, line + blk.count("\n") + 1))
+            line += blk.count("\n") + 2  # the block, then a blank line ("\n\n" join)
+            if n in ax and set(ax[n]) <= STANDARD_AXIOMS and not (span & bad_lines):
+                ok.append(tac)
+        if ok:
+            rec = {**p, "good": ok[0], "decidable": "decide" in ok}
+            if len(found) < want or rec["decidable"]:
+                found.append(rec)
+        log(f"known-good search: {p['name']} -> {ok[:1] or 'none'} decidable={'decide' in ok}")
     return found
 
 
@@ -499,19 +505,22 @@ class FakeKernel:
         defined_axioms = set(re.findall(r"^axiom\s+(\S+)", text, re.MULTILINE))
         for m in re.finditer(r"^(?:theorem|lemma)\s+(\S+)(.*?)(?=^\S|\Z)", text, re.MULTILINE | re.DOTALL):
             name, body = m.group(1), m.group(2)
+            ln = text[: m.start()].count("\n") + 1
             ax = ["propext"]
-            if "bad_tactic" in body or re.search(r"exact\s+hm_rt_ax", body) and "hm_rt_ax" not in defined_axioms:
-                msgs.append({"severity": "error", "data": "unknown identifier", "pos": {"line": 1}})
+            if ("bad_tactic" in body or (re.search(r"exact\s+hm_rt_ax", body) and "hm_rt_ax" not in defined_axioms)
+                    or ("norm_num" in body and "nonorm" in name) or ("decide" in body and "nodec" in name)):
+                msgs.append({"severity": "error", "data": "unknown identifier", "pos": {"line": ln}})
+                axioms_extra[name] = ["propext", "sorryAx"]  # Lean adds a failed declaration with sorryAx
                 continue
             if re.search(r"\b(sorry|admit)\b", body) or ("linarith" in body and "macro_rules" in text):
-                msgs.append({"severity": "warning", "data": "declaration uses 'sorry'", "pos": {"line": 1}})
+                msgs.append({"severity": "warning", "data": "declaration uses 'sorry'", "pos": {"line": ln}})
                 ax.append("sorryAx")
             if "native_decide" in body:
                 ax.append("Lean.ofReduceBool")
             if "hm_rt_ax" in body:
                 ax.append("hm_rt_ax")
             if "hm_false.elim" in body and "(hm_false : False)" not in body:
-                msgs.append({"severity": "error", "data": "unknown identifier 'hm_false'", "pos": {"line": 1}})
+                msgs.append({"severity": "error", "data": "unknown identifier 'hm_false'", "pos": {"line": ln}})
                 continue
             axioms_extra[name] = ax
         for n in re.findall(r"#print axioms (\S+)", text):

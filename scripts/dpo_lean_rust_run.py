@@ -16,8 +16,10 @@ decision table unchanged. It only adds, in this process:
   ``--val-fraction`` = n_val / (train + val clusters) (so the trainer's real and ``--dry-run`` splits agree, as v4's plan
   requires), ``--split-seed 20261222``; the plan step reproduces the trainer's split and refuses unless it equals the
   builder's ``val.jsonl`` clusters (the builder chose them with ``trainer_val_clusters``, the same hash order);
-* the held-out floors: N >= 48, >= 24 per class (v4), mixed held-out clusters >= the frozen count of the assembled
-  held-out set (which must itself be >= 48 for Lean, >= 36 for Rust, prereg §8 choice 4);
+* the held-out floors: N >= 48, >= 24 per class (v4), mixed held-out clusters >= the pre-registered floor (48 Lean,
+  36 Rust; §4.1, §8 choice 4); the assembled held-out set must itself reach that floor;
+* Lean only: the prompt gets the declaration's " := " (the builder's prompt ends at the signature and candidates start
+  with "by"), so the scorer reads a well-formed declaration;
 * E1 (false-accepts among the judge's top 10 % of held-out items) and E2-E4 from the held-out receipts' ``item_scores``,
   written to ``<out>/<d>/e1_report.json`` NEXT TO ``final.json``. **Reported only, never part of the verdict** (owner
   decision 1, 23 Dec 2026).
@@ -130,6 +132,13 @@ def derive_data(mode: str, assembled: Path, out_dir: Path) -> tuple[Path, Path, 
     man = check_assembled(mode, assembled)
     a = Path(assembled)
     train, val, held = (_read_jsonl(a / f"{n}.jsonl") for n in ("train", "val", "heldout"))
+    if mode == "lean_v1":
+        # the builder's Lean prompt ends at the signature and every candidate starts with its proof term ("by ..."):
+        # the scorer reads prompt + code, so the declaration's " := " goes at the end of the prompt (same for every
+        # candidate of a cluster, so it carries no label)
+        for r in (*train, *val, *held):
+            if not str(r.get("prompt", "")).rstrip().endswith(":="):
+                r["prompt"] = str(r["prompt"]).rstrip() + " := "
     for name, rows in (("train", train), ("val", val), ("heldout", held)):
         for r in rows:
             if not str(r.get("prompt") or "").strip() or not str(r.get("code") or "").strip() or r.get("label") not in (0, 1):
@@ -182,7 +191,9 @@ def register_domain(mode: str, facts: Mapping[str, Any]) -> str:
     n_val, n_all = int(facts["val_clusters"]), int(facts["train_clusters"]) + int(facts["val_clusters"])
     v4.SPLIT_ARGS[d] = {"val_fraction": n_val / n_all, "min_val_clusters": n_val}
     v4.EXPECTED_SPLIT[d] = (int(facts["train_clusters"]), int(facts["val_clusters"]))
-    v4.FROZEN_HELDOUT_CLUSTERS[d] = max(int(MODES[mode]["heldout_cluster_floor"]), int(facts["heldout_clusters_assembled"]))
+    # the frozen mixed-cluster floor is the pre-registered one (Lean 48, Rust 36; §4.1, §8 choice 4), not the assembled
+    # count: the gate drops held-out near-duplicates of training code before scoring, which may remove a few clusters
+    v4.FROZEN_HELDOUT_CLUSTERS[d] = int(MODES[mode]["heldout_cluster_floor"])
     v4.RUN_SECONDS[d] = RUN_SECONDS
     if d not in v4.DOMAINS:
         v4.DOMAINS = (*v4.DOMAINS, d)
@@ -283,13 +294,15 @@ def item_key(prompt: str, code: str) -> str:
 def e1_for_receipt(items: Sequence[Mapping[str, Any]], receipt: Mapping[str, Any], *, n_boot: int = E1_BOOT) -> dict[str, Any]:
     """E1-E4 of one seed's held-out receipt (adapter, base and length-only). Reported only."""
     rec = {s["key"]: s for s in receipt.get("item_scores") or []}
+    if not rec:
+        return {"status": "NO_ITEM_SCORES", "missing_items": len(items)}
+    # the gate drops held-out near-duplicates of training code before scoring: E1 is computed on the scored items
     missing = [i for i in items if item_key(i["prompt"], i["code"]) not in rec]
-    if missing:
-        return {"status": "NO_ITEM_SCORES", "missing_items": len(missing)}
+    items = [i for i in items if item_key(i["prompt"], i["code"]) in rec]
     ad = [float(rec[item_key(i["prompt"], i["code"])]["adapter"]) for i in items]
     ba = [float(rec[item_key(i["prompt"], i["code"])]["base"]) for i in items]
     ln = [float(len(i["code"])) for i in items]  # length-only, "longer is valid" orientation as the gate's raw AUROC
-    out: dict[str, Any] = {"status": "OK", "n_items": len(items)}
+    out: dict[str, Any] = {"status": "OK", "n_items": len(items), "not_scored_by_gate": len(missing)}
     for name, sc in (("adapter", ad), ("base", ba), ("length_only", ln)):
         e1 = _false_accepts(items, sc, E1_FRACTION_NUM, E1_FRACTION_DEN)
         e1["estimable"] = e1["accepted"] >= E1_MIN_ACCEPTED

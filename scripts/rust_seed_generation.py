@@ -71,7 +71,8 @@ def plan(subset: str, samples: int, temperature: float) -> dict[str, Any]:
         "subset": subset, "role": "part-B data (R-M)" if subset == "mbpp-rs" else "part-A harness controls only (P-R3)",
         "source_parquet": str(pq), "source_sha256": hashlib.sha256(pq.read_bytes()).hexdigest(), "tasks": len(tasks),
         "samples_per_task": samples, "calls": calls, "model": MODEL, "temperature": temperature, "seed_base": SEED,
-        "options": {"num_ctx": 2048, "num_predict": 512, "temperature": temperature},
+        "options": {"num_ctx": 2048, "num_predict": 512, "temperature": temperature}, "raw": True,
+        "prompt": "the bare MultiPL-E prompt, raw completion (no chat template)",
         "estimated_t4_s": round(calls * SECONDS_PER_CALL), "estimated_t4_h_with_margin": round(calls * SECONDS_PER_CALL * MARGIN / 3600, 2),
         "labelling": "CPU, after generation: full MultiPL-E main compiled and run (scripts/rust_humaneval_harness.py style)",
         "status": "dry-run plan; no call was made",
@@ -141,7 +142,7 @@ KEEP_ALIVE = "5m"
 def _ollama_json(method: str, path: str, body: dict[str, Any] | None = None, timeout: float = 120.0) -> dict[str, Any]:
     req = urllib.request.Request(OLLAMA + path, data=None if body is None else json.dumps(body).encode(), method=method,
                                  headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310 - localhost only
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
         return json.loads(resp.read())
 
 
@@ -203,7 +204,7 @@ def generate(args: argparse.Namespace) -> int:
     receipt = Path(args.receipt)
     receipt.parent.mkdir(parents=True, exist_ok=True)
     samples_p = receipt.with_suffix(".samples.jsonl")
-    head = {"header": {"set": args.set, "samples": args.samples, "temperature": args.temperature, "model": MODEL,
+    head = {"header": {"set": args.set, "samples": args.samples, "temperature": args.temperature, "model": MODEL, "raw": True,
                        "seed": SEED, "source_sha256": hashlib.sha256(pq.read_bytes()).hexdigest()}}
     done: set[tuple[str, int]] = set()
     if samples_p.is_file():
@@ -227,7 +228,9 @@ def generate(args: argparse.Namespace) -> int:
                     if (t["name"], s) in done:
                         continue
                     guard(hard, ours_loaded=loaded, need_mib=args.need_mib)
-                    body = {"model": MODEL, "prompt": INSTRUCTION + t["prompt"], "stream": False, "keep_alive": KEEP_ALIVE,
+                    # raw code completion of the bare MultiPL-E prompt (no chat template: the reply continues the
+                    # function body and stops at the dataset's stop tokens, as in the MultiPL-E evaluation)
+                    body = {"model": MODEL, "prompt": t["prompt"], "raw": True, "stream": False, "keep_alive": KEEP_ALIVE,
                             "options": {"num_ctx": 2048, "num_predict": 512, "temperature": args.temperature,
                                         "seed": SEED + s, "stop": t["stop"]}}
                     txt = _ollama_json("POST", "/api/generate", body)["response"]

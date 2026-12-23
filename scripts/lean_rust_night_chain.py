@@ -67,7 +67,7 @@ DAY_OPEN = "2026-12-24T13:00:00+00:00"
 DAY_END = "2026-12-24T23:00:00+00:00"
 
 #: rough T4 / CPU estimates (prereg §0, §5; +25 % margins included there)
-ESTIMATE_H = {"lean_b": 2.5, "lean_a": 0.5 + 0.25 + 4.5, "rust_seed": 2.0, "rust_label": 0.75, "rust_b": 2.4, "rust_a": 0.75}
+ESTIMATE_H = {"lean_b": 2.5, "lean_a": 1.0 + 0.25 + 6.0, "rust_seed": 3.5, "rust_label": 0.75, "rust_b": 2.4, "rust_a": 0.75}
 STEPS = ("lean_b", "lean_a", "rust_seed", "rust_label", "rust_b", "rust_a")
 DEPENDS = {"rust_label": "rust_seed", "rust_b": "rust_label"}
 

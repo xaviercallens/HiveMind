@@ -20,15 +20,16 @@ Modes:
       python scripts/rust_seed_generation.py --go --hard-stop-utc 2026-12-24T06:00:00+00:00 \
       --receipt /mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/rust_seeds_v1/mbpp-rs.receipt.json
 
-  The lease check is fail-closed: if this process can take the lease lock itself, nobody holds it, so it refuses.
+  The lease check is fail-closed: the lease lock must be held by an ancestor of this process (``/proc/locks``); a
+  lock held by an unrelated job means another job owns the GPU, so it refuses.
 """
 
 from __future__ import annotations
 
 import argparse
-import fcntl
 import hashlib
 import json
+import os
 import sys
 import time
 import urllib.request
@@ -76,17 +77,40 @@ def plan(subset: str, samples: int, temperature: float) -> dict[str, Any]:
     }
 
 
-def lease_held_by_someone(lock: Path = LEASE_LOCK) -> bool:
-    """True iff the shared T4 lease lock is currently held (by the wrapper that started us)."""
-    if not lock.exists():
-        return False
-    with open(lock, "a+") as f:
+def _ancestors(pid: int) -> set[int]:
+    out: set[int] = set()
+    while pid > 1 and pid not in out:
+        out.add(pid)
         try:
-            fcntl.flock(f.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            return True
-        fcntl.flock(f.fileno(), fcntl.LOCK_UN)
+            stat = Path(f"/proc/{pid}/stat").read_text()
+        except OSError:
+            break
+        pid = int(stat.rsplit(")", 1)[1].split()[1])
+    return out
+
+
+def lease_held_by_ancestor(lock: Path | None = None) -> bool:
+    """True iff the shared T4 lease lock is held by this process or one of its ancestors (the lease wrapper).
+
+    A lock held by an unrelated job (e.g. another experiment under the lease) does NOT count: that job owns the GPU.
+    """
+    lock = Path(lock or LEASE_LOCK)  # read at call time
+    try:
+        st = lock.stat()
+    except OSError:
         return False
+    holders = set()
+    for line in Path("/proc/locks").read_text().splitlines():
+        parts = line.split()
+        if len(parts) >= 6 and parts[1] == "FLOCK":
+            try:
+                pid = int(parts[4])
+                ino = int(parts[5].rsplit(":", 1)[1])
+            except (ValueError, IndexError):
+                continue
+            if ino == st.st_ino:
+                holders.add(pid)
+    return bool(holders & _ancestors(os.getpid()))
 
 
 def preflight(args: argparse.Namespace) -> None:
@@ -103,8 +127,9 @@ def preflight(args: argparse.Namespace) -> None:
         raise SystemExit(f"refused: receipt under {PROTECTED}")
     if r.exists():
         raise SystemExit(f"refused: receipt {r} exists (never overwritten)")
-    if not lease_held_by_someone():
-        raise SystemExit("refused: not running under scripts/t4_gpu_lease.py (lease lock is free)")
+    if not lease_held_by_ancestor():
+        raise SystemExit("refused: not running under scripts/t4_gpu_lease.py (the lease lock is not held by an "
+                         "ancestor of this process)")
 
 
 def generate(args: argparse.Namespace) -> int:

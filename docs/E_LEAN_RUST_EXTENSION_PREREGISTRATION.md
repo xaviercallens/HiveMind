@@ -665,3 +665,14 @@ Nothing here is a verdict. It records what the CPU preparation measured so far.
 data) 354 × 8 = 2,832 calls, ≈ 1.97 h of T4 with the 25 % margin; `humaneval-rs` (part-A harness controls only, never
 part-B data) 156 × 8 = 1,248 calls, ≈ 0.87 h. A real run refuses without `--go`, `--hard-stop-utc`, a new receipt path,
 and the T4 lease held by `scripts/t4_gpu_lease.py`.
+
+**Incident, 23 Dec ≈ 13:20–14:02 UTC: a test reached Ollama.** The first version of the seed script's lease check
+accepted the shared T4 lease lock as held "by the wrapper that started us" whenever *anyone* held it, and its default
+argument bound the lock path at import, so the test's monkeypatch did not apply. While another job held the real lease,
+`tests/test_rust_humaneval_harness.py::test_seed_dry_run_and_refusals` passed every refusal and called
+`qwen2.5-coder:7b-instruct` on local Ollama: **239 `mbpp-rs` completions** were generated over two test runs (141 + 98,
+written only under `/tmp/pytest-of-*/`; three later runs were stopped before any completion). This broke the "no
+Ollama, no GPU" rule of this preparation. The completions are not used for anything. Fix (commit after `ca595c01`): the
+real run now requires the lease lock to be held by an **ancestor** of the process (`/proc/locks`), the lock path is read
+at call time, and the test blocks `urlopen` and checks that a lock held by an unrelated process is refused. At 14:03 UTC
+Ollama reported no loaded model and the T4 had 14.8 GB free.

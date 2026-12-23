@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -80,7 +81,12 @@ def test_cargo_todo_control_and_correct_body(tmp_path):
     assert not r["compile_ok"]
 
 
+def _no_network(*a, **k):
+    raise AssertionError("a test reached the network")
+
+
 def test_seed_dry_run_and_refusals(tmp_path, monkeypatch):
+    monkeypatch.setattr(g.urllib.request, "urlopen", _no_network)
     src = (ROOT / "scripts" / "rust_seed_generation.py").read_text()
     assert "import torch" not in src
     if sorted(g.MULTIPL_E.glob("*/mbpp-rs/test-*.parquet")):
@@ -89,14 +95,35 @@ def test_seed_dry_run_and_refusals(tmp_path, monkeypatch):
         assert '"calls": 2832' in out.read_text()
     with pytest.raises(SystemExit, match="--go"):
         g.main([])
+    ok = ["--go", "--hard-stop-utc", "2099-01-01T00:00:00+00:00"]
     with pytest.raises(SystemExit, match="hard-stop"):
         g.main(["--go", "--hard-stop-utc", "2099-01-01T00:00:00Z", "--receipt", str(tmp_path / "r.json")])
     with pytest.raises(SystemExit, match="past"):
         g.main(["--go", "--hard-stop-utc", "2000-01-01T00:00:00+00:00", "--receipt", str(tmp_path / "r.json")])
     (tmp_path / "exists.json").write_text("{}")
     with pytest.raises(SystemExit, match="exists"):
-        g.main(["--go", "--hard-stop-utc", "2099-01-01T00:00:00+00:00", "--receipt", str(tmp_path / "exists.json")])
-    monkeypatch.setattr(g, "LEASE_LOCK", tmp_path / "lock")
-    (tmp_path / "lock").write_text("")
+        g.main([*ok, "--receipt", str(tmp_path / "exists.json")])
+    # the real lease lock, whoever holds it, must not count unless an ancestor holds it
     with pytest.raises(SystemExit, match="lease"):
-        g.main(["--go", "--hard-stop-utc", "2099-01-01T00:00:00+00:00", "--receipt", str(tmp_path / "new.json")])
+        g.main([*ok, "--receipt", str(tmp_path / "new0.json")])
+    lock = tmp_path / "lock"
+    lock.write_text("")
+    monkeypatch.setattr(g, "LEASE_LOCK", lock)
+    with pytest.raises(SystemExit, match="lease"):  # free lock
+        g.main([*ok, "--receipt", str(tmp_path / "new1.json")])
+    holder = subprocess.Popen([sys.executable, "-c", (  # held by an unrelated process: still refused
+        "import fcntl,sys,time; f=open(sys.argv[1],'a'); fcntl.flock(f, fcntl.LOCK_EX); print('held', flush=True); "
+        "time.sleep(30)"), str(lock)], stdout=subprocess.PIPE, text=True)
+    try:
+        assert holder.stdout.readline().strip() == "held"
+        assert not g.lease_held_by_ancestor()
+        with pytest.raises(SystemExit, match="lease"):
+            g.main([*ok, "--receipt", str(tmp_path / "new2.json")])
+    finally:
+        holder.kill()
+        holder.wait()
+    import fcntl
+
+    with open(lock, "a") as f:  # held by this process (as the lease wrapper would, as our ancestor): accepted
+        fcntl.flock(f, fcntl.LOCK_EX)
+        assert g.lease_held_by_ancestor()

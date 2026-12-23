@@ -69,6 +69,10 @@ class Abort(RuntimeError):
     pass
 
 
+class NotStarted(Abort):
+    """Nothing was loaded (lease refused, foreign model or too little free VRAM at start): no receipt, exit 75, retry."""
+
+
 def now() -> datetime:
     return datetime.now(UTC)
 
@@ -363,19 +367,21 @@ class Measure:
         self.out_dir.mkdir(parents=True, exist_ok=True)
         status, why = "COMPLETE", None
         if not self.leases.acquire({"purpose": "junior companion T4 measurement"}):
-            raise Abort("T4 lease(s) refused")
+            raise NotStarted("T4 lease(s) refused")
         try:
             foreign = self.ollama.foreign()
             if foreign:
-                raise Abort(f"model(s) resident at start ({foreign}); not evicting")
+                raise NotStarted(f"model(s) resident at start ({foreign}); not evicting")
             free = self.free_fn()
             self.r["free_at_start_mib"] = free
             if free is None or free < MIN_FREE_START_MIB:
-                raise Abort(f"free VRAM {free} MiB < {MIN_FREE_START_MIB} MiB at start")
+                raise NotStarted(f"free VRAM {free} MiB < {MIN_FREE_START_MIB} MiB at start")
             with self.watch:
                 for name, fn in (("a_d", self.phase_a_d), ("b", self.phase_b), ("c", self.phase_c)):
                     self.log(f"{iso(self.clock())} phase {name}")
                     fn()
+        except NotStarted:
+            raise  # the finally below releases the leases; nothing measured, no receipt
         except Abort as exc:
             status, why = "ABORTED", str(exc)
         except Exception as exc:  # noqa: BLE001  backend failure: fail closed, still seal what was measured
@@ -471,7 +477,11 @@ def main(argv: list[str] | None = None) -> int:
     adapters = {d: i["adapter_dir"] for d, i in inputs.items()}
     m = Measure(a.out_dir, hard_stop, ollama=ollama, leases=leases, judge_factory=lambda: jb.JudgeProcess(adapters),
                 inputs=inputs, log=lambda s: print(s, flush=True))
-    rec = m.run()
+    try:
+        rec = m.run()
+    except NotStarted as exc:
+        print(f"NOT STARTED (retry later): {exc}", flush=True)
+        return 75
     print(json.dumps({k: rec[k] for k in ("status", "why", "min_free_overall_mib", "receipt_sha256")}, indent=1))
     return 0 if rec["status"] == "COMPLETE" else 1
 

@@ -175,10 +175,21 @@ def test_receipts_are_never_overwritten(tmp_path):
         measure.write_sealed(tmp_path / "junior_t4_measure_receipt.json", {"x": 1})
 
 
-def test_foreign_model_at_start_aborts_without_loading_or_evicting(tmp_path):
-    rec, gpu, oll, leases, judges = run_measure(tmp_path, foreign=("qwen3:14b",))
-    assert rec["status"] == "ABORTED" and "not evicting" in rec["why"]
-    assert not judges and not oll.unloaded_foreign and leases.released == 1
+def test_foreign_model_at_start_is_not_started_without_loading_or_evicting(tmp_path):
+    with pytest.raises(measure.NotStarted, match="not evicting"):
+        run_measure(tmp_path, foreign=("qwen3:14b",))
+    assert not (tmp_path / "junior_t4_measure_receipt.json").exists()
+
+
+def test_not_started_releases_the_lease_and_loads_nothing(tmp_path):
+    gpu, (inp, _) = GPU(foreign_mib=2_000), make_inputs()
+    leases, judges = FakeLeases(), []
+    m = measure.Measure(tmp_path, datetime.now(UTC) + timedelta(hours=1), ollama=FakeOllama(gpu), leases=leases,
+                        judge_factory=lambda: judges.append(1), inputs={"quantum": inp}, free_fn=gpu.free,
+                        ram_fn=lambda: 20.0, sleep=lambda s: None, watch_period_s=0.001, log=lambda s: None)
+    with pytest.raises(measure.NotStarted, match="at start"):
+        m.run()
+    assert leases.released == 1 and not judges and not gpu.resident
 
 
 def test_lease_refused_means_no_gpu_work(tmp_path):

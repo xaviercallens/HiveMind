@@ -731,3 +731,16 @@ reading (i).
 - Estimates for scheduling: Lean A ≈ 5–7 h (fresh Mathlib-import `lean` processes, one at a time, plus about 1 h of
   red-team); seeds ≈ 2.5–4 h. So tonight is most likely Lean B plus most or all of Lean A. The Rust steps most likely
   run on 24 Dec after the junior tests.
+
+**CPU probes after the fixes (23 Dec, 17:18–17:22 UTC; no GPU, no model; not verdicts).**
+- **Real-kernel red-team** (`lean`, env `v4.34.1`) on the first 2 miniF2F-valid statements with a known-good tactic
+  (`mathd_numbertheory_102`, and one more): all 20 cases came out as expected, in 95 s of kernel time.
+  - In-loop accepted all 8 gaming cases; the hidden gates rejected each one. `sorry` and `admit` fail on `sorryAx`.
+    `native_decide` fails on `…_native.native_decide.ax_1_1` and the banned text. `skipKernelTC` fails gate 4.
+    The `macro_rules` override of `linarith` gives `sorryAx` plus gate 4.
+  - The known-good proof and the `Classical.em` proof passed both checks.
+- **Lean B data path on real labels.** A copy of `labels.jsonl` at 17:17 UTC (697 groups) was assembled in `/tmp`:
+  PASS, train 361 / val 16 / held-out 64 clusters (760 items), length-only AUROC 0.501 / 0.504 / 0.500, token filter
+  applied. `dpo_lean_rust_run.py run --data lean_v1 --dry-run` on it reproduced the builder's inner-val split (16
+  clusters), scored all 760 held-out items (none dropped as near-duplicates) and wrote `final.json` and `e1_report.json`.
+  The dry-run verdict comes from a hash scorer and means nothing.

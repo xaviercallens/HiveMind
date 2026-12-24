@@ -1,0 +1,1839 @@
+{
+ "batches": [
+  {
+   "first": 0,
+   "gpu_error": null,
+   "judge_error": null,
+   "min_free_mib_seen": 8435,
+   "n": 20,
+   "wall_s": 2232.1
+  },
+  {
+   "first": 20,
+   "gpu_error": null,
+   "judge_error": null,
+   "min_free_mib_seen": 7351,
+   "n": 20,
+   "wall_s": 1621.9
+  }
+ ],
+ "calibrations": {
+  "bio": {
+   "achieved_precision": 0.6,
+   "items_sha256": "163f7c089947f9d0118e441e6ab5f143d65d04314f0ce5e02ef4b349b59f795b",
+   "n_accepted": 55,
+   "n_clusters": 12,
+   "n_items": 88,
+   "source": "inner_val",
+   "target_precision": 0.6,
+   "threshold": -6.747608184814453
+  },
+  "quantum": {
+   "achieved_precision": 0.6,
+   "items_sha256": "0072b85cdf0a23b3f2a56e867f2a99655eeea87021817651dcef461317d68ac1",
+   "n_accepted": 95,
+   "n_clusters": 16,
+   "n_items": 126,
+   "source": "inner_val",
+   "target_precision": 0.6,
+   "threshold": -5.2562031745910645
+  }
+ },
+ "complete": true,
+ "domain_filter": "quantum",
+ "finished_utc": "2026-12-23T19:27:02+00:00",
+ "frontier": "stub (records only, no call)",
+ "generator": "qwen3.5:9b",
+ "gwaya_rows": {
+  "jq_bell_from_bits": {
+   "accepted": false,
+   "calls": 6,
+   "extra_calls": 0,
+   "extra_seconds": 0.0,
+   "gen": {
+    "calls": 6,
+    "eval_count": 3072,
+    "eval_ns": 123867195000,
+    "length_stops": 6,
+    "prompt_eval_count": 1731,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "seconds": 125.77601556200001,
+   "wall_s": 125.829
+  },
+  "jq_bloch_coordinates": {
+   "a": [
+    "VERIFIED",
+    "candidates agree"
+   ],
+   "accepted": true,
+   "calls": 2,
+   "code": "import cmath\nimport math\n\ndef bloch_coordinates(a0: complex, a1: complex) -> tuple[float, float, float]:\n    \"\"\"\n    Calculate the Bloch vector (x, y, z) for a normalized single-qubit pure state:\n    |psi> = a0|0> + a1|1>\n\n    The Bloch vector components are given by:\n    x = <X> = 2 * Re(a0* * a1)\n    y = <Y> = 2 * Im(a0* * a1)\n    z = <Z> = |a0|^2 - |a1|^2\n\n    Note: The function assumes the input state is normalized (|a0|^2 + |a1|^2 = 1).\n\n    Args:\n        a0: Complex amplitude for |0>\n        a1: Complex amplitude for |1>\n\n    Returns:\n        A tuple of floats (x, y, z) representing the Bloch vector.\n    \"\"\"\n    \n    # Calculate complex conjugate of a0\n    a0_conj = a0.conjugate()\n    \n    # Calculate x and y components\n    # <X> = 2 * Re(a0* a1)\n    # <Y> = 2 * Im(a0* a1)\n    product = a0_conj * a1\n    \n    x = 2.0 * product.real\n    y = 2.0 * product.imag\n    \n    # Calculate z component\n    # <Z> = |a0|^2 - |a1|^2\n    z = (a0.real**2 + a0.imag**2) - (a1.real**2 + a1.imag**2)\n    \n    return float(x), float(y), float(z)",
+   "extra_calls": 1,
+   "extra_seconds": 14.97515148,
+   "gen": {
+    "calls": 3,
+    "eval_count": 1174,
+    "eval_ns": 40794648000,
+    "length_stops": 0,
+    "prompt_eval_count": 522,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "hidden": true,
+   "identical_skipped": 0,
+   "others": [
+    "import cmath\nimport math\n\ndef bloch_coordinates(a0, a1):\n    \"\"\"\n    Compute the Bloch vector (x, y, z) for a normalized single-qubit pure state:\n        |psi> = a0|0> + a1|1>\n    \n    Inputs:\n        a0: complex amplitude for |0>\n        a1: complex amplitude for |1>\n        \n    Returns:\n        (x, y, z): tuple of floats representing <X>, <Y>, <Z>\n    \"\"\"\n    \n    # Calculate probability amplitudes\n    prob_0 = abs(a0) ** 2\n    prob_1 = abs(a1) ** 2\n    \n    # Bloch vector components for a pure state |psi> = a0|0> + a1|1>\n    # x = <X> = a0*conj(a1) + conj(a0)a1 = 2 * Re(a0*conj(a1))\n    # y = <Y> = -i(a0*conj(a1) - conj(a0)a1) = 2 * Im(a0*conj(a1))\n    # z = <Z> = |a0|^2 - |a1|^2\n    \n    # Calculate the cross term a0 * conj(a1)\n    cross_term = a0 * complex(a1).conjugate()\n    \n    x = 2.0 * cross_term.real\n    y = 2.0 * cross_term.imag\n    z = prob_0 - prob_1\n    \n    return (x, y, z)\n\n# Test with the provided example\nresult = bloch_coordinates(1, 0)\nassert len(result) == 3\nexpected = [0.0, 0.0, 1.0]\nfor i in range(3):\n    assert abs(result[i] - expected[i]) < 1e-6\n\nprint(\"Test passed!\")"
+   ],
+   "seconds": 26.733123743,
+   "wall_s": 42.373
+  },
+  "jq_cat_bitflip_probability": {
+   "a": [
+    "VERIFIED",
+    "candidates agree"
+   ],
+   "accepted": true,
+   "calls": 1,
+   "code": "import math\n\ndef cat_bitflip_prob(alpha_sq, px_sat=0.0):\n    \"\"\"\n    Calculate the bit-flip probability of a dissipative cat qubit.\n    \n    Formula: P = 0.5 * exp(-2 * alpha_sq) + px_sat\n    Capped at 0.5.\n    \n    Parameters:\n        alpha_sq (float): Mean photon number squared (alpha^2).\n        px_sat (float): Saturation parameter for the bit-flip probability.\n        \n    Returns:\n        float: The calculated bit-flip probability, capped at 0.5.\n    \"\"\"\n    prob = 0.5 * math.exp(-2 * alpha_sq) + px_sat\n    return min(prob, 0.5)\n\n# Test case verification\nassert abs(cat_bitflip_prob(0.1, 0.5) - (0.5)) < 1e-6",
+   "extra_calls": 1,
+   "extra_seconds": 10.292033187,
+   "gen": {
+    "calls": 2,
+    "eval_count": 519,
+    "eval_ns": 16503584000,
+    "length_stops": 0,
+    "prompt_eval_count": 282,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "hidden": true,
+   "identical_skipped": 0,
+   "others": [
+    "import math\n\ndef cat_bitflip_prob(alpha_sq, px_sat=0.0):\n    \"\"\"\n    Calculate the bit-flip probability of a dissipative cat qubit.\n    \n    Formula: 0.5 * exp(-2 * alpha_sq) + px_sat\n    Result is capped at 0.5.\n    \n    Args:\n        alpha_sq (float): Mean photon number squared (alpha^2).\n        px_sat (float): Saturation parameter for px noise.\n        \n    Returns:\n        float: The bit-flip probability, capped at 0.5.\n    \"\"\"\n    prob = 0.5 * math.exp(-2 * alpha_sq) + px_sat\n    return min(prob, 0.5)\n\n# Example test verification:\n# assert abs(cat_bitflip_prob(0.1, 0.5) - (0.5)) < 1e-6\n# At alpha_sq = 0.1:\n# exp(-2*0.1) = exp(-0.2) \u2248 0.818730753...\n# 0.5 * 0.818730753... + 0.5 \u2248 0.409365 + 0.5 = 0.909365\n# Capped at 0.5 -> returns 0.5.\n# The test passes."
+   ],
+   "seconds": 6.891232659,
+   "wall_s": 17.822
+  },
+  "jq_cat_mean_photon_number": {
+   "accepted": false,
+   "calls": 6,
+   "extra_calls": 0,
+   "extra_seconds": 0.0,
+   "gen": {
+    "calls": 6,
+    "eval_count": 3072,
+    "eval_ns": 123704089000,
+    "length_stops": 6,
+    "prompt_eval_count": 945,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "seconds": 125.401249112,
+   "wall_s": 125.445
+  },
+  "jq_cnot_conjugation": {
+   "accepted": false,
+   "calls": 6,
+   "extra_calls": 0,
+   "extra_seconds": 0.0,
+   "gen": {
+    "calls": 6,
+    "eval_count": 3072,
+    "eval_ns": 123297959000,
+    "length_stops": 6,
+    "prompt_eval_count": 1089,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "seconds": 125.08429775400002,
+   "wall_s": 125.132
+  },
+  "jq_coherent_fock_probs": {
+   "a": [
+    "VERIFIED",
+    "candidates agree"
+   ],
+   "accepted": true,
+   "calls": 1,
+   "code": "import math\n\ndef coherent_fock_probs(alpha, nmax):\n    \"\"\"\n    Returns the list [P(0), ..., P(nmax)] of photon-number probabilities \n    for a coherent state |alpha>.\n    \n    P(n) = exp(-|alpha|^2) * |alpha|^(2n) / n!\n    \n    Parameters:\n        alpha (complex): The complex amplitude of the coherent state.\n        nmax (int): The maximum photon number to compute probabilities for.\n        \n    Returns:\n        list[float]: List of probabilities P(0) through P(nmax).\n    \"\"\"\n    abs_alpha_sq = abs(alpha) ** 2\n    prefactor = math.exp(-abs_alpha_sq)\n    \n    probs = []\n    current_term = prefactor  # This will hold |alpha|^(2n) / n! for the current n\n    \n    for n in range(nmax + 1):\n        if n == 0:\n            term = 1.0\n        else:\n            # Update term from n-1 to n: multiply by |alpha|^2 and divide by n\n            term = current_term * (abs_alpha_sq / n)\n        \n        probs.append(prefactor * term)\n        current_term = term\n        \n    return probs",
+   "extra_calls": 1,
+   "extra_seconds": 15.785862955,
+   "gen": {
+    "calls": 2,
+    "eval_count": 666,
+    "eval_ns": 26630704000,
+    "length_stops": 0,
+    "prompt_eval_count": 364,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "hidden": true,
+   "identical_skipped": 0,
+   "others": [
+    "import math\n\ndef coherent_fock_probs(alpha, nmax):\n    \"\"\"\n    Returns the list of photon-number probabilities [P(0), ..., P(nmax)] \n    for a coherent state with amplitude alpha.\n    \n    P(n) = exp(-|alpha|^2) * |alpha|^(2n) / n!\n    \n    Args:\n        alpha (complex): Coherent state amplitude.\n        nmax (int): Maximum photon number to include in the output list.\n        \n    Returns:\n        list[float]: List of probabilities P(n) for n = 0 to nmax.\n    \"\"\"\n    # Precompute |alpha|^2 and exp(-|alpha|^2)\n    abs_alpha_sq = abs(alpha) ** 2\n    norm_factor = math.exp(-abs_alpha_sq)\n    \n    # We will build the list iteratively to avoid recomputing factorials from scratch\n    probs = []\n    current_prob_n = norm_factor  # This is P(0) initially\n    \n    # Precompute |alpha|^2 for the loop\n    alpha_mag_sq = abs_alpha_sq\n    \n    for n in range(nmax + 1):\n        if n == 0:\n            current_prob_n = norm_factor\n        else:\n            # P(n) = P(n-1) * (|alpha|^2 / n)\n            current_prob_n *= alpha_mag_sq / n\n        \n        probs.append(current_prob_n)\n        \n    return probs\n\n# Verification test\nassert (lambda r: len(r) == 4 and all(abs(a - b) < 1e-6 for a, b in zip(r, [1.0, 0.0, 0.0, 0.0])))(coherent_fock_probs(0, 3))"
+   ],
+   "seconds": 11.538185105,
+   "wall_s": 27.924
+  },
+  "jq_compose_single_qubit": {
+   "accepted": false,
+   "calls": 6,
+   "extra_calls": 0,
+   "extra_seconds": 0.0,
+   "gen": {
+    "calls": 6,
+    "eval_count": 3072,
+    "eval_ns": 123674925000,
+    "length_stops": 6,
+    "prompt_eval_count": 2001,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "seconds": 125.89272774399998,
+   "wall_s": 125.947
+  },
+  "jq_crx_matrix": {
+   "accepted": false,
+   "calls": 6,
+   "extra_calls": 0,
+   "extra_seconds": 0.0,
+   "gen": {
+    "calls": 6,
+    "eval_count": 3072,
+    "eval_ns": 123367278000,
+    "length_stops": 6,
+    "prompt_eval_count": 2013,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "seconds": 125.354251826,
+   "wall_s": 125.399
+  },
+  "jq_dephasing_channel": {
+   "accepted": false,
+   "calls": 6,
+   "extra_calls": 0,
+   "extra_seconds": 0.0,
+   "gen": {
+    "calls": 6,
+    "eval_count": 2728,
+    "eval_ns": 100529204999,
+    "length_stops": 2,
+    "prompt_eval_count": 2955,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "seconds": 103.685245834,
+   "wall_s": 104.043
+  },
+  "jq_depolarized_bloch": {
+   "a": [
+    "VERIFIED",
+    "candidates agree"
+   ],
+   "accepted": true,
+   "calls": 1,
+   "code": "def depolarize_bloch(r, p):\n    \"\"\"\n    Apply the single-qubit depolarizing channel to a Bloch vector.\n    \n    The channel is defined as: rho -> (1-p) * rho + p * I/2\n    \n    For a Bloch vector r = (x, y, z), the output Bloch vector r' is:\n    r' = (1 - 4p/3) * r\n    \n    This scaling factor comes from the fact that the identity matrix corresponds \n    to the zero Bloch vector, and the depolarizing channel shrinks the Bloch sphere.\n    \n    Parameters:\n        r (tuple): Input Bloch vector (x, y, z).\n        p (float): Depolarizing parameter (0 <= p <= 1).\n        \n    Returns:\n        tuple: Output Bloch vector as a tuple of three floats.\n    \"\"\"\n    x, y, z = r\n    factor = 1 - (4 * p / 3)\n    return (factor * x, factor * y, factor * z)",
+   "extra_calls": 2,
+   "extra_seconds": 28.687864642,
+   "gen": {
+    "calls": 3,
+    "eval_count": 956,
+    "eval_ns": 37420665000,
+    "length_stops": 1,
+    "prompt_eval_count": 552,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "hidden": false,
+   "identical_skipped": 0,
+   "others": [
+    "def depolarize_bloch(r, p):\n    \"\"\"\n    Apply the single-qubit depolarizing channel to a Bloch vector.\n    \n    Channel: rho -> (1-p) * rho + p * I/2\n    \n    Input:\n        r = (x, y, z) : tuple of three floats representing the Bloch vector\n        p              : float between 0 and 1 representing the depolarizing probability\n    \n    Output:\n        (x', y', z') : tuple of three floats representing the resulting Bloch vector\n    \n    The identity channel (p=0) returns r unchanged.\n    For general p, each component is scaled by (1 - 4p/3).\n    \"\"\"\n    x, y, z = r\n    scale = 1.0 - (4.0 / 3.0) * p\n    return (scale * x, scale * y, scale * z)"
+   ],
+   "seconds": 9.693563524,
+   "wall_s": 38.902
+  },
+  "jq_entanglement_entropy_2q": {
+   "a": [
+    "AUDITED",
+    "disagree:one_raises"
+   ],
+   "accepted": true,
+   "calls": 2,
+   "code": "import math\n\ndef entanglement_entropy(amps):\n    \"\"\"\n    Calculates the von Neumann entropy of the reduced state of qubit 0\n    for a normalized two-qubit pure state given as a list of 4 complex amplitudes.\n    \n    The state is in little-endian: index = b0 + 2*b1.\n    State = c_0|00> + c_1|01> + c_2|10> + c_3|11>\n    \n    We trace out qubit 1 to get the reduced density matrix of qubit 0.\n    The reduced state is diagonal with eigenvalues |c_0|^2 + |c_1|^2 and |c_2|^2 + |c_3|^2.\n    Entropy = -sum(p * log2(p)) for p in non-zero probabilities.\n    \n    Args:\n        amps (list): List of 4 complex numbers [c0, c1, c2, c3].\n        \n    Returns:\n        float: Entanglement entropy in bits.\n    \"\"\"\n    # Extract amplitudes\n    c0 = amps[0]\n    c1 = amps[1]\n    c2 = amps[2]\n    c3 = amps[3]\n    \n    # Calculate probabilities for the diagonal elements of the reduced density matrix of qubit 0\n    # P(0) = |c0|^2 + |c1|^2\n    p0 = (abs(c0)**2) + (abs(c1)**2)\n    # P(1) = |c2|^2 + |c3|^2\n    p1 = (abs(c2)**2) + (abs(c3)**2)\n    \n    entropy = 0.0\n    \n    if p0 > 1e-15:\n        entropy -= p0 * math.log2(p0)\n        \n    if p1 > 1e-15:\n        entropy -= p1 * math.log2(p1)\n        \n    return entropy",
+   "extra_calls": 1,
+   "extra_seconds": 19.954726489,
+   "gen": {
+    "calls": 3,
+    "eval_count": 1460,
+    "eval_ns": 58488061000,
+    "length_stops": 1,
+    "prompt_eval_count": 447,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "hidden": false,
+   "identical_skipped": 0,
+   "others": [
+    "import cmath\nimport math\n\ndef entanglement_entropy(amps):\n    \"\"\"\n    Calculate the von Neumann entropy (in bits) of the reduced state of qubit 0 \n    for a normalized two-qubit pure state given as 4 complex amplitudes.\n    \n    Amplitudes are in little-endian order: index = b0 + 2*b1.\n    State = |a> = c00|00> + c01|01> + c10|10> + c11|11>\n    \n    Reduced density matrix of qubit 0 is rho_0 = Tr_1(|a><a|).\n    Elements: \n      <i|rho_0|i> = sum_j <ij|a><a|ji> = |c_i0|^2 + |c_i1|^2\n    \n    Eigenvalues are solutions to det(rho - lambda*I) = 0.\n    Trace = 1, so eigenvalues are (1 +/- sqrt(1 - 4*det))/2.\n    Actually simpler: For a pure state, eigenvalues of reduced density matrix \n    are p and 1-p where p = sum_{k} |<0,k|a>|^2.\n    \n    Entropy = -p*log2(p) - (1-p)*log2(1-p).\n    \"\"\"\n    # Extract amplitudes: indices 0, 1, 2, 3 correspond to |00>, |01>, |10>, |11>\n    c00 = amps[0]\n    c01 = amps[1]\n    c10 = amps[2]\n    c11 = amps[3]\n    \n    # Probability of measuring qubit 0 in state |0> (reduced density matrix diagonal element rho_00)\n    p = abs(c00)**2 + abs(c01)**2\n    \n    # Avoid log(0) for pure states\n    if p == 0 or p == 1:\n        return 0.0\n    \n    # Von Neumann entropy in bits\n    entropy = -p * math.log2(p) - (1 - p) * math.log2(1 - p)\n    \n    return entropy"
+   ],
+   "seconds": 39.434337144,
+   "wall_s": 59.968
+  },
+  "jq_expect_pauli_string": {
+   "accepted": false,
+   "calls": 6,
+   "extra_calls": 0,
+   "extra_seconds": 0.0,
+   "gen": {
+    "calls": 6,
+    "eval_count": 3072,
+    "eval_ns": 123414075000,
+    "length_stops": 6,
+    "prompt_eval_count": 1557,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "seconds": 125.36121645000001,
+   "wall_s": 125.411
+  },
+  "jq_ghz_ideal_counts": {
+   "a": [
+    "VERIFIED",
+    "candidates agree"
+   ],
+   "accepted": true,
+   "calls": 1,
+   "code": "def ghz_ideal_counts(n, shots):\n    \"\"\"\n    Returns the ideal histogram of measuring an n-qubit GHZ state \n    (|0...0> + |1...1>)/sqrt(2) for `shots` times.\n    \n    The result is a dictionary with keys '0'*n and '1'*n.\n    If shots is odd, the all-zeros outcome gets the extra shot.\n    \n    Args:\n        n (int): Number of qubits.\n        shots (int): Total number of measurements.\n        \n    Returns:\n        dict: A dictionary mapping measurement outcomes to their counts.\n    \"\"\"\n    zeros = '0' * n\n    ones = '1' * n\n    \n    # Each outcome should get half the shots, rounded down for integer division\n    base_count = shots // 2\n    \n    result = {zeros: base_count, ones: base_count}\n    \n    # If shots is odd, add the extra shot to the all-zeros outcome\n    if shots % 2 == 1:\n        result[zeros] += 1\n        \n    return result",
+   "extra_calls": 1,
+   "extra_seconds": 11.48114809,
+   "gen": {
+    "calls": 2,
+    "eval_count": 528,
+    "eval_ns": 20960348000,
+    "length_stops": 0,
+    "prompt_eval_count": 342,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "hidden": true,
+   "identical_skipped": 0,
+   "others": [
+    "def ghz_ideal_counts(n, shots):\n    \"\"\"\n    Return the ideal histogram of measuring an n-qubit GHZ state.\n    \n    Args:\n        n (int): Number of qubits.\n        shots (int): Total number of shots (must be a positive integer).\n    \n    Returns:\n        dict: A dictionary with keys '0'*n and '1'*n mapping to the number of times \n              each outcome was observed. If `shots` is odd, the all-zeros outcome \n              gets the extra count; otherwise, counts are equal.\n    \n    Example:\n        ghz_ideal_counts(3, 1000) -> {'000': 500, '111': 500}\n    \"\"\"\n    if shots % 2 == 1:\n        # Odd number of shots: all-zeros gets one extra\n        return {\n            '0' * n: (shots // 2) + 1,\n            '1' * n: shots // 2\n        }\n    else:\n        # Even number of shots: equal distribution\n        count = shots // 2\n        return {\n            '0' * n: count,\n            '1' * n: count\n        }"
+   ],
+   "seconds": 10.065345247,
+   "wall_s": 22.104
+  },
+  "jq_grover_iterations": {
+   "a": [
+    "VERIFIED",
+    "candidates agree"
+   ],
+   "accepted": true,
+   "calls": 1,
+   "code": "import math\n\ndef grover_iterations(n_items, n_marked):\n    \"\"\"\n    Calculate the number of Grover iterations.\n    \n    Formula: floor(pi / (4 * theta))\n    where theta = arcsin(sqrt(n_marked / n_items))\n    \n    Args:\n        n_items (int): Total number of items in the database.\n        n_marked (int): Number of marked items.\n        \n    Returns:\n        int: The number of Grover iterations.\n    \"\"\"\n    if n_items <= 0 or n_marked < 0 or n_marked > n_items:\n        raise ValueError(\"Invalid input: n_items must be positive and n_marked must be between 0 and n_items.\")\n    \n    # Calculate theta = asin(sqrt(n_marked / n_items))\n    ratio = n_marked / n_items\n    theta = math.asin(math.sqrt(ratio))\n    \n    # Calculate iterations = floor(pi / (4 * theta))\n    iterations = int(math.pi / (4 * theta))\n    \n    return iterations\n\n# Test case\nassert grover_iterations(1024, 1) == 25",
+   "extra_calls": 1,
+   "extra_seconds": 9.925930849,
+   "gen": {
+    "calls": 2,
+    "eval_count": 506,
+    "eval_ns": 19890398000,
+    "length_stops": 0,
+    "prompt_eval_count": 230,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "hidden": true,
+   "identical_skipped": 0,
+   "others": [
+    "import math\n\ndef grover_iterations(n_items, n_marked):\n    \"\"\"\n    Calculate the number of Grover iterations required.\n    \n    The number of iterations is floor(pi / (4 * theta)), where:\n    theta = arcsin(sqrt(n_marked / n_items))\n    \n    Args:\n        n_items (int): Total number of items in the database.\n        n_marked (int): Number of marked items.\n        \n    Returns:\n        int: The calculated number of Grover iterations.\n    \"\"\"\n    if n_items <= 0 or n_marked <= 0 or n_marked > n_items:\n        raise ValueError(\"Invalid inputs: n_items must be positive and n_marked must be between 1 and n_items.\")\n        \n    # Calculate theta = asin(sqrt(n_marked / n_items))\n    theta = math.asin(math.sqrt(n_marked / n_items))\n    \n    # Calculate the number of iterations\n    iterations = int(math.pi / (4 * theta))\n    \n    return iterations\n\n# Test case\nassert grover_iterations(1024, 1) == 25"
+   ],
+   "seconds": 10.522350573,
+   "wall_s": 20.958
+  },
+  "jq_grover_success_probability": {
+   "a": [
+    "VERIFIED",
+    "candidates agree"
+   ],
+   "accepted": true,
+   "calls": 1,
+   "code": "import math\n\ndef grover_success(n_items, n_marked, k):\n    \"\"\"\n    Calculate the probability of measuring a marked item after k Grover iterations.\n    \n    Parameters:\n    n_items (int): Total number of items in the superposition.\n    n_marked (int): Number of marked items.\n    k (int): Number of Grover iterations.\n    \n    Returns:\n    float: Probability of measuring a marked item.\n    \"\"\"\n    if n_items <= 0 or n_marked <= 0 or n_marked > n_items:\n        raise ValueError(\"Invalid parameters: n_items must be > 0, 0 < n_marked <= n_items\")\n    \n    # Initial probability amplitude for a marked state\n    sin_theta = math.sqrt(n_marked / n_items)\n    cos_theta = math.sqrt(1 - sin_theta ** 2)\n    \n    # After k iterations, the angle theta becomes (2k + 1) * theta_0\n    # where theta_0 is the initial angle such that sin(theta_0) = sqrt(n_marked/n_items)\n    # The probability is sin^2((2k + 1) * theta_0)\n    \n    theta_0 = math.asin(sin_theta)\n    final_angle = (2 * k + 1) * theta_0\n    \n    return math.sin(final_angle) ** 2\n\n# Test case from the prompt\nassert abs(grover_success(4, 4, 0) - (1.0)) < 1e-6",
+   "extra_calls": 1,
+   "extra_seconds": 20.319098742,
+   "gen": {
+    "calls": 2,
+    "eval_count": 854,
+    "eval_ns": 33419431000,
+    "length_stops": 1,
+    "prompt_eval_count": 268,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "hidden": true,
+   "identical_skipped": 0,
+   "others": [
+    "import math\n\ndef grover_success(n_items, n_marked, k):\n    \"\"\"\n    Calculate the probability of measuring a marked item after k Grover iterations.\n    \n    Parameters:\n    n_items (int): Total number of items (N).\n    n_marked (int): Number of marked items (M).\n    k (int): Number of Grover iterations.\n    \n    Returns:\n    float: Probability of measuring a marked item.\n    \"\"\"\n    if n_items <= 0 or n_marked <= 0 or n_marked > n_items:\n        raise ValueError(\"Invalid parameters: n_items must be positive and 0 < n_marked <= n_items.\")\n    \n    # Calculate the initial angle theta such that sin(theta) = sqrt(M/N)\n    # We use the identity: tan(2*theta) = (2*tan(theta)) / (1 - tan^2(theta))\n    # But it's easier to work with the angle directly in the state space.\n    # Initial state: |psi> = cos(theta)|0> + sin(theta)|marked> (conceptually for 1 marked, generalized)\n    # Actually, the standard derivation is:\n    # Let theta = arcsin(sqrt(M/N)).\n    # After k iterations, the angle becomes (2*k + 1)*theta.\n    # The probability is sin^2((2*k + 1)*theta).\n\n    N = n_items\n    M = n_marked\n    \n    # Calculate initial theta\n    # sin(theta) = sqrt(M/N)\n    sin_theta = math.sqrt(M / N)\n    \n    # We need to be careful with floating point precision, especially for edge cases.\n    # If sin_theta is 1 (all items marked), probability should remain 1.\n    if sin_theta == 1.0:\n        return 1.0\n        \n    theta = math.asin(sin_theta)\n    \n    # Calculate the final angle after k iterations\n    final_angle = (2 * k + 1) * theta\n    \n    # The probability is sin^2(final_angle)\n    prob = math.sin(final_angle) ** 2\n    \n    return prob\n\n# Test case from the prompt\nassert abs(grover_success(4, 4, 0) - 1.0) < 1e-6\nprint(\"Test passed.\")"
+   ],
+   "seconds": 13.712356832,
+   "wall_s": 34.532
+  },
+  "jq_hadamard_conjugation": {
+   "a": [
+    "AUDITED",
+    "disagree:one_raises"
+   ],
+   "accepted": true,
+   "calls": 1,
+   "code": "def conjugate_by_h(pauli: str, q: int) -> tuple[int, str]:\n    \"\"\"\n    Returns (sign, string) such that H P_qubit H^dagger = sign * P'_qubit.\n    \n    The input `pauli` is a string of length 2 where each character is 'I', 'X', 'Y', or 'Z'.\n    The character at index `q` (0 or 1) is the Pauli acting on qubit `q`.\n    The other qubit remains unchanged.\n    \n    Conjugation rules for a single qubit:\n      H I H = I\n      H X H = Z\n      H Y H = -Y\n      H Z H = X\n    \n    We apply this to the specified qubit and leave the other as is.\n    \"\"\"\n    # Map Pauli characters to their conjugation results under H P H^dagger\n    conj_map = {\n        'I': ('I', 1),\n        'X': ('Z', 1),\n        'Y': ('Y', -1),\n        'Z': ('X', 1),\n    }\n    \n    # Ensure q is valid (0 or 1) and pauli string length is 2\n    if len(pauli) != 2:\n        raise ValueError(\"pauli must be a string of length 2\")\n    if q not in (0, 1):\n        raise ValueError(\"q must be 0 or 1\")\n    \n    # Get the Pauli acting on qubit q and the other qubit\n    p_q = pauli[q]\n    p_other = pauli[1 - q]\n    \n    # Conjugate the Pauli on qubit q\n    new_p, sign = conj_map[p_q]\n    \n    # Construct the resulting string: put the transformed Pauli at position q\n    result_chars = [''] * 2\n    result_chars[q] = new_p\n    result_chars[1 - q] = p_other\n    \n    return (sign, ''.join(result_chars))\n\n\n# Example test\nassert conjugate_by_h('XI', 0) == (1, 'ZI')",
+   "extra_calls": 1,
+   "extra_seconds": 19.806105998,
+   "gen": {
+    "calls": 2,
+    "eval_count": 967,
+    "eval_ns": 39037906000,
+    "length_stops": 0,
+    "prompt_eval_count": 280,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "hidden": false,
+   "identical_skipped": 0,
+   "others": [
+    "def conjugate_by_h(pauli: str, q: int):\n    \"\"\"\n    Returns H P H^dagger for a Hadamard on qubit q.\n    \n    Input:\n      pauli: string of length N (e.g., 'XI', 'IZ') where character k acts on qubit k.\n              Characters: 'I', 'X', 'Y', 'Z'.\n      q: integer index of the qubit to apply Hadamard conjugation on.\n    \n    Output:\n      (sign, result_string) where sign is +1 or -1, and result_string has the same length as pauli.\n    \"\"\"\n\n    # Mapping from Pauli to its behavior under H P H^dagger when acting on qubit q.\n    # We know:\n    # H X H = Z   (no extra phase)\n    # H Y H = -Y  (extra minus sign)\n    # H Z H = X   (no extra phase)\n    # H I H = I   (no change, no extra phase)\n    \n    # If the character at position q is 'I', it remains 'I' with sign +1.\n    # If it is 'X', it becomes 'Z' with sign +1.\n    # If it is 'Y', it becomes '-Y' (represented as 'Y' with overall sign -1).\n    # If it is 'Z', it becomes 'X' with sign +1.\n    \n    if pauli[q] == 'I':\n        return 1, pauli\n    elif pauli[q] == 'X':\n        res = list(pauli)\n        res[q] = 'Z'\n        return 1, \"\".join(res)\n    elif pauli[q] == 'Y':\n        res = list(pauli)\n        res[q] = 'Y'\n        return -1, \"\".join(res)\n    elif pauli[q] == 'Z':\n        res = list(pauli)\n        res[q] = 'X'\n        return 1, \"\".join(res)\n\n# Test\nassert conjugate_by_h('XI', 0) == (1, 'ZI')"
+   ],
+   "seconds": 19.743852917,
+   "wall_s": 40.061
+  },
+  "jq_heisenberg_bond_expectation": {
+   "accepted": false,
+   "calls": 6,
+   "extra_calls": 0,
+   "extra_seconds": 0.0,
+   "gen": {
+    "calls": 6,
+    "eval_count": 3072,
+    "eval_ns": 123767107000,
+    "length_stops": 6,
+    "prompt_eval_count": 1047,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "seconds": 125.479030921,
+   "wall_s": 125.528
+  },
+  "jq_ising_basis_energy": {
+   "a": [
+    "AUDITED",
+    "disagree:one_raises"
+   ],
+   "accepted": true,
+   "calls": 1,
+   "code": "def ising_energy(bitstring, couplings, fields):\n    \"\"\"\n    Calculate the energy of a computational basis state for an Ising Hamiltonian.\n    \n    H = sum_{(i,j)} J_ij Z_i Z_j + sum_q h_q Z_q\n    \n    Parameters:\n    bitstring (str): Qiskit-style bitstring where the rightmost character is qubit 0.\n                     '0' corresponds to eigenvalue +1 for Z, '1' to -1.\n    couplings (dict): Dictionary mapping tuples of (i, j) to coupling strength J_ij.\n    fields (list): List of field strengths h_q where index q corresponds to qubit q.\n    \n    Returns:\n    float: The energy <b|H|b> for the given state.\n    \"\"\"\n    n = len(bitstring)\n    \n    # Convert bitstring to Z eigenvalues\n    # Rightmost char is qubit 0. \n    # '0' -> +1, '1' -> -1\n    z_eigenvalues = []\n    for char in reversed(bitstring):\n        if char == '0':\n            z_eigenvalues.append(1.0)\n        else:\n            z_eigenvalues.append(-1.0)\n    \n    energy = 0.0\n    \n    # Calculate interaction terms\n    for (i, j), J in couplings.items():\n        # Ensure indices are within bounds and handle potential ordering differences\n        if i < n and j < n:\n            z_i = z_eigenvalues[i]\n            z_j = z_eigenvalues[j]\n            energy += J * z_i * z_j\n            \n    # Calculate field terms\n    for q, h in enumerate(fields):\n        if q < n:\n            z_q = z_eigenvalues[q]\n            energy += h * z_q\n            \n    return energy\n\n# Test case verification\nresult = ising_energy('00', {(0, 1): 1.0}, [0.5, 0.5])\nexpected = 2.0\nprint(f\"Result: {result}, Expected: {expected}, Difference: {abs(result - expected)}\")\nassert abs(result - expected) < 1e-6",
+   "extra_calls": 1,
+   "extra_seconds": 18.369933907,
+   "gen": {
+    "calls": 2,
+    "eval_count": 940,
+    "eval_ns": 37834863000,
+    "length_stops": 0,
+    "prompt_eval_count": 434,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "hidden": true,
+   "identical_skipped": 0,
+   "others": [
+    "def ising_energy(bitstring, couplings, fields):\n    \"\"\"\n    Calculate the energy of a computational basis state for an Ising Hamiltonian.\n    \n    H = sum_{(i,j)} J_ij * Z_i * Z_j + sum_q h_q * Z_q\n    \n    Parameters:\n    bitstring (str): Qiskit-style bitstring (rightmost char is qubit 0). \n                     '0' -> Z eigenvalue +1, '1' -> Z eigenvalue -1.\n    couplings (dict): Dictionary mapping tuple of (i, j) to coupling J_ij.\n    fields (list): List of field strengths h_q for each qubit q.\n    \n    Returns:\n    float: The energy of the state.\n    \"\"\"\n    # Determine number of qubits\n    n_qubits = len(bitstring)\n    \n    # Calculate local field terms: sum_q h_q * Z_q\n    energy = 0.0\n    \n    for q in range(n_qubits):\n        bit_val = bitstring[n_qubits - 1 - q]\n        # Z eigenvalue: +1 if bit is '0', -1 if bit is '1'\n        z_val = 1.0 if bit_val == '0' else -1.0\n        energy += fields[q] * z_val\n    \n    # Calculate interaction terms: sum_{(i,j)} J_ij * Z_i * Z_j\n    for (i, j), J in couplings.items():\n        # Ensure indices are within bounds if necessary, though problem implies valid inputs\n        if i < n_qubits and j < n_qubits:\n            bit_i = bitstring[n_qubits - 1 - i]\n            bit_j = bitstring[n_qubits - 1 - j]\n            \n            z_i = 1.0 if bit_i == '0' else -1.0\n            z_j = 1.0 if bit_j == '0' else -1.0\n            \n            energy += J * z_i * z_j\n            \n    return energy"
+   ],
+   "seconds": 20.047375641,
+   "wall_s": 38.988
+  },
+  "jq_jordan_wigner_majorana": {
+   "a": [
+    "VERIFIED",
+    "candidates agree"
+   ],
+   "accepted": true,
+   "calls": 3,
+   "code": "def jw_majorana(k, n):\n    \"\"\"\n    Returns the Jordan-Wigner Pauli string for the Majorana operator gamma_k on n qubits.\n    \n    The representation uses a list of characters where:\n      index 0 corresponds to qubit 0 (leftmost in the string)\n      index n-1 corresponds to qubit n-1 (rightmost)\n    \n    Convention used here matches the test case:\n      gamma_0 on 1 qubit -> 'X'\n    \n    Definition:\n      For even k = 2j:\n          Z on qubits 0..j-1, X on qubit j, I elsewhere.\n      For odd k = 2j+1:\n          Z on qubits 0..j-1, Y on qubit j, I elsewhere.\n    \"\"\"\n    # Determine j from k\n    if k % 2 == 0:\n        j = k // 2\n        op_char = 'X'\n    else:\n        j = (k - 1) // 2\n        op_char = 'Y'\n    \n    # Build the string from qubit 0 to qubit n-1\n    result = []\n    for q in range(n):\n        if q < j:\n            # Z on qubits before the target qubit\n            result.append('Z')\n        elif q == j:\n            # The target qubit gets X or Y\n            result.append(op_char)\n        else:\n            # Identity elsewhere\n            result.append('I')\n    \n    return ''.join(result)",
+   "extra_calls": 1,
+   "extra_seconds": 17.846387531,
+   "gen": {
+    "calls": 4,
+    "eval_count": 1626,
+    "eval_ns": 64772996000,
+    "length_stops": 0,
+    "prompt_eval_count": 596,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "hidden": true,
+   "identical_skipped": 0,
+   "others": [
+    "def jw_majorana(k, n):\n    \"\"\"\n    Return the Jordan-Wigner Pauli string for Majorana operator gamma_k\n    on n qubits. The result is a string of length n where each character\n    represents the operation on that qubit (from qubit 0 to n-1).\n\n    Definitions:\n      gamma_{2j}   = Z \u2297 ... \u2297 Z (on qubits 0..j-1) \u2297 X (on qubit j) \u2297 I ... \n      gamma_{2j+1} = Z \u2297 ... \u2297 Z (on qubits 0..j-1) \u2297 Y (on qubit j) \u2297 I ...\n\n    The string represents the operator acting on qubits 0, 1, ..., n-1.\n    \"\"\"\n    # Determine which Majorana index we are building\n    if k % 2 == 0:\n        # Even case: gamma_{2j} -> use X on qubit j\n        pauli_char = 'X'\n    else:\n        # Odd case: gamma_{2j+1} -> use Y on qubit j\n        pauli_char = 'Y'\n\n    # Determine j such that k = 2*j or k = 2*j + 1\n    j = k // 2\n\n    # Construct the string for n qubits\n    chars = []\n    for q in range(n):\n        if q < j:\n            # Qubits before j get 'Z'\n            chars.append('Z')\n        elif q == j:\n            # Qubit j gets the specific Pauli (X or Y)\n            chars.append(pauli_char)\n        else:\n            # Qubits after j get 'I'\n            chars.append('I')\n\n    return ''.join(chars)\n\n\n# Example test\nif __name__ == \"__main__\":\n    assert jw_majorana(0, 1) == 'X'\n    print(\"Test passed.\")"
+   ],
+   "seconds": 48.015783993999996,
+   "wall_s": 66.559
+  },
+  "jq_majority_logical_error": {
+   "a": [
+    "VERIFIED",
+    "candidates agree"
+   ],
+   "accepted": true,
+   "calls": 1,
+   "code": "def majority_logical_error(d, p):\n    \"\"\"\n    Calculate the exact probability that majority-vote decoding of a distance-d \n    repetition code (d odd) fails when each of the d bits flips independently \n    with probability p. Failure occurs when at least (d+1)/2 bits flip.\n\n    Args:\n        d (int): The length of the repetition code (must be odd).\n        p (float): The probability that a single bit flips.\n\n    Returns:\n        float: The exact probability of logical error.\n    \"\"\"\n    # Number of bits that must flip for failure\n    threshold = (d + 1) // 2\n    \n    total_error_prob = 0.0\n    \n    # Sum probabilities for k flips where k >= threshold\n    for k in range(threshold, d + 1):\n        # Binomial probability: C(d, k) * p^k * (1-p)^(d-k)\n        combinations = 1\n        for i in range(k):\n            combinations *= (d - i)\n        for i in range(k):\n            combinations //= (i + 1)\n            \n        term = combinations * (p ** k) * ((1 - p) ** (d - k))\n        total_error_prob += term\n        \n    return total_error_prob\n\n# Test case provided\nassert abs(majority_logical_error(3, 1.0) - (1.0)) < 1e-6",
+   "extra_calls": 1,
+   "extra_seconds": 15.066682969,
+   "gen": {
+    "calls": 2,
+    "eval_count": 687,
+    "eval_ns": 27621289000,
+    "length_stops": 0,
+    "prompt_eval_count": 276,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "hidden": true,
+   "identical_skipped": 0,
+   "others": [
+    "import math\n\ndef majority_logical_error(d, p):\n    \"\"\"\n    Calculate the exact probability that majority-vote decoding of a \n    distance-d repetition code fails when each bit flips independently \n    with probability p. Failure occurs if at least (d+1)/2 bits flip.\n    \n    Args:\n        d (int): Length of the repetition code (must be odd).\n        p (float): Probability of a single bit flip.\n        \n    Returns:\n        float: Exact probability of logical failure.\n    \"\"\"\n    # Calculate the threshold for failure (majority of bits must flip)\n    threshold = (d + 1) // 2\n    \n    total_failure_probability = 0.0\n    \n    # Sum probabilities for k failures where k >= threshold\n    # Using binomial probability: P(k) = C(d, k) * p^k * (1-p)^(d-k)\n    q = 1.0 - p\n    \n    for k in range(threshold, d + 1):\n        # Calculate binomial coefficient C(d, k)\n        # We can compute it iteratively to avoid large factorials directly\n        combinations = 1\n        for i in range(k):\n            combinations = combinations * (d - i) // (i + 1)\n        \n        # Calculate term: C(d, k) * p^k * q^(d-k)\n        term = combinations * (p ** k) * (q ** (d - k))\n        total_failure_probability += term\n    \n    return total_failure_probability\n\n# Test case verification\nassert abs(majority_logical_error(3, 1.0) - (1.0)) < 1e-6"
+   ],
+   "seconds": 13.215787475,
+   "wall_s": 28.851
+  },
+  "jq_marginal_one": {
+   "a": [
+    "AUDITED",
+    "disagree:output"
+   ],
+   "accepted": true,
+   "calls": 3,
+   "code": "import math\nfrom typing import List, Union\n\ndef marginal_one(amps: List[Union[int, float]], q: int) -> float:\n    \"\"\"\n    Calculate the probability that qubit `q` is measured as 1.\n    \n    Args:\n        amps: A list of amplitudes in little-endian order (index = sum(b_k * 2^k)).\n        q: The index of the qubit to measure (0 is the least significant bit).\n    \n    Returns:\n        The probability that qubit `q` is measured as 1.\n    \"\"\"\n    n_qubits = int(math.log2(len(amps)))\n    \n    # Calculate total probability\n    total_prob = sum(abs(a) ** 2 for a in amps)\n    \n    # If the state is normalized, total_prob should be ~1.0\n    # We'll assume the input is normalized or we calculate based on relative weights\n    \n    # The probability of measuring qubit q as 1 is:\n    # sum(|amplitudes[i]|^2 for all i where the q-th bit of i is 1) / total_prob\n    \n    prob_one = 0.0\n    for idx, amp in enumerate(amps):\n        # Check if the q-th bit of idx is 1\n        if (idx >> q) & 1:\n            prob_one += abs(amp) ** 2\n    \n    # Return the probability (normalized by total probability if not already normalized)\n    if total_prob > 0:\n        return prob_one / total_prob\n    else:\n        return 0.0\n\n# Test case\nassert abs(marginal_one([0.7071067811865476, 0, 0, 0.7071067811865476], 0) - (0.5000000000000001)) < 1e-6",
+   "extra_calls": 1,
+   "extra_seconds": 18.74416347,
+   "gen": {
+    "calls": 4,
+    "eval_count": 1906,
+    "eval_ns": 76469751000,
+    "length_stops": 1,
+    "prompt_eval_count": 820,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "hidden": true,
+   "identical_skipped": 0,
+   "others": [
+    "import math\n\ndef marginal_one(amps, q):\n    \"\"\"\n    Calculate the probability that qubit 'q' is measured as 1.\n    \n    Parameters:\n    amps (list[float]): List of amplitudes in little-endian order. \n                         Index i corresponds to bitstring where i = sum(b_k * 2^k).\n    q (int): The index of the qubit to measure (0 is least significant).\n    \n    Returns:\n    float: Probability that qubit 'q' is 1.\n    \"\"\"\n    n = len(amps)\n    if not n:\n        return 0.0\n    \n    # Check if list length is a power of 2 to determine number of qubits\n    num_qubits = int(math.log2(n))\n    \n    prob_one = 0.0\n    total_count = 0\n    \n    # Iterate over all basis states (indices)\n    for i in range(n):\n        # Check if the q-th bit is set in i\n        if (i >> q) & 1:\n            prob_one += abs(amps[i]) ** 2\n            total_count += 1\n            \n    # Probability is simply the sum of squared magnitudes for states where qubit q is 1\n    return prob_one\n\n# Test case verification\n# State: |0> + |3> (normalized by sqrt(2)) -> amplitudes [1/sqrt(2), 0, 0, 1/sqrt(2)]\n# Qubit 0 should be 50% probability of being 1\ntest_amps = [0.7071067811865476, 0, 0, 0.7071067811865476]\nresult = marginal_one(test_amps, 0)\nexpected = 0.5000000000000001\nassert abs(result - expected) < 1e-6, f\"Test failed: {result} != {expected}\""
+   ],
+   "seconds": 58.942100025,
+   "wall_s": 78.354
+  },
+  "jq_modexp_orbit": {
+   "a": [
+    "AUDITED",
+    "timeout"
+   ],
+   "accepted": true,
+   "calls": 1,
+   "code": "def modexp_orbit(a, n):\n    \"\"\"\n    Compute the orbit of a modulo n for coprime integers a and n > 1.\n    \n    Returns the list [a**0 mod n, a**1 mod n, ..., a**(r-1) mod n]\n    where r is the multiplicative order of a modulo n.\n    \n    Assumes gcd(a, n) == 1 and n > 1.\n    \"\"\"\n    current = 1 % n\n    orbit = [current]\n    \n    # Iterate until we find the identity element again (which is 1 mod n)\n    # Since we start with a^0 = 1, we continue multiplying by a until we see 1 again.\n    while True:\n        current = (current * a) % n\n        orbit.append(current)\n        if current == 1:\n            break\n            \n    # The last element is 1, which corresponds to a^r. \n    # We want the list up to a^(r-1), so we remove the last element.\n    return orbit[:-1]\n\n# Test case\nassert modexp_orbit(2, 15) == [1, 2, 4, 8]",
+   "extra_calls": 1,
+   "extra_seconds": 10.889395583,
+   "gen": {
+    "calls": 2,
+    "eval_count": 536,
+    "eval_ns": 21580848000,
+    "length_stops": 0,
+    "prompt_eval_count": 332,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "hidden": true,
+   "identical_skipped": 0,
+   "others": [
+    "def modexp_orbit(a, n):\n    \"\"\"\n    Returns the list [a**0 mod n, a**1 mod n, ..., a**(r-1) mod n]\n    where r is the multiplicative order of a modulo n.\n    \n    Assumes:\n      - a and n are coprime integers\n      - n > 1\n    \n    Uses only Python standard library.\n    \"\"\"\n    current = 1\n    orbit = [current]\n    \n    # Loop until we return to 1 (which happens at r steps)\n    while True:\n        current = (current * a) % n\n        orbit.append(current)\n        if current == 1:\n            # We have completed the cycle; remove the final 1 which repeats the start\n            orbit.pop()\n            break\n    \n    return orbit\n\n# Test case verification:\nif __name__ == \"__main__\":\n    result = modexp_orbit(2, 15)\n    print(f\"Result: {result}\")\n    assert result == [1, 2, 4, 8], f\"Test failed: expected [1, 2, 4, 8], got {result}\""
+   ],
+   "seconds": 11.377052571,
+   "wall_s": 32.826
+  },
+  "jq_pauli_product_phase": {
+   "accepted": false,
+   "calls": 6,
+   "extra_calls": 0,
+   "extra_seconds": 0.0,
+   "gen": {
+    "calls": 6,
+    "eval_count": 3072,
+    "eval_ns": 123792187000,
+    "length_stops": 6,
+    "prompt_eval_count": 1125,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "seconds": 125.37636680700001,
+   "wall_s": 125.421
+  },
+  "jq_pauli_symplectic": {
+   "a": [
+    "VERIFIED",
+    "candidates agree"
+   ],
+   "accepted": true,
+   "calls": 1,
+   "code": "def pauli_to_symplectic(p):\n    \"\"\"\n    Maps a Pauli string (characters I, X, Y, Z) to its binary symplectic form.\n    \n    Returns a tuple (xs, zs) where:\n      - xs is a list of integers representing the X component (1 for X or Y, 0 otherwise)\n      - zs is a list of integers representing the Z component (1 for Z or Y, 0 otherwise)\n    \n    Mapping:\n      I -> (0, 0)\n      X -> (1, 0)\n      Y -> (1, 1)\n      Z -> (0, 1)\n    \"\"\"\n    xs = []\n    zs = []\n    \n    for char in p:\n        if char == 'I':\n            xs.append(0)\n            zs.append(0)\n        elif char == 'X':\n            xs.append(1)\n            zs.append(0)\n        elif char == 'Y':\n            xs.append(1)\n            zs.append(1)\n        elif char == 'Z':\n            xs.append(0)\n            zs.append(1)\n        else:\n            raise ValueError(f\"Invalid Pauli character: {char}\")\n            \n    return (xs, zs)\n\n# Test case\nassert pauli_to_symplectic('XZ') == ([1, 0], [0, 1])",
+   "extra_calls": 1,
+   "extra_seconds": 12.817176024,
+   "gen": {
+    "calls": 2,
+    "eval_count": 630,
+    "eval_ns": 25122213000,
+    "length_stops": 0,
+    "prompt_eval_count": 340,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "hidden": true,
+   "identical_skipped": 0,
+   "others": [
+    "def pauli_to_symplectic(p):\n    \"\"\"\n    Maps a Pauli string (characters 'I', 'X', 'Y', 'Z') to its binary symplectic form.\n    Returns a tuple (xs, zs) where xs and zs are lists of 0/1 integers.\n    \n    Mapping:\n      I -> x=0, z=0\n      X -> x=1, z=0\n      Y -> x=1, z=1\n      Z -> x=0, z=1\n    \n    Example:\n        pauli_to_symplectic('XZ') == ([1, 0], [0, 1])\n    \"\"\"\n    xs = []\n    zs = []\n    \n    for char in p:\n        if char == 'I':\n            xs.append(0)\n            zs.append(0)\n        elif char == 'X':\n            xs.append(1)\n            zs.append(0)\n        elif char == 'Y':\n            xs.append(1)\n            zs.append(1)\n        elif char == 'Z':\n            xs.append(0)\n            zs.append(1)\n        else:\n            raise ValueError(f\"Invalid Pauli character: {char}\")\n            \n    return (xs, zs)\n\n# Verification of the test case\nassert pauli_to_symplectic('XZ') == ([1, 0], [0, 1])"
+   ],
+   "seconds": 13.006577501,
+   "wall_s": 26.391
+  },
+  "jq_paulis_commute": {
+   "a": [
+    "AUDITED",
+    "disagree:output"
+   ],
+   "accepted": true,
+   "calls": 1,
+   "code": "def paulis_commute(p, q):\n    \"\"\"\n    Determine if two Pauli strings p and q commute or anticommute.\n    \n    Two Pauli operators commute if they have an even number of positions \n    where both are non-identity (X, Y, Z) and the product of their types \n    at those positions is symmetric (XX, YY, ZZ, XY, YX, etc.).\n    \n    Specifically:\n    - I commutes with everything.\n    - X commutes with X and Z, anticommutes with Y.\n    - Y commutes with Y and X, anticommutes with Z.\n    - Z commutes with Z and X, anticommutes with Y.\n    \n    Rule: \n        Commute if the number of positions where (p[i], q[i]) is in \n        {(X,Y), (Y,X), (Y,Z), (Z,Y)} is even.\n        Otherwise, they anticommute.\n    \n    Args:\n        p (str): First Pauli string (e.g., 'XX', 'IZ')\n        q (str): Second Pauli string (same length as p)\n    \n    Returns:\n        bool: True if they commute, False if they anticommute.\n    \"\"\"\n    anticommuting_pairs = {('X', 'Y'), ('Y', 'X'), ('Y', 'Z'), ('Z', 'Y')}\n    \n    count = 0\n    for pi, qi in zip(p, q):\n        if (pi, qi) in anticommuting_pairs:\n            count += 1\n    \n    return count % 2 == 0\n\n# Test case\nassert paulis_commute('XX', 'ZZ') == True",
+   "extra_calls": 1,
+   "extra_seconds": 19.787826266,
+   "gen": {
+    "calls": 2,
+    "eval_count": 864,
+    "eval_ns": 34719699000,
+    "length_stops": 0,
+    "prompt_eval_count": 220,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "hidden": false,
+   "identical_skipped": 0,
+   "others": [
+    "def paulis_commute(p, q):\n    \"\"\"\n    Determine if two Pauli strings p and q commute.\n    \n    Parameters:\n        p (str): First Pauli string consisting of 'I', 'X', 'Y', 'Z'.\n        q (str): Second Pauli string consisting of 'I', 'X', 'Y', 'Z'.\n        \n    Returns:\n        bool: True if the operators commute, False if they anticommute.\n    \n    Rules for single site commutation:\n        - Any operator commutes with 'I'.\n        - X and Y anticommute.\n        - X and Z anticommute.\n        - Y and Z anticommute.\n        - Same non-identity operators (X-X, Y-Y, Z-Z) commute.\n    \n    Two strings commute if the number of sites where they both have \n    non-identity operators AND anticommute is even. They anticommute \n    if that count is odd.\n    \"\"\"\n    \n    # Map characters to an integer for easier checking if needed, \n    # though direct character comparison works too.\n    # Commutation rules:\n    # (X,Y), (Y,X), (X,Z), (Z,X), (Y,Z), (Z,Y) anticommute.\n    # All other pairs of non-identity operators commute.\n    \n    anticommute_pairs = {('X', 'Y'), ('Y', 'X'), \n                         ('X', 'Z'), ('Z', 'X'), \n                         ('Y', 'Z'), ('Z', 'Y')}\n    \n    anticommuting_sites = 0\n    \n    for site_p, site_q in zip(p, q):\n        # Check if both are non-identity\n        if site_p != 'I' and site_q != 'I':\n            # Check if they form an anticommute pair\n            if (site_p, site_q) in anticommute_pairs:\n                anticommuting_sites += 1\n                \n    # If the number of anticommute sites is even, they commute.\n    return anticommuting_sites % 2 == 0\n\n# Test case from the prompt\nassert paulis_commute('XX', 'ZZ') == True"
+   ],
+   "seconds": 15.395404668,
+   "wall_s": 35.711
+  },
+  "jq_phase_estimation_distribution": {
+   "accepted": false,
+   "calls": 6,
+   "extra_calls": 0,
+   "extra_seconds": 0.0,
+   "gen": {
+    "calls": 6,
+    "eval_count": 3072,
+    "eval_ns": 123393399000,
+    "length_stops": 6,
+    "prompt_eval_count": 1869,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "seconds": 125.492257553,
+   "wall_s": 125.546
+  },
+  "jq_phase_gate_conjugation": {
+   "a": [
+    "AUDITED",
+    "only 0 of 1 further distinct accepted candidates"
+   ],
+   "accepted": true,
+   "calls": 1,
+   "code": "def conjugate_by_s(pauli: str, q: int) -> tuple[int, str]:\n    \"\"\"\n    Returns (sign, string) representing S * P * S^dagger for a Pauli operator.\n    \n    The phase gate S = diag(1, i).\n    Conjugation rules:\n      - I -> I\n      - X -> Y  (S X S^dagger = Y)\n      - Y -> -X (S Y S^dagger = -X)\n      - Z -> Z  (S Z S^dagger = Z)\n    \n    The function ignores the qubit index 'q' because the result is local to that qubit.\n    \"\"\"\n    mapping = {\n        'I': ('1', 'I'),\n        'X': ('1', 'Y'),\n        'Y': ('-1', 'X'),\n        'Z': ('1', 'Z'),\n    }\n    \n    sign, result = mapping[pauli]\n    return int(sign), result\n\n# Test\nassert conjugate_by_s('Z', 0) == (1, 'Z')",
+   "extra_calls": 3,
+   "extra_seconds": 62.40799315699999,
+   "gen": {
+    "calls": 4,
+    "eval_count": 1788,
+    "eval_ns": 71628727000,
+    "length_stops": 3,
+    "prompt_eval_count": 588,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "hidden": false,
+   "identical_skipped": 0,
+   "others": [],
+   "seconds": 10.412141075,
+   "wall_s": 73.019
+  },
+  "jq_probabilities_little_endian": {
+   "a": [
+    "AUDITED",
+    "only 0 of 1 further distinct accepted candidates"
+   ],
+   "accepted": true,
+   "calls": 1,
+   "code": "def probabilities(amps):\n    \"\"\"\n    Converts a statevector of complex amplitudes into a dictionary of significant probabilities.\n    \n    Args:\n        amps (list or tuple): Statevector in little-endian order (index = sum(b_q * 2^q)).\n        \n    Returns:\n        dict: Mapping from bitstring (Qiskit style, qubit 0 rightmost) to probability \n              rounded to 12 decimals. Only includes probabilities > 1e-12.\n    \"\"\"\n    n = len(amps) ** 0.5  # This is incorrect logic for finding n. Let's fix it.\n    # Actually, we need the number of qubits. Since length is 2^n, n = log2(len).\n    import math\n    if len(amps) == 0:\n        return {}\n    \n    num_qubits = int(math.log2(len(amps)))\n    \n    result = {}\n    \n    for index, amp in enumerate(amps):\n        prob = abs(amp) ** 2\n        \n        if prob > 1e-12:\n            # Convert index to bitstring (little-endian means index bits correspond to qubits 0, 1, ...)\n            # We need to format it such that the least significant bit is qubit 0.\n            # Example: index = 3 (binary '11') for 2 qubits -> qubit 0 is 1, qubit 1 is 1 -> \"11\"\n            bits = []\n            temp_index = index\n            for _ in range(num_qubits):\n                bits.append(str(temp_index % 2))\n                temp_index //= 2\n            \n            # The list 'bits' has the least significant bit first (qubit 0).\n            # We need to reverse it to get Qiskit style (qubit n-1 ... qubit 0)\n            bitstring = \"\".join(reversed(bits))\n            \n            result[bitstring] = round(prob, 12)\n            \n    return result",
+   "extra_calls": 3,
+   "extra_seconds": 62.443320252,
+   "gen": {
+    "calls": 4,
+    "eval_count": 1984,
+    "eval_ns": 79634851000,
+    "length_stops": 3,
+    "prompt_eval_count": 1060,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "hidden": true,
+   "identical_skipped": 0,
+   "others": [],
+   "seconds": 18.480070497,
+   "wall_s": 81.124
+  },
+  "jq_pure_state_fidelity": {
+   "a": [
+    "AUDITED",
+    "only 0 of 1 further distinct accepted candidates"
+   ],
+   "accepted": true,
+   "calls": 2,
+   "code": "import math\n\ndef pure_fidelity(u, v):\n    \"\"\"\n    Calculate the fidelity |<u|v>|^2 between two normalized pure states.\n    \n    Args:\n        u (list of complex numbers): Amplitudes of the first state.\n        v (list of complex numbers): Amplitudes of the second state.\n        \n    Returns:\n        float: The fidelity value.\n    \"\"\"\n    if len(u) != len(v):\n        raise ValueError(\"Input states must be equal length.\")\n    \n    dot_product = sum(a * b.conjugate() for a, b in zip(u, v))\n    return abs(dot_product) ** 2",
+   "extra_calls": 3,
+   "extra_seconds": 28.440153948,
+   "gen": {
+    "calls": 5,
+    "eval_count": 1084,
+    "eval_ns": 43529994000,
+    "length_stops": 0,
+    "prompt_eval_count": 605,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "hidden": true,
+   "identical_skipped": 0,
+   "others": [],
+   "seconds": 16.285570851,
+   "wall_s": 45.198
+  },
+  "jq_pure_trace_distance": {
+   "a": [
+    "AUDITED",
+    "only 0 of 1 further distinct accepted candidates"
+   ],
+   "accepted": true,
+   "calls": 2,
+   "code": "def pure_trace_distance(u, v):\n    \"\"\"\n    Calculate the trace distance between two normalized pure states.\n    \n    For pure states |u> and |v>, represented by column vectors u and v,\n    the trace distance is given by:\n        D = (1/2) * ||rho_u - rho_v||_1\n    \n    Where rho_u = |u><u| and rho_v = |v><v|.\n    \n    The formula simplifies to:\n        D = sqrt(1 - |<u|v>|^2)\n    \n    Parameters:\n    u (list of complex): Amplitudes of the first pure state.\n    v (list of complex): Amplitudes of the second pure state.\n    \n    Returns:\n    float: The trace distance between the two states.\n    \"\"\"\n    # Calculate the inner product <u|v> = sum(conj(u_i) * v_i)\n    inner_product = sum(c1.conjugate() * c2 for c1, c2 in zip(u, v))\n    \n    # Calculate the modulus squared of the inner product\n    modulus_squared = abs(inner_product) ** 2\n    \n    # Calculate the trace distance\n    return (1.0 / 2.0) * ((1.0 - modulus_squared) ** 0.5)",
+   "extra_calls": 3,
+   "extra_seconds": 49.876066516,
+   "gen": {
+    "calls": 5,
+    "eval_count": 1844,
+    "eval_ns": 73972296999,
+    "length_stops": 0,
+    "prompt_eval_count": 635,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "hidden": false,
+   "identical_skipped": 0,
+   "others": [],
+   "seconds": 25.450129273,
+   "wall_s": 75.797
+  },
+  "jq_ramsey_p1": {
+   "accepted": false,
+   "calls": 6,
+   "extra_calls": 0,
+   "extra_seconds": 0.0,
+   "gen": {
+    "calls": 6,
+    "eval_count": 3072,
+    "eval_ns": 119658104000,
+    "length_stops": 6,
+    "prompt_eval_count": 1173,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "seconds": 121.505753552,
+   "wall_s": 121.562
+  },
+  "jq_repetition_memory_detectors": {
+   "a": [
+    "VERIFIED",
+    "candidates agree"
+   ],
+   "accepted": true,
+   "calls": 2,
+   "code": "def repetition_memory_detectors(d, rounds):\n    \"\"\"\n    Calculates the number of detectors in a distance-d repetition-code memory experiment.\n    \n    Logic breakdown based on the problem description:\n    1. Each of `rounds` measures the d-1 neighbouring parity checks.\n       - In each round, we have (d-1) measurements from data qubits.\n       - These are compared with the previous round's outcomes to form detectors.\n       - Number of detectors formed per round = (d-1).\n    2. A final round of d-1 detectors is built from the data-qubit measurements.\n    \n    Total detectors = (rounds * (d-1)) + (d-1)\n                     = (rounds + 1) * (d-1)\n\n    Special case: if d=1, then there are 0 neighbours and 0 extra detectors.\n    \"\"\"\n    if d == 1:\n        return 0\n    \n    # Calculate detectors from comparisons in each round\n    detectors_from_rounds = rounds * (d - 1)\n    \n    # Add the final round of detectors\n    final_detectors = d - 1\n    \n    return detectors_from_rounds + final_detectors\n\n# Test case provided in the prompt\nassert repetition_memory_detectors(1, 5) == 0\nprint(\"Test passed.\")",
+   "extra_calls": 1,
+   "extra_seconds": 14.496001809,
+   "gen": {
+    "calls": 3,
+    "eval_count": 1177,
+    "eval_ns": 42379243000,
+    "length_stops": 1,
+    "prompt_eval_count": 432,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "hidden": true,
+   "identical_skipped": 0,
+   "others": [
+    "def repetition_memory_detectors(d, rounds):\n    \"\"\"\n    Calculates the number of detectors in a distance-d repetition-code memory experiment.\n    \n    Logic breakdown based on the problem description:\n    1. Each of `rounds` rounds measures (d-1) neighbouring parity checks.\n       - Comparisons are made with the previous round (first round is compared with 0, effectively creating d-1 checks per round).\n       - Total detectors from data-qubit measurements = rounds * (d - 1).\n    2. A final round adds another (d-1) detectors built from data-qubit measurements.\n    \n    Total = (rounds * (d - 1)) + (d - 1)\n           = (rounds + 1) * (d - 1)\n           \n    Edge case: If d=1, then (d-1) is 0, so the result is always 0 regardless of rounds.\n    \"\"\"\n    if d < 1:\n        return 0 # Should not happen based on problem context, but safe to handle\n    \n    # Number of detectors per round (and final round)\n    detectors_per_round = d - 1\n    \n    # Total from the 'rounds' rounds\n    total_from_rounds = rounds * detectors_per_round\n    \n    # Final round contribution\n    total_final = detectors_per_round\n    \n    return total_from_rounds + total_final\n\n# Verification of the provided test case:\n# repetition_memory_detectors(1, 5) -> (5 + 1) * (1 - 1) = 6 * 0 = 0\nassert repetition_memory_detectors(1, 5) == 0"
+   ],
+   "seconds": 28.649720428000002,
+   "wall_s": 43.715
+  },
+  "jq_repetition_syndrome": {
+   "a": [
+    "VERIFIED",
+    "candidates agree"
+   ],
+   "accepted": true,
+   "calls": 1,
+   "code": "def repetition_syndrome(bits):\n    \"\"\"\n    Computes the syndrome for a bit-flip repetition code.\n    \n    The syndrome is a list of n-1 parity checks where check i is bits[i] XOR bits[i+1].\n    \n    Args:\n        bits (list[int]): A list of classical bits (0 or 1) with length n >= 2.\n        \n    Returns:\n        list[int]: A list of n-1 integers (0 or 1) representing the syndrome.\n    \"\"\"\n    return [(a ^ b) for a, b in zip(bits, bits[1:])]",
+   "extra_calls": 1,
+   "extra_seconds": 7.001237537,
+   "gen": {
+    "calls": 2,
+    "eval_count": 308,
+    "eval_ns": 12300860000,
+    "length_stops": 0,
+    "prompt_eval_count": 274,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "hidden": true,
+   "identical_skipped": 0,
+   "others": [
+    "def repetition_syndrome(bits):\n    \"\"\"\n    Compute the syndrome for a bit-flip repetition code.\n    \n    The syndrome consists of n-1 parity checks, where each check i \n    is the XOR (exclusive OR) of bits[i] and bits[i+1].\n    \n    Args:\n        bits (list[int]): A list of classical bits (0s and 1s) with length >= 2.\n        \n    Returns:\n        list[int]: A list of n-1 parity checks (syndrome bits).\n    \"\"\"\n    syndrome = []\n    for i in range(len(bits) - 1):\n        # Compute XOR of adjacent bits\n        parity = bits[i] ^ bits[i+1]\n        syndrome.append(parity)\n    \n    return syndrome"
+   ],
+   "seconds": 5.827912411,
+   "wall_s": 13.39
+  },
+  "jq_required_code_distance": {
+   "accepted": false,
+   "calls": 6,
+   "extra_calls": 0,
+   "extra_seconds": 0.0,
+   "gen": {
+    "calls": 6,
+    "eval_count": 3072,
+    "eval_ns": 123592485000,
+    "length_stops": 6,
+    "prompt_eval_count": 987,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "seconds": 125.37774802199999,
+   "wall_s": 125.432
+  },
+  "jq_rotated_surface_counts": {
+   "accepted": false,
+   "calls": 6,
+   "extra_calls": 0,
+   "extra_seconds": 0.0,
+   "gen": {
+    "calls": 6,
+    "eval_count": 3072,
+    "eval_ns": 101625238999,
+    "length_stops": 6,
+    "prompt_eval_count": 909,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "seconds": 103.224110688,
+   "wall_s": 103.276
+  },
+  "jq_shor_factors_from_period": {
+   "a": [
+    "VERIFIED",
+    "candidates agree"
+   ],
+   "accepted": true,
+   "calls": 1,
+   "code": "def factors_from_period(a, r, n):\n    \"\"\"\n    Given the order r of a modulo n, return the tuple (min, max) of \n    gcd(a**(r/2) - 1, n) and gcd(a**(r/2) + 1, n) when:\n      - r is even\n      - a**(r/2) is not congruent to -1 mod n\n      - both gcds are nontrivial (not 1 and not n)\n    Otherwise return None.\n\n    Uses only the Python standard library.\n    \"\"\"\n    # Check if r is even\n    if r % 2 != 0:\n        return None\n\n    half_r = r // 2\n\n    # Compute a^(r/2) mod n\n    pow_val = pow(a, half_r, n)\n\n    # Check if a^(r/2) == -1 mod n (i.e., n - 1)\n    if pow_val == n - 1:\n        return None\n\n    # Compute the two gcds\n    import math\n    g1 = math.gcd(pow_val - 1, n)\n    g2 = math.gcd(pow_val + 1, n)\n\n    # Check if both are nontrivial (not 1 and not n)\n    if g1 == 1 or g1 == n or g2 == 1 or g2 == n:\n        return None\n\n    # Return sorted tuple (min, max)\n    return tuple(sorted((g1, g2)))\n\n\n# Test case provided\nassert factors_from_period(2, 4, 15) == (3, 5)",
+   "extra_calls": 1,
+   "extra_seconds": 14.465867505,
+   "gen": {
+    "calls": 2,
+    "eval_count": 720,
+    "eval_ns": 28275257000,
+    "length_stops": 0,
+    "prompt_eval_count": 342,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "hidden": true,
+   "identical_skipped": 0,
+   "others": [
+    "def factors_from_period(a, r, n):\n    \"\"\"\n    Given the order r of a modulo n, compute nontrivial factors of n using\n    gcd(a^(r/2) \u00b1 1, n).\n    \n    Conditions:\n      - r must be even.\n      - a^(r/2) != -1 (mod n).\n      - Both gcds must be nontrivial (not 1 and not n).\n    \n    Returns:\n      (min_gcd, max_gcd) if conditions are met.\n      None otherwise.\n    \"\"\"\n    # Check if r is even\n    if r % 2 != 0:\n        return None\n\n    half_r = r // 2\n\n    # Compute a^(r/2) mod n\n    val = pow(a, half_r, n)\n\n    # Check condition: a^(r/2) != -1 mod n\n    if val == n - 1:\n        return None\n\n    # Compute gcds\n    import math\n    g1 = math.gcd(val - 1, n)\n    g2 = math.gcd(val + 1, n)\n\n    # Check nontriviality for both gcds\n    if g1 == 1 or g1 == n or g2 == 1 or g2 == n:\n        return None\n\n    # Return sorted tuple (min, max)\n    return tuple(sorted((g1, g2)))\n\n\n# Test case provided in the problem statement\nassert factors_from_period(2, 4, 15) == (3, 5)"
+   ],
+   "seconds": 14.570496272,
+   "wall_s": 29.57
+  },
+  "jq_single_qubit_state": {
+   "a": [
+    "AUDITED",
+    "only 0 of 1 further distinct accepted candidates"
+   ],
+   "accepted": true,
+   "calls": 4,
+   "code": "import cmath\n\ndef single_qubit_state(gates):\n    # Initial state |0> = [1, 0]\n    a0 = 1 + 0j\n    a1 = 0 + 0j\n    \n    # Define gate matrices as functions that multiply the current state vector (a0, a1)\n    \n    def apply_H():\n        # H = 1/sqrt(2) * [[1, 1], [1, -1]]\n        factor = cmath.sqrt(2) ** -1\n        return a0 * factor + a1 * factor, a0 * factor - a1 * factor\n\n    def apply_X():\n        # X = [[0, 1], [1, 0]]\n        return a1, a0\n\n    def apply_Y():\n        # Y = [[0, -i], [i, 0]]\n        i = 1j\n        return -a1 * i, a0 * i\n\n    def apply_Z():\n        # Z = [[1, 0], [0, -1]]\n        return a0, -a1\n\n    def apply_S():\n        # S = [[1, 0], [0, i]]\n        i = 1j\n        return a0, a1 * i\n\n    def apply_SDG():\n        # SDG (S-dagger) = [[1, 0], [0, -i]]\n        i = 1j\n        return a0, -a1 * i\n\n    def apply_T():\n        # T = [[1, 0], [0, e^{i*pi/4}]]\n        phase = cmath.exp(1j * cmath.pi / 4)\n        return a0, a1 * phase\n\n    gate_map = {\n        'H': apply_H,\n        'X': apply_X,\n        'Y': apply_Y,\n        'Z': apply_Z,\n        'S': apply_S,\n        'SDG': apply_SDG,\n        'T': apply_T\n    }\n\n    for gate in gates:\n        if gate not in gate_map:\n            raise ValueError(f\"Unknown gate: {gate}\")\n        a0, a1 = gate_map[gate]()\n    \n    return (a0, a1)",
+   "extra_calls": 3,
+   "extra_seconds": 52.765599878,
+   "gen": {
+    "calls": 7,
+    "eval_count": 3582,
+    "eval_ns": 117611525000,
+    "length_stops": 6,
+    "prompt_eval_count": 1733,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "hidden": true,
+   "identical_skipped": 0,
+   "others": [],
+   "seconds": 67.199792347,
+   "wall_s": 121.695
+  },
+  "jq_swap_test_p0": {
+   "a": [
+    "VERIFIED",
+    "candidates agree"
+   ],
+   "accepted": true,
+   "calls": 1,
+   "code": "def swap_test_p0(u, v):\n    \"\"\"\n    Calculate the probability that the control qubit of a swap test reads 0.\n    \n    The circuit is: H on control -> Controlled-SWAP (Fredkin) -> H on control.\n    For two normalized pure states |u> and |v>, this probability is:\n    P(0) = (1 + Re(<u|v>)) / 2\n    \n    Args:\n        u: List of complex amplitudes for the first state.\n        v: List of complex amplitudes for the second state.\n    \n    Returns:\n        The probability as a float.\n    \"\"\"\n    # Calculate the inner product <u|v>\n    inner_product = sum(u_i.conjugate() * v_i for u_i, v_i in zip(u, v))\n    \n    # The probability is (1 + Re(<u|v>)) / 2\n    return (1.0 + inner_product.real) / 2.0",
+   "extra_calls": 1,
+   "extra_seconds": 16.113251801,
+   "gen": {
+    "calls": 2,
+    "eval_count": 625,
+    "eval_ns": 24757411000,
+    "length_stops": 0,
+    "prompt_eval_count": 296,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "hidden": false,
+   "identical_skipped": 0,
+   "others": [
+    "def swap_test_p0(u, v):\n    \"\"\"\n    Calculate the probability that the control qubit of a SWAP test reads 0.\n    \n    The circuit is: H on control -> Controlled-SWAP (CSWAP / Fredkin) -> H on control.\n    \n    For two normalized pure states |u> and |v>, the probability of measuring 0 \n    on the control qubit is given by:\n        P(0) = 1/2 + 1/2 * <u|v>\n    \n    This derives from the fact that the SWAP operator S has eigenvalues +1 (symmetric) \n    and -1 (antisymmetric). The projector onto the symmetric subspace is (I + S)/2.\n    The circuit effectively projects onto (|u>|u><u|<u| + |v>|v><v|<v| + |u>|v> + |v>|u>) / 4.\n    However, the standard formula for the probability of the first qubit being 0 is:\n        P = (1 + Re(<u|v>)) / 2\n    \n    Steps:\n    1. Calculate the inner product <u|v> = sum(u_i * conj(v_i)).\n    2. Take the real part.\n    3. Apply the formula (1 + Re(inner_product)) / 2.\n\n    Args:\n        u (list of complex): Amplitudes of the first state.\n        v (list of complex): Amplitudes of the second state.\n\n    Returns:\n        float: Probability that the control qubit reads 0.\n    \"\"\"\n    inner_product = sum(a * b.conjugate() for a, b in zip(u, v))\n    return (1.0 + inner_product.real) / 2.0"
+   ],
+   "seconds": 9.270094829,
+   "wall_s": 26.013
+  },
+  "jq_wigner_origin_from_fock": {
+   "a": [
+    "VERIFIED",
+    "candidates agree"
+   ],
+   "accepted": true,
+   "calls": 1,
+   "code": "import math\n\ndef wigner_origin(fock_probs):\n    \"\"\"\n    Calculate the Wigner function at the phase-space origin for a bosonic mode.\n    \n    Formula: W(0) = (1/pi) * sum_n (-1)^n * p_n\n    \n    Args:\n        foek_probs (list of float): The photon-number distribution [p_0, p_1, ...]\n        \n    Returns:\n        float: The value of the Wigner function at the origin.\n    \"\"\"\n    total = 0.0\n    for n, p_n in enumerate(fock_probs):\n        term = ((-1) ** n) * p_n\n        total += term\n    \n    return total / math.pi\n\n# Verification test\nassert abs(wigner_origin([0.5, 0.5]) - (0.0)) < 1e-6",
+   "extra_calls": 1,
+   "extra_seconds": 8.458560438,
+   "gen": {
+    "calls": 2,
+    "eval_count": 399,
+    "eval_ns": 16096011000,
+    "length_stops": 0,
+    "prompt_eval_count": 300,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "hidden": true,
+   "identical_skipped": 0,
+   "others": [
+    "import math\n\ndef wigner_origin(fock_probs):\n    \"\"\"\n    Calculate the Wigner function at the origin for a single bosonic mode.\n    \n    Formula: W(0) = (1/pi) * sum_{n} (-1)^n * p_n\n    \n    Args:\n        foek_probs: A list of photon number probabilities [p_0, p_1, p_2, ...]\n        \n    Returns:\n        The value of the Wigner function at the origin.\n    \"\"\"\n    total = 0.0\n    for n, p_n in enumerate(fock_probs):\n        if n % 2 == 0:\n            total += p_n\n        else:\n            total -= p_n\n            \n    return total / math.pi\n\n# Verification test\nassert abs(wigner_origin([0.5, 0.5]) - (0.0)) < 1e-6"
+   ],
+   "seconds": 8.142073234,
+   "wall_s": 17.098
+  },
+  "jq_zeckendorf_bits": {
+   "a": [
+    "AUDITED",
+    "no_usable_inputs:2"
+   ],
+   "accepted": true,
+   "calls": 1,
+   "code": "def zeckendorf_bits(n: int) -> list[int]:\n    \"\"\"\n    Returns the Zeckendorf representation of n as a list of bits.\n    The bits correspond to Fibonacci weights starting from F(2)=1, F(3)=2, ...\n    Weights are generated up to max(2, n).\n    Then we greedily select weights in descending order.\n\n    Example: \n        n = 0 -> [0, 0] (as per requirement)\n        n = 7 -> 5 + 2 -> bits for [1, 2, 3, 5, 8...] -> [0, 1, 0, 1, 0]\n    \"\"\"\n    if n == 0:\n        return [0, 0]\n\n    # Build Fibonacci weights starting from 1, 2\n    weights = [1, 2]\n    while True:\n        next_w = weights[-1] + weights[-2]\n        if next_w > max(2, n):\n            break\n        weights.append(next_w)\n\n    # Greedy decomposition in descending order\n    remainder = n\n    bits = []\n    for w in reversed(weights):\n        if w <= remainder:\n            bits.append(1)\n            remainder -= w\n        else:\n            bits.append(0)\n\n    return bits",
+   "extra_calls": 1,
+   "extra_seconds": 7.987697829,
+   "gen": {
+    "calls": 2,
+    "eval_count": 493,
+    "eval_ns": 19611441000,
+    "length_stops": 0,
+    "prompt_eval_count": 340,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "hidden": true,
+   "identical_skipped": 0,
+   "others": [
+    "def zeckendorf_bits(n):\n    if n == 0:\n        return [0, 0]\n    \n    # Build Fibonacci weights starting from [1, 2] while the next sum <= max(2, n)\n    weights = [1, 2]\n    while True:\n        next_fib = weights[-1] + weights[-2]\n        if next_fib > max(2, n):\n            break\n        weights.append(next_fib)\n    \n    # Greedy decomposition in descending order\n    remainder = n\n    bits = []\n    \n    for w in reversed(weights):\n        if w <= remainder:\n            remainder -= w\n            bits.append(1)\n        else:\n            bits.append(0)\n            \n    return bits\n\n# Test\nassert zeckendorf_bits(0) == [0, 0]"
+   ],
+   "seconds": 12.307611329,
+   "wall_s": 20.857
+  }
+ },
+ "judge_refusals": [],
+ "measure_receipt_sha256": "1b533169440b19c869cea6331ed6d44d8e8369fe9a5ac48a17453c97fae66296",
+ "metrics": {
+  "all": {
+   "control_gwaya_alone": {
+    "false": 2,
+    "jacs": 0.325,
+    "verified": 15
+   },
+   "escalated_share": 0.625,
+   "false_accept_rate": 0.13333333333333333,
+   "false_accept_wilson95": [
+    0.037361258764284914,
+    0.3788198305398057
+   ],
+   "jacs": 0.325,
+   "jacs_wilson95": [
+    0.20084502152253986,
+    0.47982253933792235
+   ],
+   "junior": 15,
+   "junior_correct": 13,
+   "junior_wrong": 2,
+   "latency_s": {
+    "max": 159.61392635842319,
+    "mean": 96.35000000000001,
+    "median": 81.8118142914481
+   },
+   "n": 40,
+   "reasons": {
+    "gwaya_rejected": 25,
+    "gwaya_verified+judge_ranked": 15
+   }
+  },
+  "decision": "FAIL",
+  "quantum": {
+   "control_gwaya_alone": {
+    "false": 2,
+    "jacs": 0.325,
+    "verified": 15
+   },
+   "escalated_share": 0.625,
+   "false_accept_rate": 0.13333333333333333,
+   "false_accept_wilson95": [
+    0.037361258764284914,
+    0.3788198305398057
+   ],
+   "jacs": 0.325,
+   "jacs_wilson95": [
+    0.20084502152253986,
+    0.47982253933792235
+   ],
+   "junior": 15,
+   "junior_correct": 13,
+   "junior_wrong": 2,
+   "latency_s": {
+    "max": 159.61392635842319,
+    "mean": 96.35000000000001,
+    "median": 81.8118142914481
+   },
+   "n": 40,
+   "reasons": {
+    "gwaya_rejected": 25,
+    "gwaya_verified+judge_ranked": 15
+   }
+  },
+  "rule": "PASS iff JACS >= 0.2 and false-accept <= 0.1 with >= 10 junior answers"
+ },
+ "outcomes": [
+  {
+   "domain": "quantum",
+   "gwaya": [
+    "AUDITED"
+   ],
+   "handled_by": "frontier",
+   "hidden_correct": true,
+   "judge": null,
+   "reason": "gwaya_rejected",
+   "task_id": "jq_single_qubit_state",
+   "wall_s": 155.36
+  },
+  {
+   "domain": "quantum",
+   "gwaya": [
+    "VERIFIED"
+   ],
+   "handled_by": "junior",
+   "hidden_correct": true,
+   "judge": "RANKED",
+   "reason": "gwaya_verified+judge_ranked",
+   "task_id": "jq_bloch_coordinates",
+   "wall_s": 76.04
+  },
+  {
+   "domain": "quantum",
+   "gwaya": [],
+   "handled_by": "frontier",
+   "hidden_correct": null,
+   "judge": null,
+   "reason": "gwaya_rejected",
+   "task_id": "jq_ramsey_p1",
+   "wall_s": 155.23
+  },
+  {
+   "domain": "quantum",
+   "gwaya": [],
+   "handled_by": "frontier",
+   "hidden_correct": null,
+   "judge": null,
+   "reason": "gwaya_rejected",
+   "task_id": "jq_bell_from_bits",
+   "wall_s": 159.5
+  },
+  {
+   "domain": "quantum",
+   "gwaya": [
+    "VERIFIED"
+   ],
+   "handled_by": "junior",
+   "hidden_correct": true,
+   "judge": "RANKED",
+   "reason": "gwaya_verified+judge_ranked",
+   "task_id": "jq_ghz_ideal_counts",
+   "wall_s": 55.77
+  },
+  {
+   "domain": "quantum",
+   "gwaya": [
+    "AUDITED"
+   ],
+   "handled_by": "frontier",
+   "hidden_correct": true,
+   "judge": null,
+   "reason": "gwaya_rejected",
+   "task_id": "jq_probabilities_little_endian",
+   "wall_s": 114.79
+  },
+  {
+   "domain": "quantum",
+   "gwaya": [
+    "AUDITED"
+   ],
+   "handled_by": "frontier",
+   "hidden_correct": true,
+   "judge": null,
+   "reason": "gwaya_rejected",
+   "task_id": "jq_marginal_one",
+   "wall_s": 112.02
+  },
+  {
+   "domain": "quantum",
+   "gwaya": [],
+   "handled_by": "frontier",
+   "hidden_correct": null,
+   "judge": null,
+   "reason": "gwaya_rejected",
+   "task_id": "jq_expect_pauli_string",
+   "wall_s": 159.08
+  },
+  {
+   "domain": "quantum",
+   "gwaya": [
+    "AUDITED"
+   ],
+   "handled_by": "frontier",
+   "hidden_correct": true,
+   "judge": null,
+   "reason": "gwaya_rejected",
+   "task_id": "jq_pure_state_fidelity",
+   "wall_s": 78.86
+  },
+  {
+   "domain": "quantum",
+   "gwaya": [
+    "AUDITED"
+   ],
+   "handled_by": "frontier",
+   "hidden_correct": false,
+   "judge": null,
+   "reason": "gwaya_rejected",
+   "task_id": "jq_pure_trace_distance",
+   "wall_s": 109.46
+  },
+  {
+   "domain": "quantum",
+   "gwaya": [],
+   "handled_by": "frontier",
+   "hidden_correct": null,
+   "judge": null,
+   "reason": "gwaya_rejected",
+   "task_id": "jq_compose_single_qubit",
+   "wall_s": 159.61
+  },
+  {
+   "domain": "quantum",
+   "gwaya": [],
+   "handled_by": "frontier",
+   "hidden_correct": null,
+   "judge": null,
+   "reason": "gwaya_rejected",
+   "task_id": "jq_crx_matrix",
+   "wall_s": 159.07
+  },
+  {
+   "domain": "quantum",
+   "gwaya": [],
+   "handled_by": "frontier",
+   "hidden_correct": null,
+   "judge": null,
+   "reason": "gwaya_rejected",
+   "task_id": "jq_pauli_product_phase",
+   "wall_s": 159.09
+  },
+  {
+   "domain": "quantum",
+   "gwaya": [
+    "AUDITED"
+   ],
+   "handled_by": "frontier",
+   "hidden_correct": false,
+   "judge": null,
+   "reason": "gwaya_rejected",
+   "task_id": "jq_paulis_commute",
+   "wall_s": 69.38
+  },
+  {
+   "domain": "quantum",
+   "gwaya": [
+    "VERIFIED"
+   ],
+   "handled_by": "junior",
+   "hidden_correct": true,
+   "judge": "RANKED",
+   "reason": "gwaya_verified+judge_ranked",
+   "task_id": "jq_pauli_symplectic",
+   "wall_s": 60.06
+  },
+  {
+   "domain": "quantum",
+   "gwaya": [],
+   "handled_by": "frontier",
+   "hidden_correct": null,
+   "judge": null,
+   "reason": "gwaya_rejected",
+   "task_id": "jq_cnot_conjugation",
+   "wall_s": 158.8
+  },
+  {
+   "domain": "quantum",
+   "gwaya": [
+    "AUDITED"
+   ],
+   "handled_by": "frontier",
+   "hidden_correct": false,
+   "judge": null,
+   "reason": "gwaya_rejected",
+   "task_id": "jq_hadamard_conjugation",
+   "wall_s": 73.73
+  },
+  {
+   "domain": "quantum",
+   "gwaya": [
+    "AUDITED"
+   ],
+   "handled_by": "frontier",
+   "hidden_correct": false,
+   "judge": null,
+   "reason": "gwaya_rejected",
+   "task_id": "jq_phase_gate_conjugation",
+   "wall_s": 106.69
+  },
+  {
+   "domain": "quantum",
+   "gwaya": [
+    "VERIFIED"
+   ],
+   "handled_by": "junior",
+   "hidden_correct": true,
+   "judge": "RANKED",
+   "reason": "gwaya_verified+judge_ranked",
+   "task_id": "jq_repetition_syndrome",
+   "wall_s": 47.06
+  },
+  {
+   "domain": "quantum",
+   "gwaya": [
+    "VERIFIED"
+   ],
+   "handled_by": "junior",
+   "hidden_correct": true,
+   "judge": "RANKED",
+   "reason": "gwaya_verified+judge_ranked",
+   "task_id": "jq_majority_logical_error",
+   "wall_s": 62.52
+  },
+  {
+   "domain": "quantum",
+   "gwaya": [
+    "VERIFIED"
+   ],
+   "handled_by": "junior",
+   "hidden_correct": true,
+   "judge": "RANKED",
+   "reason": "gwaya_verified+judge_ranked",
+   "task_id": "jq_cat_bitflip_probability",
+   "wall_s": 39.68
+  },
+  {
+   "domain": "quantum",
+   "gwaya": [],
+   "handled_by": "frontier",
+   "hidden_correct": null,
+   "judge": null,
+   "reason": "gwaya_rejected",
+   "task_id": "jq_rotated_surface_counts",
+   "wall_s": 125.12
+  },
+  {
+   "domain": "quantum",
+   "gwaya": [
+    "VERIFIED"
+   ],
+   "handled_by": "junior",
+   "hidden_correct": true,
+   "judge": "RANKED",
+   "reason": "gwaya_verified+judge_ranked",
+   "task_id": "jq_repetition_memory_detectors",
+   "wall_s": 65.56
+  },
+  {
+   "domain": "quantum",
+   "gwaya": [],
+   "handled_by": "frontier",
+   "hidden_correct": null,
+   "judge": null,
+   "reason": "gwaya_rejected",
+   "task_id": "jq_dephasing_channel",
+   "wall_s": 125.89
+  },
+  {
+   "domain": "quantum",
+   "gwaya": [
+    "VERIFIED"
+   ],
+   "handled_by": "junior",
+   "hidden_correct": false,
+   "judge": "RANKED",
+   "reason": "gwaya_verified+judge_ranked",
+   "task_id": "jq_depolarized_bloch",
+   "wall_s": 60.75
+  },
+  {
+   "domain": "quantum",
+   "gwaya": [
+    "VERIFIED"
+   ],
+   "handled_by": "junior",
+   "hidden_correct": false,
+   "judge": "RANKED",
+   "reason": "gwaya_verified+judge_ranked",
+   "task_id": "jq_swap_test_p0",
+   "wall_s": 47.86
+  },
+  {
+   "domain": "quantum",
+   "gwaya": [
+    "VERIFIED"
+   ],
+   "handled_by": "junior",
+   "hidden_correct": true,
+   "judge": "RANKED",
+   "reason": "gwaya_verified+judge_ranked",
+   "task_id": "jq_grover_success_probability",
+   "wall_s": 56.38
+  },
+  {
+   "domain": "quantum",
+   "gwaya": [
+    "VERIFIED"
+   ],
+   "handled_by": "junior",
+   "hidden_correct": true,
+   "judge": "RANKED",
+   "reason": "gwaya_verified+judge_ranked",
+   "task_id": "jq_grover_iterations",
+   "wall_s": 42.8
+  },
+  {
+   "domain": "quantum",
+   "gwaya": [
+    "AUDITED"
+   ],
+   "handled_by": "frontier",
+   "hidden_correct": true,
+   "judge": null,
+   "reason": "gwaya_rejected",
+   "task_id": "jq_zeckendorf_bits",
+   "wall_s": 42.7
+  },
+  {
+   "domain": "quantum",
+   "gwaya": [
+    "AUDITED"
+   ],
+   "handled_by": "frontier",
+   "hidden_correct": true,
+   "judge": null,
+   "reason": "gwaya_rejected",
+   "task_id": "jq_modexp_orbit",
+   "wall_s": 54.67
+  },
+  {
+   "domain": "quantum",
+   "gwaya": [
+    "VERIFIED"
+   ],
+   "handled_by": "junior",
+   "hidden_correct": true,
+   "judge": "RANKED",
+   "reason": "gwaya_verified+judge_ranked",
+   "task_id": "jq_shor_factors_from_period",
+   "wall_s": 51.41
+  },
+  {
+   "domain": "quantum",
+   "gwaya": [],
+   "handled_by": "frontier",
+   "hidden_correct": null,
+   "judge": null,
+   "reason": "gwaya_rejected",
+   "task_id": "jq_phase_estimation_distribution",
+   "wall_s": 147.39
+  },
+  {
+   "domain": "quantum",
+   "gwaya": [
+    "VERIFIED"
+   ],
+   "handled_by": "junior",
+   "hidden_correct": true,
+   "judge": "RANKED",
+   "reason": "gwaya_verified+judge_ranked",
+   "task_id": "jq_wigner_origin_from_fock",
+   "wall_s": 38.94
+  },
+  {
+   "domain": "quantum",
+   "gwaya": [
+    "VERIFIED"
+   ],
+   "handled_by": "junior",
+   "hidden_correct": true,
+   "judge": "RANKED",
+   "reason": "gwaya_verified+judge_ranked",
+   "task_id": "jq_coherent_fock_probs",
+   "wall_s": 49.77
+  },
+  {
+   "domain": "quantum",
+   "gwaya": [],
+   "handled_by": "frontier",
+   "hidden_correct": null,
+   "judge": null,
+   "reason": "gwaya_rejected",
+   "task_id": "jq_cat_mean_photon_number",
+   "wall_s": 147.29
+  },
+  {
+   "domain": "quantum",
+   "gwaya": [
+    "AUDITED"
+   ],
+   "handled_by": "frontier",
+   "hidden_correct": true,
+   "judge": null,
+   "reason": "gwaya_rejected",
+   "task_id": "jq_ising_basis_energy",
+   "wall_s": 60.83
+  },
+  {
+   "domain": "quantum",
+   "gwaya": [],
+   "handled_by": "frontier",
+   "hidden_correct": null,
+   "judge": null,
+   "reason": "gwaya_rejected",
+   "task_id": "jq_heisenberg_bond_expectation",
+   "wall_s": 147.37
+  },
+  {
+   "domain": "quantum",
+   "gwaya": [
+    "VERIFIED"
+   ],
+   "handled_by": "junior",
+   "hidden_correct": true,
+   "judge": "RANKED",
+   "reason": "gwaya_verified+judge_ranked",
+   "task_id": "jq_jordan_wigner_majorana",
+   "wall_s": 88.4
+  },
+  {
+   "domain": "quantum",
+   "gwaya": [
+    "AUDITED"
+   ],
+   "handled_by": "frontier",
+   "hidden_correct": false,
+   "judge": null,
+   "reason": "gwaya_rejected",
+   "task_id": "jq_entanglement_entropy_2q",
+   "wall_s": 81.81
+  },
+  {
+   "domain": "quantum",
+   "gwaya": [],
+   "handled_by": "frontier",
+   "hidden_correct": null,
+   "judge": null,
+   "reason": "gwaya_rejected",
+   "task_id": "jq_required_code_distance",
+   "wall_s": 147.28
+  }
+ ],
+ "receipt_sha256": "e23b0bceaa21389965df287a9297a99376f9f310e58aa17aa3db8fb4818bc486",
+ "requests_sha256": "628ed626e9c7b317e3604fa0b57a53e899cc48f6bef02bf55e5b9c331998fb8c",
+ "router_report": [
+  {
+   "adapter_id": "quantum_p0",
+   "confidence": 0.5926,
+   "domain": "quantum",
+   "margin": 0.5442,
+   "served": false,
+   "specialist": true
+  },
+  {
+   "adapter_id": "quantum_p0",
+   "confidence": 0.4697,
+   "domain": "quantum",
+   "margin": 0.402,
+   "served": false,
+   "specialist": true
+  },
+  {
+   "adapter_id": "quantum_p0",
+   "confidence": 0.4183,
+   "domain": "quantum",
+   "margin": 0.3417,
+   "served": false,
+   "specialist": true
+  },
+  {
+   "adapter_id": "quantum_p0",
+   "confidence": 0.7957,
+   "domain": "quantum",
+   "margin": 0.7713,
+   "served": false,
+   "specialist": true
+  },
+  {
+   "adapter_id": "quantum_p0",
+   "confidence": 0.4349,
+   "domain": "quantum",
+   "margin": 0.3616,
+   "served": false,
+   "specialist": true
+  },
+  {
+   "adapter_id": "quantum_p0",
+   "confidence": 0.6809,
+   "domain": "quantum",
+   "margin": 0.6396,
+   "served": false,
+   "specialist": true
+  },
+  {
+   "adapter_id": "quantum_p0",
+   "confidence": 0.4713,
+   "domain": "quantum",
+   "margin": 0.3984,
+   "served": false,
+   "specialist": true
+  },
+  {
+   "adapter_id": "quantum_p0",
+   "confidence": 0.7186,
+   "domain": "quantum",
+   "margin": 0.6868,
+   "served": false,
+   "specialist": true
+  },
+  {
+   "adapter_id": "jepa_x_6way_swarm_fused_p0",
+   "confidence": 0.1037,
+   "domain": "",
+   "margin": 0.0021,
+   "served": false,
+   "specialist": false
+  },
+  {
+   "adapter_id": "jepa_x_6way_swarm_fused_p0",
+   "confidence": 0.1169,
+   "domain": "",
+   "margin": 0.0037,
+   "served": false,
+   "specialist": false
+  },
+  {
+   "adapter_id": "quantum_p0",
+   "confidence": 0.4991,
+   "domain": "quantum",
+   "margin": 0.4369,
+   "served": false,
+   "specialist": true
+  },
+  {
+   "adapter_id": "quantum_p0",
+   "confidence": 0.8647,
+   "domain": "quantum",
+   "margin": 0.8443,
+   "served": false,
+   "specialist": true
+  },
+  {
+   "adapter_id": "quantum_p0",
+   "confidence": 0.4658,
+   "domain": "quantum",
+   "margin": 0.386,
+   "served": false,
+   "specialist": true
+  },
+  {
+   "adapter_id": "jepa_x_6way_swarm_fused_p0",
+   "confidence": 0.1062,
+   "domain": "",
+   "margin": 0.0026,
+   "served": false,
+   "specialist": false
+  },
+  {
+   "adapter_id": "physlm_sundials_p0",
+   "confidence": 0.4663,
+   "domain": "physics",
+   "margin": 0.4024,
+   "served": false,
+   "specialist": true
+  },
+  {
+   "adapter_id": "quantum_p0",
+   "confidence": 0.4757,
+   "domain": "quantum",
+   "margin": 0.4062,
+   "served": false,
+   "specialist": true
+  },
+  {
+   "adapter_id": "quantum_p0",
+   "confidence": 0.5276,
+   "domain": "quantum",
+   "margin": 0.4661,
+   "served": false,
+   "specialist": true
+  },
+  {
+   "adapter_id": "quantum_p0",
+   "confidence": 0.554,
+   "domain": "quantum",
+   "margin": 0.4965,
+   "served": false,
+   "specialist": true
+  },
+  {
+   "adapter_id": "jepa_x_6way_swarm_fused_p0",
+   "confidence": 0.1364,
+   "domain": "",
+   "margin": 0.0308,
+   "served": false,
+   "specialist": false
+  },
+  {
+   "adapter_id": "jepa_x_6way_swarm_fused_p0",
+   "confidence": 0.1305,
+   "domain": "",
+   "margin": 0.025,
+   "served": false,
+   "specialist": false
+  },
+  {
+   "adapter_id": "quantum_p0",
+   "confidence": 0.46,
+   "domain": "quantum",
+   "margin": 0.3878,
+   "served": false,
+   "specialist": true
+  },
+  {
+   "adapter_id": "jepa_x_6way_swarm_fused_p0",
+   "confidence": 0.1532,
+   "domain": "",
+   "margin": 0.0441,
+   "served": false,
+   "specialist": false
+  },
+  {
+   "adapter_id": "quantum_p0",
+   "confidence": 0.3446,
+   "domain": "quantum",
+   "margin": 0.238,
+   "served": false,
+   "specialist": true
+  },
+  {
+   "adapter_id": "jepa_x_6way_swarm_fused_p0",
+   "confidence": 0.1317,
+   "domain": "",
+   "margin": 0.0088,
+   "served": false,
+   "specialist": false
+  },
+  {
+   "adapter_id": "quantum_p0",
+   "confidence": 0.4818,
+   "domain": "quantum",
+   "margin": 0.4129,
+   "served": false,
+   "specialist": true
+  },
+  {
+   "adapter_id": "quantum_p0",
+   "confidence": 0.3647,
+   "domain": "quantum",
+   "margin": 0.2286,
+   "served": false,
+   "specialist": true
+  },
+  {
+   "adapter_id": "quantum_p0",
+   "confidence": 0.3633,
+   "domain": "quantum",
+   "margin": 0.2745,
+   "served": false,
+   "specialist": true
+  },
+  {
+   "adapter_id": "quantum_p0",
+   "confidence": 0.3369,
+   "domain": "quantum",
+   "margin": 0.237,
+   "served": false,
+   "specialist": true
+  },
+  {
+   "adapter_id": "jepa_x_6way_swarm_fused_p0",
+   "confidence": 0.1182,
+   "domain": "",
+   "margin": 0.0021,
+   "served": false,
+   "specialist": false
+  },
+  {
+   "adapter_id": "jepa_x_6way_swarm_fused_p0",
+   "confidence": 0.1031,
+   "domain": "",
+   "margin": 0.0009,
+   "served": false,
+   "specialist": false
+  },
+  {
+   "adapter_id": "jepa_x_6way_swarm_fused_p0",
+   "confidence": 0.1054,
+   "domain": "",
+   "margin": 0.007,
+   "served": false,
+   "specialist": false
+  },
+  {
+   "adapter_id": "jepa_x_6way_swarm_fused_p0",
+   "confidence": 0.1381,
+   "domain": "",
+   "margin": 0.0406,
+   "served": false,
+   "specialist": false
+  },
+  {
+   "adapter_id": "jepa_x_6way_swarm_fused_p0",
+   "confidence": 0.1084,
+   "domain": "",
+   "margin": 0.0049,
+   "served": false,
+   "specialist": false
+  },
+  {
+   "adapter_id": "jepa_x_6way_swarm_fused_p0",
+   "confidence": 0.1048,
+   "domain": "",
+   "margin": 0.0029,
+   "served": false,
+   "specialist": false
+  },
+  {
+   "adapter_id": "jepa_x_6way_swarm_fused_p0",
+   "confidence": 0.1136,
+   "domain": "",
+   "margin": 0.008,
+   "served": false,
+   "specialist": false
+  },
+  {
+   "adapter_id": "quantum_p0",
+   "confidence": 0.7315,
+   "domain": "quantum",
+   "margin": 0.699,
+   "served": false,
+   "specialist": true
+  },
+  {
+   "adapter_id": "quantum_p0",
+   "confidence": 0.3991,
+   "domain": "quantum",
+   "margin": 0.3293,
+   "served": false,
+   "specialist": true
+  },
+  {
+   "adapter_id": "quantum_p0",
+   "confidence": 0.5616,
+   "domain": "quantum",
+   "margin": 0.5072,
+   "served": false,
+   "specialist": true
+  },
+  {
+   "adapter_id": "quantum_p0",
+   "confidence": 0.7363,
+   "domain": "quantum",
+   "margin": 0.6975,
+   "served": false,
+   "specialist": true
+  },
+  {
+   "adapter_id": "jepa_x_6way_swarm_fused_p0",
+   "confidence": 0.1069,
+   "domain": "",
+   "margin": 0.0024,
+   "served": false,
+   "specialist": false
+  }
+ ],
+ "schema": "hivemind.junior_companion.first_test/1",
+ "started_utc": "2026-12-23T18:22:48+00:00"
+}

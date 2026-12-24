@@ -1,0 +1,34 @@
+{
+ "steps": {
+  "lean_a": {
+   "at": "2026-12-24T05:33:54+00:00",
+   "detail": "",
+   "status": "DONE"
+  },
+  "lean_b": {
+   "at": "2026-12-23T21:08:21+00:00",
+   "detail": "",
+   "status": "DONE"
+  },
+  "rust_a": {
+   "at": "2026-12-24T05:52:21+00:00",
+   "detail": "",
+   "status": "DONE"
+  },
+  "rust_b": {
+   "at": "2026-12-24T05:36:08+00:00",
+   "detail": "needs rust_label DONE (is SKIPPED)",
+   "status": "SKIPPED"
+  },
+  "rust_label": {
+   "at": "2026-12-24T05:36:08+00:00",
+   "detail": "needs rust_seed DONE (is FAILED)",
+   "status": "SKIPPED"
+  },
+  "rust_seed": {
+   "at": "2026-12-24T05:36:08+00:00",
+   "detail": "rust_seed exit 1 (see /mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/lean_rust_night_20261223/rust_seed.log)",
+   "status": "FAILED"
+  }
+ }
+}

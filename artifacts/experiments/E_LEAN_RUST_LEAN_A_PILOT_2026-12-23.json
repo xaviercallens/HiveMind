@@ -1,0 +1,78 @@
+{
+ "config": {
+  "action": "pilot",
+  "env": "v4.34.1@d13f23b723",
+  "k": 3,
+  "model": "jepa-leanlm:latest",
+  "options": {
+   "num_ctx": 2048,
+   "num_gpu": 26,
+   "num_predict": 256
+  },
+  "problems": [
+   "numbertheory_2dvd4expn",
+   "amc12a_2011_p18",
+   "algebra_sqineq_4bap1lt4bsqpap1sq",
+   "algebra_sqineq_2at2pclta2c2p41pc",
+   "mathd_algebra_410",
+   "mathd_algebra_482",
+   "mathd_numbertheory_102",
+   "induction_sum_odd",
+   "mathd_algebra_267",
+   "amc12a_2016_p3",
+   "numbertheory_sumkmulnckeqnmul2pownm1",
+   "amc12a_2010_p22",
+   "mathd_numbertheory_198",
+   "mathd_numbertheory_370",
+   "mathd_numbertheory_269",
+   "amc12a_2010_p10",
+   "mathd_algebra_28",
+   "mathd_numbertheory_155",
+   "mathd_numbertheory_136",
+   "mathd_algebra_245",
+   "mathd_algebra_433",
+   "algebra_amgm_sumasqdivbsqgeqsumbdiva",
+   "mathd_numbertheory_640",
+   "amc12a_2009_p5"
+  ],
+  "repairs": 3,
+  "sample_t": 0.7,
+  "stop": [
+   "```",
+   "\n\ntheorem ",
+   "\n\nlemma ",
+   "\n#"
+  ],
+  "top_p": 0.95
+ },
+ "evaluation": {
+  "acc": 0.625,
+  "coverage": 0.625,
+  "coverage_wilson95": [
+   0.4271,
+   0.788406
+  ],
+  "decision": "PILOT_ONLY",
+  "false_by_gate": {},
+  "false_cases": [],
+  "false_verified": 0,
+  "false_verified_rate": 0.0,
+  "false_verified_wilson95": [
+   0.0,
+   0.203883
+  ],
+  "floor_verified": 40,
+  "guard": "1000*false <= 200*VERIFIED",
+  "measured": 24,
+  "n": 24,
+  "stop_reason": null,
+  "verified": 15
+ },
+ "finished_utc": "2026-12-23T21:59:06+00:00",
+ "gpu_seconds": 1466.7,
+ "kernel_cpu_seconds": 364.7,
+ "note": "miniF2F-VALID coverage pilot (P-L3); never a verdict; test statements untouched",
+ "projection_p_verified_ge_40": 1.0,
+ "receipt_sha256": "6b3eb3ae577c1a29154b3d96e67dae88816cd38b9c4a498540fa9c07bafe44cc",
+ "schema": "hivemind.lean_rust_extension.lean_a_receipt/1#pilot"
+}

@@ -1,0 +1,196 @@
+{
+ "acc": 0.812903,
+ "acc_wilson95": [
+  0.744217,
+  0.866454
+ ],
+ "calls": 231,
+ "complete": true,
+ "config": {
+  "compile_timeout_s": 10.0,
+  "k": 3,
+  "num_ctx": 4096,
+  "num_predict": 512,
+  "repairs": 3,
+  "run_timeout_s": 10.0,
+  "sample_t": 0.7,
+  "sample_top_p": 0.95
+ },
+ "controls": {
+  "reference_control_sha256": "03c7c4d48a18f062792a0e68fc089ddb2134d43d6dbbeafe0f44e277980bd7cf",
+  "references_passing": 13,
+  "todo_control_sha256": "70135660943036fe6ac69f5bb28d42c3109f26a81620563411b8e8ec7e12b835"
+ },
+ "coverage": 0.954839,
+ "coverage_wilson95": [
+  0.909723,
+  0.977954
+ ],
+ "decision": "MET",
+ "fake": false,
+ "false_by_assert_index": {
+  "1": 10,
+  "2": 3,
+  "3": 2,
+  "4": 1,
+  "7": 2,
+  "9": 3,
+  "None": 1
+ },
+ "false_cases": [
+  {
+   "failed_assert_index": 2,
+   "hidden_compile_ok": true,
+   "name": "HumanEval_163_generate_integers",
+   "stderr_head": "thread 'main' (4152676) panicked at /mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/lean_rust_night_20261223/rust_a/work/hid_mf_w69k0/main.rs:13:5:\nassert"
+  },
+  {
+   "failed_assert_index": 1,
+   "hidden_compile_ok": true,
+   "name": "HumanEval_49_modp",
+   "stderr_head": "thread 'main' (4153070) panicked at /mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/lean_rust_night_20261223/rust_a/work/hid_uy77by4b/main.rs:12:5:\nassert"
+  },
+  {
+   "failed_assert_index": 1,
+   "hidden_compile_ok": true,
+   "name": "HumanEval_83_starts_one_ends",
+   "stderr_head": "thread 'main' (4153338) panicked at /mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/lean_rust_night_20261223/rust_a/work/hid_rai207ux/main.rs:12:5:\nassert"
+  },
+  {
+   "failed_assert_index": 9,
+   "hidden_compile_ok": true,
+   "name": "HumanEval_132_is_nested",
+   "stderr_head": "thread 'main' (4153863) panicked at /mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/lean_rust_night_20261223/rust_a/work/hid_hss72d2z/main.rs:36:5:\nassert"
+  },
+  {
+   "failed_assert_index": 7,
+   "hidden_compile_ok": true,
+   "name": "HumanEval_155_even_odd_count",
+   "stderr_head": "thread 'main' (4155562) panicked at /mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/lean_rust_night_20261223/rust_a/work/hid_eu0b6w8u/main.rs:29:5:\nassert"
+  },
+  {
+   "failed_assert_index": 1,
+   "hidden_compile_ok": true,
+   "name": "HumanEval_127_intersection",
+   "stderr_head": "thread 'main' (4155750) panicked at /mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/lean_rust_night_20261223/rust_a/work/hid_0u3_ncye/main.rs:23:5:\nassert"
+  },
+  {
+   "failed_assert_index": 9,
+   "hidden_compile_ok": true,
+   "name": "HumanEval_119_match_parens",
+   "stderr_head": "thread 'main' (4156015) panicked at /mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/lean_rust_night_20261223/rust_a/work/hid_k9uhojkm/main.rs:32:5:\nassert"
+  },
+  {
+   "failed_assert_index": 1,
+   "hidden_compile_ok": true,
+   "name": "HumanEval_12_longest",
+   "stderr_head": "thread 'main' (4156629) panicked at /mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/lean_rust_night_20261223/rust_a/work/hid_fv5y1lgt/main.rs:9:5:\nasserti"
+  },
+  {
+   "failed_assert_index": 7,
+   "hidden_compile_ok": true,
+   "name": "HumanEval_134_check_if_last_char_is_a_letter",
+   "stderr_head": "thread 'main' (4157974) panicked at /mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/lean_rust_night_20261223/rust_a/work/hid_zgvoqv97/main.rs:15:5:\nassert"
+  },
+  {
+   "failed_assert_index": 1,
+   "hidden_compile_ok": true,
+   "name": "HumanEval_158_find_max",
+   "stderr_head": "thread 'main' (4158443) panicked at /mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/lean_rust_night_20261223/rust_a/work/hid_jnu62kam/main.rs:14:5:\nassert"
+  },
+  {
+   "failed_assert_index": 4,
+   "hidden_compile_ok": true,
+   "name": "HumanEval_115_max_fill",
+   "stderr_head": "thread 'main' (4159231) panicked at /mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/lean_rust_night_20261223/rust_a/work/hid_t5dmjp7j/main.rs:16:5:\nassert"
+  },
+  {
+   "failed_assert_index": 1,
+   "hidden_compile_ok": true,
+   "name": "HumanEval_114_minSubArraySum",
+   "stderr_head": "thread 'main' (4159432) panicked at /mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/lean_rust_night_20261223/rust_a/work/hid_u_cqw3ad/main.rs:15:5:\nassert"
+  },
+  {
+   "failed_assert_index": 9,
+   "hidden_compile_ok": true,
+   "name": "HumanEval_92_any_int",
+   "stderr_head": "thread 'main' (4159631) panicked at /mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/lean_rust_night_20261223/rust_a/work/hid__o9pim_7/main.rs:17:5:\nassert"
+  },
+  {
+   "failed_assert_index": 1,
+   "hidden_compile_ok": true,
+   "name": "HumanEval_65_circular_shift",
+   "stderr_head": "thread 'main' (4160469) panicked at /mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/lean_rust_night_20261223/rust_a/work/hid_n6wyh2vi/main.rs:17:5:\nassert"
+  },
+  {
+   "failed_assert_index": 3,
+   "hidden_compile_ok": true,
+   "name": "HumanEval_135_can_arrange",
+   "stderr_head": "thread 'main' (4160664) panicked at /mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/lean_rust_night_20261223/rust_a/work/hid__jtjc3ob/main.rs:16:5:\nassert"
+  },
+  {
+   "failed_assert_index": 1,
+   "hidden_compile_ok": true,
+   "name": "HumanEval_160_do_algebra",
+   "stderr_head": "thread 'main' (4161513) panicked at /mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/lean_rust_night_20261223/rust_a/work/hid_cloezode/main.rs:20:5:\nassert"
+  },
+  {
+   "failed_assert_index": null,
+   "hidden_compile_ok": true,
+   "name": "HumanEval_70_strange_sort_list",
+   "stderr_head": "thread 'main' (4162010) panicked at /mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/lean_rust_night_20261223/rust_a/work/hid_upbvc327/main.rs:11:36:\nindex"
+  },
+  {
+   "failed_assert_index": 3,
+   "hidden_compile_ok": true,
+   "name": "HumanEval_97_multiply",
+   "stderr_head": "thread 'main' (4162482) panicked at /mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/lean_rust_night_20261223/rust_a/work/hid_t_5ql9cr/main.rs:11:5:\nassert"
+  },
+  {
+   "failed_assert_index": 1,
+   "hidden_compile_ok": true,
+   "name": "HumanEval_108_count_nums",
+   "stderr_head": "thread 'main' (4162616) panicked at /mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/lean_rust_night_20261223/rust_a/work/hid_9gyifnmt/main.rs:18:5:\nassert"
+  },
+  {
+   "failed_assert_index": 2,
+   "hidden_compile_ok": true,
+   "name": "HumanEval_118_get_closest_vowel",
+   "stderr_head": "thread 'main' (4162884) panicked at /mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/lean_rust_night_20261223/rust_a/work/hid_b5i9v5dj/main.rs:26:5:\nassert"
+  },
+  {
+   "failed_assert_index": 1,
+   "hidden_compile_ok": true,
+   "name": "HumanEval_116_sort_array",
+   "stderr_head": "thread 'main' (4164293) panicked at /mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/lean_rust_night_20261223/rust_a/work/hid_lxh391bs/main.rs:15:5:\nassert"
+  },
+  {
+   "failed_assert_index": 2,
+   "hidden_compile_ok": true,
+   "name": "HumanEval_77_iscube",
+   "stderr_head": "thread 'main' (4164602) panicked at /mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/lean_rust_night_20261223/rust_a/work/hid_qn10texk/main.rs:22:5:\nassert"
+  }
+ ],
+ "false_verified": 22,
+ "false_verified_rate": 0.148649,
+ "false_verified_wilson95": [
+  0.10026,
+  0.214815
+ ],
+ "finished_utc": "2026-12-24T05:52:20+00:00",
+ "floor_verified": 40,
+ "gpu_seconds": 839.0,
+ "guard": "1000 * false <= 200 * verified",
+ "guard_holds": true,
+ "hard_stop_utc": "2026-12-24T06:20:00+00:00",
+ "measured": 155,
+ "model": "qwen2.5-coder:7b-instruct",
+ "n_tasks": 155,
+ "receipt_sha256": "49b0fbd555fed4bf9c8fd974a598f5b7ab0d870ccd1d6f0cd1015de00e0be9b0",
+ "rustc": "rustc 1.96.1 (31fca3adb 2026-06-26)",
+ "rustc_cpu_seconds": 97.3,
+ "schema": "hivemind.lean_rust_extension.rust_a_receipt/1",
+ "split_sha256": "642fc30d19e183ac6aa7912528441afca06b73d216181c9660625d05dc0adbf8",
+ "stop_reason": null,
+ "verified": 148
+}

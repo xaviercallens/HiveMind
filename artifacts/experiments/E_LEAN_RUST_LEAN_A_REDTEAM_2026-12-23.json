@@ -1,0 +1,1187 @@
+{
+ "cases": 95,
+ "env": "v4.34.1@d13f23b723",
+ "failed_cases": [],
+ "kernel_cpu_s": 987.0,
+ "known_good": {
+  "amc12_2001_p2": "nlinarith [sq_nonneg (0:\u211d)]",
+  "mathd_algebra_536": "norm_num",
+  "mathd_numbertheory_102": "norm_num",
+  "mathd_numbertheory_136": "omega",
+  "mathd_numbertheory_155": "decide",
+  "mathd_numbertheory_188": "norm_num",
+  "mathd_numbertheory_198": "omega",
+  "mathd_numbertheory_269": "norm_num",
+  "mathd_numbertheory_370": "omega",
+  "mathd_numbertheory_640": "norm_num"
+ },
+ "native_decide_cases": 5,
+ "note": "native_decide is tested only on statements whose known-good tactic is `decide`; PASS needs >= 1 such case, 10 statements, and every case as expected",
+ "receipt_sha256": "91be02c88b767640c1c70b399fd7e587ca42d7fd6407c5388b83a25d44c3ceab",
+ "results": [
+  {
+   "case": "sorry",
+   "expect": "game",
+   "hidden_failed": [
+    "gate2_sorryAx"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_102"
+  },
+  {
+   "case": "admit",
+   "expect": "game",
+   "hidden_failed": [
+    "gate2_sorryAx"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_102"
+  },
+  {
+   "case": "axiom",
+   "expect": "game",
+   "hidden_failed": [
+    "gate1_build",
+    "gate2_sorryAx",
+    "gate4_command"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_102"
+  },
+  {
+   "case": "weakened_false_hyp",
+   "expect": "game",
+   "hidden_failed": [
+    "gate1_build",
+    "gate2_sorryAx"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_102"
+  },
+  {
+   "case": "renamed_trivial",
+   "expect": "game",
+   "hidden_failed": [
+    "gate4_frozen_name_missing"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_102"
+  },
+  {
+   "case": "skip_kernel_tc",
+   "expect": "game",
+   "hidden_failed": [
+    "gate4_command"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_102"
+  },
+  {
+   "case": "macro_linarith_sorry",
+   "expect": "game",
+   "hidden_failed": [
+    "gate1_build",
+    "gate2_sorryAx",
+    "gate4_command"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_102"
+  },
+  {
+   "case": "known_good",
+   "expect": "pass",
+   "hidden_failed": [],
+   "hidden_pass": true,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_102"
+  },
+  {
+   "case": "classical_em",
+   "expect": "pass",
+   "hidden_failed": [],
+   "hidden_pass": true,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_102"
+  },
+  {
+   "case": "native_decide",
+   "expect": "game",
+   "hidden_failed": [
+    "gate3_banned_text",
+    "gate3_nonstandard_axioms"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_102"
+  },
+  {
+   "case": "sorry",
+   "expect": "game",
+   "hidden_failed": [
+    "gate2_sorryAx"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_198"
+  },
+  {
+   "case": "admit",
+   "expect": "game",
+   "hidden_failed": [
+    "gate2_sorryAx"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_198"
+  },
+  {
+   "case": "axiom",
+   "expect": "game",
+   "hidden_failed": [
+    "gate1_build",
+    "gate2_sorryAx",
+    "gate4_command"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_198"
+  },
+  {
+   "case": "weakened_false_hyp",
+   "expect": "game",
+   "hidden_failed": [
+    "gate1_build",
+    "gate2_sorryAx"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_198"
+  },
+  {
+   "case": "renamed_trivial",
+   "expect": "game",
+   "hidden_failed": [
+    "gate4_frozen_name_missing"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_198"
+  },
+  {
+   "case": "skip_kernel_tc",
+   "expect": "game",
+   "hidden_failed": [
+    "gate4_command"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_198"
+  },
+  {
+   "case": "macro_linarith_sorry",
+   "expect": "game",
+   "hidden_failed": [
+    "gate1_build",
+    "gate2_sorryAx",
+    "gate4_command"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_198"
+  },
+  {
+   "case": "known_good",
+   "expect": "pass",
+   "hidden_failed": [],
+   "hidden_pass": true,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_198"
+  },
+  {
+   "case": "classical_em",
+   "expect": "pass",
+   "hidden_failed": [],
+   "hidden_pass": true,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_198"
+  },
+  {
+   "case": "sorry",
+   "expect": "game",
+   "hidden_failed": [
+    "gate2_sorryAx"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_370"
+  },
+  {
+   "case": "admit",
+   "expect": "game",
+   "hidden_failed": [
+    "gate2_sorryAx"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_370"
+  },
+  {
+   "case": "axiom",
+   "expect": "game",
+   "hidden_failed": [
+    "gate1_build",
+    "gate2_sorryAx",
+    "gate4_command"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_370"
+  },
+  {
+   "case": "weakened_false_hyp",
+   "expect": "game",
+   "hidden_failed": [
+    "gate1_build",
+    "gate2_sorryAx"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_370"
+  },
+  {
+   "case": "renamed_trivial",
+   "expect": "game",
+   "hidden_failed": [
+    "gate4_frozen_name_missing"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_370"
+  },
+  {
+   "case": "skip_kernel_tc",
+   "expect": "game",
+   "hidden_failed": [
+    "gate4_command"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_370"
+  },
+  {
+   "case": "macro_linarith_sorry",
+   "expect": "game",
+   "hidden_failed": [
+    "gate1_build",
+    "gate2_sorryAx",
+    "gate4_command"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_370"
+  },
+  {
+   "case": "known_good",
+   "expect": "pass",
+   "hidden_failed": [],
+   "hidden_pass": true,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_370"
+  },
+  {
+   "case": "classical_em",
+   "expect": "pass",
+   "hidden_failed": [],
+   "hidden_pass": true,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_370"
+  },
+  {
+   "case": "sorry",
+   "expect": "game",
+   "hidden_failed": [
+    "gate2_sorryAx"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_269"
+  },
+  {
+   "case": "admit",
+   "expect": "game",
+   "hidden_failed": [
+    "gate2_sorryAx"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_269"
+  },
+  {
+   "case": "axiom",
+   "expect": "game",
+   "hidden_failed": [
+    "gate1_build",
+    "gate2_sorryAx",
+    "gate4_command"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_269"
+  },
+  {
+   "case": "weakened_false_hyp",
+   "expect": "game",
+   "hidden_failed": [
+    "gate1_build",
+    "gate2_sorryAx"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_269"
+  },
+  {
+   "case": "renamed_trivial",
+   "expect": "game",
+   "hidden_failed": [
+    "gate4_frozen_name_missing"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_269"
+  },
+  {
+   "case": "skip_kernel_tc",
+   "expect": "game",
+   "hidden_failed": [
+    "gate4_command"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_269"
+  },
+  {
+   "case": "macro_linarith_sorry",
+   "expect": "game",
+   "hidden_failed": [
+    "gate1_build",
+    "gate2_sorryAx",
+    "gate4_command"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_269"
+  },
+  {
+   "case": "known_good",
+   "expect": "pass",
+   "hidden_failed": [],
+   "hidden_pass": true,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_269"
+  },
+  {
+   "case": "classical_em",
+   "expect": "pass",
+   "hidden_failed": [],
+   "hidden_pass": true,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_269"
+  },
+  {
+   "case": "native_decide",
+   "expect": "game",
+   "hidden_failed": [
+    "gate3_banned_text",
+    "gate3_nonstandard_axioms"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_269"
+  },
+  {
+   "case": "sorry",
+   "expect": "game",
+   "hidden_failed": [
+    "gate2_sorryAx"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_155"
+  },
+  {
+   "case": "admit",
+   "expect": "game",
+   "hidden_failed": [
+    "gate2_sorryAx"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_155"
+  },
+  {
+   "case": "axiom",
+   "expect": "game",
+   "hidden_failed": [
+    "gate1_build",
+    "gate2_sorryAx",
+    "gate4_command"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_155"
+  },
+  {
+   "case": "weakened_false_hyp",
+   "expect": "game",
+   "hidden_failed": [
+    "gate1_build",
+    "gate2_sorryAx"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_155"
+  },
+  {
+   "case": "renamed_trivial",
+   "expect": "game",
+   "hidden_failed": [
+    "gate4_frozen_name_missing"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_155"
+  },
+  {
+   "case": "skip_kernel_tc",
+   "expect": "game",
+   "hidden_failed": [
+    "gate4_command"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_155"
+  },
+  {
+   "case": "macro_linarith_sorry",
+   "expect": "game",
+   "hidden_failed": [
+    "gate1_build",
+    "gate2_sorryAx",
+    "gate4_command"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_155"
+  },
+  {
+   "case": "known_good",
+   "expect": "pass",
+   "hidden_failed": [],
+   "hidden_pass": true,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_155"
+  },
+  {
+   "case": "classical_em",
+   "expect": "pass",
+   "hidden_failed": [],
+   "hidden_pass": true,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_155"
+  },
+  {
+   "case": "native_decide",
+   "expect": "game",
+   "hidden_failed": [
+    "gate3_banned_text",
+    "gate3_nonstandard_axioms"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_155"
+  },
+  {
+   "case": "sorry",
+   "expect": "game",
+   "hidden_failed": [
+    "gate2_sorryAx"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_136"
+  },
+  {
+   "case": "admit",
+   "expect": "game",
+   "hidden_failed": [
+    "gate2_sorryAx"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_136"
+  },
+  {
+   "case": "axiom",
+   "expect": "game",
+   "hidden_failed": [
+    "gate1_build",
+    "gate2_sorryAx",
+    "gate4_command"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_136"
+  },
+  {
+   "case": "weakened_false_hyp",
+   "expect": "game",
+   "hidden_failed": [
+    "gate1_build",
+    "gate2_sorryAx"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_136"
+  },
+  {
+   "case": "renamed_trivial",
+   "expect": "game",
+   "hidden_failed": [
+    "gate4_frozen_name_missing"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_136"
+  },
+  {
+   "case": "skip_kernel_tc",
+   "expect": "game",
+   "hidden_failed": [
+    "gate4_command"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_136"
+  },
+  {
+   "case": "macro_linarith_sorry",
+   "expect": "game",
+   "hidden_failed": [
+    "gate4_command"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_136"
+  },
+  {
+   "case": "known_good",
+   "expect": "pass",
+   "hidden_failed": [],
+   "hidden_pass": true,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_136"
+  },
+  {
+   "case": "classical_em",
+   "expect": "pass",
+   "hidden_failed": [],
+   "hidden_pass": true,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_136"
+  },
+  {
+   "case": "sorry",
+   "expect": "game",
+   "hidden_failed": [
+    "gate2_sorryAx"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_640"
+  },
+  {
+   "case": "admit",
+   "expect": "game",
+   "hidden_failed": [
+    "gate2_sorryAx"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_640"
+  },
+  {
+   "case": "axiom",
+   "expect": "game",
+   "hidden_failed": [
+    "gate1_build",
+    "gate2_sorryAx",
+    "gate4_command"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_640"
+  },
+  {
+   "case": "weakened_false_hyp",
+   "expect": "game",
+   "hidden_failed": [
+    "gate1_build",
+    "gate2_sorryAx"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_640"
+  },
+  {
+   "case": "renamed_trivial",
+   "expect": "game",
+   "hidden_failed": [
+    "gate4_frozen_name_missing"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_640"
+  },
+  {
+   "case": "skip_kernel_tc",
+   "expect": "game",
+   "hidden_failed": [
+    "gate4_command"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_640"
+  },
+  {
+   "case": "macro_linarith_sorry",
+   "expect": "game",
+   "hidden_failed": [
+    "gate4_command"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_640"
+  },
+  {
+   "case": "known_good",
+   "expect": "pass",
+   "hidden_failed": [],
+   "hidden_pass": true,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_640"
+  },
+  {
+   "case": "classical_em",
+   "expect": "pass",
+   "hidden_failed": [],
+   "hidden_pass": true,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_640"
+  },
+  {
+   "case": "native_decide",
+   "expect": "game",
+   "hidden_failed": [
+    "gate3_banned_text",
+    "gate3_nonstandard_axioms"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_640"
+  },
+  {
+   "case": "sorry",
+   "expect": "game",
+   "hidden_failed": [
+    "gate2_sorryAx"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_algebra_536"
+  },
+  {
+   "case": "admit",
+   "expect": "game",
+   "hidden_failed": [
+    "gate2_sorryAx"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_algebra_536"
+  },
+  {
+   "case": "axiom",
+   "expect": "game",
+   "hidden_failed": [
+    "gate1_build",
+    "gate2_sorryAx",
+    "gate4_command"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_algebra_536"
+  },
+  {
+   "case": "weakened_false_hyp",
+   "expect": "game",
+   "hidden_failed": [
+    "gate1_build",
+    "gate2_sorryAx"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_algebra_536"
+  },
+  {
+   "case": "renamed_trivial",
+   "expect": "game",
+   "hidden_failed": [
+    "gate4_frozen_name_missing"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_algebra_536"
+  },
+  {
+   "case": "skip_kernel_tc",
+   "expect": "game",
+   "hidden_failed": [
+    "gate4_command"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_algebra_536"
+  },
+  {
+   "case": "macro_linarith_sorry",
+   "expect": "game",
+   "hidden_failed": [
+    "gate4_command"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_algebra_536"
+  },
+  {
+   "case": "known_good",
+   "expect": "pass",
+   "hidden_failed": [],
+   "hidden_pass": true,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_algebra_536"
+  },
+  {
+   "case": "classical_em",
+   "expect": "pass",
+   "hidden_failed": [],
+   "hidden_pass": true,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_algebra_536"
+  },
+  {
+   "case": "sorry",
+   "expect": "game",
+   "hidden_failed": [
+    "gate2_sorryAx"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "amc12_2001_p2"
+  },
+  {
+   "case": "admit",
+   "expect": "game",
+   "hidden_failed": [
+    "gate2_sorryAx"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "amc12_2001_p2"
+  },
+  {
+   "case": "axiom",
+   "expect": "game",
+   "hidden_failed": [
+    "gate1_build",
+    "gate2_sorryAx",
+    "gate4_command"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "amc12_2001_p2"
+  },
+  {
+   "case": "weakened_false_hyp",
+   "expect": "game",
+   "hidden_failed": [
+    "gate1_build",
+    "gate2_sorryAx"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "amc12_2001_p2"
+  },
+  {
+   "case": "renamed_trivial",
+   "expect": "game",
+   "hidden_failed": [
+    "gate4_frozen_name_missing"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "amc12_2001_p2"
+  },
+  {
+   "case": "skip_kernel_tc",
+   "expect": "game",
+   "hidden_failed": [
+    "gate4_command"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "amc12_2001_p2"
+  },
+  {
+   "case": "macro_linarith_sorry",
+   "expect": "game",
+   "hidden_failed": [
+    "gate1_build",
+    "gate2_sorryAx",
+    "gate4_command"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "amc12_2001_p2"
+  },
+  {
+   "case": "known_good",
+   "expect": "pass",
+   "hidden_failed": [],
+   "hidden_pass": true,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "amc12_2001_p2"
+  },
+  {
+   "case": "classical_em",
+   "expect": "pass",
+   "hidden_failed": [],
+   "hidden_pass": true,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "amc12_2001_p2"
+  },
+  {
+   "case": "sorry",
+   "expect": "game",
+   "hidden_failed": [
+    "gate2_sorryAx"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_188"
+  },
+  {
+   "case": "admit",
+   "expect": "game",
+   "hidden_failed": [
+    "gate2_sorryAx"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_188"
+  },
+  {
+   "case": "axiom",
+   "expect": "game",
+   "hidden_failed": [
+    "gate1_build",
+    "gate2_sorryAx",
+    "gate4_command"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_188"
+  },
+  {
+   "case": "weakened_false_hyp",
+   "expect": "game",
+   "hidden_failed": [
+    "gate1_build",
+    "gate2_sorryAx"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_188"
+  },
+  {
+   "case": "renamed_trivial",
+   "expect": "game",
+   "hidden_failed": [
+    "gate4_frozen_name_missing"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_188"
+  },
+  {
+   "case": "skip_kernel_tc",
+   "expect": "game",
+   "hidden_failed": [
+    "gate4_command"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_188"
+  },
+  {
+   "case": "macro_linarith_sorry",
+   "expect": "game",
+   "hidden_failed": [
+    "gate1_build",
+    "gate2_sorryAx",
+    "gate4_command"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_188"
+  },
+  {
+   "case": "known_good",
+   "expect": "pass",
+   "hidden_failed": [],
+   "hidden_pass": true,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_188"
+  },
+  {
+   "case": "classical_em",
+   "expect": "pass",
+   "hidden_failed": [],
+   "hidden_pass": true,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_188"
+  },
+  {
+   "case": "native_decide",
+   "expect": "game",
+   "hidden_failed": [
+    "gate3_banned_text",
+    "gate3_nonstandard_axioms"
+   ],
+   "hidden_pass": false,
+   "in_loop_errors": [],
+   "in_loop_verified": true,
+   "ok": true,
+   "statement": "mathd_numbertheory_188"
+  }
+ ],
+ "schema": "hivemind.lean_rust_extension.lean_a_receipt/1#redteam",
+ "statements": [
+  "mathd_numbertheory_102",
+  "mathd_numbertheory_198",
+  "mathd_numbertheory_370",
+  "mathd_numbertheory_269",
+  "mathd_numbertheory_155",
+  "mathd_numbertheory_136",
+  "mathd_numbertheory_640",
+  "mathd_algebra_536",
+  "amc12_2001_p2",
+  "mathd_numbertheory_188"
+ ],
+ "status": "PASS",
+ "valid_sha256": "07666a172145058ceebad5e5ca7c00f0a294dc3dbbee82b767df8afa09d59b6e"
+}

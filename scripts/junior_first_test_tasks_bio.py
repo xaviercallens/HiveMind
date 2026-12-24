@@ -1406,10 +1406,17 @@ TASKS: list[dict] = [{'task_id': 'jb_gc_skew_windows',
 
 
 def _fn(task_id: str):
+    """The task's reference function, run out of process (``junior_ref_subprocess``: ``sys.executable -I``, timeout)."""
+    import sys
+    from pathlib import Path
+
+    here = str(Path(__file__).resolve().parent)
+    if here not in sys.path:
+        sys.path.insert(0, here)
+    from junior_ref_subprocess import RefFunction
+
     t = next(t for t in TASKS if t["task_id"] == task_id)
-    ns: dict = {}
-    exec(t["reference_code"], ns)  # noqa: S102  own reference code
-    return ns[t["entry_point"]]
+    return RefFunction(t["reference_code"], t["entry_point"])
 
 
 def _close(a, b, tol=1e-9) -> None:

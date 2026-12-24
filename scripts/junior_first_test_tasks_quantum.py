@@ -1474,11 +1474,22 @@ TASKS: list[dict[str, Any]] = [{'task_id': 'jq_single_qubit_state',
   'oracle': {'kind': 'reference_values', 'note': 'direct evaluation of the scaling law'}}]
 
 
+def _ref_function_class() -> Any:
+    import sys
+    from pathlib import Path
+
+    here = str(Path(__file__).resolve().parent)
+    if here not in sys.path:
+        sys.path.insert(0, here)
+    from junior_ref_subprocess import RefFunction
+
+    return RefFunction
+
+
 def _ref(task_id: str) -> Any:
+    """The task's reference function, run out of process (``junior_ref_subprocess``: ``sys.executable -I``, timeout)."""
     t = next(t for t in TASKS if t["task_id"] == task_id)
-    ns: dict[str, Any] = {}
-    exec(t["reference_code"], ns)  # noqa: S102  frozen reference code of this module
-    return ns[t["entry_point"]]
+    return _ref_function_class()(t["reference_code"], t["entry_point"])
 
 
 def _close(a: Any, b: Any, tol: float = 1e-6) -> bool:
@@ -1825,11 +1836,13 @@ def cross_checks() -> dict[str, str]:
     import ast
 
     def repo_fns(path: str, names: tuple[str, ...]) -> dict[str, Any]:
+        """The named top-level functions of a read-only repo file, run out of process with the namespace they were
+        checked in before (``math`` and ``Sequence = list`` only; the rest of the file is not run)."""
         tree = ast.parse(open(path, encoding="utf-8").read())
         body = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name in names]
-        ns: dict[str, Any] = {"math": math, "Sequence": list}
-        exec(compile(ast.Module(body=body, type_ignores=[]), path, "exec"), ns)  # noqa: S102  read-only source repo
-        return ns
+        code = "import math\nSequence = list\n\n" + ast.unparse(ast.Module(body=body, type_ignores=[])) + "\n"
+        ref_function = _ref_function_class()
+        return {n.name: ref_function(code, n.name) for n in body}
 
     if os.path.exists(eb):
         ns = repo_fns(eb, ("exact_tail",))

@@ -296,3 +296,48 @@ def test_real_run_that_never_started_writes_no_receipt_and_exits_75(tmp_path, mo
                   str(tmp_path), "--measure-receipt", str(tmp_path / "m.json"), "--receipt", str(tmp_path / "r.json")])
     assert rc == 75 and not (tmp_path / "r.json").exists()
     assert seen["num_predict"] == 2048 and seen["cals"]["bio"].threshold == -3.0
+
+
+def test_reference_subprocess_codec_round_trips_exactly():
+    import math as _m
+    from fractions import Fraction
+
+    import junior_ref_subprocess as jr
+    import numpy as np
+
+    vals = [None, True, 0, -3, 2**80, 0.1, -0.0, float("inf"), "s", 1 + 2j, (1, [2.5, (3j,)]), {(1, 2): "a", 3: None},
+            {1, 2}, Fraction(1, 3), np.float64(0.1), np.complex128(1j), np.int64(7), np.array([[1 + 1j, 2], [3, 4]]),
+            np.array(0.5, dtype=np.float32)]
+    back = jr.decode(json.loads(json.dumps(jr.encode(vals))))
+    for a, b in zip(vals, back):
+        assert type(a) is type(b), (a, b)
+        if isinstance(a, np.ndarray):
+            assert a.dtype == b.dtype and a.shape == b.shape and np.array_equal(a, b)
+        else:
+            assert repr(a) == repr(b)
+    assert _m.isnan(jr.decode(json.loads(json.dumps(jr.encode(float("nan"))))))
+    with pytest.raises(TypeError):
+        jr.encode(object())
+
+
+def test_reference_function_runs_out_of_process_and_reraises():
+    import os
+
+    import junior_ref_subprocess as jr
+
+    f = jr.RefFunction("import os\ndef g(x, y=1):\n    if x < 0:\n        raise ValueError('neg')\n"
+                       "    return (os.getpid(), x / 3, complex(x, y))\n", "g", timeout_s=60)
+    pid, q, z = f(1.0, y=2)
+    assert pid != os.getpid() and q == 1.0 / 3 and z == complex(1.0, 2)
+    with pytest.raises(ValueError, match="neg"):
+        f(-1)
+    with pytest.raises(RuntimeError):
+        jr.RefFunction("def g(:\n", "g", timeout_s=60)()
+
+
+def test_dry_backend_passes_runs_in_a_subprocess_with_timeout():
+    code = "def h(x):\n    return x + 1\n"
+    assert ft.DryBackend._passes(code, ["assert h(1) == 2", "assert h(2) == 3"])
+    assert not ft.DryBackend._passes(code, ["assert h(1) == 2", "assert h(2) == 4"])
+    assert not ft.DryBackend._passes("raise SystemExit(3)\n", [])
+    assert not ft.DryBackend._passes("while True:\n    pass\n", [], timeout_s=1.0)

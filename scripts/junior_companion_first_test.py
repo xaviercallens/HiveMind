@@ -21,8 +21,11 @@ from fractions import Fraction
 import hashlib
 import json
 import math
+import os
 from pathlib import Path
+import subprocess
 import sys
+import tempfile
 import time
 from typing import Any, Mapping, Sequence
 
@@ -37,6 +40,7 @@ SCHEMA = "hivemind.junior_companion.first_test/1"
 REQUESTS = ROOT / "artifacts/experiments/E_JUNIOR_FIRST_TEST_REQUESTS_2026-12-23.json"
 REQUESTS_SHA256 = "628ed626e9c7b317e3604fa0b57a53e899cc48f6bef02bf55e5b9c331998fb8c"  # frozen 23 Dec (prereg section 9)
 BATCH = 20
+DRY_TIMEOUT_S = 10.0  # per dry-run check process (the GWAYA gate's GATE_TIMEOUT_S)
 #: original decision rule (pre-registered; scored the first quantum run): PASS iff JACS >= 0.20 and junior false-accept
 #: <= 0.10, with >= 10 junior answers; fewer junior answers -> INCONCLUSIVE. Reported next to the Amendment 4 rule.
 JACS_MIN, FALSE_ACCEPT_MAX, MIN_JUNIOR = 0.20, 0.10, 10
@@ -226,15 +230,20 @@ class DryBackend:
         self.frontier = jb.FrontierStub()
 
     @staticmethod
-    def _passes(code: str, tests: Sequence[str]) -> bool:
-        ns: dict[str, Any] = {}
-        try:
-            exec(code, ns)  # noqa: S102  dry run on our own frozen reference / near-miss code only
-            for t in tests:
-                exec(t, ns)  # noqa: S102
-            return True
-        except Exception:  # noqa: BLE001
-            return False
+    def _passes(code: str, tests: Sequence[str], timeout_s: float = DRY_TIMEOUT_S) -> bool:
+        """Run the code then the asserts in a separate ``sys.executable -I`` process (temp file, no shell, timeout);
+        True iff it exits 0. Dry run only: the code is our own frozen reference / near-miss code."""
+        with tempfile.TemporaryDirectory(prefix="junior_dry_") as tmp:
+            path = Path(tmp) / "dry_check.py"
+            path.write_text(code + "\n" + "\n".join(tests) + "\n", encoding="utf-8")
+            env = {**os.environ, "CUDA_VISIBLE_DEVICES": ""}
+            env.pop("PYTHONPATH", None)
+            try:
+                proc = subprocess.run([sys.executable, "-I", str(path)], capture_output=True, text=True,
+                                      timeout=timeout_s, cwd=tmp, env=env, check=False)
+            except subprocess.TimeoutExpired:
+                return False
+        return proc.returncode == 0
 
     def free_mib(self): return 14_912 - 6_293 * bool(self.res)
     def lease_acquire(self, h): return True

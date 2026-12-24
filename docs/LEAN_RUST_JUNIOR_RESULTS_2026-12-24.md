@@ -12,6 +12,7 @@ Lean B (MET) is reported in `docs/LEAN_B_RESULTS_2026-12-23.md` (#1266).
 | **Lean A test (244 miniF2F-test)** | **MET** | 94 VERIFIED (38.5 % [32.6, 44.8]); 1 false (gate 3, banned text: `mathd_numbertheory_150`) = 1.1 % [0.2, 5.8]; guard `1000·false ≤ 200·VERIFIED` holds |
 | **Rust A (155 humaneval-rs, qwen2.5-coder:7b-instruct)** | **MET** | 148 VERIFIED (coverage 95.5 %), 22 false = 14.9 % [10.0, 21.5] ≤ 20 %; accuracy 81.3 % |
 | Rust seed generation | FAILED | first Ollama call timed out at 120 s (it also loads the model); fixed in #1267 (900 s first call). Rust labelling and Rust B were skipped; one relaunch is planned. |
+| Rust B (relaunch, 24 Dec 08:50–11:58 UTC) | **NOT_MET** | seed 1 −0.004 [−0.055, +0.052] vs base 0.743; seed 2 +0.110; seed 3 +0.002. See `docs/RUST_B_RESULTS_2026-12-24.md`. |
 
 Reading: the GWAYA verifier pattern transfers to Lean (very few false accepts, modest coverage) and to Rust (high coverage, false
 rate close to the modest 20 % bar; the CI upper bound 21.5 % is above it, so Rust A is a pass at the point estimate only).

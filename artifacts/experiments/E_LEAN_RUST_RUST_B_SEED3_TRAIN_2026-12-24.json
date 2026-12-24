@@ -1,0 +1,79 @@
+{
+  "adapter_dir": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/rust_retry_20261224/rust_b/rust/seed3/jepa_rust_norm_dpo_7b_adapter",
+  "adapter_sha256": {
+    "adapter_config.json": "7d175fbd5f23c6796caeac93f52e4de7f299a1b9a75c6fdea18a630adc6deca8",
+    "adapter_model.safetensors": "8c72f5041c9f28c2cb6d142833d52a1ca1f8cc1a90671bfd62b8e2892a664745"
+  },
+  "domain": "rust",
+  "dry_run": false,
+  "inner_val_non_gating": {
+    "base_auroc": 0.7208364827412447,
+    "history": [
+      {
+        "auroc": 0.8014613252708491,
+        "delta_vs_base": 0.08062484252960445,
+        "step": 400.0
+      }
+    ],
+    "items_sha256": "f4672c84c847d3b493333806d014763c2d45d7672705db81cfb3b62a46e34def",
+    "length_only": {
+      "auroc": 0.500251952632905,
+      "direction": "shorter_is_valid"
+    },
+    "n_clusters": 17,
+    "n_items": 126,
+    "selected_auroc": 0.8014613252708491,
+    "selected_step": 400,
+    "stopped_early": false,
+    "val_clusters": [
+      "mbpp_105_count",
+      "mbpp_142_count_samepair",
+      "mbpp_242_count_charac",
+      "mbpp_290_max_length",
+      "mbpp_397_median_numbers",
+      "mbpp_414_overlapping",
+      "mbpp_420_cube_Sum",
+      "mbpp_432_median_trapezium",
+      "mbpp_453_sumofFactors",
+      "mbpp_573_unique_product",
+      "mbpp_581_surface_Area",
+      "mbpp_583_catalan_number",
+      "mbpp_632_move_zero",
+      "mbpp_764_number_ctr",
+      "mbpp_90_len_log",
+      "mbpp_91_find_substring",
+      "mbpp_99_decimal_to_binary"
+    ]
+  },
+  "ollama_resident_before": {},
+  "plan_sha256": "e1ab789046119be13cee68ee2be14fdf896bd3b5acf1b00bbc49f4b67352e371",
+  "pref_acc_last50_non_gating": 1.0,
+  "receipt_sha256": "2b9d0fb853edae8a56c0b49aaa9df05c5416a91998fd8c44374fc7c9bd0e4e06",
+  "recipe": {
+    "beta": 0.5,
+    "config_id": "c1",
+    "gamma": 0.25,
+    "grad_checkpoint": true,
+    "label_smoothing": 0.05,
+    "lr": 2e-05,
+    "max_len": 512,
+    "max_pairs_per_cluster": 16,
+    "mode": "norm_dpo",
+    "pairing": "all",
+    "scale": "7b",
+    "steps": 400
+  },
+  "schema": "hivemind.jepa_x2.dpo_v4_seed_receipt/1",
+  "seed_k": 3,
+  "split_args": {
+    "min_val_clusters": 17,
+    "val_fraction": 0.10179640718562874
+  },
+  "split_seed": 20261222,
+  "started_utc": "2026-12-24T11:27:26+00:00",
+  "status": "DONE",
+  "train_seed": 20261225,
+  "trainer_elapsed_s": 856.28,
+  "trainer_receipt_sha256": "e86406d81a2e2f95a651cc1ecaef1b9ba99122bd833073cd85a79a942ff157c0",
+  "wall_s": 878.6
+}

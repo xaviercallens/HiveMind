@@ -35,6 +35,7 @@ class PlacementVerdict(str, Enum):
 
     FIT_FULL_GPU = "FIT_FULL_GPU"
     FIT_HYBRID_MOE_OFFLOAD = "FIT_HYBRID_MOE_OFFLOAD"
+    FIT_SLOW_SSD_MMAP_RESEARCH_ONLY = "FIT_SLOW_SSD_MMAP_RESEARCH_ONLY"
     MARGINAL_LOW_BIT_NOT_RECOMMENDED = "MARGINAL_LOW_BIT_NOT_RECOMMENDED"
     INFEASIBLE = "INFEASIBLE"
 
@@ -43,6 +44,7 @@ class DeploymentMode(str, Enum):
     """Deployment patterns audited against the Mistral 5 Ecosystem Open-Weight License."""
 
     INTERNAL_RESEARCH_EVAL = "internal_research_eval"
+    SCIENTIFIC_RESEARCH_LOCAL_HARNESS = "scientific_research_local_harness"
     EMBEDDED_HARNESS_PRODUCT = "embedded_harness_product"
     API_RELAY_TO_HOSTED_PROVIDER = "api_relay_to_hosted_provider"
     THIRD_PARTY_SELF_HOSTED_MAAS = "third_party_self_hosted_maas"
@@ -84,6 +86,7 @@ class QuantizationProfile:
     measured_from_hf_blobs: bool
     recommended_for_gwaya_gate: bool
     note: str
+    supports_mmap_streaming: bool = True
 
 
 @dataclass(frozen=True)
@@ -101,6 +104,9 @@ class HardwareProfile:
     ram_bandwidth_gb_s: float
     gpu_bandwidth_gb_s: float
     native_fp8_fp4: bool
+    unified_memory: bool = False
+    metal_wired_limit_gib: float = 0.0
+    ssd_mmap_bandwidth_gb_s: float = 0.0
 
 
 NEMO_CHONK_NANO_95B = Mistral5ModelSpec(
@@ -158,7 +164,7 @@ MISTRAL5_QUANT_PROFILES: dict[str, QuantizationProfile] = {
         bits_per_weight_eff=4.95,
         measured_from_hf_blobs=True,
         recommended_for_gwaya_gate=True,
-        note="Official 4-shard MXFP4 routed experts + BF16 dense/attention (1x H100/H200).",
+        note="Official 4-shard MXFP4 routed experts + BF16 dense/attention (1x H100/H200 or 96+ GiB Mac).",
     ),
     "nano-gguf-ud-q4-k-xl": QuantizationProfile(
         quant_id="nano-gguf-ud-q4-k-xl",
@@ -167,7 +173,7 @@ MISTRAL5_QUANT_PROFILES: dict[str, QuantizationProfile] = {
         bits_per_weight_eff=4.28,
         measured_from_hf_blobs=True,
         recommended_for_gwaya_gate=True,
-        note="unsloth 2-shard UD-Q4_K_XL (46.12 + 3.59 GiB); sweet spot for 64+ GiB RAM MoE offload.",
+        note="unsloth 2-shard UD-Q4_K_XL (46.12 + 3.59 GiB; reported 99.0% KLD code top-1); sweet spot for 64+ GiB RAM or slow NVMe mmap on 32 GiB Mac.",
     ),
     "nano-gguf-ud-q3-k-xl": QuantizationProfile(
         quant_id="nano-gguf-ud-q3-k-xl",
@@ -176,7 +182,26 @@ MISTRAL5_QUANT_PROFILES: dict[str, QuantizationProfile] = {
         bits_per_weight_eff=4.00,
         measured_from_hf_blobs=True,
         recommended_for_gwaya_gate=True,
-        note="unsloth UD-Q3_K_XL; still requires >= 64 GiB host RAM.",
+        note="unsloth UD-Q3_K_XL (reported 98.0% code top-1); fits 64 GiB RAM in-memory or 32 GiB Mac via slow SSD mmap.",
+    ),
+    "nano-gguf-ud-q2-k-xl": QuantizationProfile(
+        quant_id="nano-gguf-ud-q2-k-xl",
+        model_short_name="nemochonk-nano-95b",
+        weight_gib=35.69,
+        bits_per_weight_eff=3.07,
+        measured_from_hf_blobs=True,
+        recommended_for_gwaya_gate=False,
+        note="unsloth UD-Q2_K_XL (38.33 GB; reported 94.6% code top-1); overflows 32 GiB Mac by ~10 GiB -> slow NVMe mmap for offline research, or in-RAM on 48-64 GiB Mac.",
+    ),
+    "nano-mlx-2bit-oq2e": QuantizationProfile(
+        quant_id="nano-mlx-2bit-oq2e",
+        model_short_name="nemochonk-nano-95b",
+        weight_gib=36.0,
+        bits_per_weight_eff=3.10,
+        measured_from_hf_blobs=True,
+        recommended_for_gwaya_gate=False,
+        note="Apple Silicon MLX 2-bit dynamic quant (~36.0 GiB on disk, ~33.6-38.7 GB RAM); requires Metal residency (>= 48-64 GiB Mac, no llama.cpp mmap expert streaming).",
+        supports_mmap_streaming=False,
     ),
     "nano-gguf-ud-iq2-xxs": QuantizationProfile(
         quant_id="nano-gguf-ud-iq2-xxs",
@@ -185,7 +210,16 @@ MISTRAL5_QUANT_PROFILES: dict[str, QuantizationProfile] = {
         bits_per_weight_eff=2.14,
         measured_from_hf_blobs=True,
         recommended_for_gwaya_gate=False,
-        note="unsloth UD-IQ2_XXS; fits 32 GiB RAM only tightly, heavy 2-bit syntax/logic risk.",
+        note="unsloth UD-IQ2_XXS (26.76 GB; reported 89.2% code top-1); fits 32 GiB Mac in unified RAM tightly (0 swap), experimental scientific research only behind GWAYA.",
+    ),
+    "nano-gguf-iq1-s": QuantizationProfile(
+        quant_id="nano-gguf-iq1-s",
+        model_short_name="nemochonk-nano-95b",
+        weight_gib=22.27,
+        bits_per_weight_eff=1.92,
+        measured_from_hf_blobs=True,
+        recommended_for_gwaya_gate=False,
+        note="AtomicChat IQ1_S (23.91 GB); smallest GGUF fitting 32 GiB Mac in unified RAM without SSD swap, but severe 1-bit KLD/truncation risk -> experimental research only behind GWAYA.",
     ),
     "flash-official-mxfp4": QuantizationProfile(
         quant_id="flash-official-mxfp4",
@@ -194,7 +228,7 @@ MISTRAL5_QUANT_PROFILES: dict[str, QuantizationProfile] = {
         bits_per_weight_eff=4.67,
         measured_from_hf_blobs=True,
         recommended_for_gwaya_gate=True,
-        note="Official 13-shard MXFP4/BF16 (8xH100 / 4xH200 / 2xB200).",
+        note="Official 13-shard MXFP4/BF16 (8xH100 / 4xH200 / 2xB200 / 512 GiB Mac Studio).",
     ),
     "flash-gguf-q4-est": QuantizationProfile(
         quant_id="flash-gguf-q4-est",
@@ -203,7 +237,7 @@ MISTRAL5_QUANT_PROFILES: dict[str, QuantizationProfile] = {
         bits_per_weight_eff=4.27,
         measured_from_hf_blobs=False,
         recommended_for_gwaya_gate=True,
-        note="Estimated Q4 GGUF footprint (~220 GiB); requires >= 256 GiB DDR5 RAM or multi-GPU.",
+        note="Estimated Q4 GGUF footprint (~220 GiB); requires >= 256 GiB DDR5/Unified RAM or multi-GPU.",
     ),
 }
 
@@ -273,6 +307,54 @@ HIVEMIND_HARDWARE_PROFILES: dict[str, HardwareProfile] = {
         gpu_bandwidth_gb_s=1_792.0,
         native_fp8_fp4=True,
     ),
+    "macos-apple-silicon-32gb-default": HardwareProfile(
+        profile_id="macos-apple-silicon-32gb-default",
+        label="macOS Apple Silicon (M1/M2/M3/M4 Pro/Max) 32 GiB Unified (default Metal limit)",
+        gpu_name="Apple Silicon Integrated GPU (Metal)",
+        sm_arch="Apple Silicon Unified (Metal)",
+        vram_total_mib=21_845,
+        vram_reserve_floor_mib=1_024,
+        host_ram_gib=32.0,
+        ram_os_reserve_gib=6.0,
+        ram_bandwidth_gb_s=90.0,
+        gpu_bandwidth_gb_s=200.0,
+        native_fp8_fp4=False,
+        unified_memory=True,
+        metal_wired_limit_gib=21.33,
+        ssd_mmap_bandwidth_gb_s=1.2,
+    ),
+    "macos-apple-silicon-32gb-tuned": HardwareProfile(
+        profile_id="macos-apple-silicon-32gb-tuned",
+        label="macOS Apple Silicon 32 GiB Unified (sysctl iogpu.wired_limit_mb=27648)",
+        gpu_name="Apple Silicon Integrated GPU (Metal, tuned wired limit)",
+        sm_arch="Apple Silicon Unified (Metal)",
+        vram_total_mib=27_648,
+        vram_reserve_floor_mib=1_024,
+        host_ram_gib=32.0,
+        ram_os_reserve_gib=5.0,
+        ram_bandwidth_gb_s=90.0,
+        gpu_bandwidth_gb_s=200.0,
+        native_fp8_fp4=False,
+        unified_memory=True,
+        metal_wired_limit_gib=27.0,
+        ssd_mmap_bandwidth_gb_s=1.2,
+    ),
+    "macos-apple-silicon-64gb-ref": HardwareProfile(
+        profile_id="macos-apple-silicon-64gb-ref",
+        label="macOS Apple Silicon (M-Max) 64 GiB Unified (reference comparison)",
+        gpu_name="Apple Silicon Max GPU (Metal)",
+        sm_arch="Apple Silicon Unified (Metal)",
+        vram_total_mib=49_152,
+        vram_reserve_floor_mib=2_048,
+        host_ram_gib=64.0,
+        ram_os_reserve_gib=8.0,
+        ram_bandwidth_gb_s=140.0,
+        gpu_bandwidth_gb_s=400.0,
+        native_fp8_fp4=False,
+        unified_memory=True,
+        metal_wired_limit_gib=48.0,
+        ssd_mmap_bandwidth_gb_s=1.5,
+    ),
 }
 
 
@@ -308,16 +390,189 @@ def estimate_decode_tok_s_range(
     hw: HardwareProfile,
     *,
     full_gpu: bool,
+    ssd_miss_fraction: float = 0.0,
 ) -> tuple[float, float]:
     """Conservative memory-bandwidth ceiling estimate (low, high) in tokens/sec (unmeasured analytical bound)."""
     active_gb = (model.active_params_b * quant.bits_per_weight_eff) / 8.0
+    if ssd_miss_fraction > 0.0 and hw.ssd_mmap_bandwidth_gb_s > 0.0:
+        ssd_read_gb = max(0.05, active_gb * 0.85 * ssd_miss_fraction)
+        return (
+            round((hw.ssd_mmap_bandwidth_gb_s * 0.40) / ssd_read_gb, 2),
+            round((hw.ssd_mmap_bandwidth_gb_s * 1.10) / ssd_read_gb, 2),
+        )
+    # 1-bit / 2-bit i-quants incur extra lookup/dequantization compute overhead
+    dequant_factor = 0.65 if quant.bits_per_weight_eff < 2.5 else 1.0
     if full_gpu:
-        bw = hw.gpu_bandwidth_gb_s
+        bw = hw.gpu_bandwidth_gb_s * dequant_factor
         return round((bw * 0.45) / active_gb, 1), round((bw * 0.70) / active_gb, 1)
     # Hybrid MoE offload: active routed experts (~85% of active weights) stream from host RAM
     cpu_active_gb = active_gb * 0.85
-    bw = hw.ram_bandwidth_gb_s
+    bw = hw.ram_bandwidth_gb_s * dequant_factor
     return round((bw * 0.45) / cpu_active_gb, 1), round((bw * 0.72) / cpu_active_gb, 1)
+
+
+def _evaluate_unified_memory_placement(
+    model: Mistral5ModelSpec,
+    quant: QuantizationProfile,
+    hw: HardwareProfile,
+    *,
+    kv_info: dict[str, float],
+    vision_mib: float,
+    allow_ssd_mmap_offload: bool,
+) -> dict[str, Any]:
+    """Evaluate placement on an Apple Silicon unified-memory machine (single shared RAM/Metal pool)."""
+    usable_ram_gib = hw.host_ram_gib - hw.ram_os_reserve_gib
+    wired_usable_gib = max(0.0, hw.metal_wired_limit_gib - (hw.vram_reserve_floor_mib / 1024.0))
+    usable_vram_mib = int(round(wired_usable_gib * 1024.0))
+    kv_plus_state_gib = kv_info["total_kv_plus_state_mib"] / 1024.0
+    vision_gib = vision_mib / 1024.0
+    runtime_scratch_gib = 0.5
+    total_unified_need_gib = quant.weight_gib + kv_plus_state_gib + vision_gib + runtime_scratch_gib
+    gpu_anchor_gib = (model.non_expert_gpu_anchor_mib / 1024.0) + kv_plus_state_gib + vision_gib
+    gpu_anchor_mib = gpu_anchor_gib * 1024.0
+
+    # 1) Fits completely inside Metal wired unified memory (zero swap, zero CPU expert split)
+    if total_unified_need_gib <= min(wired_usable_gib, usable_ram_gib):
+        tok_lo, tok_hi = estimate_decode_tok_s_range(model, quant, hw, full_gpu=True)
+        if quant.recommended_for_gwaya_gate:
+            verdict = PlacementVerdict.FIT_FULL_GPU
+            reason = (
+                f"Fits entirely in macOS Metal wired unified memory ({total_unified_need_gib:.2f} GiB <= "
+                f"{min(wired_usable_gib, usable_ram_gib):.2f} GiB usable; analytical ceiling {tok_lo}-{tok_hi} tok/s)."
+            )
+        else:
+            verdict = PlacementVerdict.MARGINAL_LOW_BIT_NOT_RECOMMENDED
+            reason = (
+                f"Fits in macOS Metal wired unified memory with 0 SSD swap ({total_unified_need_gib:.2f} GiB <= "
+                f"{min(wired_usable_gib, usable_ram_gib):.2f} GiB), but extreme low-bit quantization ({quant.bits_per_weight_eff:.2f} bpw) "
+                "degrades syntax/reasoning; restrict to experimental scientific research behind fail-closed GWAYA."
+            )
+        return {
+            "profile_id": hw.profile_id,
+            "model_id": model.model_id,
+            "quant_id": quant.quant_id,
+            "verdict": verdict.value,
+            "unified_memory": True,
+            "usable_vram_mib": usable_vram_mib,
+            "required_gpu_mib": round(total_unified_need_gib * 1024.0, 1),
+            "required_cpu_ram_gib": 0.0,
+            "ssd_overflow_gib": 0.0,
+            "usable_ram_gib": round(usable_ram_gib, 2),
+            "kv_and_state": kv_info,
+            "est_decode_tok_s_analytical_unmeasured": [tok_lo, tok_hi],
+            "t4_floor_respected": True,
+            "reason": reason,
+        }
+
+    # 2) Fits in unified RAM without SSD swap by splitting Metal anchor + CPU unified RAM experts
+    if total_unified_need_gib <= usable_ram_gib and gpu_anchor_gib <= wired_usable_gib:
+        routed_cpu_gib = max(0.0, total_unified_need_gib - gpu_anchor_gib)
+        tok_lo, tok_hi = estimate_decode_tok_s_range(model, quant, hw, full_gpu=False)
+        if quant.recommended_for_gwaya_gate:
+            verdict = PlacementVerdict.FIT_HYBRID_MOE_OFFLOAD
+            reason = (
+                f"Fits in unified RAM with 0 SSD swap via Metal anchor ({gpu_anchor_gib:.2f} GiB) + CPU unified RAM "
+                f"({routed_cpu_gib:.2f} GiB, total {total_unified_need_gib:.2f} <= {usable_ram_gib:.2f} GiB)."
+            )
+        else:
+            verdict = PlacementVerdict.MARGINAL_LOW_BIT_NOT_RECOMMENDED
+            reason = (
+                f"Fits in 32 GiB unified RAM with 0 SSD swap via Metal+CPU split ({total_unified_need_gib:.2f} <= "
+                f"{usable_ram_gib:.2f} GiB usable), bypassing macOS default Metal wired cap ({wired_usable_gib:.2f} GiB), "
+                f"but {quant.bits_per_weight_eff:.2f} bpw degrades accuracy; experimental scientific research only behind GWAYA."
+            )
+        return {
+            "profile_id": hw.profile_id,
+            "model_id": model.model_id,
+            "quant_id": quant.quant_id,
+            "verdict": verdict.value,
+            "unified_memory": True,
+            "usable_vram_mib": usable_vram_mib,
+            "required_gpu_mib": round(gpu_anchor_mib, 1),
+            "required_cpu_ram_gib": round(routed_cpu_gib, 2),
+            "ssd_overflow_gib": 0.0,
+            "usable_ram_gib": round(usable_ram_gib, 2),
+            "kv_and_state": kv_info,
+            "est_decode_tok_s_analytical_unmeasured": [tok_lo, tok_hi],
+            "t4_floor_respected": True,
+            "reason": reason,
+        }
+
+    # 3) Slow NVMe SSD mmap expert streaming (llama.cpp --mmap) for offline scientific batch research only
+    max_mmap_weight_gib = usable_ram_gib * 2.2
+    if (
+        allow_ssd_mmap_offload
+        and quant.supports_mmap_streaming
+        and hw.ssd_mmap_bandwidth_gb_s > 0.0
+        and gpu_anchor_gib <= wired_usable_gib
+        and (gpu_anchor_gib + 4.0) <= usable_ram_gib
+        and quant.weight_gib <= max_mmap_weight_gib
+    ):
+        routed_total_gib = max(0.1, quant.weight_gib - (model.non_expert_gpu_anchor_mib / 1024.0))
+        ram_cached_experts_gib = max(0.0, usable_ram_gib - gpu_anchor_gib - 1.0)
+        ssd_overflow_gib = max(0.0, routed_total_gib - ram_cached_experts_gib)
+        miss_frac = min(1.0, max(0.15, ssd_overflow_gib / routed_total_gib))
+        tok_lo, tok_hi = estimate_decode_tok_s_range(
+            model,
+            quant,
+            hw,
+            full_gpu=False,
+            ssd_miss_fraction=miss_frac,
+        )
+        return {
+            "profile_id": hw.profile_id,
+            "model_id": model.model_id,
+            "quant_id": quant.quant_id,
+            "verdict": PlacementVerdict.FIT_SLOW_SSD_MMAP_RESEARCH_ONLY.value,
+            "unified_memory": True,
+            "usable_vram_mib": usable_vram_mib,
+            "required_gpu_mib": round(gpu_anchor_mib, 1),
+            "required_cpu_ram_gib": round(ram_cached_experts_gib, 2),
+            "ssd_overflow_gib": round(ssd_overflow_gib, 2),
+            "usable_ram_gib": round(usable_ram_gib, 2),
+            "kv_and_state": kv_info,
+            "est_decode_tok_s_analytical_unmeasured": [tok_lo, tok_hi],
+            "t4_floor_respected": True,
+            "reason": (
+                f"Slow NVMe SSD mmap streaming (llama.cpp --mmap): {gpu_anchor_gib:.2f} GiB Metal anchor + "
+                f"{ram_cached_experts_gib:.2f} GiB RAM page-cache + {ssd_overflow_gib:.2f} GiB NVMe overflow "
+                f"(analytical ceiling {tok_lo}-{tok_hi} tok/s, unmeasured). Viable ONLY for offline batch scientific "
+                "research behind GWAYA (non-interactive, monitor SSD wear)."
+            ),
+        }
+
+    reasons: list[str] = []
+    if not quant.supports_mmap_streaming:
+        reasons.append(
+            f"Format requires full Metal residency (no llama.cpp mmap streaming) and {total_unified_need_gib:.2f} GiB > "
+            f"{usable_ram_gib:.2f} GiB usable unified RAM"
+        )
+    elif quant.weight_gib > max_mmap_weight_gib:
+        reasons.append(
+            f"Weights {quant.weight_gib:.2f} GiB exceed 2.2x usable unified RAM cap ({max_mmap_weight_gib:.2f} GiB); "
+            "catastrophic SSD thrashing"
+        )
+    else:
+        reasons.append(
+            f"Unified memory need {total_unified_need_gib:.2f} GiB > usable unified RAM {usable_ram_gib:.2f} GiB "
+            "(enable allow_ssd_mmap_offload for slow offline batch research)"
+        )
+    return {
+        "profile_id": hw.profile_id,
+        "model_id": model.model_id,
+        "quant_id": quant.quant_id,
+        "verdict": PlacementVerdict.INFEASIBLE.value,
+        "unified_memory": True,
+        "usable_vram_mib": usable_vram_mib,
+        "required_gpu_mib": round(gpu_anchor_mib, 1),
+        "required_cpu_ram_gib": round(max(0.0, quant.weight_gib - (model.non_expert_gpu_anchor_mib / 1024.0)), 2),
+        "ssd_overflow_gib": round(max(0.0, total_unified_need_gib - usable_ram_gib), 2),
+        "usable_ram_gib": round(usable_ram_gib, 2),
+        "kv_and_state": kv_info,
+        "est_decode_tok_s_analytical_unmeasured": [0.0, 0.0],
+        "t4_floor_respected": True,
+        "reason": "; ".join(reasons),
+    }
 
 
 def evaluate_mistral5_placement(
@@ -326,36 +581,60 @@ def evaluate_mistral5_placement(
     *,
     context_tokens: int = 8_192,
     include_vision: bool = False,
+    allow_ssd_mmap_offload: bool = True,
 ) -> dict[str, Any]:
-    """Evaluate exact fit of `(quant, hw)` respecting VRAM floor and host RAM reserves."""
+    """Evaluate exact fit of `(quant, hw)` respecting VRAM floor, unified memory, and host RAM reserves."""
     if len(JEPA_X_SPECIALIST_REGISTRY) != EXPECTED_SPECIALIST_COUNT:
         raise RuntimeError(
             f"JEPA_X_SPECIALIST_REGISTRY invariant violated: expected {EXPECTED_SPECIALIST_COUNT}"
         )
     model = MISTRAL5_MODELS[quant.model_short_name]
-    usable_vram_mib = hw.vram_total_mib - hw.vram_reserve_floor_mib
-    usable_ram_gib = hw.host_ram_gib - hw.ram_os_reserve_gib
     kv_info = compute_kv_and_state_mib(model, context_tokens=context_tokens, fp8_kv_cache=hw.native_fp8_fp4)
     vision_mib = (model.vision_mmproj_f16_gib * 1024.0) if include_vision else 0.0
+
+    if hw.unified_memory:
+        return _evaluate_unified_memory_placement(
+            model,
+            quant,
+            hw,
+            kv_info=kv_info,
+            vision_mib=vision_mib,
+            allow_ssd_mmap_offload=allow_ssd_mmap_offload,
+        )
+
+    usable_vram_mib = hw.vram_total_mib - hw.vram_reserve_floor_mib
+    usable_ram_gib = hw.host_ram_gib - hw.ram_os_reserve_gib
     weight_mib = quant.weight_gib * 1024.0
     full_gpu_need_mib = weight_mib + kv_info["total_kv_plus_state_mib"] + vision_mib + 1_024.0
 
     # Check full-GPU fit first
     if full_gpu_need_mib <= usable_vram_mib:
         tok_lo, tok_hi = estimate_decode_tok_s_range(model, quant, hw, full_gpu=True)
+        if quant.recommended_for_gwaya_gate:
+            verdict = PlacementVerdict.FIT_FULL_GPU
+            reason = "Fits entirely in usable GPU VRAM with headroom preserved."
+        else:
+            verdict = PlacementVerdict.MARGINAL_LOW_BIT_NOT_RECOMMENDED
+            reason = (
+                f"Fits entirely in usable GPU VRAM ({full_gpu_need_mib:.0f} MiB <= {usable_vram_mib} MiB), "
+                f"but low-bit quantization ({quant.bits_per_weight_eff:.2f} bpw) degrades verification reliability; "
+                "experimental research only behind GWAYA."
+            )
         return {
             "profile_id": hw.profile_id,
             "model_id": model.model_id,
             "quant_id": quant.quant_id,
-            "verdict": PlacementVerdict.FIT_FULL_GPU.value,
+            "verdict": verdict.value,
+            "unified_memory": False,
             "usable_vram_mib": usable_vram_mib,
             "required_gpu_mib": round(full_gpu_need_mib, 1),
             "required_cpu_ram_gib": 0.0,
+            "ssd_overflow_gib": 0.0,
             "usable_ram_gib": round(usable_ram_gib, 2),
             "kv_and_state": kv_info,
             "est_decode_tok_s_analytical_unmeasured": [tok_lo, tok_hi],
             "t4_floor_respected": True,
-            "reason": "Fits entirely in usable GPU VRAM with headroom preserved.",
+            "reason": reason,
         }
 
     # Hybrid MoE CPU-expert offload: non-expert anchor + KV/GDP + optional vision on GPU; routed experts in host RAM
@@ -383,9 +662,11 @@ def evaluate_mistral5_placement(
             "model_id": model.model_id,
             "quant_id": quant.quant_id,
             "verdict": verdict.value,
+            "unified_memory": False,
             "usable_vram_mib": usable_vram_mib,
             "required_gpu_mib": round(gpu_anchor_mib, 1),
             "required_cpu_ram_gib": round(routed_cpu_gib, 2),
+            "ssd_overflow_gib": 0.0,
             "usable_ram_gib": round(usable_ram_gib, 2),
             "kv_and_state": kv_info,
             "est_decode_tok_s_analytical_unmeasured": [tok_lo, tok_hi],
@@ -403,9 +684,11 @@ def evaluate_mistral5_placement(
         "model_id": model.model_id,
         "quant_id": quant.quant_id,
         "verdict": PlacementVerdict.INFEASIBLE.value,
+        "unified_memory": False,
         "usable_vram_mib": usable_vram_mib,
         "required_gpu_mib": round(gpu_anchor_mib, 1),
         "required_cpu_ram_gib": round(routed_cpu_gib, 2),
+        "ssd_overflow_gib": 0.0,
         "usable_ram_gib": round(usable_ram_gib, 2),
         "kv_and_state": kv_info,
         "est_decode_tok_s_analytical_unmeasured": [0.0, 0.0],
@@ -419,6 +702,7 @@ def evaluate_mistral5_license_compliance(
     *,
     annual_revenue_usd: int = 0,
     has_commercial_license: bool = False,
+    expose_raw_third_party_api: bool = False,
 ) -> dict[str, Any]:
     """Fail-closed policy check against Mistral 5 Ecosystem Open-Weight License (§2 & §3)."""
     if annual_revenue_usd < 0:
@@ -431,14 +715,6 @@ def evaluate_mistral5_license_compliance(
             "clause": "Commercial agreement held",
             "note": "Explicit commercial license covers all deployment modes.",
         }
-    if mode is DeploymentMode.INTERNAL_RESEARCH_EVAL:
-        return {
-            "mode": mode.value,
-            "allowed": True,
-            "requires_commercial_license": False,
-            "clause": "Section 3(a) internal evaluation / Section 2 non-MaaS",
-            "note": "Permitted free of charge for internal research, benchmarking, and fine-tuning (no third-party access).",
-        }
     if mode is DeploymentMode.API_RELAY_TO_HOSTED_PROVIDER:
         return {
             "mode": mode.value,
@@ -446,6 +722,26 @@ def evaluate_mistral5_license_compliance(
             "requires_commercial_license": False,
             "clause": "Section 2(b) mere relaying & Section 3(b) official products",
             "note": "Relaying escalation calls to Mistral API or OpenRouter is explicitly excluded from MaaS.",
+        }
+    if expose_raw_third_party_api or mode is DeploymentMode.THIRD_PARTY_SELF_HOSTED_MAAS:
+        return {
+            "mode": mode.value,
+            "allowed": False,
+            "requires_commercial_license": True,
+            "clause": "Section 2(i) Model-as-a-Service restriction",
+            "note": (
+                "REFUSED fail-closed: self-hosting Mistral 5 weights to expose raw third-party inference or "
+                "fine-tuning APIs (even under a research label, e.g. public MaaS via hivemind-openrouter) "
+                "requires a separate commercial Mistral license."
+            ),
+        }
+    if mode is DeploymentMode.INTERNAL_RESEARCH_EVAL:
+        return {
+            "mode": mode.value,
+            "allowed": True,
+            "requires_commercial_license": False,
+            "clause": "Section 3(a) internal evaluation / Section 2 non-MaaS",
+            "note": "Permitted free of charge for internal research, benchmarking, and fine-tuning (no third-party access).",
         }
     if annual_revenue_usd > MISTRAL5_REVENUE_CAP_USD:
         return {
@@ -455,20 +751,24 @@ def evaluate_mistral5_license_compliance(
             "clause": "Section 2(ii) > $1B revenue cap",
             "note": "Organizations with > $1B consecutive 12-month revenue require a commercial Mistral agreement.",
         }
-    if mode is DeploymentMode.EMBEDDED_HARNESS_PRODUCT:
+    if mode is DeploymentMode.SCIENTIFIC_RESEARCH_LOCAL_HARNESS:
         return {
             "mode": mode.value,
             "allowed": True,
             "requires_commercial_license": False,
-            "clause": "Section 2(a) embedded end-user product/harness exception",
-            "note": "Allowed when model is strictly embedded inside a specific harness (e.g. GWAYA verifier) without raw third-party API control.",
+            "clause": "Section 3(a) research/eval & Section 2(a) embedded non-MaaS scientific harness",
+            "note": (
+                "Permitted free of charge for HiveMind Scientific Research-Only mode: local execution on each "
+                "researcher's own machine (macOS 32 GiB+ / RTX) or strictly embedded inside the GWAYA scientific "
+                "verifier (Lean 4, Quantum, Bio, CWE) with zero raw third-party API exposure and revenue <= $1B."
+            ),
         }
     return {
         "mode": mode.value,
-        "allowed": False,
-        "requires_commercial_license": True,
-        "clause": "Section 2(i) Model-as-a-Service restriction",
-        "note": "REFUSED fail-closed: self-hosting Mistral 5 weights to offer raw third-party inference or fine-tuning APIs (e.g. public MaaS via hivemind-openrouter) requires a separate commercial Mistral license.",
+        "allowed": True,
+        "requires_commercial_license": False,
+        "clause": "Section 2(a) embedded end-user product/harness exception",
+        "note": "Allowed when model is strictly embedded inside a specific harness (e.g. GWAYA verifier) without raw third-party API control.",
     }
 
 
@@ -492,7 +792,36 @@ def build_mistral5_feasibility_matrix(*, context_tokens: int = 8_192) -> dict[st
                 )
             )
 
+    for hw_id in (
+        "macos-apple-silicon-32gb-default",
+        "macos-apple-silicon-32gb-tuned",
+        "macos-apple-silicon-64gb-ref",
+    ):
+        hw = HIVEMIND_HARDWARE_PROFILES[hw_id]
+        for q_id in (
+            "nano-gguf-iq1-s",
+            "nano-gguf-ud-iq2-xxs",
+            "nano-gguf-ud-q2-k-xl",
+            "nano-mlx-2bit-oq2e",
+            "nano-gguf-ud-q4-k-xl",
+            "flash-gguf-q4-est",
+        ):
+            evaluations.append(
+                evaluate_mistral5_placement(
+                    MISTRAL5_QUANT_PROFILES[q_id],
+                    hw,
+                    context_tokens=context_tokens,
+                    allow_ssd_mmap_offload=True,
+                )
+            )
+
     license_checks = [evaluate_mistral5_license_compliance(m) for m in DeploymentMode]
+    license_checks.append(
+        evaluate_mistral5_license_compliance(
+            DeploymentMode.SCIENTIFIC_RESEARCH_LOCAL_HARNESS,
+            expose_raw_third_party_api=True,
+        )
+    )
     report: dict[str, Any] = {
         "schema": MISTRAL5_FEASIBILITY_SCHEMA,
         "mode": "cpu_analytical_study_only",
@@ -506,8 +835,14 @@ def build_mistral5_feasibility_matrix(*, context_tokens: int = 8_192) -> dict[st
         "recommendation": {
             "gcp_t4_role": "KEEP qwen3.5:9b (MET 7.5% false-VERIFIED, 6,293 MiB) + JEPA-X2 DPO v4 judges; DO NOT load Mistral 5 weights on T4.",
             "local_rtx_role": "NemoChonk-Nano-95B-A7B (UD-Q4_K_XL, 49.71 GiB) via llama.cpp MoE CPU offload on RTX 2070/3060 + >= 64 GiB RAM as async open-weight Senior Teacher behind GWAYA.",
+            "macos_32gb_scientific_role": (
+                "Offer strictly in HiveMind Scientific Research-Only mode (License §3a/§2a, 0 raw public MaaS): "
+                "(1) Zero-swap experimental in-RAM via UD-IQ2_XXS (24.92 GiB) or IQ1_S (22.27 GiB) with llama.cpp Metal+CPU split or sysctl iogpu.wired_limit_mb=27648, always gated fail-closed by GWAYA; "
+                "(2) Slow overnight batch fidelity via UD-Q2_K_XL (35.69 GiB) or UD-Q4_K_XL (49.71 GiB) using llama.cpp --mmap NVMe expert streaming (~0.3-1.8 tok/s analytical, unmeasured). "
+                "MLX 2-bit/3-bit requires >= 48-64 GiB unified RAM."
+            ),
             "api_escalation_role": "NemoChonk-Flash-422B-A24B or Nano-95B via Mistral API / OpenRouter relay (0 MiB T4 VRAM, License §2(b) compliant) for escalated frontier tasks.",
-            "maas_guardrail": "BLOCKED fail-closed on public self-hosted MaaS unless a commercial Mistral license is acquired.",
+            "maas_guardrail": "BLOCKED fail-closed on public self-hosted MaaS (even under a research label) unless a commercial Mistral license is acquired.",
         },
     }
     blob = json.dumps(report, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("utf-8")

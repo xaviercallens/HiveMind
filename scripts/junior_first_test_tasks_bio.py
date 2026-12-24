@@ -1406,10 +1406,20 @@ TASKS: list[dict] = [{'task_id': 'jb_gc_skew_windows',
 
 
 def _fn(task_id: str):
+    import importlib.util
+    from pathlib import Path
+    import tempfile
+
     t = next(t for t in TASKS if t["task_id"] == task_id)
-    ns: dict = {}
-    exec(t["reference_code"], ns)  # noqa: S102  own reference code
-    return ns[t["entry_point"]]
+    with tempfile.TemporaryDirectory(prefix="junior_bio_ref_") as td:
+        mod_path = Path(td) / f"{task_id}.py"
+        mod_path.write_text(t["reference_code"], encoding="utf-8")
+        spec = importlib.util.spec_from_file_location(f"_junior_bio_ref_{task_id}", mod_path)
+        if spec is None or spec.loader is None:
+            raise RuntimeError(f"failed to build module spec for {task_id}")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return getattr(mod, t["entry_point"])
 
 
 def _close(a, b, tol=1e-9) -> None:

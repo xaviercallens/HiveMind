@@ -19,10 +19,12 @@ import argparse
 from datetime import datetime, timezone
 from fractions import Fraction
 import hashlib
+import importlib.util
 import json
 import math
 from pathlib import Path
 import sys
+import tempfile
 import time
 from typing import Any, Mapping, Sequence
 
@@ -227,14 +229,19 @@ class DryBackend:
 
     @staticmethod
     def _passes(code: str, tests: Sequence[str]) -> bool:
-        ns: dict[str, Any] = {}
-        try:
-            exec(code, ns)  # noqa: S102  dry run on our own frozen reference / near-miss code only
-            for t in tests:
-                exec(t, ns)  # noqa: S102
-            return True
-        except Exception:  # noqa: BLE001
-            return False
+        src = code.rstrip() + "\n\n" + "\n".join(tests) + "\n"
+        with tempfile.TemporaryDirectory(prefix="junior_dry_") as td:
+            mod_path = Path(td) / "dry_candidate.py"
+            mod_path.write_text(src, encoding="utf-8")
+            spec = importlib.util.spec_from_file_location("_junior_dry_candidate", mod_path)
+            if spec is None or spec.loader is None:
+                return False
+            mod = importlib.util.module_from_spec(spec)
+            try:
+                spec.loader.exec_module(mod)
+                return True
+            except Exception:  # noqa: BLE001
+                return False
 
     def free_mib(self): return 14_912 - 6_293 * bool(self.res)
     def lease_acquire(self, h): return True

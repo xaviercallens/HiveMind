@@ -1475,10 +1475,20 @@ TASKS: list[dict[str, Any]] = [{'task_id': 'jq_single_qubit_state',
 
 
 def _ref(task_id: str) -> Any:
+    import importlib.util
+    from pathlib import Path
+    import tempfile
+
     t = next(t for t in TASKS if t["task_id"] == task_id)
-    ns: dict[str, Any] = {}
-    exec(t["reference_code"], ns)  # noqa: S102  frozen reference code of this module
-    return ns[t["entry_point"]]
+    with tempfile.TemporaryDirectory(prefix="junior_qc_ref_") as td:
+        mod_path = Path(td) / f"{task_id}.py"
+        mod_path.write_text(t["reference_code"], encoding="utf-8")
+        spec = importlib.util.spec_from_file_location(f"_junior_qc_ref_{task_id}", mod_path)
+        if spec is None or spec.loader is None:
+            raise RuntimeError(f"failed to build module spec for {task_id}")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return getattr(mod, t["entry_point"])
 
 
 def _close(a: Any, b: Any, tol: float = 1e-6) -> bool:
@@ -1825,11 +1835,21 @@ def cross_checks() -> dict[str, str]:
     import ast
 
     def repo_fns(path: str, names: tuple[str, ...]) -> dict[str, Any]:
-        tree = ast.parse(open(path, encoding="utf-8").read())
+        from pathlib import Path
+        import tempfile
+
+        tree = ast.parse(Path(path).read_text(encoding="utf-8"))
         body = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name in names]
-        ns: dict[str, Any] = {"math": math, "Sequence": list}
-        exec(compile(ast.Module(body=body, type_ignores=[]), path, "exec"), ns)  # noqa: S102  read-only source repo
-        return ns
+        src = "import math\nfrom typing import Sequence\n\n" + ast.unparse(ast.Module(body=body, type_ignores=[])) + "\n"
+        with tempfile.TemporaryDirectory(prefix="junior_qc_repo_") as td:
+            mod_path = Path(td) / "qc_repo_extract.py"
+            mod_path.write_text(src, encoding="utf-8")
+            spec = importlib.util.spec_from_file_location("_junior_qc_repo_extract", mod_path)
+            if spec is None or spec.loader is None:
+                raise RuntimeError(f"failed to load extracted functions from {path}")
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            return {name: getattr(mod, name) for name in names}
 
     if os.path.exists(eb):
         ns = repo_fns(eb, ("exact_tail",))

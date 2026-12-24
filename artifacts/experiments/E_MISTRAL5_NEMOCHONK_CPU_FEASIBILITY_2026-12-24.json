@@ -1,0 +1,492 @@
+{
+  "evaluations": [
+    {
+      "est_decode_tok_s_analytical_unmeasured": [
+        0.0,
+        0.0
+      ],
+      "kv_and_state": {
+        "context_tokens": 8192.0,
+        "gdp_state_mib": 256.0,
+        "kv_bytes_per_token": 8192.0,
+        "kv_cache_mib": 64.0,
+        "total_kv_plus_state_mib": 320.0
+      },
+      "model_id": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+      "profile_id": "gcp-t4-agora-node1",
+      "quant_id": "nano-gguf-ud-q4-k-xl",
+      "reason": "CPU MoE experts 45.90 GiB > usable host RAM 24.00 GiB",
+      "required_cpu_ram_gib": 45.9,
+      "required_gpu_mib": 4220.0,
+      "t4_floor_respected": true,
+      "usable_ram_gib": 24.0,
+      "usable_vram_mib": 11060,
+      "verdict": "INFEASIBLE"
+    },
+    {
+      "est_decode_tok_s_analytical_unmeasured": [
+        10.3,
+        16.5
+      ],
+      "kv_and_state": {
+        "context_tokens": 8192.0,
+        "gdp_state_mib": 256.0,
+        "kv_bytes_per_token": 8192.0,
+        "kv_cache_mib": 64.0,
+        "total_kv_plus_state_mib": 320.0
+      },
+      "model_id": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+      "profile_id": "gcp-t4-agora-node1",
+      "quant_id": "nano-gguf-ud-iq2-xxs",
+      "reason": "Fits via CPU MoE offload (4220 MiB GPU + 21.11 GiB RAM), but sub-3-bit quantization degrades code/verification reliability; not recommended for GWAYA.",
+      "required_cpu_ram_gib": 21.11,
+      "required_gpu_mib": 4220.0,
+      "t4_floor_respected": true,
+      "usable_ram_gib": 24.0,
+      "usable_vram_mib": 11060,
+      "verdict": "MARGINAL_LOW_BIT_NOT_RECOMMENDED"
+    },
+    {
+      "est_decode_tok_s_analytical_unmeasured": [
+        0.0,
+        0.0
+      ],
+      "kv_and_state": {
+        "context_tokens": 8192.0,
+        "gdp_state_mib": 512.0,
+        "kv_bytes_per_token": 12288.0,
+        "kv_cache_mib": 96.0,
+        "total_kv_plus_state_mib": 608.0
+      },
+      "model_id": "mistralai/NemoChonk-Flash-422B-A24B-Preview",
+      "profile_id": "gcp-t4-agora-node1",
+      "quant_id": "flash-gguf-q4-est",
+      "reason": "CPU MoE experts 210.72 GiB > usable host RAM 24.00 GiB",
+      "required_cpu_ram_gib": 210.72,
+      "required_gpu_mib": 10108.0,
+      "t4_floor_respected": true,
+      "usable_ram_gib": 24.0,
+      "usable_vram_mib": 11060,
+      "verdict": "INFEASIBLE"
+    },
+    {
+      "est_decode_tok_s_analytical_unmeasured": [
+        0.0,
+        0.0
+      ],
+      "kv_and_state": {
+        "context_tokens": 8192.0,
+        "gdp_state_mib": 256.0,
+        "kv_bytes_per_token": 8192.0,
+        "kv_cache_mib": 64.0,
+        "total_kv_plus_state_mib": 320.0
+      },
+      "model_id": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+      "profile_id": "local-rtx2070-32gb",
+      "quant_id": "nano-gguf-ud-q4-k-xl",
+      "reason": "CPU MoE experts 45.90 GiB > usable host RAM 26.00 GiB",
+      "required_cpu_ram_gib": 45.9,
+      "required_gpu_mib": 4220.0,
+      "t4_floor_respected": true,
+      "usable_ram_gib": 26.0,
+      "usable_vram_mib": 7168,
+      "verdict": "INFEASIBLE"
+    },
+    {
+      "est_decode_tok_s_analytical_unmeasured": [
+        13.3,
+        21.3
+      ],
+      "kv_and_state": {
+        "context_tokens": 8192.0,
+        "gdp_state_mib": 256.0,
+        "kv_bytes_per_token": 8192.0,
+        "kv_cache_mib": 64.0,
+        "total_kv_plus_state_mib": 320.0
+      },
+      "model_id": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+      "profile_id": "local-rtx2070-32gb",
+      "quant_id": "nano-gguf-ud-iq2-xxs",
+      "reason": "Fits via CPU MoE offload (4220 MiB GPU + 21.11 GiB RAM), but sub-3-bit quantization degrades code/verification reliability; not recommended for GWAYA.",
+      "required_cpu_ram_gib": 21.11,
+      "required_gpu_mib": 4220.0,
+      "t4_floor_respected": true,
+      "usable_ram_gib": 26.0,
+      "usable_vram_mib": 7168,
+      "verdict": "MARGINAL_LOW_BIT_NOT_RECOMMENDED"
+    },
+    {
+      "est_decode_tok_s_analytical_unmeasured": [
+        0.0,
+        0.0
+      ],
+      "kv_and_state": {
+        "context_tokens": 8192.0,
+        "gdp_state_mib": 512.0,
+        "kv_bytes_per_token": 12288.0,
+        "kv_cache_mib": 96.0,
+        "total_kv_plus_state_mib": 608.0
+      },
+      "model_id": "mistralai/NemoChonk-Flash-422B-A24B-Preview",
+      "profile_id": "local-rtx2070-32gb",
+      "quant_id": "flash-gguf-q4-est",
+      "reason": "GPU anchor 10108 MiB > usable VRAM 7168 MiB; CPU MoE experts 210.72 GiB > usable host RAM 26.00 GiB",
+      "required_cpu_ram_gib": 210.72,
+      "required_gpu_mib": 10108.0,
+      "t4_floor_respected": true,
+      "usable_ram_gib": 26.0,
+      "usable_vram_mib": 7168,
+      "verdict": "INFEASIBLE"
+    },
+    {
+      "est_decode_tok_s_analytical_unmeasured": [
+        7.1,
+        11.3
+      ],
+      "kv_and_state": {
+        "context_tokens": 8192.0,
+        "gdp_state_mib": 256.0,
+        "kv_bytes_per_token": 8192.0,
+        "kv_cache_mib": 64.0,
+        "total_kv_plus_state_mib": 320.0
+      },
+      "model_id": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+      "profile_id": "local-rtx2070-64gb",
+      "quant_id": "nano-gguf-ud-q4-k-xl",
+      "reason": "Viable asynchronous local Senior Teacher via llama.cpp MoE CPU-expert offload (4220 MiB GPU + 45.90 GiB host RAM; analytical ceiling 7.1-11.3 tok/s).",
+      "required_cpu_ram_gib": 45.9,
+      "required_gpu_mib": 4220.0,
+      "t4_floor_respected": true,
+      "usable_ram_gib": 56.0,
+      "usable_vram_mib": 7168,
+      "verdict": "FIT_HYBRID_MOE_OFFLOAD"
+    },
+    {
+      "est_decode_tok_s_analytical_unmeasured": [
+        14.2,
+        22.7
+      ],
+      "kv_and_state": {
+        "context_tokens": 8192.0,
+        "gdp_state_mib": 256.0,
+        "kv_bytes_per_token": 8192.0,
+        "kv_cache_mib": 64.0,
+        "total_kv_plus_state_mib": 320.0
+      },
+      "model_id": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+      "profile_id": "local-rtx2070-64gb",
+      "quant_id": "nano-gguf-ud-iq2-xxs",
+      "reason": "Fits via CPU MoE offload (4220 MiB GPU + 21.11 GiB RAM), but sub-3-bit quantization degrades code/verification reliability; not recommended for GWAYA.",
+      "required_cpu_ram_gib": 21.11,
+      "required_gpu_mib": 4220.0,
+      "t4_floor_respected": true,
+      "usable_ram_gib": 56.0,
+      "usable_vram_mib": 7168,
+      "verdict": "MARGINAL_LOW_BIT_NOT_RECOMMENDED"
+    },
+    {
+      "est_decode_tok_s_analytical_unmeasured": [
+        0.0,
+        0.0
+      ],
+      "kv_and_state": {
+        "context_tokens": 8192.0,
+        "gdp_state_mib": 512.0,
+        "kv_bytes_per_token": 12288.0,
+        "kv_cache_mib": 96.0,
+        "total_kv_plus_state_mib": 608.0
+      },
+      "model_id": "mistralai/NemoChonk-Flash-422B-A24B-Preview",
+      "profile_id": "local-rtx2070-64gb",
+      "quant_id": "flash-gguf-q4-est",
+      "reason": "GPU anchor 10108 MiB > usable VRAM 7168 MiB; CPU MoE experts 210.72 GiB > usable host RAM 56.00 GiB",
+      "required_cpu_ram_gib": 210.72,
+      "required_gpu_mib": 10108.0,
+      "t4_floor_respected": true,
+      "usable_ram_gib": 56.0,
+      "usable_vram_mib": 7168,
+      "verdict": "INFEASIBLE"
+    },
+    {
+      "est_decode_tok_s_analytical_unmeasured": [
+        11.1,
+        17.7
+      ],
+      "kv_and_state": {
+        "context_tokens": 8192.0,
+        "gdp_state_mib": 256.0,
+        "kv_bytes_per_token": 8192.0,
+        "kv_cache_mib": 64.0,
+        "total_kv_plus_state_mib": 320.0
+      },
+      "model_id": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+      "profile_id": "local-rtx3060-64gb",
+      "quant_id": "nano-gguf-ud-q4-k-xl",
+      "reason": "Viable asynchronous local Senior Teacher via llama.cpp MoE CPU-expert offload (4220 MiB GPU + 45.90 GiB host RAM; analytical ceiling 11.1-17.7 tok/s).",
+      "required_cpu_ram_gib": 45.9,
+      "required_gpu_mib": 4220.0,
+      "t4_floor_respected": true,
+      "usable_ram_gib": 56.0,
+      "usable_vram_mib": 10752,
+      "verdict": "FIT_HYBRID_MOE_OFFLOAD"
+    },
+    {
+      "est_decode_tok_s_analytical_unmeasured": [
+        22.2,
+        35.4
+      ],
+      "kv_and_state": {
+        "context_tokens": 8192.0,
+        "gdp_state_mib": 256.0,
+        "kv_bytes_per_token": 8192.0,
+        "kv_cache_mib": 64.0,
+        "total_kv_plus_state_mib": 320.0
+      },
+      "model_id": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+      "profile_id": "local-rtx3060-64gb",
+      "quant_id": "nano-gguf-ud-iq2-xxs",
+      "reason": "Fits via CPU MoE offload (4220 MiB GPU + 21.11 GiB RAM), but sub-3-bit quantization degrades code/verification reliability; not recommended for GWAYA.",
+      "required_cpu_ram_gib": 21.11,
+      "required_gpu_mib": 4220.0,
+      "t4_floor_respected": true,
+      "usable_ram_gib": 56.0,
+      "usable_vram_mib": 10752,
+      "verdict": "MARGINAL_LOW_BIT_NOT_RECOMMENDED"
+    },
+    {
+      "est_decode_tok_s_analytical_unmeasured": [
+        0.0,
+        0.0
+      ],
+      "kv_and_state": {
+        "context_tokens": 8192.0,
+        "gdp_state_mib": 512.0,
+        "kv_bytes_per_token": 12288.0,
+        "kv_cache_mib": 96.0,
+        "total_kv_plus_state_mib": 608.0
+      },
+      "model_id": "mistralai/NemoChonk-Flash-422B-A24B-Preview",
+      "profile_id": "local-rtx3060-64gb",
+      "quant_id": "flash-gguf-q4-est",
+      "reason": "CPU MoE experts 210.72 GiB > usable host RAM 56.00 GiB",
+      "required_cpu_ram_gib": 210.72,
+      "required_gpu_mib": 10108.0,
+      "t4_floor_respected": true,
+      "usable_ram_gib": 56.0,
+      "usable_vram_mib": 10752,
+      "verdict": "INFEASIBLE"
+    },
+    {
+      "est_decode_tok_s_analytical_unmeasured": [
+        13.3,
+        21.3
+      ],
+      "kv_and_state": {
+        "context_tokens": 8192.0,
+        "gdp_state_mib": 256.0,
+        "kv_bytes_per_token": 4096.0,
+        "kv_cache_mib": 32.0,
+        "total_kv_plus_state_mib": 288.0
+      },
+      "model_id": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+      "profile_id": "volunteer-rtx5090-128gb",
+      "quant_id": "nano-gguf-ud-q4-k-xl",
+      "reason": "Viable asynchronous local Senior Teacher via llama.cpp MoE CPU-expert offload (4188 MiB GPU + 45.90 GiB host RAM; analytical ceiling 13.3-21.3 tok/s).",
+      "required_cpu_ram_gib": 45.9,
+      "required_gpu_mib": 4188.0,
+      "t4_floor_respected": true,
+      "usable_ram_gib": 116.0,
+      "usable_vram_mib": 30720,
+      "verdict": "FIT_HYBRID_MOE_OFFLOAD"
+    },
+    {
+      "est_decode_tok_s_analytical_unmeasured": [
+        449.9,
+        699.9
+      ],
+      "kv_and_state": {
+        "context_tokens": 8192.0,
+        "gdp_state_mib": 256.0,
+        "kv_bytes_per_token": 4096.0,
+        "kv_cache_mib": 32.0,
+        "total_kv_plus_state_mib": 288.0
+      },
+      "model_id": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+      "profile_id": "volunteer-rtx5090-128gb",
+      "quant_id": "nano-gguf-ud-iq2-xxs",
+      "reason": "Fits entirely in usable GPU VRAM with headroom preserved.",
+      "required_cpu_ram_gib": 0.0,
+      "required_gpu_mib": 26830.1,
+      "t4_floor_respected": true,
+      "usable_ram_gib": 116.0,
+      "usable_vram_mib": 30720,
+      "verdict": "FIT_FULL_GPU"
+    },
+    {
+      "est_decode_tok_s_analytical_unmeasured": [
+        0.0,
+        0.0
+      ],
+      "kv_and_state": {
+        "context_tokens": 8192.0,
+        "gdp_state_mib": 512.0,
+        "kv_bytes_per_token": 6144.0,
+        "kv_cache_mib": 48.0,
+        "total_kv_plus_state_mib": 560.0
+      },
+      "model_id": "mistralai/NemoChonk-Flash-422B-A24B-Preview",
+      "profile_id": "volunteer-rtx5090-128gb",
+      "quant_id": "flash-gguf-q4-est",
+      "reason": "CPU MoE experts 210.72 GiB > usable host RAM 116.00 GiB",
+      "required_cpu_ram_gib": 210.72,
+      "required_gpu_mib": 10060.0,
+      "t4_floor_respected": true,
+      "usable_ram_gib": 116.0,
+      "usable_vram_mib": 30720,
+      "verdict": "INFEASIBLE"
+    }
+  ],
+  "license_compliance": [
+    {
+      "allowed": true,
+      "clause": "Section 3(a) internal evaluation / Section 2 non-MaaS",
+      "mode": "internal_research_eval",
+      "note": "Permitted free of charge for internal research, benchmarking, and fine-tuning (no third-party access).",
+      "requires_commercial_license": false
+    },
+    {
+      "allowed": true,
+      "clause": "Section 2(a) embedded end-user product/harness exception",
+      "mode": "embedded_harness_product",
+      "note": "Allowed when model is strictly embedded inside a specific harness (e.g. GWAYA verifier) without raw third-party API control.",
+      "requires_commercial_license": false
+    },
+    {
+      "allowed": true,
+      "clause": "Section 2(b) mere relaying & Section 3(b) official products",
+      "mode": "api_relay_to_hosted_provider",
+      "note": "Relaying escalation calls to Mistral API or OpenRouter is explicitly excluded from MaaS.",
+      "requires_commercial_license": false
+    },
+    {
+      "allowed": false,
+      "clause": "Section 2(i) Model-as-a-Service restriction",
+      "mode": "third_party_self_hosted_maas",
+      "note": "REFUSED fail-closed: self-hosting Mistral 5 weights to offer raw third-party inference or fine-tuning APIs (e.g. public MaaS via hivemind-openrouter) requires a separate commercial Mistral license.",
+      "requires_commercial_license": true
+    }
+  ],
+  "mode": "cpu_analytical_study_only",
+  "models": {
+    "nemochonk-flash-422b": {
+      "active_params_b": 24.1,
+      "experts_per_token": 10,
+      "full_sparse_mqa_layers": 12,
+      "gdp_recurrent_state_mib": 512,
+      "head_dim": 256,
+      "license_name": "mistral-5-ecosystem-open-weight-license",
+      "max_context_tokens": 1048576,
+      "model_id": "mistralai/NemoChonk-Flash-422B-A24B-Preview",
+      "mtp_depth": 3,
+      "n_kv_heads": 1,
+      "n_layers": 92,
+      "non_expert_gpu_anchor_mib": 9500,
+      "num_routed_experts": 512,
+      "num_shared_experts": 1,
+      "official_safetensors_gib": 240.53,
+      "short_name": "nemochonk-flash-422b",
+      "total_params_b": 422.1,
+      "vision_mmproj_f16_gib": 3.11,
+      "vocab_size": 262144
+    },
+    "nemochonk-nano-95b": {
+      "active_params_b": 6.7,
+      "experts_per_token": 10,
+      "full_sparse_mqa_layers": 8,
+      "gdp_recurrent_state_mib": 256,
+      "head_dim": 256,
+      "license_name": "mistral-5-ecosystem-open-weight-license",
+      "max_context_tokens": 1048576,
+      "model_id": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+      "mtp_depth": 3,
+      "n_kv_heads": 1,
+      "n_layers": 72,
+      "non_expert_gpu_anchor_mib": 3900,
+      "num_routed_experts": 512,
+      "num_shared_experts": 1,
+      "official_safetensors_gib": 58.94,
+      "short_name": "nemochonk-nano-95b",
+      "total_params_b": 95.2,
+      "vision_mmproj_f16_gib": 3.11,
+      "vocab_size": 262144
+    }
+  },
+  "quant_profiles": {
+    "flash-gguf-q4-est": {
+      "bits_per_weight_eff": 4.27,
+      "measured_from_hf_blobs": false,
+      "model_short_name": "nemochonk-flash-422b",
+      "note": "Estimated Q4 GGUF footprint (~220 GiB); requires >= 256 GiB DDR5 RAM or multi-GPU.",
+      "quant_id": "flash-gguf-q4-est",
+      "recommended_for_gwaya_gate": true,
+      "weight_gib": 220.0
+    },
+    "flash-official-mxfp4": {
+      "bits_per_weight_eff": 4.67,
+      "measured_from_hf_blobs": true,
+      "model_short_name": "nemochonk-flash-422b",
+      "note": "Official 13-shard MXFP4/BF16 (8xH100 / 4xH200 / 2xB200).",
+      "quant_id": "flash-official-mxfp4",
+      "recommended_for_gwaya_gate": true,
+      "weight_gib": 240.53
+    },
+    "nano-gguf-ud-iq2-xxs": {
+      "bits_per_weight_eff": 2.14,
+      "measured_from_hf_blobs": true,
+      "model_short_name": "nemochonk-nano-95b",
+      "note": "unsloth UD-IQ2_XXS; fits 32 GiB RAM only tightly, heavy 2-bit syntax/logic risk.",
+      "quant_id": "nano-gguf-ud-iq2-xxs",
+      "recommended_for_gwaya_gate": false,
+      "weight_gib": 24.92
+    },
+    "nano-gguf-ud-q3-k-xl": {
+      "bits_per_weight_eff": 4.0,
+      "measured_from_hf_blobs": true,
+      "model_short_name": "nemochonk-nano-95b",
+      "note": "unsloth UD-Q3_K_XL; still requires >= 64 GiB host RAM.",
+      "quant_id": "nano-gguf-ud-q3-k-xl",
+      "recommended_for_gwaya_gate": true,
+      "weight_gib": 46.48
+    },
+    "nano-gguf-ud-q4-k-xl": {
+      "bits_per_weight_eff": 4.28,
+      "measured_from_hf_blobs": true,
+      "model_short_name": "nemochonk-nano-95b",
+      "note": "unsloth 2-shard UD-Q4_K_XL (46.12 + 3.59 GiB); sweet spot for 64+ GiB RAM MoE offload.",
+      "quant_id": "nano-gguf-ud-q4-k-xl",
+      "recommended_for_gwaya_gate": true,
+      "weight_gib": 49.71
+    },
+    "nano-official-mxfp4": {
+      "bits_per_weight_eff": 4.95,
+      "measured_from_hf_blobs": true,
+      "model_short_name": "nemochonk-nano-95b",
+      "note": "Official 4-shard MXFP4 routed experts + BF16 dense/attention (1x H100/H200).",
+      "quant_id": "nano-official-mxfp4",
+      "recommended_for_gwaya_gate": true,
+      "weight_gib": 58.94
+    }
+  },
+  "receipt_sha256": "267c29a29052042bcb757df9452808550801579ba4ee36986eaa6683a78c0e0f",
+  "recommendation": {
+    "api_escalation_role": "NemoChonk-Flash-422B-A24B or Nano-95B via Mistral API / OpenRouter relay (0 MiB T4 VRAM, License \u00a72(b) compliant) for escalated frontier tasks.",
+    "gcp_t4_role": "KEEP qwen3.5:9b (MET 7.5% false-VERIFIED, 6,293 MiB) + JEPA-X2 DPO v4 judges; DO NOT load Mistral 5 weights on T4.",
+    "local_rtx_role": "NemoChonk-Nano-95B-A7B (UD-Q4_K_XL, 49.71 GiB) via llama.cpp MoE CPU offload on RTX 2070/3060 + >= 64 GiB RAM as async open-weight Senior Teacher behind GWAYA.",
+    "maas_guardrail": "BLOCKED fail-closed on public self-hosted MaaS unless a commercial Mistral license is acquired."
+  },
+  "recorded_at_utc": "2026-12-24T11:04:53+00:00",
+  "schema": "hivemind.mistral5_nemochonk.feasibility.v1",
+  "specialist_registry_count": 11,
+  "t4_gpu_used_mib": 0,
+  "t4_min_free_vram_mib": 4300
+}

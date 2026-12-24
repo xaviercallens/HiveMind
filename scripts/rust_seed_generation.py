@@ -233,7 +233,9 @@ def generate(args: argparse.Namespace) -> int:
                     body = {"model": MODEL, "prompt": t["prompt"], "raw": True, "stream": False, "keep_alive": KEEP_ALIVE,
                             "options": {"num_ctx": 2048, "num_predict": 512, "temperature": args.temperature,
                                         "seed": SEED + s, "stop": t["stop"]}}
-                    txt = _ollama_json("POST", "/api/generate", body)["response"]
+                    # the first call also loads the model (cold load measured up to ~490 s on this VM): 24 Dec 2026, the night run
+                    # failed here with the 120 s default; allow 900 s for the first call, 300 s afterwards
+                    txt = _ollama_json("POST", "/api/generate", body, timeout=300.0 if loaded else 900.0)["response"]
                     loaded = True
                     out.write(json.dumps({"name": t["name"], "sample": s, "completion": txt}) + "\n")
                     out.flush()

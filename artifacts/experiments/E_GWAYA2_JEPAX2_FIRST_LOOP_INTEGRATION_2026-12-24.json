@@ -1,0 +1,109 @@
+{
+  "all_invariants_passed": true,
+  "dry_run_summary": {
+    "decision_amendment4": "FAIL",
+    "decision_original_rule": "FAIL",
+    "min_free_mib_seen": 8619,
+    "n_escalated": 2,
+    "n_junior": 80,
+    "n_total": 82,
+    "wrapper_rejections_count": 1
+  },
+  "frozen_requests_count": 80,
+  "invariants": {
+    "hostile_todo_stub_blocked_before_judge": true,
+    "lean4_uncalibrated_escalates_fail_closed": true,
+    "specialist_registry_count_11": true,
+    "stage0_fail_closed_locked": true,
+    "vram_floor_4300mib_preserved": true
+  },
+  "loop_receipt_sha256": "2baaa3051260e15f4562a3105164f039a2400e8c7ae45a979087918569f17ea9",
+  "mode": "cpu_dry_run_only",
+  "probes_count": 2,
+  "receipt_sha256": "cb2c08afbb7799ea76fae626d20bf576098f1f81f5c1d299a4c7825451c537f8",
+  "recorded_at_utc": "2026-12-24T06:47:01+00:00",
+  "schema": "hivemind.gwaya2_jepax2_first_loop.v1.cpu_audit",
+  "stabilization_ledger": {
+    "convergence_decision": {
+      "active_capabilities": [
+        "11_specialist_ker_v0_router",
+        "gwaya2_vendored_ast_plus_readonly_comment_wrapper",
+        "gwaya2_e16_diverse_k_sampling_budget",
+        "part1_math_domain_ortho_inj_guard",
+        "vram_4300mib_headroom_enforcer",
+        "single_shot_hidden_vault_discipline"
+      ],
+      "blocking_gates": [
+        "E17_good_views=NOT_MET (requires MET)",
+        "E7b_looped_terminal_kv=NOT_MET (requires MET)"
+      ],
+      "full_convergence_unlocked": false,
+      "interlock_mode": "STAGE0_SAFE_INTERLOCK",
+      "locked_capabilities": [
+        "jepax4_good_view_latent_critic",
+        "jepax4_looped_backbone_terminal_kv_sharing",
+        "gwaya2_live_calibrated_escalation_ladder",
+        "distilled_prefill_student_deferred",
+        "rollout_state_rl_gradients_deferred",
+        "polarquant_3bit_terminal_kv_downstream"
+      ],
+      "specialist_registry_count": 11
+    },
+    "default_generator": "qwen3.5:9b",
+    "default_num_predict": 2048,
+    "gwaya2_version": "2.0.0-alpha.1",
+    "honest_caveats": [
+      "E17 X3-2 (PR #1253) and E7b-2 Stage 1 (PR #1259) are NOT_MET: STAGE1_FULL_CONVERGENCE stays locked.",
+      "Lean 4 Part B (PR #1266) is MET on held-out AUROC (0.592-0.595 vs 0.568) but E1 top-10% false accepts = 31.6% (>20% bar): lean4 judge stays UNCALIBRATED and escalates fail-closed.",
+      "Junior first-test Quantum Run 1 (num_predict=512, p060) stays FAIL (13/40 JACS, 2/15=13.3% false-accept); Amendment 4 (num_predict=2048, p080/p070, 3 classes) governs subsequent runs."
+    ],
+    "jepa_x4_version": "4.0.0-alpha.1",
+    "receipts": {
+      "e17_x3_2": {
+        "path": "artifacts/experiments/E_JEPAX3_GOODVIEWS_X3_2_2026-12-22.json",
+        "present": true,
+        "receipt_sha256": "09df29a777444f6d62477dedbda94ef79c1f0786f5addd3a249742a61e13b4b9",
+        "verdict": "NOT_MET"
+      },
+      "e7b_2_stage1": {
+        "path": "artifacts/experiments/E_E7B2_ANALYSIS_STAGE1_2026-12-23.json",
+        "present": true,
+        "receipt_sha256": null,
+        "verdict": "NOT_MET"
+      },
+      "gwaya_v3_humaneval": {
+        "path": "artifacts/experiments/E_GWH12_VERIFIER_CONFIRMATION_V3_T4_HUMANEVAL_2026-12-23.json",
+        "present": true,
+        "receipt_sha256": "4d67b5c080b6e4fd30fb0b4a3199468a731cadcc578c082ee5522693b2360144",
+        "verdict": "NOT_MET"
+      },
+      "gwaya_v3b_qwen35_9b": {
+        "path": "artifacts/experiments/E_GWH12_VERIFIER_V3B_QWEN35_9B_T4_2026-12-23.json",
+        "present": true,
+        "receipt_sha256": "daee9dcfb2180520f4a3d527a274ac111207efa3707c0c8eed02968ab4dbc9a7",
+        "verdict": "MET"
+      },
+      "jepax2_dpo_v4_bio": {
+        "path": "artifacts/experiments/E_JEPAX2_DPO_V4_BIO_final_2026-12-23.json",
+        "present": true,
+        "receipt_sha256": "79aece5e8149eef90fda43125b4895a7b3bd571bc49a877c95d9ea4218440bf5",
+        "verdict": "MET"
+      },
+      "jepax2_dpo_v4_quantum": {
+        "path": "artifacts/experiments/E_JEPAX2_DPO_V4_QUANTUM_final_2026-12-23.json",
+        "present": true,
+        "receipt_sha256": "993cebdf2379ee80192d258e771dc9fae57b4eea97f9959ab7b8c41f2b56a768",
+        "verdict": "MET"
+      },
+      "jepax2_lean_b": {
+        "path": "artifacts/experiments/E_LEAN_RUST_LEAN_B_FINAL_2026-12-23.json",
+        "present": true,
+        "receipt_sha256": "0ce6d0caba4a3182aabd7a3ec0a204020c90a2f60d1c9f4f3ba35dc16cd06400",
+        "verdict": "MET"
+      }
+    },
+    "schema": "hivemind.gwaya2_jepax2_first_loop.v1",
+    "scientific_reference_generator": "qwen2.5-coder:7b-instruct",
+    "specialist_registry_count": 11
+  }
+}

@@ -3,7 +3,7 @@
 Everything here is **reported only**: post hoc, on the 80 requests that the three first-test runs already used. No verdict,
 threshold or rule changes (definitions: `docs/E_JUNIOR_COMPANION_FIRST_TEST_PREREGISTRATION.md`, "Diagnostics D1–D2", written
 before the replay). Receipts: `artifacts/experiments/E_JUNIOR_JUDGE_REPLAY_2026-12-24.json` (sha256 `ebaf427d…a58af6`),
-`E_JUNIOR_JUDGE_REPLAY_ANALYSIS_2026-12-24.md`, and the three run receipts `E_JUNIOR_FIRST_TEST_*`.
+the full tables in `docs/JUNIOR_JUDGE_REPLAY_ANALYSIS_2026-12-24.md`, and the three run receipts `E_JUNIOR_FIRST_TEST_*`.
 
 ## D1. Why does GWAYA escalate? (CPU, from the stored GWAYA rows)
 

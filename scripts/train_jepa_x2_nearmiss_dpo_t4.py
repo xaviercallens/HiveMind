@@ -57,6 +57,7 @@ DEFAULT_BACKBONES = {
 }
 DEFAULT_LANGUAGE_BY_DOMAIN = {
     "rust_verus": "rust",
+    "rust": "rust",  # Lean/Rust extension part B (mbpp-rs near-misses, PR #1264)
     "bio": "python",
     "quantum": "python",
     "lean4": "lean4",

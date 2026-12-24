@@ -1,0 +1,260 @@
+{
+ "results": [
+  {
+   "both_pass": true,
+   "harness": {
+    "compile_ok": true,
+    "compile_s": 8.47,
+    "compile_warnings": 0,
+    "hidden_exit": 0,
+    "hidden_pass": true,
+    "hidden_stderr_head": "",
+    "name": "HumanEval_12_longest",
+    "visible_exit": 0,
+    "visible_pass": true,
+    "visible_stderr_head": ""
+   },
+   "name": "HumanEval_12_longest",
+   "runner_hidden_pass": true,
+   "runner_mode": "body",
+   "runner_visible_pass": true
+  },
+  {
+   "both_pass": true,
+   "harness": {
+    "compile_ok": true,
+    "compile_s": 1.01,
+    "compile_warnings": 0,
+    "hidden_exit": 0,
+    "hidden_pass": true,
+    "hidden_stderr_head": "",
+    "name": "HumanEval_15_string_sequence",
+    "visible_exit": 0,
+    "visible_pass": true,
+    "visible_stderr_head": ""
+   },
+   "name": "HumanEval_15_string_sequence",
+   "runner_hidden_pass": true,
+   "runner_mode": "body",
+   "runner_visible_pass": true
+  },
+  {
+   "both_pass": true,
+   "harness": {
+    "compile_ok": true,
+    "compile_s": 0.65,
+    "compile_warnings": 0,
+    "hidden_exit": 0,
+    "hidden_pass": true,
+    "hidden_stderr_head": "",
+    "name": "HumanEval_18_how_many_times",
+    "visible_exit": 0,
+    "visible_pass": true,
+    "visible_stderr_head": ""
+   },
+   "name": "HumanEval_18_how_many_times",
+   "runner_hidden_pass": true,
+   "runner_mode": "body",
+   "runner_visible_pass": true
+  },
+  {
+   "both_pass": true,
+   "harness": {
+    "compile_ok": true,
+    "compile_s": 0.65,
+    "compile_warnings": 0,
+    "hidden_exit": 0,
+    "hidden_pass": true,
+    "hidden_stderr_head": "",
+    "name": "HumanEval_28_concatenate",
+    "visible_exit": 0,
+    "visible_pass": true,
+    "visible_stderr_head": ""
+   },
+   "name": "HumanEval_28_concatenate",
+   "runner_hidden_pass": true,
+   "runner_mode": "body",
+   "runner_visible_pass": true
+  },
+  {
+   "both_pass": true,
+   "harness": {
+    "compile_ok": true,
+    "compile_s": 0.49,
+    "compile_warnings": 0,
+    "hidden_exit": 0,
+    "hidden_pass": true,
+    "hidden_stderr_head": "",
+    "name": "HumanEval_31_is_prime",
+    "visible_exit": 0,
+    "visible_pass": true,
+    "visible_stderr_head": ""
+   },
+   "name": "HumanEval_31_is_prime",
+   "runner_hidden_pass": true,
+   "runner_mode": "body",
+   "runner_visible_pass": true
+  },
+  {
+   "both_pass": true,
+   "harness": {
+    "compile_ok": true,
+    "compile_s": 0.53,
+    "compile_warnings": 0,
+    "hidden_exit": 0,
+    "hidden_pass": true,
+    "hidden_stderr_head": "",
+    "name": "HumanEval_35_max_element",
+    "visible_exit": 0,
+    "visible_pass": true,
+    "visible_stderr_head": ""
+   },
+   "name": "HumanEval_35_max_element",
+   "runner_hidden_pass": true,
+   "runner_mode": "body",
+   "runner_visible_pass": true
+  },
+  {
+   "both_pass": true,
+   "harness": {
+    "compile_ok": true,
+    "compile_s": 0.55,
+    "compile_warnings": 0,
+    "hidden_exit": 0,
+    "hidden_pass": true,
+    "hidden_stderr_head": "",
+    "name": "HumanEval_46_fib4",
+    "visible_exit": 0,
+    "visible_pass": true,
+    "visible_stderr_head": ""
+   },
+   "name": "HumanEval_46_fib4",
+   "runner_hidden_pass": true,
+   "runner_mode": "body",
+   "runner_visible_pass": true
+  },
+  {
+   "both_pass": true,
+   "harness": {
+    "compile_ok": true,
+    "compile_s": 1.33,
+    "compile_warnings": 0,
+    "hidden_exit": 0,
+    "hidden_pass": true,
+    "hidden_stderr_head": "",
+    "name": "HumanEval_51_remove_vowels",
+    "visible_exit": 0,
+    "visible_pass": true,
+    "visible_stderr_head": ""
+   },
+   "name": "HumanEval_51_remove_vowels",
+   "runner_hidden_pass": true,
+   "runner_mode": "body",
+   "runner_visible_pass": true
+  },
+  {
+   "both_pass": true,
+   "harness": {
+    "compile_ok": true,
+    "compile_s": 0.33,
+    "compile_warnings": 0,
+    "hidden_exit": 0,
+    "hidden_pass": true,
+    "hidden_stderr_head": "",
+    "name": "HumanEval_53_add",
+    "visible_exit": 0,
+    "visible_pass": true,
+    "visible_stderr_head": ""
+   },
+   "name": "HumanEval_53_add",
+   "runner_hidden_pass": true,
+   "runner_mode": "body",
+   "runner_visible_pass": true
+  },
+  {
+   "both_pass": true,
+   "harness": {
+    "compile_ok": true,
+    "compile_s": 1.57,
+    "compile_warnings": 0,
+    "hidden_exit": 0,
+    "hidden_pass": true,
+    "hidden_stderr_head": "",
+    "name": "HumanEval_54_same_chars",
+    "visible_exit": 0,
+    "visible_pass": true,
+    "visible_stderr_head": ""
+   },
+   "name": "HumanEval_54_same_chars",
+   "runner_hidden_pass": true,
+   "runner_mode": "body",
+   "runner_visible_pass": true
+  },
+  {
+   "both_pass": true,
+   "harness": {
+    "compile_ok": true,
+    "compile_s": 0.43,
+    "compile_warnings": 0,
+    "hidden_exit": 0,
+    "hidden_pass": true,
+    "hidden_stderr_head": "",
+    "name": "HumanEval_55_fib",
+    "visible_exit": 0,
+    "visible_pass": true,
+    "visible_stderr_head": ""
+   },
+   "name": "HumanEval_55_fib",
+   "runner_hidden_pass": true,
+   "runner_mode": "body",
+   "runner_visible_pass": true
+  },
+  {
+   "both_pass": true,
+   "harness": {
+    "compile_ok": true,
+    "compile_s": 0.75,
+    "compile_warnings": 0,
+    "hidden_exit": 0,
+    "hidden_pass": true,
+    "hidden_stderr_head": "",
+    "name": "HumanEval_57_monotonic",
+    "visible_exit": 0,
+    "visible_pass": true,
+    "visible_stderr_head": ""
+   },
+   "name": "HumanEval_57_monotonic",
+   "runner_hidden_pass": true,
+   "runner_mode": "body",
+   "runner_visible_pass": true
+  },
+  {
+   "both_pass": true,
+   "harness": {
+    "compile_ok": true,
+    "compile_s": 0.53,
+    "compile_warnings": 0,
+    "hidden_exit": 0,
+    "hidden_pass": true,
+    "hidden_stderr_head": "",
+    "name": "HumanEval_62_derivative",
+    "visible_exit": 0,
+    "visible_pass": true,
+    "visible_stderr_head": ""
+   },
+   "name": "HumanEval_62_derivative",
+   "runner_hidden_pass": true,
+   "runner_mode": "body",
+   "runner_visible_pass": true
+  }
+ ],
+ "summary": {
+  "both_pass": 13,
+  "cargo": "cargo 1.96.1 (356927216 2026-06-26)",
+  "checked": 13,
+  "references_sha256": "bb7850eaf79e78a4a10352b007869ec84e64e116fcd643f26b858851c99c2365",
+  "rule": "hand-written bodies (P-R3); pass = visible and hidden pass under the harness (cargo) and the runner (rustc)",
+  "rustc": "rustc 1.96.1 (31fca3adb 2026-06-26)",
+  "split_sha256": "642fc30d19e183ac6aa7912528441afca06b73d216181c9660625d05dc0adbf8"
+ }
+}

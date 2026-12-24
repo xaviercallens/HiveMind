@@ -1,0 +1,269 @@
+{
+  "domain": "lean4",
+  "dry_run": false,
+  "floors": {
+    "mixed_clusters": 48,
+    "n": 48,
+    "per_class": 24
+  },
+  "heldout_accessed": true,
+  "heldout_receipts": {
+    "seed1": "1d55841974b7b76980f6e39b1131cb35a3cb16564c5bcae0f99707b53a9f6ab0",
+    "seed2": "d81bb04a53bb12c620fb9bb8561d5517574fce657cdf9665cfa5012dcc449571",
+    "seed3": "72df6f5b1374bb70966dc187e5df39c6871494ba33423078bdc2bdabbcf49bbf"
+  },
+  "inner_val_non_gating": {
+    "seed1": {
+      "base_auroc": 0.5550516502897456,
+      "history": [
+        {
+          "auroc": 0.6064499874023683,
+          "delta_vs_base": 0.05139833711262276,
+          "step": 400.0
+        }
+      ],
+      "items_sha256": "5cce112f450ce386594ca62d005d8a4e6d56da98e398783e2a7f7a18cd6b5d13",
+      "length_only": {
+        "auroc": 0.5041572184429327,
+        "direction": "longer_is_valid"
+      },
+      "n_clusters": 18,
+      "n_items": 126,
+      "selected_auroc": 0.6064499874023683,
+      "selected_step": 400,
+      "stopped_early": false,
+      "val_clusters": [
+        "openai-math:lean/OAI/Algebra/Finitistic/Ordinary/OrdinaryChainAlgebra.lean",
+        "openai-math:lean/OAI/AlgebraicGeometry/PlaneCurves/RationalKernels.lean",
+        "openai-math:lean/OAI/Analysis/BiholderTransport/Contact/ContactJetCalculus.lean",
+        "openai-math:lean/OAI/Analysis/CircleDomains/Sobolev/ComplexTangentFrame.lean",
+        "openai-math:lean/OAI/Analysis/FreeWords/OperatorRows.lean",
+        "openai-math:lean/OAI/Analysis/TreePotential/LinearCost.lean",
+        "openai-math:lean/OAI/Combinatorics/KMedianRecovery/Machines/FirstSize.lean",
+        "openai-math:lean/OAI/Geometry/Borsuk/LocalParity/LocalRegular.lean",
+        "openai-math:lean/OAI/Geometry/HeilbronnTriangle/SamplingErrors.lean",
+        "openai-math:lean/OAI/Geometry/PeriodicTiling/SharedSeedRegions.lean",
+        "openai-math:lean/OAI/InformationTheory/PhotonNumber/Functions.lean",
+        "openai-math:lean/OAI/NumberTheory/Ostmann/SchwartzCutoff.lean",
+        "openai-math:lean/OAI/Probability/FreeIsing/Martingales/PredictableMeshApproximation.lean",
+        "openai-math:lean/OAI/Probability/InvariantIsing/Haar/ProbabilityMedian.lean",
+        "openai-math:lean/OAI/Probability/SpanningForest/CylinderLimitMeasure.lean",
+        "openai-math:lean/OAI/RepresentationTheory/VertexAlgebra/FiniteSums.lean",
+        "openai-navierstokes:NavierStokes/CauchyRestriction.lean",
+        "openai-navierstokes:NavierStokes/GraphCalculus.lean"
+      ]
+    },
+    "seed2": {
+      "base_auroc": 0.5550516502897456,
+      "history": [
+        {
+          "auroc": 0.6061980347694633,
+          "delta_vs_base": 0.051146384479717755,
+          "step": 400.0
+        }
+      ],
+      "items_sha256": "5cce112f450ce386594ca62d005d8a4e6d56da98e398783e2a7f7a18cd6b5d13",
+      "length_only": {
+        "auroc": 0.5041572184429327,
+        "direction": "longer_is_valid"
+      },
+      "n_clusters": 18,
+      "n_items": 126,
+      "selected_auroc": 0.6061980347694633,
+      "selected_step": 400,
+      "stopped_early": false,
+      "val_clusters": [
+        "openai-math:lean/OAI/Algebra/Finitistic/Ordinary/OrdinaryChainAlgebra.lean",
+        "openai-math:lean/OAI/AlgebraicGeometry/PlaneCurves/RationalKernels.lean",
+        "openai-math:lean/OAI/Analysis/BiholderTransport/Contact/ContactJetCalculus.lean",
+        "openai-math:lean/OAI/Analysis/CircleDomains/Sobolev/ComplexTangentFrame.lean",
+        "openai-math:lean/OAI/Analysis/FreeWords/OperatorRows.lean",
+        "openai-math:lean/OAI/Analysis/TreePotential/LinearCost.lean",
+        "openai-math:lean/OAI/Combinatorics/KMedianRecovery/Machines/FirstSize.lean",
+        "openai-math:lean/OAI/Geometry/Borsuk/LocalParity/LocalRegular.lean",
+        "openai-math:lean/OAI/Geometry/HeilbronnTriangle/SamplingErrors.lean",
+        "openai-math:lean/OAI/Geometry/PeriodicTiling/SharedSeedRegions.lean",
+        "openai-math:lean/OAI/InformationTheory/PhotonNumber/Functions.lean",
+        "openai-math:lean/OAI/NumberTheory/Ostmann/SchwartzCutoff.lean",
+        "openai-math:lean/OAI/Probability/FreeIsing/Martingales/PredictableMeshApproximation.lean",
+        "openai-math:lean/OAI/Probability/InvariantIsing/Haar/ProbabilityMedian.lean",
+        "openai-math:lean/OAI/Probability/SpanningForest/CylinderLimitMeasure.lean",
+        "openai-math:lean/OAI/RepresentationTheory/VertexAlgebra/FiniteSums.lean",
+        "openai-navierstokes:NavierStokes/CauchyRestriction.lean",
+        "openai-navierstokes:NavierStokes/GraphCalculus.lean"
+      ]
+    },
+    "seed3": {
+      "base_auroc": 0.5550516502897456,
+      "history": [
+        {
+          "auroc": 0.6170319979843789,
+          "delta_vs_base": 0.06198034769463334,
+          "step": 400.0
+        }
+      ],
+      "items_sha256": "5cce112f450ce386594ca62d005d8a4e6d56da98e398783e2a7f7a18cd6b5d13",
+      "length_only": {
+        "auroc": 0.5041572184429327,
+        "direction": "longer_is_valid"
+      },
+      "n_clusters": 18,
+      "n_items": 126,
+      "selected_auroc": 0.6170319979843789,
+      "selected_step": 400,
+      "stopped_early": false,
+      "val_clusters": [
+        "openai-math:lean/OAI/Algebra/Finitistic/Ordinary/OrdinaryChainAlgebra.lean",
+        "openai-math:lean/OAI/AlgebraicGeometry/PlaneCurves/RationalKernels.lean",
+        "openai-math:lean/OAI/Analysis/BiholderTransport/Contact/ContactJetCalculus.lean",
+        "openai-math:lean/OAI/Analysis/CircleDomains/Sobolev/ComplexTangentFrame.lean",
+        "openai-math:lean/OAI/Analysis/FreeWords/OperatorRows.lean",
+        "openai-math:lean/OAI/Analysis/TreePotential/LinearCost.lean",
+        "openai-math:lean/OAI/Combinatorics/KMedianRecovery/Machines/FirstSize.lean",
+        "openai-math:lean/OAI/Geometry/Borsuk/LocalParity/LocalRegular.lean",
+        "openai-math:lean/OAI/Geometry/HeilbronnTriangle/SamplingErrors.lean",
+        "openai-math:lean/OAI/Geometry/PeriodicTiling/SharedSeedRegions.lean",
+        "openai-math:lean/OAI/InformationTheory/PhotonNumber/Functions.lean",
+        "openai-math:lean/OAI/NumberTheory/Ostmann/SchwartzCutoff.lean",
+        "openai-math:lean/OAI/Probability/FreeIsing/Martingales/PredictableMeshApproximation.lean",
+        "openai-math:lean/OAI/Probability/InvariantIsing/Haar/ProbabilityMedian.lean",
+        "openai-math:lean/OAI/Probability/SpanningForest/CylinderLimitMeasure.lean",
+        "openai-math:lean/OAI/RepresentationTheory/VertexAlgebra/FiniteSums.lean",
+        "openai-navierstokes:NavierStokes/CauchyRestriction.lean",
+        "openai-navierstokes:NavierStokes/GraphCalculus.lean"
+      ]
+    }
+  },
+  "length_only_heldout_plan": {
+    "auroc": 0.5001281163434903,
+    "direction": "longer_is_valid"
+  },
+  "margin": 0.01,
+  "plan_sha256": "47914b30eb6e9e1d9d5d98f164f37e4c6d158fd65a6fc5b78c20fecf7b31a8b8",
+  "pref_acc_last50_non_gating": {
+    "seed1": 0.8125,
+    "seed2": 0.625,
+    "seed3": 0.875
+  },
+  "reasons": [],
+  "receipt_sha256": "0ce6d0caba4a3182aabd7a3ec0a204020c90a2f60d1c9f4f3ba35dc16cd06400",
+  "recipe": {
+    "beta": 0.5,
+    "config_id": "c1",
+    "gamma": 0.25,
+    "grad_checkpoint": true,
+    "label_smoothing": 0.05,
+    "lr": 2e-05,
+    "max_len": 512,
+    "max_pairs_per_cluster": 16,
+    "mode": "norm_dpo",
+    "pairing": "all",
+    "scale": "7b",
+    "steps": 400
+  },
+  "schema": "hivemind.jepa_x2.dpo_v4_final/1",
+  "seed_receipts": {
+    "seed1": "f1f208b376cc23d41e7263062201f02e1cd59764e47577c75702aa39bfa64404",
+    "seed2": "6487f0cd758ae578731095eb0d487a2f8a161b4b722b1859b55480935287f59c",
+    "seed3": "ad1d5745983cdc7f3d559d7c7caff038ce0e550820f53aaa5bdb5a7ab67325af"
+  },
+  "seeds": {
+    "seed1": {
+      "auroc_adapter": 0.594723,
+      "auroc_base": 0.568352,
+      "auroc_length_only": 0.500128,
+      "best_simple_auroc": 0.568352,
+      "best_simple_baseline": "base",
+      "delta_vs_base": {
+        "ci_high": 0.041944,
+        "ci_low": 0.011473,
+        "delta_auroc": 0.026371
+      },
+      "delta_vs_length": {
+        "ci_high": 0.126279,
+        "ci_low": 0.075588,
+        "delta_auroc": 0.094595
+      },
+      "floors_failed": [],
+      "gain_over_best": 0.026371,
+      "gate_verdict_non_gating": "MET",
+      "length_matched_non_gating": {
+        "clusters": 64,
+        "delta": {
+          "ci_high": 0.041944,
+          "ci_low": 0.011473,
+          "delta_auroc": 0.026371
+        },
+        "n": 760
+      },
+      "n_clusters": 64,
+      "n_neg": 380,
+      "n_pos": 380
+    },
+    "seed2": {
+      "auroc_adapter": 0.591994,
+      "auroc_base": 0.568352,
+      "auroc_length_only": 0.500128,
+      "best_simple_auroc": 0.568352,
+      "best_simple_baseline": "base",
+      "delta_vs_base": {
+        "ci_high": 0.038471,
+        "ci_low": 0.008737,
+        "delta_auroc": 0.023643
+      },
+      "delta_vs_length": {
+        "ci_high": 0.121396,
+        "ci_low": 0.072365,
+        "delta_auroc": 0.091866
+      },
+      "floors_failed": [],
+      "gain_over_best": 0.023643,
+      "gate_verdict_non_gating": "MET",
+      "length_matched_non_gating": {
+        "clusters": 64,
+        "delta": {
+          "ci_high": 0.038471,
+          "ci_low": 0.008737,
+          "delta_auroc": 0.023643
+        },
+        "n": 760
+      },
+      "n_clusters": 64,
+      "n_neg": 380,
+      "n_pos": 380
+    },
+    "seed3": {
+      "auroc_adapter": 0.595478,
+      "auroc_base": 0.568352,
+      "auroc_length_only": 0.500128,
+      "best_simple_auroc": 0.568352,
+      "best_simple_baseline": "base",
+      "delta_vs_base": {
+        "ci_high": 0.051252,
+        "ci_low": 0.005499,
+        "delta_auroc": 0.027126
+      },
+      "delta_vs_length": {
+        "ci_high": 0.12768,
+        "ci_low": 0.074158,
+        "delta_auroc": 0.09535
+      },
+      "floors_failed": [],
+      "gain_over_best": 0.027126,
+      "gate_verdict_non_gating": "MET",
+      "length_matched_non_gating": {
+        "clusters": 64,
+        "delta": {
+          "ci_high": 0.051252,
+          "ci_low": 0.005499,
+          "delta_auroc": 0.027126
+        },
+        "n": 760
+      },
+      "n_clusters": 64,
+      "n_neg": 380,
+      "n_pos": 380
+    }
+  },
+  "verdict": "MET"
+}

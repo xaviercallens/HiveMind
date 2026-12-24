@@ -1,0 +1,74 @@
+{
+  "adapter_dir": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/dpo_v4_20261223/bio/seed1/jepa_bio_norm_dpo_7b_adapter",
+  "adapter_sha256": {
+    "adapter_config.json": "d6f41ee02918e6728b7d4be76c487224dbba44cc532c427c44cf4a5061ab13ec",
+    "adapter_model.safetensors": "1c9277744638e41df84987a5da9081e35d115d48c78db70e37697061be206099"
+  },
+  "domain": "bio",
+  "dry_run": false,
+  "inner_val_non_gating": {
+    "base_auroc": 0.5516528925619835,
+    "history": [
+      {
+        "auroc": 0.6776859504132231,
+        "delta_vs_base": 0.12603305785123964,
+        "step": 400.0
+      }
+    ],
+    "items_sha256": "933f169678d9517ea0b733664481f4794f6409dc455f7b6661c172b98d459d9d",
+    "length_only": {
+      "auroc": 0.5020661157024794,
+      "direction": "longer_is_valid"
+    },
+    "n_clusters": 12,
+    "n_items": 88,
+    "selected_auroc": 0.6776859504132231,
+    "selected_step": 400,
+    "stopped_early": false,
+    "val_clusters": [
+      "b1_onco_callens_maurin_lia_py_weight",
+      "b1_onco_callens_maurin_res_py_sensitivity",
+      "b1_onco_cellmodel_dual_py_observed_expected",
+      "biob2_train_cpm_normalize",
+      "biob2_train_phipson_smyth_p",
+      "biob2_train_zscore_sample",
+      "pin_bio_pearson",
+      "pin_bio_predicted_delta",
+      "pin_bio_r0_no_change",
+      "pin_bio_r2_abundance",
+      "pin_bio_top_k_idx",
+      "pin_bio_zrank"
+    ]
+  },
+  "ollama_resident_before": {},
+  "plan_sha256": "197c903463de4037cc1ea283b78dfeaff3de59cff138b5e3063902e73d3b0b15",
+  "pref_acc_last50_non_gating": 0.9375,
+  "receipt_sha256": "83c03d67df90b3fc13e530bb3715906c9d2adf021fa1ec64bd350d02e0c1942d",
+  "recipe": {
+    "beta": 0.5,
+    "config_id": "c1",
+    "gamma": 0.25,
+    "grad_checkpoint": true,
+    "label_smoothing": 0.05,
+    "lr": 2e-05,
+    "max_len": 512,
+    "max_pairs_per_cluster": 16,
+    "mode": "norm_dpo",
+    "pairing": "all",
+    "scale": "7b",
+    "steps": 400
+  },
+  "schema": "hivemind.jepa_x2.dpo_v4_seed_receipt/1",
+  "seed_k": 1,
+  "split_args": {
+    "min_val_clusters": 12,
+    "val_fraction": 0.375
+  },
+  "split_seed": 20261222,
+  "started_utc": "2026-12-23T08:43:09+00:00",
+  "status": "DONE",
+  "train_seed": 20261223,
+  "trainer_elapsed_s": 1023.41,
+  "trainer_receipt_sha256": "55ee559796d46b15c0ca8e87be93f2af66729d039d6ea61753e928189273fc80",
+  "wall_s": 1037.6
+}

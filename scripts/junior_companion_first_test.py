@@ -55,6 +55,14 @@ DEFAULT_CALIBRATION_TAG = "quantum=p080,bio=p070"
 DEFAULT_NUM_PREDICT = 2048
 
 
+def serve_cap(text: str) -> int:
+    """``--judge-serve-cap``: the owner's 512 (default) up to the scorer's 1024; nothing is ever truncated."""
+    n = int(text)
+    if not jb.SERVE_MAX_TOKENS <= n <= jb.SCORER_MAX_LEN:
+        raise argparse.ArgumentTypeError(f"must be between {jb.SERVE_MAX_TOKENS} and {jb.SCORER_MAX_LEN} tokens")
+    return n
+
+
 def wilson(k: int, n: int, z: float = 1.959964) -> list[float] | None:
     if not n:
         return None
@@ -283,6 +291,11 @@ def main(argv: list[str] | None = None) -> int:
                          "default); '' = the original 0.90 receipts")
     ap.add_argument("--num-predict", type=int, default=DEFAULT_NUM_PREDICT,
                     help="generation limit per draw (Amendment 4: 2048; the first quantum run used the loop's 512)")
+    ap.add_argument("--judge-serve-cap", type=serve_cap, default=jb.SERVE_MAX_TOKENS,
+                    help=f"longest candidate (judge prompt + code, in tokens) the judge scores; a longer one is refused and vetoed. "
+                         f"Default {jb.SERVE_MAX_TOKENS} (the owner's cap, used by every run so far), at most {jb.SCORER_MAX_LEN} (the "
+                         "scorer's limit). No inner-val calibration item is longer than 512 tokens: above it the threshold is an "
+                         "extrapolation in length. Recorded in the receipt.")
     ap.add_argument("--run-tag", default=None, help="label recorded in the receipt (e.g. run2 for the second quantum run)")
     ap.add_argument("--measure-receipt", type=Path)
     ap.add_argument("--owner-t4-go", action="store_true")
@@ -306,6 +319,7 @@ def main(argv: list[str] | None = None) -> int:
                 c = load_calibration(a.calibration_dir / f)
                 files[d] = f"{f}: {'CALIBRATED threshold %.3f' % c.threshold if c else 'UNCALIBRATED'}"
         print(json.dumps({"dry_run": True, "domain": a.domain, "num_predict": a.num_predict, "run_tag": a.run_tag,
+                          "judge_serve_cap": a.judge_serve_cap,
                           "calibration_files": files, "metrics": out["metrics"], "batches": out["batches"]}, indent=1, default=str))
         return 0
     if not (a.owner_t4_go and a.hard_stop_utc and a.calibration_dir and a.measure_receipt and a.receipt):
@@ -328,7 +342,8 @@ def main(argv: list[str] | None = None) -> int:
     hard_stop = datetime.fromisoformat(a.hard_stop_utc.replace("Z", "+00:00"))
     backend = jb.RealBackend(ollama=ollama, leases=jb.SharedLeases(purpose="junior companion first test",
                                                                    ttl_s=int((hard_stop - datetime.now(UTC)).total_seconds()) + 600),
-                             gwaya=gw, judge=jb.JudgeProcess(adapters), frontier=jb.FrontierStub(),
+                             gwaya=gw, judge=jb.JudgeProcess(adapters, serve_max_tokens=a.judge_serve_cap),
+                             frontier=jb.FrontierStub(),
                              domains={t["prompt"]: t["domain"] for t in tasks},
                              judge_prompts={t["prompt"]: jb.judge_prompt(t["prompt"], t["reference_code"], t["entry_point"])
                                             for t in tasks})
@@ -344,7 +359,7 @@ def main(argv: list[str] | None = None) -> int:
             "finished_utc": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%S+00:00"),
             "requests_sha256": REQUESTS_SHA256,
             "domain_filter": a.domain, "run_tag": a.run_tag, "calibration_tags": tags,
-            "num_predict": a.num_predict, "amendment": 4,
+            "num_predict": a.num_predict, "judge_serve_cap": a.judge_serve_cap, "amendment": 4,
             "length_stops": {d: gw.length_stops([t["task_id"] for t in tasks if t["domain"] == d])
                              for d in sorted({t["domain"] for t in tasks})},
             "measure_receipt_sha256": meas["receipt_sha256"],

@@ -1,0 +1,80 @@
+{
+  "adapter_dir": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/lean_rust_night_20261223/lean_b/lean4/seed3/jepa_lean4_norm_dpo_7b_adapter",
+  "adapter_sha256": {
+    "adapter_config.json": "7d175fbd5f23c6796caeac93f52e4de7f299a1b9a75c6fdea18a630adc6deca8",
+    "adapter_model.safetensors": "469f69799e922c5257932df87d70124895dbe6b102860617e27e31c520ac4156"
+  },
+  "domain": "lean4",
+  "dry_run": false,
+  "inner_val_non_gating": {
+    "base_auroc": 0.5550516502897456,
+    "history": [
+      {
+        "auroc": 0.6170319979843789,
+        "delta_vs_base": 0.06198034769463334,
+        "step": 400.0
+      }
+    ],
+    "items_sha256": "5cce112f450ce386594ca62d005d8a4e6d56da98e398783e2a7f7a18cd6b5d13",
+    "length_only": {
+      "auroc": 0.5041572184429327,
+      "direction": "longer_is_valid"
+    },
+    "n_clusters": 18,
+    "n_items": 126,
+    "selected_auroc": 0.6170319979843789,
+    "selected_step": 400,
+    "stopped_early": false,
+    "val_clusters": [
+      "openai-math:lean/OAI/Algebra/Finitistic/Ordinary/OrdinaryChainAlgebra.lean",
+      "openai-math:lean/OAI/AlgebraicGeometry/PlaneCurves/RationalKernels.lean",
+      "openai-math:lean/OAI/Analysis/BiholderTransport/Contact/ContactJetCalculus.lean",
+      "openai-math:lean/OAI/Analysis/CircleDomains/Sobolev/ComplexTangentFrame.lean",
+      "openai-math:lean/OAI/Analysis/FreeWords/OperatorRows.lean",
+      "openai-math:lean/OAI/Analysis/TreePotential/LinearCost.lean",
+      "openai-math:lean/OAI/Combinatorics/KMedianRecovery/Machines/FirstSize.lean",
+      "openai-math:lean/OAI/Geometry/Borsuk/LocalParity/LocalRegular.lean",
+      "openai-math:lean/OAI/Geometry/HeilbronnTriangle/SamplingErrors.lean",
+      "openai-math:lean/OAI/Geometry/PeriodicTiling/SharedSeedRegions.lean",
+      "openai-math:lean/OAI/InformationTheory/PhotonNumber/Functions.lean",
+      "openai-math:lean/OAI/NumberTheory/Ostmann/SchwartzCutoff.lean",
+      "openai-math:lean/OAI/Probability/FreeIsing/Martingales/PredictableMeshApproximation.lean",
+      "openai-math:lean/OAI/Probability/InvariantIsing/Haar/ProbabilityMedian.lean",
+      "openai-math:lean/OAI/Probability/SpanningForest/CylinderLimitMeasure.lean",
+      "openai-math:lean/OAI/RepresentationTheory/VertexAlgebra/FiniteSums.lean",
+      "openai-navierstokes:NavierStokes/CauchyRestriction.lean",
+      "openai-navierstokes:NavierStokes/GraphCalculus.lean"
+    ]
+  },
+  "ollama_resident_before": {},
+  "plan_sha256": "47914b30eb6e9e1d9d5d98f164f37e4c6d158fd65a6fc5b78c20fecf7b31a8b8",
+  "pref_acc_last50_non_gating": 0.875,
+  "receipt_sha256": "ad1d5745983cdc7f3d559d7c7caff038ce0e550820f53aaa5bdb5a7ab67325af",
+  "recipe": {
+    "beta": 0.5,
+    "config_id": "c1",
+    "gamma": 0.25,
+    "grad_checkpoint": true,
+    "label_smoothing": 0.05,
+    "lr": 2e-05,
+    "max_len": 512,
+    "max_pairs_per_cluster": 16,
+    "mode": "norm_dpo",
+    "pairing": "all",
+    "scale": "7b",
+    "steps": 400
+  },
+  "schema": "hivemind.jepa_x2.dpo_v4_seed_receipt/1",
+  "seed_k": 3,
+  "split_args": {
+    "min_val_clusters": 18,
+    "val_fraction": 0.02975206611570248
+  },
+  "split_seed": 20261222,
+  "started_utc": "2026-12-23T20:13:33+00:00",
+  "status": "DONE",
+  "train_seed": 20261225,
+  "trainer_elapsed_s": 1249.56,
+  "trainer_receipt_sha256": "d6d243de5c894829888dae99e61177a95030994ba1d659c245dbbc43f22069e6",
+  "wall_s": 1262.7
+}

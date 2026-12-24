@@ -1,0 +1,31 @@
+{
+ "plan": {
+  "subset": "mbpp-rs",
+  "role": "part-B data (R-M)",
+  "source_parquet": "~/.cache/huggingface/hub/datasets--nuprl--MultiPL-E/snapshots/28441b6024e71d4a1c1c0f6bf171c935cd5a43f2/mbpp-rs/test-00000-of-00001.parquet",
+  "source_sha256": "e1a8bad3f3dd05b465ab9545331c30a25a48779bb60a356c84a7954837ae7e4e",
+  "tasks": 354,
+  "samples_per_task": 8,
+  "calls": 2832,
+  "model": "qwen2.5-coder:7b-instruct",
+  "temperature": 0.8,
+  "seed_base": 20261223,
+  "options": {
+   "num_ctx": 2048,
+   "num_predict": 512,
+   "temperature": 0.8
+  },
+  "raw": true,
+  "prompt": "the bare MultiPL-E prompt, raw completion (no chat template)",
+  "estimated_t4_s": 5664,
+  "estimated_t4_h_with_margin": 1.97,
+  "labelling": "CPU, after generation: full MultiPL-E main compiled and run (scripts/rust_humaneval_harness.py style)",
+  "status": "dry-run plan; no call was made"
+ },
+ "calls_done": 2832,
+ "calls_this_session": 2832,
+ "status": "COMPLETE",
+ "seconds_this_session": 5932.2,
+ "samples_sha256": "907b6e70e9c53e8294feaf84b632425492a131a6cba0b99c8e2ec8da42df3f99",
+ "source_parquet": "~/.cache/huggingface/hub/datasets--nuprl--MultiPL-E/snapshots/28441b6024e71d4a1c1c0f6bf171c935cd5a43f2/mbpp-rs/test-00000-of-00001.parquet"
+}

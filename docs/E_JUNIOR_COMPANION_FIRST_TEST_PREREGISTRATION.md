@@ -189,3 +189,55 @@ The owner's decisions below apply to the bio run and to every later run, includi
 * This is information only. That run was registered under the original rule, generated with 512 and used the p060 judge, and its verdict stays **FAIL**.
 
 **Known effect, unchanged by this amendment.** The judge's serving cap of 512 tokens (judge prompt + code) is unchanged. With `num_predict` 2048, longer candidates can now reach a *calibrated* judge. Such a candidate is refused, gets score −∞, is vetoed, and escalates. The receipt counts these under `judge_refusals`.
+
+## Diagnostics D1–D2 (24 Dec 2026, written before the replay; reported only)
+
+Owner request, 24 Dec 2026: « continue avec le diagnostic GWAYA quantique et le juge à 1024 tokens si disponible ».
+
+**Status of everything in this section: reported only.** Both diagnostics are post hoc and use the 80 requests the three runs have already seen. **No verdict, threshold or rule changes.** The three receipts keep their decisions (quantum run 1 FAIL, bio PASS, quantum run 2 PASS). A rule that used the judge on AUDITED candidates, or a serving cap above 512 tokens, would need a **new pre-registration and fresh requests**.
+
+### D1. Why GWAYA rejected a request (CPU, from the sealed receipts; already computed)
+
+A request is *GWAYA-rejected* when its first accepted candidate is not VERIFIED, or when it has no accepted candidate. Each rejected request falls in exactly one class:
+
+* **G0**: no draw passed the visible assert (the GWAYA row is not `accepted`; there is no candidate).
+* **G1**: a draw passed the visible assert, judge A did not return VERIFIED (it returned AUDITED), and that first candidate **passes all hidden asserts**.
+* **G2**: the same, but the first candidate **fails a hidden assert**.
+
+| run | receipt (sha256 of the seal) | GWAYA-rejected | G0 | G1 (correct, only AUDITED) | G2 (wrong, AUDITED) |
+|---|---|---|---|---|---|
+| quantum run 1 (`num_predict` 512) | `e23b0bce…` | 25 | 13 | 7 | 5 |
+| quantum run 2 | `580978ca…` | 23 | 2 | 13 | 8 |
+| bio | `84a61b8b…` | 11 | 0 | 10 | 1 |
+
+In bio and in quantum run 2, every judge veto (3 + 3) was the 512-token serving cap (`judge_refusals`), not a score.
+Most rejected requests of run 2 and bio therefore had a correct first candidate that judge A could not confirm by agreement. D1 does not say why agreement failed; the AUDITED reasons are in the receipts.
+
+### D2. Judge replay with the cap at the scorer's 1024 tokens (one GPU run, `scripts/junior_judge_replay.py`)
+
+**Question.** On the candidates of the three runs, does the DPO v4 judge's score separate hidden-correct from hidden-wrong first candidates, including the AUDITED ones it never saw and the ones over 512 tokens it refused?
+
+**Candidate set (fixed by the receipts).** For each receipt, every request whose GWAYA row is `accepted`: its `code`, the first visible-passing candidate. 27 (quantum run 1), 38 (quantum run 2) and 40 (bio) candidates, 105 in all. Each keeps its GWAYA status and reason, its hidden verdict, and how the run handled it (junior / judge_veto / gwaya_rejected). The script stops if a receipt's file sha256 or seal, the request-set sha256 or a count differs. 25 candidates of run 1 and run 2 are the same text: they are scored twice, which checks that the score is reproducible.
+
+**Scoring.** The judge of the request's domain (the adapters of measurement run `20261223T161119`, files re-hashed), the judge prompt the runner used (`judge_prompt`), and **no serving cap** (`serve_cap=False`). Anything up to the scorer's 1024 tokens is scored; a longer candidate is refused and counts as not kept; nothing is truncated. Before any candidate, one synthetic probe of 960–1024 tokens per adapter is scored, and free VRAM is recorded before and after the load, during the probes and during scoring. The T4 measurement's "1024" probe had 1,112 tokens and was refused, so VRAM near 1,000 tokens has never been measured.
+
+**Limit, stated before the run.** No inner-validation item is longer than 512 tokens (quantum: 126 items, at most 474 tokens; bio: 88 items, at most 254). The thresholds were fitted on those items only. **A score of a candidate over 512 tokens is an extrapolation in length**, and so is any comparison of such a score with a threshold.
+
+**Three analyses** (pure function of the sealed receipt, `--analyze`; `wrong` = fails the hidden verdict, the original false-accept definition; the CORRECTABLE class of Amendment 4 is not computed for candidates the runs did not hand out):
+
+* **(a) Too-long candidates** (512 < tokens ≤ 1024) of bio and of quantum run 2: score, the threshold the run used (bio p070 −5.620, quantum p080 −3.058), kept or vetoed on score, hidden verdict. The same list is printed for quantum run 1 (p060 −5.256).
+* **(b) Per run, among AUDITED candidates and separately among VERIFIED ones:** number correct and wrong; AUROC of the judge score, hidden-correct against hidden-wrong, exact, flagged "too few" when a class has fewer than 5 scored items; and for each calibrated threshold of the domain (quantum p060 −5.256, p070 −4.153, p080 −3.058; bio p060 −6.748, p070 −5.620; bio p080 is UNCALIBRATED) the number of correct and of wrong candidates kept.
+* **(c) What-if table per run,** next to the run's real figures (junior answers, correct, wrong, wrong rate with its Wilson 95 % interval), at the run's own threshold and serve cap 1024:
+  * `cap1024_verified_only`: VERIFIED and judge score ≥ threshold. This is the run's rule with only the cap raised.
+  * `cap1024_judge_on_verified_and_audited`: VERIFIED or AUDITED, and judge score ≥ threshold.
+  * `verified_alone_or_audited_judged`: VERIFIED without the judge, or AUDITED and judge score ≥ threshold.
+
+  The same three rows are also printed for the domain's other thresholds, marked as not the run's.
+
+Also reported: whether the replay reproduces what each run did (every junior answer scored at or above the run's threshold with at most 512 tokens; the six length refusals with the same token counts), and the largest score difference between the 25 duplicated candidates.
+
+**Reading rules, fixed now.** These are small samples: 12, 21 and 11 AUDITED candidates, with 5, 8 and 1 wrong ones. An AUROC with a class under 5 items is not interpreted. Run 1 and run 2 share requests and 25 candidates, so they are not independent. The candidates are stdlib Python and the judges were trained on library-style code (§3). Nothing here can show that a new rule is safe; at most it says whether one is worth pre-registering.
+
+**GPU conduct.** Both T4 leases, as the first-test runner takes them. The run never starts (exit 75, nothing written) if a lease is held by someone else, if an Ollama model it did not load is resident (never evicted), if free VRAM is under 9,000 MiB of need plus the 4,300 MiB floor, or if under 10 GB of RAM is available. Free VRAM is polled four times a second; a reading under the floor kills the judge process at once and the receipt is sealed ABORTED. Two extra guards stop earlier: 3,000 MiB of headroom above the floor before the first probe, 1,000 MiB before each candidate. Every score is appended to a checkpoint, so an interrupted run (hard stop, lease lost) resumes without rescoring. The judge is unloaded and the leases released in a `finally`. Hard stop: start + 45 min. Expected GPU time: about 10 to 12 minutes, of which about 7 are the load.
+
+**Serving option, not used by any run so far.** `scripts/junior_companion_first_test.py --judge-serve-cap N` (512 to 1024, default 512, recorded in the receipt) lets a later, separately pre-registered run serve candidates over 512 tokens. The default and every rule are unchanged.

@@ -284,7 +284,7 @@ def test_real_run_that_never_started_writes_no_receipt_and_exits_75(tmp_path, mo
             return None
 
     monkeypatch.setattr(ft.jb, "GwayaRunner", GW)
-    monkeypatch.setattr(ft.jb, "JudgeProcess", lambda adapters: None)
+    monkeypatch.setattr(ft.jb, "JudgeProcess", lambda adapters, **kw: seen.update(judge_kw=kw))
     monkeypatch.setattr(ft.jb, "RealBackend", lambda **kw: type("B", (), {"judge_refusals": []})())
 
     def fake_run(tasks, backend, cals, hidden_fn, hard_stop=None, split_fn=None):
@@ -296,6 +296,76 @@ def test_real_run_that_never_started_writes_no_receipt_and_exits_75(tmp_path, mo
                   str(tmp_path), "--measure-receipt", str(tmp_path / "m.json"), "--receipt", str(tmp_path / "r.json")])
     assert rc == 75 and not (tmp_path / "r.json").exists()
     assert seen["num_predict"] == 2048 and seen["cals"]["bio"].threshold == -3.0
+    assert seen["judge_kw"] == {"serve_max_tokens": 512}  # the default serving cap is unchanged
+
+
+def _real_run_inputs(tmp_path):
+    meas = ft.seal({"status": "COMPLETE", "judges": {"quantum": {"adapter_dir": "q"}, "bio": {"adapter_dir": "b"}}})
+    (tmp_path / "m.json").write_text(json.dumps(meas))
+    for d, tag in (("quantum", "p080"), ("bio", "p070")):
+        rec = ft.seal({"source": "inner_val", "status": "CALIBRATED",
+                       "calibration": {"threshold": -3.0, "target_precision": 0.8, "achieved_precision": 0.8, "n_items": 1,
+                                       "n_clusters": 1, "n_accepted": 1, "items_sha256": "x"}})
+        (tmp_path / f"junior_judge_calibration_{d}_{tag}.json").write_text(json.dumps(rec))
+    return ["--domain", "bio", "--owner-t4-go", "--hard-stop-utc", "2099-01-01T00:00:00+00:00", "--calibration-dir", str(tmp_path),
+            "--measure-receipt", str(tmp_path / "m.json")]
+
+
+@pytest.mark.parametrize("cap", [None, 512, 768, 1024])
+def test_judge_serve_cap_is_passed_to_the_judge_and_recorded_in_the_receipt(tmp_path, monkeypatch, cap):
+    args, seen = _real_run_inputs(tmp_path), {}
+
+    class GW:
+        def __init__(self, ollama, num_predict):
+            self.rows = {"jb_x": {"accepted": True}}
+
+        def hidden(self, i):
+            return None
+
+        def assert_split(self, t):
+            return None
+
+        def length_stops(self, ids):
+            return {"calls": 0}
+
+    from hivemind.jepa import junior_companion_backends as jb_real
+
+    real_judge = jb_real.JudgeProcess
+    monkeypatch.setattr(ft.jb, "GwayaRunner", GW)
+    monkeypatch.setattr(ft.jb, "JudgeProcess", lambda adapters, **kw: seen.update(kw=kw) or real_judge(adapters, popen=None, **kw))
+    monkeypatch.setattr(ft.jb, "RealBackend", lambda **kw: seen.update(judge=kw["judge"]) or type("B", (), {"judge_refusals": []})())
+    monkeypatch.setattr(ft.jb, "router_domains", lambda prompts: [])
+    monkeypatch.setattr(ft, "run", lambda *a, **k: {"batches": [{"first": 0, "gpu_error": None}], "metrics": {"decision": "PASS"},
+                                                    "outcomes": [], "complete": True})
+    out = tmp_path / "r.json"
+    assert ft.main([*args, "--receipt", str(out), *([] if cap is None else ["--judge-serve-cap", str(cap)])]) == 0
+    want = 512 if cap is None else cap
+    rec = json.loads(out.read_text())
+    assert rec["judge_serve_cap"] == want and ft.seal(rec)["receipt_sha256"] == rec["receipt_sha256"]
+    assert seen["kw"] == {"serve_max_tokens": want} and seen["judge"].serve_max_tokens == want
+    # the cap reaches the worker request; without the serving cap (replay) nothing but the scorer's own 1024 applies
+    sent = []
+    monkeypatch.setattr(seen["judge"], "request", lambda payload, timeout_s=120.0: sent.append(payload) or {"ok": True})
+    seen["judge"].score("p", "c", "bio")
+    seen["judge"].score("p", "c", "bio", serve_cap=False)
+    assert [s["cap_tokens"] for s in sent] == [want, None] and seen["judge"].max_len == 1024
+
+
+@pytest.mark.parametrize("bad", ["511", "1025", "0", "abc"])
+def test_judge_serve_cap_outside_512_to_1024_is_rejected(tmp_path, bad, capsys):
+    with pytest.raises(SystemExit) as exc:
+        ft.main(["--dry-run", "--judge-serve-cap", bad])
+    assert exc.value.code == 2 and "--judge-serve-cap" in capsys.readouterr().err
+    assert ft.serve_cap("512") == 512 and ft.serve_cap("1024") == 1024
+
+
+def test_dry_run_reports_the_serve_cap_and_defaults_are_unchanged(capsys):
+    from hivemind.jepa import junior_companion_backends as jb_real
+
+    assert jb_real.SERVE_MAX_TOKENS == 512 and jb_real.SCORER_MAX_LEN == 1024
+    assert jb_real.JudgeProcess({"bio": "b"}).serve_max_tokens == 512
+    assert ft.main(["--dry-run", "--domain", "bio"]) == 0
+    assert json.loads(capsys.readouterr().out)["judge_serve_cap"] == 512
 
 
 def test_reference_subprocess_codec_round_trips_exactly():

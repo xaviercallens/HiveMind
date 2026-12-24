@@ -1,0 +1,41 @@
+{
+  "adapters": {
+    "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/dpo_v4_20261223/bio/seed1/jepa_bio_norm_dpo_7b_adapter": {
+      "adapter_sha256": {
+        "adapter_config.json": "d6f41ee02918e6728b7d4be76c487224dbba44cc532c427c44cf4a5061ab13ec",
+        "adapter_model.safetensors": "1c9277744638e41df84987a5da9081e35d115d48c78db70e37697061be206099"
+      },
+      "base_model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+      "path": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/dpo_v4_20261223/bio/seed1/jepa_bio_norm_dpo_7b_adapter",
+      "promotable": true,
+      "receipt": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/dpo_v4_20261223/bio/heldout/seed1_heldout_receipt.json",
+      "receipt_file_sha256": "92ef1695bb3d441e635909aa933a9ad413f91c710ee6ff43f0fc587c9f22e2eb",
+      "verdict": "MET"
+    },
+    "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/dpo_v4_20261223/bio/seed2/jepa_bio_norm_dpo_7b_adapter": {
+      "adapter_sha256": {
+        "adapter_config.json": "bf9df9bb0393b099bed5d4a42c68f44cab7a8566c3d78548e8c360d1adec5065",
+        "adapter_model.safetensors": "87a21738d8d0980ae67626f3067dee2c2e63348ceffe62f1903d43deaff597fa"
+      },
+      "base_model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+      "path": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/dpo_v4_20261223/bio/seed2/jepa_bio_norm_dpo_7b_adapter",
+      "promotable": true,
+      "receipt": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/dpo_v4_20261223/bio/heldout/seed2_heldout_receipt.json",
+      "receipt_file_sha256": "40e5303d34cbb6d86250d0b8e5c5ec6cfccdc3f79ec383ea3698d589bcc745c3",
+      "verdict": "MET"
+    },
+    "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/dpo_v4_20261223/bio/seed3/jepa_bio_norm_dpo_7b_adapter": {
+      "adapter_sha256": {
+        "adapter_config.json": "d6f41ee02918e6728b7d4be76c487224dbba44cc532c427c44cf4a5061ab13ec",
+        "adapter_model.safetensors": "f68e5d9ed77426cd253d1e524bbdd81974fdfb740fdc902f5a4d7bdd9af5ce8d"
+      },
+      "base_model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+      "path": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/dpo_v4_20261223/bio/seed3/jepa_bio_norm_dpo_7b_adapter",
+      "promotable": true,
+      "receipt": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/dpo_v4_20261223/bio/heldout/seed3_heldout_receipt.json",
+      "receipt_file_sha256": "0096e1bdcf6408e7f844962d9439d1619721e32e48076f5ad8a2b85b91c6b73d",
+      "verdict": "MET"
+    }
+  },
+  "schema": "hivemind.jepa_x2.adapter_registry/1"
+}

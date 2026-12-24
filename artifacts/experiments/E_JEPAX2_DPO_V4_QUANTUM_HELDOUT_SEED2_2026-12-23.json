@@ -1,0 +1,1873 @@
+{
+  "adapter_dir": "/mnt/disks/disk-socrateai-local-1/hivemind_lean4_jepa/dpo_v4_20261223/quantum/seed2/jepa_quantum_norm_dpo_7b_adapter",
+  "adapter_sha256": {
+    "adapter_config.json": "661b8772f208ac86c7684518385b7cfeabc783767d73f652c37e00d3c9979cd9",
+    "adapter_model.safetensors": "7fcd0551ca9543b2b2d81e84ea806de195eb7fbf559f15933be7f122c9f10f60"
+  },
+  "base_model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+  "clusters": [
+    "q1_qc_cat_lifetime_to_pauli_px_r5",
+    "q1_qc_cpw_inplane_dipole_sign_change",
+    "q1_qc_delayed_mbu_merged_phaseup_table",
+    "q1_qc_underflow_xor_decomposition_r5",
+    "q1_qiskit_coherent_teleportation_ptrace_r3",
+    "q1_qiskit_rzz_ising_gadget_r1",
+    "q1_qiskit_star4_cluster_stabilizers_r5",
+    "q1_stim_entanglement_swapping_r6",
+    "q_test_bell_psi_minus",
+    "q_test_grover_2q_11",
+    "q_test_phase_kickback_bernstein_vazirani",
+    "q_test_qutip_cptp_depolarizing",
+    "q_test_qutip_heisenberg_triplet_singlet",
+    "q_test_rx_from_h_rz_h",
+    "q_test_stim_rep3_syndrome",
+    "q_test_triangular_lattice_density",
+    "q_train_qft2_circuit",
+    "q_train_stim_3q_bitflip_syndrome",
+    "q_train_swap_from_cx",
+    "qb2_test_amp_damping_channel",
+    "qb2_test_bitflip_syndrome",
+    "qb2_test_concurrence_2q",
+    "qb2_test_depolarizing_channel",
+    "qb2_test_grover_diffusion",
+    "qb2_test_is_unitary",
+    "qb2_test_qft_matrix",
+    "qb2_test_toffoli_matrix",
+    "qb2_test_trace_distance",
+    "qb2_test_vn_entropy_bits",
+    "qb2_test_zz_expectation",
+    "qb2_val_bell_psi_minus",
+    "qb2_val_bell_psi_plus",
+    "qb2_val_bloch_vector",
+    "qb2_val_density_purity",
+    "qb2_val_partial_trace_b",
+    "qb2_val_pauli_commutator",
+    "qb2_val_pure_fidelity",
+    "qb2_val_rx_gate",
+    "qb2_val_ry_gate",
+    "qb2_val_rz_gate",
+    "qb2_val_t_gate_order",
+    "qb2_val_w_state_3q",
+    "w3_qiskit2_floor_zne_guard_r4",
+    "w3_rydberg_dressing_non_cm_witness",
+    "w3_rydberg_strang_2atom_step_r10",
+    "w4_h8_3lrp_chase_cat_llr_r5",
+    "w4_lindblad_dark_state_annihilator",
+    "w4_stim_biased_cat_phase_repetition"
+  ],
+  "delta_vs_base": {
+    "baseline_auroc": 0.600588,
+    "bootstrap_unit": "cluster",
+    "ci_high": 0.148774,
+    "ci_low": 0.023503,
+    "delta_auroc": 0.08303,
+    "n_boot": 10000,
+    "n_clusters": 48,
+    "n_neg": 173,
+    "n_pos": 173,
+    "power_adequate": true,
+    "power_min_required": 12,
+    "power_note": "Power rule met: 48 independent clusters >= 12.",
+    "power_unit": "cluster",
+    "significant_positive": true,
+    "skipped_degenerate_draws": 0,
+    "treatment_auroc": 0.683618,
+    "valid_boot_draws": 10000
+  },
+  "delta_vs_length": {
+    "baseline_auroc": 0.504795,
+    "bootstrap_unit": "cluster",
+    "ci_high": 0.250842,
+    "ci_low": 0.123112,
+    "delta_auroc": 0.178823,
+    "n_boot": 10000,
+    "n_clusters": 48,
+    "n_neg": 173,
+    "n_pos": 173,
+    "power_adequate": true,
+    "power_min_required": 12,
+    "power_note": "Power rule met: 48 independent clusters >= 12.",
+    "power_unit": "cluster",
+    "significant_positive": true,
+    "skipped_degenerate_draws": 0,
+    "treatment_auroc": 0.683618,
+    "valid_boot_draws": 10000
+  },
+  "domain": "quantum",
+  "dropped_near_duplicates_of_train": 0,
+  "floors": {
+    "clusters": 12,
+    "n": 48,
+    "per_class": 24
+  },
+  "item_scores": [
+    {
+      "adapter": -3.831385374069214,
+      "base": -0.7433757185935974,
+      "key": "91a210feb7577ef54af485d65fb64a2a33d75b8ac30cec57e4d7702cd49e5c9e"
+    },
+    {
+      "adapter": -3.233093023300171,
+      "base": -0.6642307639122009,
+      "key": "1c674f68a1771cc26f5d31c33e73d3fa72e9b293a908b169edd9b7f6e13c3a2d"
+    },
+    {
+      "adapter": -3.813312530517578,
+      "base": -0.7443372011184692,
+      "key": "e94845c64af3f170a52645d27f6a69c0427a836c8792147c5924ec044cdc17ff"
+    },
+    {
+      "adapter": -3.6788442134857178,
+      "base": -0.7971510291099548,
+      "key": "121dbe69041cedf55041f1964327b022002804d110d6c217977b2b2f1ad34f9b"
+    },
+    {
+      "adapter": -4.501852035522461,
+      "base": -0.9107716679573059,
+      "key": "faa0243fa1e669b877fb6374f129081628b500eeb9bb8ee7971f56fec8cbcadb"
+    },
+    {
+      "adapter": -4.967255592346191,
+      "base": -1.02132248878479,
+      "key": "db12b595e7611add853178fec9258ab72645afac0404cc9c7df5b73d2dd5feda"
+    },
+    {
+      "adapter": -4.259788513183594,
+      "base": -0.9361481070518494,
+      "key": "0a667cc375f9222e4755986cca2515e75a51d0a7bf45ca59067ea30250713784"
+    },
+    {
+      "adapter": -4.386996269226074,
+      "base": -0.9341038465499878,
+      "key": "d31709e283b45e6abb8f90984e90abd23df18e8f12e914ad0ac1f58fbf2654d7"
+    },
+    {
+      "adapter": -3.653930187225342,
+      "base": -0.8586637377738953,
+      "key": "714dbe9e4bb743f5f9bb4f9f1d6a200fe78b7b25c6a0e6bcf9c5333e43a3efb5"
+    },
+    {
+      "adapter": -4.258955478668213,
+      "base": -0.9301106333732605,
+      "key": "2f17e99427f2320ed377b8c210459d28f16434bf0730d4013e891ef354f947da"
+    },
+    {
+      "adapter": -5.002111911773682,
+      "base": -1.033136248588562,
+      "key": "c37f36438858a8a47e66f1d35f04fb61bd6ea72aa5b3eecf0b2ae2b9bb485924"
+    },
+    {
+      "adapter": -4.2645182609558105,
+      "base": -1.0143738985061646,
+      "key": "c58fba47a94e4a3ef799fe43d4b60123a0b8782ed8378f63ed1ac7cd1e93524b"
+    },
+    {
+      "adapter": -4.28210973739624,
+      "base": -0.9606834650039673,
+      "key": "d45af6b708c03c65c96fd92cc2e56340940bc90c875c50e02acd2a68273341e6"
+    },
+    {
+      "adapter": -4.688961029052734,
+      "base": -0.9964624047279358,
+      "key": "fe64d9557dd74add90bae9c9fa7538d45904752f6335e02fd7f8c5eac0b9f960"
+    },
+    {
+      "adapter": -4.1514892578125,
+      "base": -0.9706923961639404,
+      "key": "195df649eff76d5c9d551f56c2f22c5143edc51cd094c20bb0260cb1c641db89"
+    },
+    {
+      "adapter": -4.918012619018555,
+      "base": -1.0846086740493774,
+      "key": "4063e125dbece230f03d3ecfb39cfa995a1be4612c0b651ef3e58f3ddd1e9a74"
+    },
+    {
+      "adapter": -5.720410346984863,
+      "base": -1.2669718265533447,
+      "key": "1da91747af4fd92ac6f0f21298d78107269117fdf2d8e89a32c485eeee1da58c"
+    },
+    {
+      "adapter": -4.257675647735596,
+      "base": -1.2615835666656494,
+      "key": "ee8fe0bf5072716a7075b3286f71d56a761a7e6c896da4add15adf736ce0c7fa"
+    },
+    {
+      "adapter": -4.284884452819824,
+      "base": -1.2219822406768799,
+      "key": "998b9bb55b679d632cfab8ad76bc382796aeca9b1d5694a189449394ce68a308"
+    },
+    {
+      "adapter": -5.222712993621826,
+      "base": -1.429355263710022,
+      "key": "c0922e9a19d2a21014f96dffa51d67d0b83d4e4afc5e62e5a9029ee03215fb3a"
+    },
+    {
+      "adapter": -5.274975776672363,
+      "base": -1.3994522094726562,
+      "key": "61279c3f1e29e7bb84ca736f7a7cce154f06a9b5aefd7136fdc4b12f9ff93d36"
+    },
+    {
+      "adapter": -4.733463764190674,
+      "base": -1.265254259109497,
+      "key": "36688277783fabf1f0a10bd42b1bbb53af1cc1c709d24c858a7150fa80f1a3d0"
+    },
+    {
+      "adapter": -4.769832134246826,
+      "base": -1.224036693572998,
+      "key": "e47bf496513482abb505432bfb7305e2cd19beb7fb5ba465bdfafdc2023d0170"
+    },
+    {
+      "adapter": -5.0835981369018555,
+      "base": -1.4347831010818481,
+      "key": "87a5123e5729c6c4bc6e0d31aa00616ff19c156a0daa3b712e130e35395ae7f9"
+    },
+    {
+      "adapter": -5.104341506958008,
+      "base": -1.3906021118164062,
+      "key": "1cf71a8646d265c187217aee4f4bece799c0d5a9804c9c418304c60b0e777db0"
+    },
+    {
+      "adapter": -4.6763386726379395,
+      "base": -1.2804597616195679,
+      "key": "319fec505659304f7fc0102a740655e2bf2902ba9507b0c50d4e5ade8cf6af45"
+    },
+    {
+      "adapter": -5.337960243225098,
+      "base": -1.4244641065597534,
+      "key": "7d5d888f47ad5eb6a953937c1efb92ef47817e26f839bb9ac324465651708478"
+    },
+    {
+      "adapter": -7.1994428634643555,
+      "base": -1.6108328104019165,
+      "key": "11ce0e510b3b99038386e3669c56bf15bfbec0e5f2a50e656fd71bb2569a9a3f"
+    },
+    {
+      "adapter": -5.474816799163818,
+      "base": -1.5472445487976074,
+      "key": "acb738f8ed39a36c522b9242f4ab16a6d7f897c718b1d9eafe1d86ec8a68ae1e"
+    },
+    {
+      "adapter": -6.229216575622559,
+      "base": -1.728522539138794,
+      "key": "4754f652c0cbbd46fedbe6e2eadb9eeebfebbbe42167cc69b69840e67f208c44"
+    },
+    {
+      "adapter": -6.037602424621582,
+      "base": -1.5479505062103271,
+      "key": "0975cff97c9edc195074227f56a759811e00d310bb1446301fb394499357082d"
+    },
+    {
+      "adapter": -6.340337753295898,
+      "base": -1.736565113067627,
+      "key": "aef658ea9ebcd9941579de09407ba236aae9372dbe234a03c19d1ba85c80665a"
+    },
+    {
+      "adapter": -4.112514972686768,
+      "base": -1.424325704574585,
+      "key": "448a5065a9bc7d5b4dd8eb98d1b8b5b73baa5c4b001d68a9e6ed2bf476fd916e"
+    },
+    {
+      "adapter": -3.4867568016052246,
+      "base": -1.359538197517395,
+      "key": "63f9e7ba547b2ee2686b24b679d8dcf3caed857133b31c449f00740a2fb9a7b0"
+    },
+    {
+      "adapter": -4.093194961547852,
+      "base": -1.532580852508545,
+      "key": "34d4b4b80aab20d622d7cf038da049125fe05b0fcf3550a189f4874432f09e17"
+    },
+    {
+      "adapter": -3.8141722679138184,
+      "base": -1.4380046129226685,
+      "key": "04d3e07d94c91707eee7e8dffbc263598ff29ec487ccaf5b37649bb270a9de3a"
+    },
+    {
+      "adapter": -4.20640754699707,
+      "base": -1.050904393196106,
+      "key": "8148f45b3e020973a70d9d91a667e7f43d7597f1ad942814f77cd6de34f9c9f6"
+    },
+    {
+      "adapter": -3.0460596084594727,
+      "base": -0.9723097085952759,
+      "key": "e0cc654d1be96356946ff1c4f76f021f3a44ad5a89f922c7eb5e0d8f5c38bdb4"
+    },
+    {
+      "adapter": -4.147387981414795,
+      "base": -1.0835914611816406,
+      "key": "c5b1ad31e52ff2789f660462ccfcbc68f1f54169dbdbfdf9d369c7b4ac86f54c"
+    },
+    {
+      "adapter": -2.9477858543395996,
+      "base": -1.0105905532836914,
+      "key": "9d61db78c61d79c1273fd6377c5110c4509fa2d75d4436cf481f1ab3765dd10c"
+    },
+    {
+      "adapter": -4.025067329406738,
+      "base": -1.1628504991531372,
+      "key": "54aae2b6205de50e8039e6a8ede91af60d7f4820cac4f90bdcca6036c30b5681"
+    },
+    {
+      "adapter": -3.7908518314361572,
+      "base": -1.1945123672485352,
+      "key": "72b8748ab50e75d72eab045279d549e176917536cb3f4b77f12e55e3c816a791"
+    },
+    {
+      "adapter": -3.448855400085449,
+      "base": -1.0514525175094604,
+      "key": "eabe745b3aa9bf501ffc3df1ae038a82c0b7feacf578bb1c03c1c7da365c0029"
+    },
+    {
+      "adapter": -3.289498805999756,
+      "base": -1.0905566215515137,
+      "key": "b31edbba6a73934b9d77e30b5bc4de9e542d4d2e6c2015bed344cb18a11cccd0"
+    },
+    {
+      "adapter": -4.40269136428833,
+      "base": -1.1635818481445312,
+      "key": "a854df9257e4fb439728ae94cc3f1a934962786ea817e4c2615bbef4169d6470"
+    },
+    {
+      "adapter": -3.352872848510742,
+      "base": -1.0991493463516235,
+      "key": "eb61c57c08dcf8574e7a60d7fad78d5aee7c04ce461086fdcfc8885e65ff9f66"
+    },
+    {
+      "adapter": -3.845586061477661,
+      "base": -1.2352995872497559,
+      "key": "8bdb198d69312a3f63d3992a41294c403535bb8d851f27a6687cf1b74defde4a"
+    },
+    {
+      "adapter": -3.655621290206909,
+      "base": -1.1703269481658936,
+      "key": "708aa8dbcd921fdcfed86131f3b6879e7a3a2a7560967c1baf0804fa0b7b8c93"
+    },
+    {
+      "adapter": -3.98811411857605,
+      "base": -0.9339845776557922,
+      "key": "22eddf2aa0ed6c2a74ccd5f2de595b194c3c4705630f86e687a2e0ba7a64357d"
+    },
+    {
+      "adapter": -4.437086582183838,
+      "base": -0.9700896143913269,
+      "key": "d535bf73be2c38b3751949ab1cd546fab69fc5a19bdb02378cbf8e6ec0de9756"
+    },
+    {
+      "adapter": -5.44131326675415,
+      "base": -0.9850678443908691,
+      "key": "75b73c0f0ca60c5967e0b71811bbbb0eaa3ad4dff4b897e234c85d22ed3991a7"
+    },
+    {
+      "adapter": -5.744568347930908,
+      "base": -0.9779670238494873,
+      "key": "75827db93d6394624175a120f3e086026fbe78c275c2471356ec4735972f65b5"
+    },
+    {
+      "adapter": -4.602069854736328,
+      "base": -0.9072352647781372,
+      "key": "d2c3e385ebd79abaee5276975b94fbc335833b5f9e57b0786f89bc01b43fd846"
+    },
+    {
+      "adapter": -5.439863681793213,
+      "base": -0.9412788152694702,
+      "key": "cf67e1bbfd75bac08e7a0d9e0cc148f411c98d06e67fafe7e32bcadb38dcd204"
+    },
+    {
+      "adapter": -3.7484564781188965,
+      "base": -1.0010000467300415,
+      "key": "c867e0e0bc902fae0ab5940c7e756565172138a657056576c11c9b1e0ef0dda0"
+    },
+    {
+      "adapter": -3.7575273513793945,
+      "base": -0.9407374262809753,
+      "key": "93f14264bede321274e321979883a51ceb3ff3433852da7f854eb42f17cef5f9"
+    },
+    {
+      "adapter": -4.801826000213623,
+      "base": -1.0520740747451782,
+      "key": "9b865c62d9f4b6ddf0c834257f86e5fae76b7b6550f3c745ec90886b66eb5ca0"
+    },
+    {
+      "adapter": -4.077523708343506,
+      "base": -0.9724560976028442,
+      "key": "32cb7b43d95eda1b8dd0cb71d24fe37da9d6b6e49416d62b009abe28feb56c9c"
+    },
+    {
+      "adapter": -10.328786849975586,
+      "base": -0.6954171061515808,
+      "key": "f03cbecb75ce3a88dd1e4e690818811cf513e723359daad78cf3fa54ec42bfca"
+    },
+    {
+      "adapter": -8.3438138961792,
+      "base": -0.5927771925926208,
+      "key": "2c12674917f4297002aaa4e9a6d736eb655097e4d7b9193c1f18b143e1ab5d71"
+    },
+    {
+      "adapter": -9.930727005004883,
+      "base": -0.685127854347229,
+      "key": "c4d7b64d4ee68cbbb6c562ecedde1a7c1eb5a8b351d333d093f2cd4be3dd7219"
+    },
+    {
+      "adapter": -14.944258689880371,
+      "base": -0.701927125453949,
+      "key": "4c510fc1bc529c2ecb8f18e72838ceddf0527cf800fa18607aa3cdae4c8d7b44"
+    },
+    {
+      "adapter": -7.331787109375,
+      "base": -0.6352406740188599,
+      "key": "b4a079152e1e39b5235bfbcff7ae080cf2ec6cc7aaee1232e17c9513bb08c537"
+    },
+    {
+      "adapter": -10.073216438293457,
+      "base": -0.7011072039604187,
+      "key": "c1879809f62669114e8fef1ca08ee42fd7faa685a7aee4602893b25c9f0c85b4"
+    },
+    {
+      "adapter": -8.302750587463379,
+      "base": -0.604684054851532,
+      "key": "81759ec67fc68814f02f4506c5e6856b81f45223f2a361352d9bc2ac032620ae"
+    },
+    {
+      "adapter": -14.910063743591309,
+      "base": -0.7139914035797119,
+      "key": "802a4a2c0d6a3b35ba58a44a4f897b9140e3f40fd57d94847fb7972aff9edf81"
+    },
+    {
+      "adapter": -8.708913803100586,
+      "base": -1.0950313806533813,
+      "key": "39d50c1ca4179c3febf136a07c210bc3b5cefe478ca5439cca70b2fb84cb6532"
+    },
+    {
+      "adapter": -5.144125461578369,
+      "base": -0.900427520275116,
+      "key": "8e6ae120400ba186a00054bf66f0d79027af7974d0e4518bbca06411d7124fb3"
+    },
+    {
+      "adapter": -6.015843391418457,
+      "base": -1.1256272792816162,
+      "key": "e9842e709e88d4027c44a254d02d796bac8efcb7fbcb256601bc35d65b406c74"
+    },
+    {
+      "adapter": -9.60422420501709,
+      "base": -1.0802415609359741,
+      "key": "b489c2a29a8288195b1d4bd193cce4f4ee9dc96de9d562a46ac1a6923c798163"
+    },
+    {
+      "adapter": -5.616331577301025,
+      "base": -0.8758806586265564,
+      "key": "6ccaa6165e6775ddcd3eeb02d514f5a99c74722030e5fd20cf8b5a22d1a25215"
+    },
+    {
+      "adapter": -6.06657600402832,
+      "base": -0.8634562492370605,
+      "key": "d3315c71f586dc84da22b07c5daf25d01338f5eb96bb6fd57ce9470a263b021f"
+    },
+    {
+      "adapter": -6.131708145141602,
+      "base": -1.1263267993927002,
+      "key": "01d1cc127564bee0ae34078053351279339f4cc3c065ab04024b93f9b724a6d7"
+    },
+    {
+      "adapter": -6.211213111877441,
+      "base": -0.9847953915596008,
+      "key": "686dd0662ab360d1cd33b068173c4cc7bc11390bb3b0a602deca7ef36bf90154"
+    },
+    {
+      "adapter": -9.743614196777344,
+      "base": -1.3934440612792969,
+      "key": "349a7cc2d43f447a3285a8b1cc09c383b107ada1c831ecfd0a69c0e25a63a77b"
+    },
+    {
+      "adapter": -3.9206840991973877,
+      "base": -1.1721737384796143,
+      "key": "8aff8eba3f470f1e788a7c27631effa999e41c51cd4c2421fd56a366b1dacded"
+    },
+    {
+      "adapter": -10.70069408416748,
+      "base": -1.1137409210205078,
+      "key": "c4ea688af55cb45a49c38776f03bb087e64ac04208db2bd53635770891a445ac"
+    },
+    {
+      "adapter": -3.293647527694702,
+      "base": -0.8978880643844604,
+      "key": "e440549482c55278844a2dd0c84342976756aacd24339d2bce08d6947ebe22c0"
+    },
+    {
+      "adapter": -3.2455921173095703,
+      "base": -0.8882338404655457,
+      "key": "b117af4fa50bfdbc41dbf8ebac6b1ba29cfde6109f9fe02bab6e7f86e01bc937"
+    },
+    {
+      "adapter": -11.377683639526367,
+      "base": -1.1504591703414917,
+      "key": "68c3e698258dddea38225189ef3793310d322d2a78a753a64ef8ae46d50f0b85"
+    },
+    {
+      "adapter": -4.129128456115723,
+      "base": -1.1924176216125488,
+      "key": "49b80b8fae6edb70dae90e12e7d5c43407ea392c873016ef5f45941fdcec9017"
+    },
+    {
+      "adapter": -10.410964012145996,
+      "base": -1.4113174676895142,
+      "key": "a81300f11e9b9c708fa2b089592d97cb3ee2894bd955a8764ca63261d8db0187"
+    },
+    {
+      "adapter": -12.240979194641113,
+      "base": -0.6074694991111755,
+      "key": "69a28c5b9addf05d5dc0d28b1b1d5289fa46812e7336c59291d5839bac18b3ae"
+    },
+    {
+      "adapter": -14.091730117797852,
+      "base": -0.7720807194709778,
+      "key": "a98cfc124f3b213bd04ebe17cb7a01070e093e2984769668c9ecd79535e5738d"
+    },
+    {
+      "adapter": -14.379181861877441,
+      "base": -0.7216970920562744,
+      "key": "2e94a966a63b68628b95f3040a701a900bef3bc9d4ba38765c4aadb8f5783b60"
+    },
+    {
+      "adapter": -17.010114669799805,
+      "base": -0.8097022175788879,
+      "key": "4136e01e9d1af2927315e7474bda2cc608b56b76e4a17969cd369c48a73928fa"
+    },
+    {
+      "adapter": -14.614402770996094,
+      "base": -0.8058169484138489,
+      "key": "0276abfbcd5934d42131dbcf83baec092aab23a9f6f5988e2f90a22e0fbf2b09"
+    },
+    {
+      "adapter": -15.866884231567383,
+      "base": -0.8220579624176025,
+      "key": "55c05e70bd9335795f9dd89ef891db89194230556abc7a4a9a9a47f1b01e89cc"
+    },
+    {
+      "adapter": -17.436920166015625,
+      "base": -0.8538268804550171,
+      "key": "b6f8e3be9db3d67d5f246a4910b10454e227968f30258bb7053c594adc5ecc20"
+    },
+    {
+      "adapter": -14.702635765075684,
+      "base": -0.7645927667617798,
+      "key": "591db9be7e956be987e897b2fd95f3b332f7226e0005d6af5cb2bf18c7c8fb4e"
+    },
+    {
+      "adapter": -17.343494415283203,
+      "base": -0.8528054356575012,
+      "key": "59edf2539770fb5f82a521172871cdf2208974cd10613bae16e61f665fe4e713"
+    },
+    {
+      "adapter": -15.939453125,
+      "base": -0.7798017263412476,
+      "key": "c9711715b934cf3b8cf12096bf67b4ac68f23f7e1960e427d4825bd7d1230c8b"
+    },
+    {
+      "adapter": -6.498894691467285,
+      "base": -0.7712393403053284,
+      "key": "9460bb700cbe37496f998cc2f6848d0df25ccd46551eb5fb444b96b867eae161"
+    },
+    {
+      "adapter": -5.229229927062988,
+      "base": -0.9131087064743042,
+      "key": "70f68821bf085cec69937b820d8f1c03aee3dbacb51744934bb7a311238fc556"
+    },
+    {
+      "adapter": -6.163334369659424,
+      "base": -0.5915542840957642,
+      "key": "d75b04dea33fab4d930896fa7506f50929c8647854a0f9a29de1e84ea0da013b"
+    },
+    {
+      "adapter": -5.670688152313232,
+      "base": -0.40167152881622314,
+      "key": "61b3164e5671d9a1c64d7b5678ae59450849f8469ed43520d5a019198b28c910"
+    },
+    {
+      "adapter": -5.8556342124938965,
+      "base": -0.39951983094215393,
+      "key": "866f8abfe5ab3c27bb5e607b7c1040628f5d8a149be791a610b4914d3b206cdb"
+    },
+    {
+      "adapter": -9.705180168151855,
+      "base": -0.5726561546325684,
+      "key": "398544b96cf29d6c235092b23a178042b35ce4f713964baf741d5e8b6b8dab41"
+    },
+    {
+      "adapter": -6.612985610961914,
+      "base": -0.687301754951477,
+      "key": "270f12320774fe46579f921a4431770ca70ce9f330cc627017a97248ed6d9b5a"
+    },
+    {
+      "adapter": -5.87330436706543,
+      "base": -0.49040794372558594,
+      "key": "64236a44501d8d77257641f0fee5558aa064801499b593239e81da05d7376a3e"
+    },
+    {
+      "adapter": -6.042629718780518,
+      "base": -0.695149302482605,
+      "key": "a636223a5fa8841e257dd0e5607de88472c53f6776d59eee963633621b018aa6"
+    },
+    {
+      "adapter": -5.521728038787842,
+      "base": -0.608847975730896,
+      "key": "fc24a9b60b5cb04aeb8c63ed9134422f596c9572b7b575354c774163456f3c4a"
+    },
+    {
+      "adapter": -3.312150478363037,
+      "base": -0.7893053889274597,
+      "key": "fd5cc11dceed8df53cd993e7ee84217395cc9a2b66c07ac51565ab278d844716"
+    },
+    {
+      "adapter": -3.2301437854766846,
+      "base": -0.7802813649177551,
+      "key": "0e0fb1a6cb3ef02e4815e12e7d2c5de67d3b62293b50bbdfbd5e595b5755aaf8"
+    },
+    {
+      "adapter": -3.019890069961548,
+      "base": -0.7301290035247803,
+      "key": "80a6ff02e1b970b184d0501a5b52e45241d62aa418bdd1e6df24f7f4beebbc32"
+    },
+    {
+      "adapter": -7.876370429992676,
+      "base": -0.7234610915184021,
+      "key": "851aa3790b26e083b013c9e9c58ca3322cda3e923131954c9eb2caefa0ad3a4d"
+    },
+    {
+      "adapter": -6.292118072509766,
+      "base": -0.765022873878479,
+      "key": "8751d6df65c11d3052116abdca1de4d0b3beda61d993f24152f25e4d5658635b"
+    },
+    {
+      "adapter": -2.4818408489227295,
+      "base": -0.5835017561912537,
+      "key": "9a23bd594970adbd8ef0cbe05e6f3c8c1c7139682a586944b9bbaf47f9696405"
+    },
+    {
+      "adapter": -3.939849853515625,
+      "base": -0.7161884903907776,
+      "key": "3b5cba369eb778a56af0bbf9a6271106eb1550a6c711d542e09d1aa00e57e9ff"
+    },
+    {
+      "adapter": -4.73288106918335,
+      "base": -0.7654885649681091,
+      "key": "b52564b7fda714dc8820a2052936346e59ef1b34dbc3010a1581fb8ea9a94190"
+    },
+    {
+      "adapter": -3.954603433609009,
+      "base": -0.7018089294433594,
+      "key": "ebad3e3ddcbcc3a9c042a9ef41b8ad194829d368cda50e22d39b736c0bf75bf3"
+    },
+    {
+      "adapter": -3.73927640914917,
+      "base": -0.5810160636901855,
+      "key": "6e3219de0c81aa096e417e0a7ff129c17f56694a8b88db9f87a7a99fb3961062"
+    },
+    {
+      "adapter": -5.029678821563721,
+      "base": -0.6657164096832275,
+      "key": "38906cc05d24bc368ef1417276dcbb3fc0586abe52b4003244925c9cabdcc53e"
+    },
+    {
+      "adapter": -4.876944065093994,
+      "base": -0.6256847977638245,
+      "key": "836150483e39266ed381cf295638bfb081c48d7b58f6bc80459d84b8ac39e4cf"
+    },
+    {
+      "adapter": -3.5739710330963135,
+      "base": -0.5235791206359863,
+      "key": "70ea5d7f13be65fb1b2b7158ebba79345ff28c3311c23235fb2cb639f847ac8e"
+    },
+    {
+      "adapter": -3.501915216445923,
+      "base": -0.5509644150733948,
+      "key": "96c5d329886601ee74aa9cf1b80375f9c34caae17e730cd0c463e0151809840f"
+    },
+    {
+      "adapter": -4.436756134033203,
+      "base": -0.6153698563575745,
+      "key": "d3ef27aeccc6616e479022aa5be4233278525cfb8320b2d2090b2690bf56d9f8"
+    },
+    {
+      "adapter": -7.0536603927612305,
+      "base": -0.6117254495620728,
+      "key": "1ce47a3c64c0e187f607a998cc1e3b60de5aee546bb7a29f3d5051cb625eadfe"
+    },
+    {
+      "adapter": -7.172712326049805,
+      "base": -0.7543113827705383,
+      "key": "07b25f305b569505d816ca1c5a390793eec7ce48ae58946e445783597fb9b78f"
+    },
+    {
+      "adapter": -4.778079986572266,
+      "base": -0.43779709935188293,
+      "key": "64d675c6198879339352bf666a9b12baddb8a789e8ead1e48129694794a05b73"
+    },
+    {
+      "adapter": -4.687937259674072,
+      "base": -0.43132349848747253,
+      "key": "81554fa2b635061f42e8ae1947e1ffd09a9111902851cb5824105a22c0d483c9"
+    },
+    {
+      "adapter": -8.385886192321777,
+      "base": -0.7848715782165527,
+      "key": "03770f12b961f42d49b480966e42458a3727d275fd29d491e2e3dee5465192c4"
+    },
+    {
+      "adapter": -11.510866165161133,
+      "base": -0.6741598844528198,
+      "key": "045175718c4c0933d4babb84df7159f869658c83b18d425d74f68a76aa1171f7"
+    },
+    {
+      "adapter": -9.85328197479248,
+      "base": -0.6994772553443909,
+      "key": "88142ff6d164427a2b7f8ba0af28091a0b362f890960b6cc3e79136bbbd4f3f7"
+    },
+    {
+      "adapter": -9.126937866210938,
+      "base": -0.5969328880310059,
+      "key": "a6319477f64c502056af92108f03f54a98251ee163f4ad246f4946364b39b42f"
+    },
+    {
+      "adapter": -9.164165496826172,
+      "base": -0.5734953880310059,
+      "key": "8e5db80bb6e5adb564d54444884b4002bed187b880e705ae33cc2e775aa2bf43"
+    },
+    {
+      "adapter": -9.072410583496094,
+      "base": -0.6337059736251831,
+      "key": "82c1da0eba63d37ad7bf7c8d86b4f8c8bf5781f50a3afeb5c176bf5d9ac91ca1"
+    },
+    {
+      "adapter": -11.119686126708984,
+      "base": -0.6778556704521179,
+      "key": "2fcf47f2222b9373849ae4e84f3e9fe505c13408ff1045ef4eb3487f549bbdbf"
+    },
+    {
+      "adapter": -2.7472622394561768,
+      "base": -1.2263000011444092,
+      "key": "cdfc6e4ba871aef98bb3c5aff9507c395d88be2adfd50001ecf03109d0aa4d7b"
+    },
+    {
+      "adapter": -4.306483268737793,
+      "base": -1.4481099843978882,
+      "key": "f5b0f880d7d8e8cb5398ebbe377b8d2047da1c7bd5df73c7c72aae0a3c9ab46c"
+    },
+    {
+      "adapter": -6.228195667266846,
+      "base": -0.7714728713035583,
+      "key": "10277c267c3c236fa0bdecf84f3930ea9c94095ded012c7d9faa9474c359ec29"
+    },
+    {
+      "adapter": -6.641676425933838,
+      "base": -0.7625349760055542,
+      "key": "5598ce69cd8beacc69382004f26bf812bfe3d178ec4321b0cc866765ca3a1aee"
+    },
+    {
+      "adapter": -9.803771018981934,
+      "base": -0.8663781881332397,
+      "key": "a34b9ecf525e8e1deeef5b334ce8f065ea828c957f26350b08d6e1796362a1e6"
+    },
+    {
+      "adapter": -9.392295837402344,
+      "base": -1.0190473794937134,
+      "key": "96f5689d5f16d91ef5f9afa6de57eefc5686658bbe82a00767ecc9e61e412d03"
+    },
+    {
+      "adapter": -6.746815204620361,
+      "base": -0.8857501149177551,
+      "key": "01925417528c27d19d0fa3f5d0d5b94eea13d49063657680d246f1c72013936b"
+    },
+    {
+      "adapter": -8.038408279418945,
+      "base": -1.0207985639572144,
+      "key": "f0e67c831fe102a17f87f494fc025a88c2149516ff0973b7cc508fb87ff3e96d"
+    },
+    {
+      "adapter": -7.4151105880737305,
+      "base": -0.9596644639968872,
+      "key": "613f9f61996cc1af3260665d6a663deee3cbd5a82bd00f4d745fe0ddca9099be"
+    },
+    {
+      "adapter": -6.855122089385986,
+      "base": -0.8986849784851074,
+      "key": "809f910d82cf5f94af4b331738180a43edfbf73a4291a2faa60c67888eb0421c"
+    },
+    {
+      "adapter": -12.214607238769531,
+      "base": -0.9961508512496948,
+      "key": "09beec550cea5a9e441713281ca59af7253e692990ab8df0ddfdbae31be4fe8c"
+    },
+    {
+      "adapter": -9.363394737243652,
+      "base": -0.9052110314369202,
+      "key": "192ce476472dc60d2df4963251dcde2c624117ea9aaad7cd5482d66a3c3f3b3e"
+    },
+    {
+      "adapter": -9.439127922058105,
+      "base": -0.8878322243690491,
+      "key": "de20d5c6fa428550dc612fb6ce33a23c130604d65e9ef02789c434856b80f731"
+    },
+    {
+      "adapter": -9.988676071166992,
+      "base": -0.9673277735710144,
+      "key": "c9ef3533fe660c1e15c53d8aa31fbb23a9cdebe4e52390642b9af007b45869a9"
+    },
+    {
+      "adapter": -10.562719345092773,
+      "base": -0.9506450891494751,
+      "key": "0d3e0f306867a4ef40069f2d23b367d5986444ee143fe5bbdfdbadc68fc0f56b"
+    },
+    {
+      "adapter": -10.64371395111084,
+      "base": -0.9334257245063782,
+      "key": "32da26167f9414de2ca6d2676258b5147aa9843e331446380bf9ec8a8ca0cb59"
+    },
+    {
+      "adapter": -11.070289611816406,
+      "base": -1.001756191253662,
+      "key": "cc6c84f0dabf4af1c98775fd195b8e3ae5ea0abaf9f21b73451022ee957e0f4c"
+    },
+    {
+      "adapter": -9.760900497436523,
+      "base": -1.020440936088562,
+      "key": "9a92d90efb60d9565c1a9cbdf262213ad8cdcdb02f5d70eb3cfee638eab2069a"
+    },
+    {
+      "adapter": -10.765572547912598,
+      "base": -1.0666375160217285,
+      "key": "d34fe122787257444a744c56f94b1d1fde437aaeaab66bfec8ee3d754958b3f5"
+    },
+    {
+      "adapter": -10.544170379638672,
+      "base": -1.1186635494232178,
+      "key": "19a24f3dffca4aa5690ec264fd166038fa4a42d7e18a80ccd1d7e9091c71684a"
+    },
+    {
+      "adapter": -11.10125732421875,
+      "base": -1.1303426027297974,
+      "key": "df3b456edf12df7a06846f31d74d29d1b4f79467f13701e13107f12ae2e45f97"
+    },
+    {
+      "adapter": -13.069113731384277,
+      "base": -1.1855226755142212,
+      "key": "5ace4bee971e4c6bb3b0c7a1dbf2921dcd1ac601ba4a78200f4e94deb6407529"
+    },
+    {
+      "adapter": -10.085548400878906,
+      "base": -1.0832959413528442,
+      "key": "bf55eb0c3dea46f0f5124cc7ee0ca580aa648eff6f929a33aecd99d19f9d700d"
+    },
+    {
+      "adapter": -10.403244972229004,
+      "base": -1.1479610204696655,
+      "key": "5a0ee7858e2ffb75250f366f9fa30badbcbf1089361fa4021621169bff0eb822"
+    },
+    {
+      "adapter": -11.265941619873047,
+      "base": -1.1282991170883179,
+      "key": "c3661a9c7be0c7c2ba5aedecc46b84ca30467164992be8e31d01d7cbb73c5a0a"
+    },
+    {
+      "adapter": -11.726433753967285,
+      "base": -1.1940455436706543,
+      "key": "291d98427894f39335d5d2160870265013170d78b194723ba4625064b0a73452"
+    },
+    {
+      "adapter": -9.17046070098877,
+      "base": -0.6622482538223267,
+      "key": "389b22a12d2dd81c6170dcda58f1925f8a9dddfa766d6762f42b4b0b8eb6f63d"
+    },
+    {
+      "adapter": -2.0529210567474365,
+      "base": -0.34633544087409973,
+      "key": "43247c97ccd6605e6a6b87acb01c2fc183044a5443f68f5630a42a96252a7cf9"
+    },
+    {
+      "adapter": -2.016265869140625,
+      "base": -0.3419841527938843,
+      "key": "e11c26b2a619f118aa33e965dcbe7e0f6fcba30dc4997bcf64b36848b8b7396f"
+    },
+    {
+      "adapter": -7.163639068603516,
+      "base": -0.7361146807670593,
+      "key": "7775c49f4b5d2f0d7cb619f28c1e2692f27e4c4ccb5b889fe012590a877bd49d"
+    },
+    {
+      "adapter": -4.274517059326172,
+      "base": -0.6270134449005127,
+      "key": "3e2510548c7b32c3d33e07cea84502f1970b9f90597b8a5575483923263a3612"
+    },
+    {
+      "adapter": -9.024039268493652,
+      "base": -0.9178077578544617,
+      "key": "1180bb6e28830753871327611458ab96846c4c0c5324cf8c63ed2865b4735f7e"
+    },
+    {
+      "adapter": -3.991168260574341,
+      "base": -0.6062487363815308,
+      "key": "1bc3159c3f652b8913f591c0b311017e80a1e35e776c3872185571aab304fcdf"
+    },
+    {
+      "adapter": -8.073629379272461,
+      "base": -0.965015172958374,
+      "key": "6e7385f5b881aee82bd1c93d2963b4a95ad670736cf474f416b4d26bc73cfca7"
+    },
+    {
+      "adapter": -4.447752475738525,
+      "base": -0.3584586977958679,
+      "key": "ee473dca8e79c965cb42b53b62d4d7a2e712f673bfa41312423f99df3f2be41f"
+    },
+    {
+      "adapter": -5.593691349029541,
+      "base": -0.4287497401237488,
+      "key": "8c092518a11502faf6e74815612a13b6fd16501a05886847ae4e45b148665f57"
+    },
+    {
+      "adapter": -6.224043369293213,
+      "base": -0.47493231296539307,
+      "key": "9fcf2d1322943b4c6cdf0ffdce2eebb4148b6eb4a5bb899a7b24c42d0b6ed540"
+    },
+    {
+      "adapter": -4.613607883453369,
+      "base": -0.36452147364616394,
+      "key": "537e6991b1184306808d7010ae58ca1e1c62f25bb05f76305ff4f87a070db36b"
+    },
+    {
+      "adapter": -5.733182430267334,
+      "base": -0.47758716344833374,
+      "key": "3b0dd780ee435324ce942e4ae8040cac8d2890bae75a542208c35c61e13a04ce"
+    },
+    {
+      "adapter": -9.526880264282227,
+      "base": -0.6273812055587769,
+      "key": "64374bcf829ba0ef345f62cee4d68d749cd6c1316a1c148fed9ee478d458c5b9"
+    },
+    {
+      "adapter": -4.729103088378906,
+      "base": -0.7881523370742798,
+      "key": "7fbaac662c46f982cdd41d7ee30e1aea1b60baa32406981e9a6e36f1498b82db"
+    },
+    {
+      "adapter": -3.584404468536377,
+      "base": -0.6306056976318359,
+      "key": "537cbe5f470aa245b4736f5541cd0aeaecdc99dc1fd2ba365d34e443d82ec5c7"
+    },
+    {
+      "adapter": -3.507462501525879,
+      "base": -0.6890470385551453,
+      "key": "d999bb9daee7feb7f21102ebc67f3f0f42550969b646773eb269120c90d96a73"
+    },
+    {
+      "adapter": -3.9914042949676514,
+      "base": -0.6500133275985718,
+      "key": "34afce5b1f60704708470aee20bd001b547a5e23543c3c06ba07037e0cd622d0"
+    },
+    {
+      "adapter": -3.9844131469726562,
+      "base": -0.8198448419570923,
+      "key": "5881897233ac4dab16d32b14089987989e541b2d60828805db64062d1051349e"
+    },
+    {
+      "adapter": -4.71342658996582,
+      "base": -0.823401153087616,
+      "key": "b096a18d9e59252301563be7aed47e19648cf776d26bf3766753d18527f7862e"
+    },
+    {
+      "adapter": -3.4922029972076416,
+      "base": -1.027980923652649,
+      "key": "1abd47266d55ce02a7d91ea122d251d2aed75b3ed9088bac13cfbb5b08697d78"
+    },
+    {
+      "adapter": -4.406644344329834,
+      "base": -1.140963077545166,
+      "key": "461d01efc6531c00b031e9651fe456630bc054476dbf7f1a0bee23963692d2e6"
+    },
+    {
+      "adapter": -3.685385227203369,
+      "base": -1.0160568952560425,
+      "key": "c1f8a22bcd4e17d0a6ff72b9e43c1c616c2021a5cd797371dc528a8b607fb5ab"
+    },
+    {
+      "adapter": -6.957849979400635,
+      "base": -1.339163899421692,
+      "key": "f14e640ef1a0a0abbceb7cbb8a33bdd29b8986aa7de72e0f4b756949020dc5ab"
+    },
+    {
+      "adapter": -4.527663230895996,
+      "base": -1.2392853498458862,
+      "key": "3a20d86db5aa969beaec203c783c8082a8005b0683d90ce69c990dff66488f44"
+    },
+    {
+      "adapter": -3.8137190341949463,
+      "base": -1.048388957977295,
+      "key": "3f0539b4511a9b073d08fd640f18f1605363c97fe9878168bfc9fcdd9cdf9601"
+    },
+    {
+      "adapter": -4.572446823120117,
+      "base": -1.0074563026428223,
+      "key": "8996ccd174c73d331beb0211decbd18d1c3270b03253ee04d357fecc9ddd4143"
+    },
+    {
+      "adapter": -4.4452385902404785,
+      "base": -1.1123930215835571,
+      "key": "b354e6a39f0f7a513f12d0172391a708d3898c50cbe833c6e05d411ec93faabe"
+    },
+    {
+      "adapter": -4.558493137359619,
+      "base": -1.1606757640838623,
+      "key": "c8f67ca99905fcd5e9f40940e142e0d8efee748bb83af7846644a15cced92d10"
+    },
+    {
+      "adapter": -8.39977741241455,
+      "base": -1.0746983289718628,
+      "key": "27bb38ad4bbcf2ce6dfcba9129220bd98d18820a3a2867f0cb2c9b291a24cf29"
+    },
+    {
+      "adapter": -10.154309272766113,
+      "base": -1.119493007659912,
+      "key": "c8583b627475b2cd2758af4ee9efd69cce112a3d8bf2240dc7d7d9299b1a0a6e"
+    },
+    {
+      "adapter": -4.253264904022217,
+      "base": -0.8830389380455017,
+      "key": "1cd1bb3c46e8a89e0728e1b36bdfc8d22b7724832b8d75ce085e482226eddd68"
+    },
+    {
+      "adapter": -6.5167365074157715,
+      "base": -1.0648322105407715,
+      "key": "2155dea98f78b3df3f3d811b38b22fd85a4b24fd1a3c2b42808b017559fe562f"
+    },
+    {
+      "adapter": -5.800410747528076,
+      "base": -1.1167962551116943,
+      "key": "8b6ffa395eb7a5760933447384aafd99b5f6a7da09df4a0c6a9a6c06ec7a22c8"
+    },
+    {
+      "adapter": -4.453535079956055,
+      "base": -1.1150048971176147,
+      "key": "48448e796da9a8ddee45200c51369947fd530c23b075f74db352416f4df45a40"
+    },
+    {
+      "adapter": -5.010177135467529,
+      "base": -1.1708697080612183,
+      "key": "f2f9259f92d66b3b8a6225fbee1a09a0e6c93bef063e06bc816c9aabcceeb72d"
+    },
+    {
+      "adapter": -4.86984395980835,
+      "base": -1.1553250551223755,
+      "key": "80f970837aec74a8f4fe259f89a8e665bbdcfff4444764cad2c7c9c4db2b532e"
+    },
+    {
+      "adapter": -6.567862510681152,
+      "base": -1.27070951461792,
+      "key": "8ac2b79a3c13cf27a8c53d545ad9404bc65e5cb1fe88f6726cba8962911c7fcc"
+    },
+    {
+      "adapter": -5.121560573577881,
+      "base": -1.0194122791290283,
+      "key": "51cda9794cb11c91bcc0213b793438ee2eb5fdd427e7036ad8e2b931403ed913"
+    },
+    {
+      "adapter": -5.438497066497803,
+      "base": -1.1540725231170654,
+      "key": "ef57aad57109d3792923acfbf5e0f7d2d8f041b584bb79be93979424e1f2175f"
+    },
+    {
+      "adapter": -4.302023887634277,
+      "base": -1.0147992372512817,
+      "key": "fa5bc10082091668a8ddad1b12a68e3e6bd35fb1acf14233885a383898cb4335"
+    },
+    {
+      "adapter": -5.342939376831055,
+      "base": -1.2576923370361328,
+      "key": "26301248e091bb66ca5cd2dbdf7d08ef28dcf98a59758dc32c4ad1622807f38a"
+    },
+    {
+      "adapter": -2.62119722366333,
+      "base": -0.8927043676376343,
+      "key": "77fb8068f614867507bbc8df1b9ef3df76b9303f48730f31d80e758f696cdd95"
+    },
+    {
+      "adapter": -3.0547475814819336,
+      "base": -0.8798632025718689,
+      "key": "3fd7468e72f1deee9781fad12a16225477b6453641e2196f2283039722f045b9"
+    },
+    {
+      "adapter": -2.230548620223999,
+      "base": -0.7769400477409363,
+      "key": "d0403075168d36958c775a5ab811d78c7a5ebc97d849250a88281d8ace243986"
+    },
+    {
+      "adapter": -2.005553960800171,
+      "base": -0.6857518553733826,
+      "key": "33123e561459d6241d59ec04fedad7362ae65e3e454b520a72a9a8a0fc7fe77b"
+    },
+    {
+      "adapter": -3.0350849628448486,
+      "base": -0.845577597618103,
+      "key": "e64690f207e21a1f0eb4a1944d390da49375668798c9cec32874651cde3c6697"
+    },
+    {
+      "adapter": -2.4364969730377197,
+      "base": -0.8351816534996033,
+      "key": "4d010448ab92b9f76fc88b36f0f8a5286d43838012380327ce98b5771af25d4c"
+    },
+    {
+      "adapter": -3.3909013271331787,
+      "base": -0.9009325504302979,
+      "key": "0bdd158f76ac90ccff4e7086ea2865b0ad6f03c7fc30cdad573469eb5de3c56e"
+    },
+    {
+      "adapter": -4.384399890899658,
+      "base": -1.06123948097229,
+      "key": "7b9d724035ec77e046bfee269e56ff316ddd4da3b36e9c84cab009393b626093"
+    },
+    {
+      "adapter": -4.528385162353516,
+      "base": -1.0033077001571655,
+      "key": "8eb48db2e37e1f16f28524ff9d843554310098f2e5dca535ba59d4caf9eed783"
+    },
+    {
+      "adapter": -3.4057626724243164,
+      "base": -0.8342233896255493,
+      "key": "17ef8ebc512ed477ae610fb943bce6feb3f69fe0aa017b7b01e998ca9a1f4588"
+    },
+    {
+      "adapter": -4.323398113250732,
+      "base": -1.0113919973373413,
+      "key": "a5904f7d502dfb4799be60d22294439dddee450000a85ec8c11f59ad23ff7bec"
+    },
+    {
+      "adapter": -4.698520183563232,
+      "base": -0.9753339290618896,
+      "key": "c21200fdad878e9676a8d305f61841ccee0ee5dfd13f70ae4546a4f665371117"
+    },
+    {
+      "adapter": -3.8781323432922363,
+      "base": -0.9693050980567932,
+      "key": "ad2184a9ce423ea4c56a2dfc3eec81a126c1a975f2cffb4b642cdd8aae701520"
+    },
+    {
+      "adapter": -4.9506707191467285,
+      "base": -1.0482146739959717,
+      "key": "cd587b1aa396bd7d1bee1a8d50647dcc874d11559bdb176fdace22f914b43615"
+    },
+    {
+      "adapter": -5.72285270690918,
+      "base": -1.0106401443481445,
+      "key": "6fd31911cfb02fdd593bf5fae5dc849ffe8826bc69f2431420c5b06266863829"
+    },
+    {
+      "adapter": -3.626927137374878,
+      "base": -0.8894189596176147,
+      "key": "acf89d65a3032d20ccd8b11feb4fcffe1a00530e0a68eb31d0e0d9905832993f"
+    },
+    {
+      "adapter": -4.574865341186523,
+      "base": -0.9658550024032593,
+      "key": "d37d716396d28335e46356d7ea598cfe38fa08163ed3ffd0b8ced0ef4095714b"
+    },
+    {
+      "adapter": -4.12105655670166,
+      "base": -1.0843310356140137,
+      "key": "c597262d547e4bebe30b140abb516a1ba6c19e701f71e1196111d79e5d68750b"
+    },
+    {
+      "adapter": -3.2807891368865967,
+      "base": -1.148006558418274,
+      "key": "8d0f96520e6b3d76a67d47709685781536a0bb60f315386e7e51fa7265d15e1a"
+    },
+    {
+      "adapter": -5.1064453125,
+      "base": -1.2404848337173462,
+      "key": "0ab37487d2dfb292005e423f6ed3f67eec29edc864ba84ea1d33b2392fd17061"
+    },
+    {
+      "adapter": -4.019870758056641,
+      "base": -1.234642505645752,
+      "key": "8e0597e4502d0df994e166fa920cd91457c6bf872d920c0b0c286b4911c04c13"
+    },
+    {
+      "adapter": -3.140388011932373,
+      "base": -1.0732338428497314,
+      "key": "a874e9f6b77c9d37900a3668b5ee139881b227b1148304face1aae363d16a0c5"
+    },
+    {
+      "adapter": -4.674540996551514,
+      "base": -1.061163067817688,
+      "key": "d782eaf4729fde293a6550cdb52714f65378251788a460b2e694c60f0bd53da0"
+    },
+    {
+      "adapter": -4.746760368347168,
+      "base": -1.2713239192962646,
+      "key": "82ae54eb11533088475c5adaac8a061e6080e39992e938fff08c0752c5066b08"
+    },
+    {
+      "adapter": -4.683915615081787,
+      "base": -1.137665867805481,
+      "key": "36d7737af6e2485d878a91908eed9b65c65b06cf26787cee33851fd425a004a6"
+    },
+    {
+      "adapter": -4.78170919418335,
+      "base": -1.004618525505066,
+      "key": "d00110652aa8ceafd40b4e8294f2f2f789a2b9b1c1603149f1a7a1470be4490a"
+    },
+    {
+      "adapter": -4.9129228591918945,
+      "base": -1.0437582731246948,
+      "key": "bb2de3d3597f5e3d554b33e15e779deab80fda11a286d05913fbbaff1ea4685e"
+    },
+    {
+      "adapter": -7.686452388763428,
+      "base": -1.230199933052063,
+      "key": "8d989788e8004c00c4a82af7706990eda518e49c5790370c601042fa095d491c"
+    },
+    {
+      "adapter": -7.2195234298706055,
+      "base": -0.8217145800590515,
+      "key": "6fea393e2b06b83c0ffd49c6ee22aa1c35a0ee2004ce90987461132a250d74a3"
+    },
+    {
+      "adapter": -7.1170196533203125,
+      "base": -0.6760945320129395,
+      "key": "71a59c08e882b7f7fe028be40529b6b4c7949ca83f0a358463ab395c12a99ef8"
+    },
+    {
+      "adapter": -9.757621765136719,
+      "base": -0.6724634170532227,
+      "key": "3c69c80cf55b0c348c344fef76b52e9da8b1a9f751c3177770259cc6af177474"
+    },
+    {
+      "adapter": -10.07129192352295,
+      "base": -0.8160713911056519,
+      "key": "a408a8b535ea128a3071a96993a2bf8cade88618ffb0b836e2b6446b46239d69"
+    },
+    {
+      "adapter": -5.629386901855469,
+      "base": -0.8191305994987488,
+      "key": "18fe84349fc05de3f068e5c29adc074f430f79085818d601a745d8b1b0bf4df5"
+    },
+    {
+      "adapter": -11.80394172668457,
+      "base": -0.8262386322021484,
+      "key": "df426f7d90237a7b74cac8b86cb64dfe52b08209c5926cce9b3d6247e2b7a76b"
+    },
+    {
+      "adapter": -7.32570743560791,
+      "base": -0.8616193532943726,
+      "key": "f289ae48780400646f9f297a6cc3532e48f95debca8941adb31b96fe859bb54e"
+    },
+    {
+      "adapter": -5.503104209899902,
+      "base": -0.6906425952911377,
+      "key": "1c594747705250dee63d13111336bea7cf2c5be1dfd7490afe999a1c9d46ee21"
+    },
+    {
+      "adapter": -2.7646028995513916,
+      "base": -0.35761743783950806,
+      "key": "768cbc7f349f3dd3ee3729e8ba5efa9dbe48b2f12eefd75b2bfa89b01bbbd304"
+    },
+    {
+      "adapter": -2.609769344329834,
+      "base": -0.3221929967403412,
+      "key": "048d4f4f089ce0ba4c5d1ce4223cac6694b6b26f7059a8d8aac27c340d2dee73"
+    },
+    {
+      "adapter": -2.6742165088653564,
+      "base": -0.38447222113609314,
+      "key": "d5d31b1aa4db992cf31b751b452277cd33b53cf38707867fd604c91558677eb4"
+    },
+    {
+      "adapter": -7.3651838302612305,
+      "base": -0.5068373084068298,
+      "key": "936de150c1a952c5c26dfc9aad30ef29f1a74725fedd064329b3bc53b7a7ca99"
+    },
+    {
+      "adapter": -3.265503406524658,
+      "base": -1.2310718297958374,
+      "key": "4db68ddde58b72b57cce40ee5cbff32d9a32fe029f081bb6865fdc9958aa4fa8"
+    },
+    {
+      "adapter": -4.660592079162598,
+      "base": -1.6647961139678955,
+      "key": "b92f0fb1420e9bd73e847520aabe979fdb4fc05fcce3edcf685ba819ebae98b9"
+    },
+    {
+      "adapter": -3.2927846908569336,
+      "base": -0.9732466340065002,
+      "key": "9c2852079678d360a646513ac990b5fb1031d0674def22aef2304d265a13ceb9"
+    },
+    {
+      "adapter": -6.770061016082764,
+      "base": -1.0113605260849,
+      "key": "ac87fc420ed68c93a14189718ca9a23db39694ddcb977aa2a755ab34641c2999"
+    },
+    {
+      "adapter": -3.3186185359954834,
+      "base": -0.9425512552261353,
+      "key": "d354159d06386305209a9fb21486adc7473d6913a52a6656b9a5bbf427567b37"
+    },
+    {
+      "adapter": -4.346745491027832,
+      "base": -1.1087613105773926,
+      "key": "75a3e447e61baf2213fc585878203e6e83e618b611085f4b82c0bd26bf15f8e7"
+    },
+    {
+      "adapter": -6.053666114807129,
+      "base": -1.2285233736038208,
+      "key": "844661ef1f301058c5ee0bd15692ba88dfe1e7b071ef2c0130a5eda14daaf3ec"
+    },
+    {
+      "adapter": -3.695826530456543,
+      "base": -0.9398357272148132,
+      "key": "acc5141f8f9cb96f30237e685742d29aabad22f0263bd168bddbdb57c6fbe4b4"
+    },
+    {
+      "adapter": -2.333101987838745,
+      "base": -0.8823045492172241,
+      "key": "29362d8446238a451c6f9d7efc7776189d0c2171e40d630420635c2c3b3b1b72"
+    },
+    {
+      "adapter": -2.874809980392456,
+      "base": -1.033107876777649,
+      "key": "dbda7742b04967b1df3d7f90d8a3aafb0283c57e86c5a0be502378051ad28a2e"
+    },
+    {
+      "adapter": -4.055044651031494,
+      "base": -0.8265177607536316,
+      "key": "466349aeeea6594b8f9daa4903052d7feabe9ba27e077638bfc16ed767c3c049"
+    },
+    {
+      "adapter": -3.50093412399292,
+      "base": -0.923151969909668,
+      "key": "460505218bf09aafd478afb4cfbf05e4557ac00f69962e4ee817efba55181089"
+    },
+    {
+      "adapter": -2.9585800170898438,
+      "base": -0.6192805171012878,
+      "key": "41b38f4ab8afbe2b9fc24eccbc33929551269c8be7e19e35a540dd29f2cd823c"
+    },
+    {
+      "adapter": -4.929546356201172,
+      "base": -0.8486572504043579,
+      "key": "28e6bddeae01277e480d5a52fbaab177bdd73c83f1ca7e828d755fbeb5241d97"
+    },
+    {
+      "adapter": -5.379548072814941,
+      "base": -0.8828938603401184,
+      "key": "27c0c92b5172edf9d405eb54f134b6aae93f8bb72e2242392bdda51fc5e75452"
+    },
+    {
+      "adapter": -3.674234628677368,
+      "base": -0.6442322731018066,
+      "key": "162a26b87060fc29b0644556941c9b0657b2e9021a6aa51fd8ab4f245870c1e2"
+    },
+    {
+      "adapter": -4.052674293518066,
+      "base": -0.7250989079475403,
+      "key": "87c0f7e9296ae3143563dbabaf9481b810b3f9a99e721ae2824be08fb30eeffe"
+    },
+    {
+      "adapter": -6.145092487335205,
+      "base": -0.9003013968467712,
+      "key": "a0d247830eb581f344ab1169ad85a706ab355963ed5e47bd54d7c92b5601ba53"
+    },
+    {
+      "adapter": -3.4153637886047363,
+      "base": -0.7208126187324524,
+      "key": "b2349fa229ca1294a8e4a49428d2a9a3e7083c5bd834a980641a3eedae7697bd"
+    },
+    {
+      "adapter": -3.212200403213501,
+      "base": -0.6210095286369324,
+      "key": "d1cfdc1ae5ec223e10a0c553a06c738a41aec38b0d4aae5d648eea73acac02f5"
+    },
+    {
+      "adapter": -5.681026458740234,
+      "base": -0.9003485441207886,
+      "key": "6b123527d09bb69627f91cdcec46d40da3d361467e515e49f6392065b53263d7"
+    },
+    {
+      "adapter": -4.178780555725098,
+      "base": -0.7536165714263916,
+      "key": "0900d2754d8fc3c4cdccb5601faf4047eabe2f0102573cc61456d965e682d779"
+    },
+    {
+      "adapter": -5.190152168273926,
+      "base": -0.8140000700950623,
+      "key": "e65a2f7b67c11cbd59d49a0c2110f7af63f77d4d7f9b206faa410761d3a1f6fe"
+    },
+    {
+      "adapter": -4.282132148742676,
+      "base": -0.8233952522277832,
+      "key": "e0476f6fbe8b0ffde416f0b7e78b7d45bad83d2550ff613a7d3f8f030322fb6b"
+    },
+    {
+      "adapter": -4.832553386688232,
+      "base": -0.6806983351707458,
+      "key": "e8d301aaa69e376abdcfc801a2e99d99dab409e7b32f5069ddb34d9b844aba57"
+    },
+    {
+      "adapter": -8.67910385131836,
+      "base": -1.0658365488052368,
+      "key": "cada99d96d75d71acb9d73654cd9d50feb397d445c123e761d115c769e1710ae"
+    },
+    {
+      "adapter": -3.5306990146636963,
+      "base": -0.7757525444030762,
+      "key": "bd58a79326e84491ebecd4e2ee565932dc1664d6d028b0f10d1beced84e9d7b5"
+    },
+    {
+      "adapter": -7.294981002807617,
+      "base": -0.8643565773963928,
+      "key": "9a073ea17aa0e1c5431f4e458ea3e29d5bf60e2886af6d9f4ed82ca8c8a9f628"
+    },
+    {
+      "adapter": -3.595778465270996,
+      "base": -0.8268368244171143,
+      "key": "43c07b4cac00afbe00be6f894413668dec41cd59a781741ca2a3232ab5699603"
+    },
+    {
+      "adapter": -5.757913112640381,
+      "base": -1.097359538078308,
+      "key": "de1ae9f507d91c23476a54b5c79e327ee629486534f0c6f863e0cae17b4bff31"
+    },
+    {
+      "adapter": -2.809236764907837,
+      "base": -0.6527063250541687,
+      "key": "447611a0de918a8b2ab54b9b7f33f37361a34cd7666d7fcf4a2018b084f7d361"
+    },
+    {
+      "adapter": -7.672220230102539,
+      "base": -0.7898392081260681,
+      "key": "c1f1588dac29fee400f2c024def1d8fb02d2359392b5cf465d86fd4036466c89"
+    },
+    {
+      "adapter": -3.293890953063965,
+      "base": -0.7251905798912048,
+      "key": "ceb702031c6975a58070b603578395a581d73098cb0d5ee91b765ff27a7ef3e1"
+    },
+    {
+      "adapter": -3.1574902534484863,
+      "base": -0.678619384765625,
+      "key": "db45c2a9b10518dc4e7297195dbc305d02058f480228d6f8eb3e596a22005763"
+    },
+    {
+      "adapter": -3.241471529006958,
+      "base": -0.7054787874221802,
+      "key": "3dd4f1b77b682b1c800e08bd72d564135cca4069cd938238a5e1cbfc82c2e2c1"
+    },
+    {
+      "adapter": -3.389718770980835,
+      "base": -0.7641435861587524,
+      "key": "86c1c130574eaa0ad98b549c31d2a1d1b0f33eb0ea192a513da507c73adce053"
+    },
+    {
+      "adapter": -3.8759872913360596,
+      "base": -0.7863962650299072,
+      "key": "5c98bd6109657ca44621ffbe48c01e0ba8c7c00ba749933e894085396d355649"
+    },
+    {
+      "adapter": -3.5797743797302246,
+      "base": -0.7482588291168213,
+      "key": "3ac9a7b55ed270489bb4744c3fc6e77c325b66cb6a9440c96b5e98aad05cf802"
+    },
+    {
+      "adapter": -3.474278211593628,
+      "base": -0.7277512550354004,
+      "key": "1abba578733fd118e206ee6bdef1bc5abc2c94005ce72fcf49cf85cdfbbad1f5"
+    },
+    {
+      "adapter": -3.6947836875915527,
+      "base": -0.7164526581764221,
+      "key": "98b09d709119a4c32d39c4d3ca16c05a284616505f6158c475caa3d7c797af08"
+    },
+    {
+      "adapter": -8.209856986999512,
+      "base": -0.9119771718978882,
+      "key": "29b15e3a939678655a329669e692d5920138f3c0615743b5a30bf93d904391cc"
+    },
+    {
+      "adapter": -4.0021772384643555,
+      "base": -0.8553101420402527,
+      "key": "966e6884da91e0dc2b583314d635802aac84ccfda2718653861b49acc79e3e8e"
+    },
+    {
+      "adapter": -4.0579938888549805,
+      "base": -0.8766536116600037,
+      "key": "b80d8437035efbf48cb8f9789a8d3bf7728b6e81fa95d346a9018daf253f20bf"
+    },
+    {
+      "adapter": -4.58678674697876,
+      "base": -0.9154449701309204,
+      "key": "8dd69b8d0d791f1800c78c17952788fc8bf48f27aebc3840b7cce8a8164d3e31"
+    },
+    {
+      "adapter": -3.498124361038208,
+      "base": -0.7262265682220459,
+      "key": "1bf7aaced268fbabef326d7cdf9fb1deb8ac07aedae2b97a9ebe828dbf3cd082"
+    },
+    {
+      "adapter": -4.325026512145996,
+      "base": -0.9030700922012329,
+      "key": "3424a1d32318f3a4f878d798567bd96cabe04ab195cfed2735fa3dbfe279c99a"
+    },
+    {
+      "adapter": -7.526732921600342,
+      "base": -0.8716203570365906,
+      "key": "2408546f64be0d292cf01da54790664ea5c1fdfd0883cd659361836cf7c4981a"
+    },
+    {
+      "adapter": -7.479981422424316,
+      "base": -0.878208339214325,
+      "key": "41db15dc5452a231ad0684d81542ab238cdee69027840bc65d57b1aaa6eeae01"
+    },
+    {
+      "adapter": -3.600062608718872,
+      "base": -0.8064044713973999,
+      "key": "04f7ff27afdfcf0df6779ff3565cce1369cfe6145d393865b3aac55ac90c9c30"
+    },
+    {
+      "adapter": -3.3551578521728516,
+      "base": -0.7347509860992432,
+      "key": "1bfeefcd03f0e455103742b06529a086ce9c1d689a1f5fc9fa1b2d5e6effc613"
+    },
+    {
+      "adapter": -5.16688871383667,
+      "base": -0.864921510219574,
+      "key": "93d4fd3fa35df42f26aa936a720ece4d540cc74daee02ae76c0beebae2d73036"
+    },
+    {
+      "adapter": -5.365009784698486,
+      "base": -0.9101955890655518,
+      "key": "ddddf44a75958703dd4dc4a9753d6d9efa57e0c1682ab535431144bb7ca9134a"
+    },
+    {
+      "adapter": -3.427506446838379,
+      "base": -0.8540550470352173,
+      "key": "27543d96063b3d48797881a3dc9554d310b2ba729a78091127f09f6144c1aadc"
+    },
+    {
+      "adapter": -3.215527296066284,
+      "base": -0.7877976894378662,
+      "key": "5181d35b23f373b7d41a5c929c97ee760e4dcd230f50fcd5cce0c0df2dd16c72"
+    },
+    {
+      "adapter": -3.149453639984131,
+      "base": -0.772368311882019,
+      "key": "5b8c36991806106db89bb23b8536e6f67f1a547bac1e0f934941aa606e853334"
+    },
+    {
+      "adapter": -2.8246171474456787,
+      "base": -0.6935680508613586,
+      "key": "0a857d37b27f47f05eaec399e99013c0ac8542be29c2b63d9d11d93736bb332c"
+    },
+    {
+      "adapter": -5.613875389099121,
+      "base": -0.8910502791404724,
+      "key": "71e8b828a479e42576dc299f3dd41a3da03cfbe9540d345a25e67976496172fd"
+    },
+    {
+      "adapter": -5.962932109832764,
+      "base": -1.0294932126998901,
+      "key": "fc4cc3eedc91540cc59fd093930da9d17bab387228f104abbfefee8bffadc869"
+    },
+    {
+      "adapter": -3.419907569885254,
+      "base": -0.9781622290611267,
+      "key": "92b080d204e6da69d876975b6b44b826df77c11568ec2f347e67a8b7173bdf54"
+    },
+    {
+      "adapter": -3.0695950984954834,
+      "base": -0.9029847979545593,
+      "key": "cb34ad9ab450914fe3da1bf4152188652837055839c6da93a310ff48e1b583ff"
+    },
+    {
+      "adapter": -4.3713788986206055,
+      "base": -1.0271888971328735,
+      "key": "c96cec8ac1d5b16a91c48919817769cca6449bee3ab53cf7c1a59ab975aa9253"
+    },
+    {
+      "adapter": -4.870791435241699,
+      "base": -1.0748372077941895,
+      "key": "accb32601479fa6f2ef7ccc7f5080831f2364cc3066250a72a85981de401ca7b"
+    },
+    {
+      "adapter": -4.440801620483398,
+      "base": -0.808184027671814,
+      "key": "9cf74d5d70539ec1897894c239b325389139f571333d0d52f2ca04d368af5d03"
+    },
+    {
+      "adapter": -5.596481800079346,
+      "base": -0.9130978584289551,
+      "key": "322038608eb0a289b7c68fc59f552741622e2e68678766f1905cc1ab8bd64443"
+    },
+    {
+      "adapter": -6.206391334533691,
+      "base": -0.9175257086753845,
+      "key": "7f0d73c867e16083abdfd4459784351cf4a8c3990455f63d7ee6fbbaae6f9842"
+    },
+    {
+      "adapter": -5.655756950378418,
+      "base": -0.9475951790809631,
+      "key": "1fef0949d4f710b13066049c50f2040ac70e64ab7daa018a02dfac56feb2172e"
+    },
+    {
+      "adapter": -5.274999141693115,
+      "base": -0.8891845345497131,
+      "key": "d979480a7ff64f229e81af58c61e4d32b4dad58d4a2a09fb4979ee35eb3c306c"
+    },
+    {
+      "adapter": -4.750670909881592,
+      "base": -0.8415158987045288,
+      "key": "457990c0030f5352d5cc508cc8994f051cb8040f55b747fb875e6067f5a98766"
+    },
+    {
+      "adapter": -6.021595001220703,
+      "base": -0.9382939338684082,
+      "key": "24e101c278ef5a91d0aead394fd0f855b31fdb01b4667563511a26fab7ae5482"
+    },
+    {
+      "adapter": -5.486530780792236,
+      "base": -0.8599063754081726,
+      "key": "71aa65f6c810b2020301b72bd208d4f556651829d182f45fb05518258a5a4e2c"
+    },
+    {
+      "adapter": -4.860860347747803,
+      "base": -0.8291643857955933,
+      "key": "cf2952b073fbd281b11562dc90ce3426ac1c7e98ea702dc2856c9f8a8f5c34fc"
+    },
+    {
+      "adapter": -6.222772121429443,
+      "base": -0.9781531095504761,
+      "key": "80624d3a4de1f27988b9a2c083b2e3ecde555e79aebc4d4249ddfa3af85400d1"
+    },
+    {
+      "adapter": -5.514603614807129,
+      "base": -1.0021151304244995,
+      "key": "16b031438a0496452c2d92df6f5b85c2aaf17304ff1bdc8e7af0b1ba56b66805"
+    },
+    {
+      "adapter": -5.323324680328369,
+      "base": -0.9478418827056885,
+      "key": "8804428f777e971bc415a1c50f34781e14b1577774cb3aafdc474dec17f976fd"
+    },
+    {
+      "adapter": -5.6025261878967285,
+      "base": -0.9969601035118103,
+      "key": "30bbdf5eee7dcfe877626a147cd10463fab9e260bd2efce3fb5da3e477512d3e"
+    },
+    {
+      "adapter": -5.5999650955200195,
+      "base": -0.9313027858734131,
+      "key": "298947f5bd52cca57f3a080424a7df4ac371d697667732fd70783683bbd8ef3d"
+    },
+    {
+      "adapter": -5.181526184082031,
+      "base": -0.8860917091369629,
+      "key": "e734cf50b3d2306db0ab61435f3207853c2e90a7592d9335d426df73bdd0b902"
+    },
+    {
+      "adapter": -5.814957618713379,
+      "base": -0.9930734634399414,
+      "key": "c3cdbf1feefda0b1dc86e04cbab5b226d96b4a88d3e9e97e2afcdd6f14385ea7"
+    },
+    {
+      "adapter": -3.979451894760132,
+      "base": -0.7499796152114868,
+      "key": "a8ef85ec749ba447eed9f3ff10b79639785017be81f49bf74338b65d225dd0d3"
+    },
+    {
+      "adapter": -3.9010260105133057,
+      "base": -0.7394216656684875,
+      "key": "d857e95e6156287b7c72716022190300e1c707953a9c11870a0eb1ca3682504f"
+    },
+    {
+      "adapter": -5.75145959854126,
+      "base": -0.7628464698791504,
+      "key": "26849aa8b9e83fc9d72770c96c755613a31635923ac8b3e787aa9c2a1a815533"
+    },
+    {
+      "adapter": -4.819765567779541,
+      "base": -0.9419180154800415,
+      "key": "0c66eae1b67c2d0b5e437933c865452c930149b110d46abc6826bf18bcf4525e"
+    },
+    {
+      "adapter": -4.745536804199219,
+      "base": -0.927547037601471,
+      "key": "639d35e13aa5d517dbb4524305e141367374b1a760b3f1262bb9daea1eded5f9"
+    },
+    {
+      "adapter": -4.69029426574707,
+      "base": -0.9233881831169128,
+      "key": "521be3134cbf1b43a0a59caf8f68fd4b3205bda8c4cc9b223502c9d1f961f49d"
+    },
+    {
+      "adapter": -4.543000221252441,
+      "base": -0.9167475700378418,
+      "key": "9290785b454d9ba001a9f39a1148d05c9af6ede6d82a1e9c020976605274c16c"
+    },
+    {
+      "adapter": -4.823314189910889,
+      "base": -0.8356199264526367,
+      "key": "a4ba73d7bf7fcad2bc4e89ef859e8a3fc7460eb2b4f6cc0508c9bba9ef7abcf0"
+    },
+    {
+      "adapter": -4.72668981552124,
+      "base": -0.831203818321228,
+      "key": "02c3cb489a98780a8c0cb450b22b9dc7a7a8f5221ed0240e2726cbedfecd0153"
+    },
+    {
+      "adapter": -4.690558910369873,
+      "base": -0.8193812370300293,
+      "key": "c445ad768db12406245ef0889a68ed65a971e984da24719060a575000c95f230"
+    },
+    {
+      "adapter": -4.616394519805908,
+      "base": -0.8105291724205017,
+      "key": "34c2d07fc2db20f2011942e71aca2423cf25dfc407f95f1eb300df760bbf8712"
+    },
+    {
+      "adapter": -4.613670825958252,
+      "base": -0.7843891978263855,
+      "key": "a51a8e1e401329e8679cb8e327d4800cb72d1b7d57edc6e850a3c4959d237302"
+    },
+    {
+      "adapter": -4.392005443572998,
+      "base": -0.7981064319610596,
+      "key": "73a65ac7de3b54452624677f1e7880f49f5813749e7526bc4e70e65411fccb56"
+    },
+    {
+      "adapter": -6.165325164794922,
+      "base": -0.9422652721405029,
+      "key": "8325d24eb45487977775252402c771acf63a54aa318c3f7d46c18186691e0171"
+    },
+    {
+      "adapter": -6.187722206115723,
+      "base": -0.8328937292098999,
+      "key": "af848b550fa34f26dc0e7e45cc164eaa680ad467d860783c2498acde15375d3f"
+    },
+    {
+      "adapter": -6.19863748550415,
+      "base": -0.8071880340576172,
+      "key": "17c9cb5d2693d7e23929eefdc5b324acf4fccc14d05cbed8c22922073275c801"
+    },
+    {
+      "adapter": -2.4510321617126465,
+      "base": -0.7292435765266418,
+      "key": "6f2de7b14fd808acc31b146a4f666a8ad14f19a8e38581f8cde4d7643b714cec"
+    },
+    {
+      "adapter": -3.7126049995422363,
+      "base": -1.007407307624817,
+      "key": "21c8f04f2be54b0e59860b461a9cb819db31d2f139bb90c7921e89429722c15b"
+    },
+    {
+      "adapter": -3.2360177040100098,
+      "base": -0.9744839668273926,
+      "key": "32e31dd402d99cfccd2c5260288fe105c30444f5b83e2eecd01c69052264ba0c"
+    },
+    {
+      "adapter": -3.165761947631836,
+      "base": -0.7906924486160278,
+      "key": "df240d226322fe80456c05b2348ee7cb032fc5300fd419c8f8b555d6820c918e"
+    },
+    {
+      "adapter": -3.2487497329711914,
+      "base": -0.8164554834365845,
+      "key": "b499d78bc6261269c8fefcd0a186108ea41c1a8630fd7021782b9dae824e7efc"
+    },
+    {
+      "adapter": -2.6068389415740967,
+      "base": -0.7709966897964478,
+      "key": "c5581d3bf7ca83611c4b1d4c877f5f32d072dd0b97f93b74166bb35eaabe4dc0"
+    },
+    {
+      "adapter": -2.463975667953491,
+      "base": -0.7401739358901978,
+      "key": "28c6347cdc2e8cd6ae9181161e1131c8b3621d7ed4c14afa98556e1f8bf45d4f"
+    },
+    {
+      "adapter": -2.8265786170959473,
+      "base": -0.8100095987319946,
+      "key": "36e7f57b5d958b89d80777c59ddad53ea5601f5bada4618914d538ed8c3aec85"
+    },
+    {
+      "adapter": -3.107050895690918,
+      "base": -0.8076461553573608,
+      "key": "271fb19cbfd9b84e713215ce048e3037978aa7eda3a4cd332ad9008e2befc53f"
+    },
+    {
+      "adapter": -2.266831159591675,
+      "base": -0.7252250909805298,
+      "key": "a5a6852b79f9ff695bc69c74bb0055e19f985d96db7ed277901531293b13bc55"
+    },
+    {
+      "adapter": -10.670825004577637,
+      "base": -0.4849468171596527,
+      "key": "99a19b6cf6b1fa00ff359f68f79868d280134a8120066f9a6e3e4c9512c0abf0"
+    },
+    {
+      "adapter": -10.891929626464844,
+      "base": -0.5754944682121277,
+      "key": "9613c629ec266ffc3eb1127e8a077fe53f4d6b1114d213534f3eee850ad83132"
+    },
+    {
+      "adapter": -9.843978881835938,
+      "base": -0.5409108996391296,
+      "key": "43b793c48de29a8d50eb5feedc88cb572cd0dca8bcfacea888b9f419b54135ca"
+    },
+    {
+      "adapter": -12.823031425476074,
+      "base": -0.5707018971443176,
+      "key": "b59d45b0023dd46f059d76b3704b0cb76fa6e7b1f8012c1e96c0e7c83a75b1a3"
+    },
+    {
+      "adapter": -9.963391304016113,
+      "base": -0.508134663105011,
+      "key": "b2d2f84d5d3c05d72a4181a5fbe7447820bea98abd55137b2b05c118d3123462"
+    },
+    {
+      "adapter": -12.06659984588623,
+      "base": -0.5715343356132507,
+      "key": "e5da6b4051d000a153db63d13d674bdc24cfcb4067327520d18993459c4fa8b1"
+    }
+  ],
+  "items_sha256": "75a81712d4eb7f48d1193a77aa510878d097cdffae32911f6735d818ec820ab9",
+  "length_matched": {
+    "clusters": 48,
+    "delta": {
+      "baseline_auroc": 0.600588,
+      "bootstrap_unit": "cluster",
+      "ci_high": 0.148774,
+      "ci_low": 0.023503,
+      "delta_auroc": 0.08303,
+      "n_boot": 10000,
+      "n_clusters": 48,
+      "n_neg": 173,
+      "n_pos": 173,
+      "power_adequate": true,
+      "power_min_required": 12,
+      "power_note": "Power rule met: 48 independent clusters >= 12.",
+      "power_unit": "cluster",
+      "significant_positive": true,
+      "skipped_degenerate_draws": 0,
+      "treatment_auroc": 0.683618,
+      "valid_boot_draws": 10000
+    },
+    "n": 346,
+    "tolerance": 0.1
+  },
+  "length_only": {
+    "auroc": 0.504795,
+    "direction": "longer_is_valid"
+  },
+  "n_clusters": 48,
+  "n_neg": 173,
+  "n_pos": 173,
+  "promotable": true,
+  "reasons": [],
+  "receipt_sha256": "ae3144ca22656a8a45ea0f01d0c45d81bd14757de0d0fe96dccac34b81496230",
+  "schema": "hivemind.jepa_x2.heldout_adapter_eval/1",
+  "verdict": "MET",
+  "written_utc": "2026-12-23T08:37:41+00:00"
+}

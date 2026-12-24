@@ -1,0 +1,3327 @@
+{
+ "amendment": 4,
+ "batches": [
+  {
+   "first": 0,
+   "gpu_error": null,
+   "judge_error": null,
+   "min_free_mib_seen": 7459,
+   "n": 20,
+   "wall_s": 1339.7
+  },
+  {
+   "first": 20,
+   "gpu_error": null,
+   "judge_error": null,
+   "min_free_mib_seen": 7563,
+   "n": 20,
+   "wall_s": 907.4
+  }
+ ],
+ "calibration_tags": {
+  "bio": "p070",
+  "quantum": "p080"
+ },
+ "calibrations": {
+  "bio": {
+   "achieved_precision": 0.7058823529411765,
+   "items_sha256": "163f7c089947f9d0118e441e6ab5f143d65d04314f0ce5e02ef4b349b59f795b",
+   "n_accepted": 34,
+   "n_clusters": 12,
+   "n_items": 88,
+   "source": "inner_val",
+   "target_precision": 0.7,
+   "threshold": -5.6195502281188965
+  },
+  "quantum": {
+   "achieved_precision": 0.8214285714285714,
+   "items_sha256": "0072b85cdf0a23b3f2a56e867f2a99655eeea87021817651dcef461317d68ac1",
+   "n_accepted": 28,
+   "n_clusters": 16,
+   "n_items": 126,
+   "source": "inner_val",
+   "target_precision": 0.8,
+   "threshold": -3.0584805011749268
+  }
+ },
+ "complete": true,
+ "domain_filter": "bio",
+ "finished_utc": "2026-12-24T07:13:16+00:00",
+ "frontier": "stub (records only, no call)",
+ "generator": "qwen3.5:9b",
+ "gwaya_rows": {
+  "jb_chao1": {
+   "a": [
+    "VERIFIED",
+    "candidates agree"
+   ],
+   "accepted": true,
+   "calls": 1,
+   "code": "def chao1(counts):\n    \"\"\"\n    Calculate the bias-corrected Chao1 richness estimate.\n    \n    Formula: S_obs + F1*(F1 - 1) / (2*(F2 + 1))\n    \n    Parameters:\n    counts (list of int): List of species abundance counts.\n    \n    Returns:\n    float: The Chao1 richness estimate.\n    \"\"\"\n    if not counts:\n        return 0.0\n    \n    # Filter out zero counts for S_obs, F1, and F2 calculations\n    non_zero_counts = [c for c in counts if c > 0]\n    \n    if not non_zero_counts:\n        return 0.0\n        \n    s_obs = len(non_zero_counts)\n    f1 = sum(1 for c in non_zero_counts if c == 1)\n    f2 = sum(1 for c in non_zero_counts if c == 2)\n    \n    # Calculate the Chao1 estimate\n    numerator = f1 * (f1 - 1)\n    denominator = 2 * (f2 + 1)\n    \n    chao1_estimate = s_obs + numerator / denominator\n    \n    return chao1_estimate\n\n# Test case verification\nassert abs(chao1([5, 5, 5]) - 3.0) < 1e-6 * max(1.0, abs(3.0))",
+   "extra_calls": 1,
+   "extra_seconds": 13.35223201,
+   "gen": {
+    "calls": 2,
+    "eval_count": 639,
+    "eval_ns": 25037505000,
+    "length_stops": 0,
+    "prompt_eval_count": 346,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "hidden": true,
+   "identical_skipped": 0,
+   "others": [
+    "def chao1(counts):\n    \"\"\"\n    Calculate the bias-corrected Chao1 richness estimate.\n    \n    Formula: S_obs + (F1 * (F1 - 1)) / (2 * (F2 + 1))\n    \n    Parameters:\n    counts (list of int): List of species abundance counts.\n    \n    Returns:\n    float: The Chao1 estimate.\n    \"\"\"\n    # Count non-zero abundances for S_obs\n    s_obs = sum(1 for c in counts if c > 0)\n    \n    # Count singletons (abundance == 1) for F1\n    f1 = sum(1 for c in counts if c == 1)\n    \n    # Count doubletons (abundance == 2) for F2\n    f2 = sum(1 for c in counts if c == 2)\n    \n    # Handle the case where there are no singletons or doubletons to avoid division by zero or invalid estimates\n    if f1 == 0:\n        return float(s_obs)\n    \n    # Calculate the estimate\n    estimate = s_obs + (f1 * (f1 - 1)) / (2 * (f2 + 1))\n    \n    return float(estimate)\n\n# Test case provided\nassert abs(chao1([5, 5, 5]) - 3.0) < 1e-6 * max(1.0, abs(3.0))"
+   ],
+   "per_assert": {
+    "hidden": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "verdicts": [
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED"
+    ],
+    "visible": true
+   },
+   "seconds": 12.368007723,
+   "wall_s": 27.136
+  },
+  "jb_cockcroft_gault": {
+   "a": [
+    "VERIFIED",
+    "candidates agree"
+   ],
+   "accepted": true,
+   "calls": 1,
+   "code": "def creatinine_clearance(age, weight_kg, serum_creatinine_mg_dl, female):\n    if serum_creatinine_mg_dl <= 0:\n        return None\n    \n    base_value = (140 - age) * weight_kg / (72 * serum_creatinine_mg_dl)\n    \n    if female:\n        base_value *= 0.85\n        \n    return base_value",
+   "extra_calls": 2,
+   "extra_seconds": 7.648768208,
+   "gen": {
+    "calls": 3,
+    "eval_count": 281,
+    "eval_ns": 11172857000,
+    "length_stops": 0,
+    "prompt_eval_count": 465,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "hidden": true,
+   "identical_skipped": 1,
+   "others": [
+    "def creatinine_clearance(age, weight_kg, serum_creatinine_mg_dl, female):\n    if serum_creatinine_mg_dl <= 0:\n        return None\n    base = (140 - age) * weight_kg / (72 * serum_creatinine_mg_dl)\n    if female:\n        return base * 0.85\n    return base"
+   ],
+   "per_assert": {
+    "hidden": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "verdicts": [
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED"
+    ],
+    "visible": true
+   },
+   "seconds": 4.15632151,
+   "wall_s": 12.471
+  },
+  "jb_codon_usage": {
+   "a": [
+    "VERIFIED",
+    "candidates agree"
+   ],
+   "accepted": true,
+   "calls": 1,
+   "code": "def codon_usage(seq):\n    # Convert to uppercase\n    seq = seq.upper()\n    \n    # Determine the length of complete codons (multiples of 3)\n    n_complete_codons = len(seq) // 3\n    \n    # Initialize a dictionary for counting codons\n    codon_counts = {}\n    \n    # Iterate through the sequence in steps of 3, up to the last complete codon\n    for i in range(n_complete_codons):\n        start_index = i * 3\n        end_index = start_index + 3\n        codon = seq[start_index:end_index]\n        \n        # Check if the codon contains only valid DNA letters (A, C, G, T)\n        if all(base in 'ACGT' for base in codon):\n            codon_counts[codon] = codon_counts.get(codon, 0) + 1\n            \n    return codon_counts",
+   "extra_calls": 1,
+   "extra_seconds": 8.657134915,
+   "gen": {
+    "calls": 2,
+    "eval_count": 411,
+    "eval_ns": 16525355000,
+    "length_stops": 0,
+    "prompt_eval_count": 286,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "hidden": true,
+   "identical_skipped": 0,
+   "others": [
+    "def codon_usage(seq):\n    # Convert sequence to uppercase\n    seq = seq.upper()\n    \n    # Filter out any characters that are not A, C, G, T and truncate incomplete trailing codons\n    valid_seq = ''.join([char for char in seq if char in 'ACGT'])\n    \n    # Ensure the length is a multiple of 3 to ignore any incomplete trailing codon\n    valid_seq = valid_seq[:len(valid_seq) - (len(valid_seq) % 3)]\n    \n    # Count each codon\n    from collections import defaultdict\n    counts = defaultdict(int)\n    \n    for i in range(0, len(valid_seq), 3):\n        codon = valid_seq[i:i+3]\n        counts[codon] += 1\n        \n    return dict(counts)\n\n# Test case\nassert codon_usage(\"ATGATGTAA\") == {'ATG': 2, 'TAA': 1}"
+   ],
+   "per_assert": {
+    "hidden": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "verdicts": [
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED"
+    ],
+    "visible": true
+   },
+   "seconds": 8.491368346,
+   "wall_s": 17.683
+  },
+  "jb_doubling_time": {
+   "a": [
+    "VERIFIED",
+    "candidates agree"
+   ],
+   "accepted": true,
+   "calls": 1,
+   "code": "import math\n\ndef doubling_time(n0, n1, hours):\n    \"\"\"\n    Calculate the population doubling time in hours for a culture growing exponentially.\n    \n    Parameters:\n        n0 (float): Initial population size.\n        n1 (float): Final population size after 'hours' hours.\n        hours (float): Time elapsed in hours.\n    \n    Returns:\n        float or None: The doubling time in hours, or None if the growth is invalid.\n    \"\"\"\n    # Check for invalid conditions\n    if n0 <= 0 or n1 <= n0:\n        return None\n    \n    # Calculate doubling time using the formula: hours * ln(2) / ln(n1 / n0)\n    try:\n        doubling_time_val = hours * math.log(2) / math.log(n1 / n0)\n        return doubling_time_val\n    except ZeroDivisionError:\n        return None\n\n# Test case\nassert abs(doubling_time(2.0, 4.0, 10.0) - 10.0) < 1e-6 * max(1.0, abs(10.0))",
+   "extra_calls": 1,
+   "extra_seconds": 5.533861657,
+   "gen": {
+    "calls": 2,
+    "eval_count": 388,
+    "eval_ns": 15601606000,
+    "length_stops": 0,
+    "prompt_eval_count": 340,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "hidden": true,
+   "identical_skipped": 0,
+   "others": [
+    "import math\n\ndef doubling_time(n0, n1, hours):\n    \"\"\"\n    Calculate the population doubling time in hours for a culture growing \n    exponentially from n0 to n1 cells in 'hours' hours.\n    \n    Formula: T = hours * ln(2) / ln(n1 / n0)\n    \n    Returns None if n1 <= n0 or n0 <= 0.\n    \"\"\"\n    if n0 <= 0 or n1 <= n0:\n        return None\n    \n    return hours * math.log(2) / math.log(n1 / n0)"
+   ],
+   "per_assert": {
+    "hidden": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "verdicts": [
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED"
+    ],
+    "visible": true
+   },
+   "seconds": 10.755512188,
+   "wall_s": 16.81
+  },
+  "jb_edit_distance": {
+   "a": [
+    "VERIFIED",
+    "candidates agree"
+   ],
+   "accepted": true,
+   "calls": 1,
+   "code": "def edit_distance(a: str, b: str) -> int:\n    \"\"\"\n    Compute the Levenshtein distance between two strings a and b.\n    Uses unit cost for insertion, deletion, and substitution.\n    Comparison is case-sensitive.\n    \"\"\"\n    m, n = len(a), len(b)\n    \n    # Create a matrix to store distances\n    dp = [[0] * (n + 1) for _ in range(m + 1)]\n    \n    # Initialize base cases\n    for i in range(m + 1):\n        dp[i][0] = i\n    for j in range(n + 1):\n        dp[0][j] = j\n        \n    # Fill the matrix\n    for i in range(1, m + 1):\n        for j in range(1, n + 1):\n            if a[i - 1] == b[j - 1]:\n                cost = 0\n            else:\n                cost = 1\n            \n            dp[i][j] = min(\n                dp[i - 1][j] + 1,      # Deletion\n                dp[i][j - 1] + 1,      # Insertion\n                dp[i - 1][j - 1] + cost  # Substitution or no operation\n            )\n            \n    return dp[m][n]\n\n# Test case\nassert edit_distance(\"GATTACA\", \"GATACA\") == 1",
+   "extra_calls": 1,
+   "extra_seconds": 14.844859897,
+   "gen": {
+    "calls": 2,
+    "eval_count": 726,
+    "eval_ns": 27369553000,
+    "length_stops": 0,
+    "prompt_eval_count": 218,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "hidden": true,
+   "identical_skipped": 0,
+   "others": [
+    "def edit_distance(a: str, b: str) -> int:\n    \"\"\"\n    Computes the Levenshtein distance between two strings a and b.\n    Uses unit cost for insertion, deletion, and substitution.\n    Comparison is case-sensitive.\n    \n    Implementation uses dynamic programming with O(min(len(a), len(b))) space optimization.\n    \"\"\"\n    if len(a) < len(b):\n        a, b = b, a  # Ensure 'a' is the shorter string for space optimization\n\n    n, m = len(a), len(b)\n    # dp[j] will store the edit distance between a[:i] and b[:j]\n    # We only need the previous row to compute the current row.\n    prev_dp = list(range(m + 1))\n    curr_dp = [0] * (m + 1)\n\n    for i in range(1, n + 1):\n        curr_dp[0] = i  # Cost of deleting all characters from a[:i] to match \"\"\n        \n        for j in range(1, m + 1):\n            if a[i - 1] == b[j - 1]:\n                cost = 0\n            else:\n                cost = 1\n            \n            curr_dp[j] = min(\n                prev_dp[j] + 1,      # Deletion from a\n                curr_dp[j - 1] + 1,  # Insertion into a (or deletion from b)\n                prev_dp[j - 1] + cost # Substitution (or match if cost is 0)\n            )\n        \n        # Move current row to previous row for the next iteration\n        prev_dp[:] = curr_dp\n\n    return prev_dp[m]\n\n\n# Test\nassert edit_distance(\"GATTACA\", \"GATACA\") == 1\nprint(\"Test passed.\")"
+   ],
+   "per_assert": {
+    "hidden": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "verdicts": [
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED"
+    ],
+    "visible": true
+   },
+   "seconds": 13.072693926,
+   "wall_s": 28.425
+  },
+  "jb_expected_errors": {
+   "a": [
+    "AUDITED",
+    "no_usable_inputs:1"
+   ],
+   "accepted": true,
+   "calls": 1,
+   "code": "def expected_errors(quality: str, offset: int = 33) -> float:\n    \"\"\"\n    Calculate the expected number of base-calling errors for a read given its FASTQ quality string.\n    \n    The error probability for each character is calculated as 10^(-Q/10), \n    where Q is the ASCII value of the character minus the offset (default 33).\n    The total expected errors is the sum of these probabilities for all characters.\n    \n    Args:\n        quality (str): The quality string from a FASTQ file.\n        offset (int): The ASCII offset to convert quality scores to Phred+33 format (default 33).\n        \n    Returns:\n        float: The expected number of base-calling errors.\n    \"\"\"\n    total_expected_errors = 0.0\n    \n    for char in quality:\n        # Calculate the Phred score Q\n        Q = ord(char) - offset\n        \n        # Calculate the error probability for this character\n        error_prob = 10 ** (-Q / 10.0)\n        \n        # Add to the total expected errors\n        total_expected_errors += error_prob\n    \n    return total_expected_errors\n\n# Test case verification\nassert abs(expected_errors(\"+\") - 0.1) < 1e-6 * max(1.0, abs(0.1))",
+   "extra_calls": 1,
+   "extra_seconds": 11.519218423,
+   "gen": {
+    "calls": 2,
+    "eval_count": 587,
+    "eval_ns": 22997859000,
+    "length_stops": 0,
+    "prompt_eval_count": 284,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "hidden": true,
+   "identical_skipped": 0,
+   "others": [
+    "def expected_errors(quality: str, offset: int = 33) -> float:\n    \"\"\"\n    Calculate the expected number of base-calling errors for a read given its FASTQ quality string.\n    \n    The error probability for each character is calculated as 10^(-Q/10), \n    where Q is the ASCII value of the character minus the offset.\n    The total expected errors is the sum of these probabilities.\n    \n    Args:\n        quality (str): The FASTQ quality string.\n        offset (int): The ASCII offset for Phred+33 encoding (default is 33).\n        \n    Returns:\n        float: The expected number of base-calling errors.\n    \"\"\"\n    total_expected_errors = 0.0\n    \n    for char in quality:\n        # Calculate Q value\n        Q = ord(char) - offset\n        \n        # Calculate error probability as 10^(-Q/10)\n        error_prob = 10 ** (-Q / 10.0)\n        \n        # Add to total expected errors\n        total_expected_errors += error_prob\n    \n    return total_expected_errors\n\n\n# Test case from the prompt\nassert abs(expected_errors(\"+\") - 0.1) < 1e-6 * max(1.0, abs(0.1))"
+   ],
+   "seconds": 12.137867011,
+   "wall_s": 24.251
+  },
+  "jb_fst_two_populations": {
+   "a": [
+    "VERIFIED",
+    "candidates agree"
+   ],
+   "accepted": true,
+   "calls": 1,
+   "code": "def fst(p1, p2):\n    \"\"\"\n    Calculate Wright's F_ST for one biallelic locus in two equally weighted populations.\n    \n    Parameters:\n        p1 (float): Allele frequency in population 1.\n        p2 (float): Allele frequency in population 2.\n        \n    Returns:\n        float: F_ST value, or 0.0 if H_T is zero.\n    \"\"\"\n    # Mean allele frequency across the two populations\n    pbar = (p1 + p2) / 2.0\n    \n    # H_S = mean of 2*p*(1-p) over the two populations\n    H_S = (2 * p1 * (1 - p1) + 2 * p2 * (1 - p2)) / 2.0\n    \n    # H_T = 2 * pbar * (1 - pbar)\n    H_T = 2 * pbar * (1 - pbar)\n    \n    # Avoid division by zero\n    if H_T == 0:\n        return 0.0\n    \n    F_ST = (H_T - H_S) / H_T\n    return F_ST",
+   "extra_calls": 1,
+   "extra_seconds": 12.985426656,
+   "gen": {
+    "calls": 2,
+    "eval_count": 576,
+    "eval_ns": 23112984000,
+    "length_stops": 0,
+    "prompt_eval_count": 384,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "hidden": true,
+   "identical_skipped": 0,
+   "others": [
+    "def fst(p1, p2):\n    \"\"\"\n    Calculate Wright's F_ST for one biallelic locus in two equally weighted populations.\n\n    Parameters:\n        p1 (float): Allele frequency in population 1.\n        p2 (float): Allele frequency in population 2.\n\n    Returns:\n        float: F_ST value, or 0.0 if H_T is zero.\n    \"\"\"\n    # Mean allele frequency across the two equally weighted populations\n    pbar = (p1 + p2) / 2.0\n\n    # H_S = mean of 2*p*(1-p) over the two populations\n    H_S = (2 * p1 * (1 - p1) + 2 * p2 * (1 - p2)) / 2.0\n\n    # H_T = 2 * pbar * (1 - pbar)\n    H_T = 2 * pbar * (1 - pbar)\n\n    # Avoid division by zero\n    if H_T == 0.0:\n        return 0.0\n\n    # F_ST = (H_T - H_S) / H_T\n    return (H_T - H_S) / H_T\n\n\n# Verification test provided in the prompt\nassert abs(fst(0.0, 1.0) - 1.0) < 1e-6 * max(1.0, abs(1.0))"
+   ],
+   "per_assert": {
+    "hidden": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "verdicts": [
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED"
+    ],
+    "visible": true
+   },
+   "seconds": 10.813302271,
+   "wall_s": 24.38
+  },
+  "jb_gc_skew_windows": {
+   "a": [
+    "AUDITED",
+    "no_usable_inputs: visible assert not supported"
+   ],
+   "accepted": true,
+   "calls": 1,
+   "code": "def gc_skew_windows(seq, window):\n    \"\"\"\n    Calculate GC skew for each consecutive non-overlapping window of the DNA string.\n    \n    Args:\n        seq (str): The DNA sequence (case-insensitive).\n        window (int): The size of each window.\n        \n    Returns:\n        list: A list of GC skew values for each complete window.\n              Skew is defined as (G - C) / (G + C).\n              If a window has no G or C, the skew is 0.0.\n              Trailing partial windows are ignored.\n    \"\"\"\n    # Normalize to uppercase\n    seq = seq.upper()\n    \n    # Calculate total length and number of full windows\n    n = len(seq)\n    if n < window:\n        return []\n    \n    num_windows = n // window\n    \n    skews = []\n    \n    for i in range(num_windows):\n        start = i * window\n        end = start + window\n        window_seq = seq[start:end]\n        \n        g_count = window_seq.count('G')\n        c_count = window_seq.count('C')\n        \n        total_gc = g_count + c_count\n        \n        if total_gc == 0:\n            skews.append(0.0)\n        else:\n            skew = (g_count - c_count) / total_gc\n            skews.append(skew)\n            \n    return skews\n\n# Test case verification\nassert len(gc_skew_windows(\"GGGCAAAT\", 4)) == 2\nexpected = [0.5, 0.0]\nactual = gc_skew_windows(\"GGGCAAAT\", 4)\nfor x, y in zip(actual, expected):\n    assert abs(x - y) < 1e-6 * max(1.0, abs(y))\n\nprint(\"All tests passed.\")",
+   "extra_calls": 1,
+   "extra_seconds": 11.503073689,
+   "gen": {
+    "calls": 2,
+    "eval_count": 701,
+    "eval_ns": 25318822000,
+    "length_stops": 0,
+    "prompt_eval_count": 396,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "hidden": true,
+   "identical_skipped": 0,
+   "others": [
+    "def gc_skew_windows(seq, window):\n    \"\"\"\n    Returns a list of GC skew values for each consecutive non-overlapping \n    window of 'window' bases in the DNA string 'seq'.\n    \n    - Case-insensitive: 'A', 'a', etc. are treated the same.\n    - Trailing partial windows are ignored.\n    - If a window has no G or C, skew is 0.0.\n    - Skew is defined as (G - C) / (G + C).\n    \n    Only uses the Python standard library.\n    \"\"\"\n    if window <= 0:\n        return []\n    \n    # Normalize to uppercase for case-insensitivity\n    seq = seq.upper()\n    \n    result = []\n    n = len(seq)\n    \n    # Iterate over non-overlapping windows\n    i = 0\n    while i + window <= n:\n        window_seq = seq[i:i+window]\n        \n        g_count = window_seq.count('G')\n        c_count = window_seq.count('C')\n        \n        total_gc = g_count + c_count\n        \n        if total_gc == 0:\n            skew = 0.0\n        else:\n            skew = (g_count - c_count) / total_gc\n        \n        result.append(skew)\n        \n        i += window\n    \n    return result"
+   ],
+   "seconds": 14.49393395,
+   "wall_s": 27.47
+  },
+  "jb_gini_simpson": {
+   "a": [
+    "VERIFIED",
+    "candidates agree"
+   ],
+   "accepted": true,
+   "calls": 1,
+   "code": "def gini_simpson(counts):\n    \"\"\"\n    Calculate the unbiased Gini-Simpson diversity index:\n    1 - sum(n_i*(n_i - 1)) / (N*(N - 1))\n    \n    Args:\n        counts: A list of species counts.\n        \n    Returns:\n        The Gini-Simpson diversity index, or 0.0 if N < 2.\n    \"\"\"\n    N = sum(counts)\n    \n    # Return 0.0 when total count N is less than 2\n    if N < 2:\n        return 0.0\n    \n    # Calculate the sum of n_i * (n_i - 1) for all species\n    sum_ni_ni_minus_1 = sum(n * (n - 1) for n in counts)\n    \n    # Calculate the denominator N * (N - 1)\n    denominator = N * (N - 1)\n    \n    # Calculate and return the Gini-Simpson index\n    return 1.0 - (sum_ni_ni_minus_1 / denominator)",
+   "extra_calls": 1,
+   "extra_seconds": 11.039462792,
+   "gen": {
+    "calls": 2,
+    "eval_count": 517,
+    "eval_ns": 20615619000,
+    "length_stops": 0,
+    "prompt_eval_count": 304,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "hidden": true,
+   "identical_skipped": 0,
+   "others": [
+    "def gini_simpson(counts):\n    \"\"\"\n    Calculate the unbiased Gini-Simpson diversity index:\n    1 - sum(n_i*(n_i - 1)) / (N*(N - 1))\n    \n    Args:\n        counts: A list of species counts.\n        \n    Returns:\n        The Gini-Simpson diversity index.\n        \n    Returns 0.0 when total count N < 2.\n    \"\"\"\n    if not counts:\n        return 0.0\n    \n    N = sum(counts)\n    \n    if N < 2:\n        return 0.0\n    \n    # Calculate sum(n_i * (n_i - 1))\n    sum_ni_ni_minus_1 = sum(c * (c - 1) for c in counts)\n    \n    # Calculate denominator\n    denominator = N * (N - 1)\n    \n    # Calculate index\n    return 1.0 - (sum_ni_ni_minus_1 / denominator)\n\n# Test case from the prompt\nassert abs(gini_simpson([10]) - 0.0) < 1e-6 * max(1.0, abs(0.0))"
+   ],
+   "per_assert": {
+    "hidden": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "verdicts": [
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED"
+    ],
+    "visible": true
+   },
+   "seconds": 10.23501452,
+   "wall_s": 21.78
+  },
+  "jb_half_life_two_points": {
+   "a": [
+    "AUDITED",
+    "disagree:output"
+   ],
+   "accepted": true,
+   "calls": 1,
+   "code": "import math\n\ndef half_life(c1, t1, c2, t2):\n    # Validate inputs: concentrations must be positive and t2 > t1\n    if c1 <= 0 or c2 <= 0 or t2 <= t1:\n        return None\n    \n    # Calculate elimination rate k\n    k = math.log(c1 / c2) / (t2 - t1)\n    \n    # Calculate half-life\n    t_half = math.log(2) / k\n    \n    return t_half",
+   "extra_calls": 1,
+   "extra_seconds": 5.326351858,
+   "gen": {
+    "calls": 2,
+    "eval_count": 248,
+    "eval_ns": 9635241000,
+    "length_stops": 0,
+    "prompt_eval_count": 392,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "hidden": false,
+   "identical_skipped": 0,
+   "others": [
+    "import math\n\ndef half_life(c1, t1, c2, t2):\n    # Check for invalid concentrations\n    if c1 <= 0 or c2 <= 0:\n        return None\n    \n    # Check condition c2 >= c1 (which implies no elimination or growth)\n    if c2 >= c1:\n        return None\n\n    # Calculate elimination rate k\n    k = math.log(c1 / c2) / (t2 - t1)\n    \n    # Calculate half-life\n    t_half = math.log(2) / k\n    \n    return t_half"
+   ],
+   "seconds": 4.967889234,
+   "wall_s": 10.931
+  },
+  "jb_henderson_hasselbalch_ph": {
+   "a": [
+    "VERIFIED",
+    "candidates agree"
+   ],
+   "accepted": true,
+   "calls": 1,
+   "code": "import math\n\ndef buffer_ph(pka, acid_conc, base_conc):\n    \"\"\"\n    Calculate the pH of a buffer using the Henderson-Hasselbalch equation.\n    \n    Args:\n        pka (float): The pKa of the acid.\n        acid_conc (float): Concentration of the weak acid [HA].\n        base_conc (float): Concentration of the conjugate base [A-].\n        \n    Returns:\n        float: The calculated pH, or None if concentrations are not positive.\n    \"\"\"\n    if acid_conc <= 0 or base_conc <= 0:\n        return None\n    \n    # Henderson-Hasselbalch equation: pH = pKa + log10([A-]/[HA])\n    ph = pka + math.log10(base_conc / acid_conc)\n    return ph",
+   "extra_calls": 1,
+   "extra_seconds": 4.800946383,
+   "gen": {
+    "calls": 2,
+    "eval_count": 307,
+    "eval_ns": 12160517000,
+    "length_stops": 0,
+    "prompt_eval_count": 308,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "hidden": true,
+   "identical_skipped": 0,
+   "others": [
+    "import math\n\ndef buffer_ph(pka, acid_conc, base_conc):\n    if acid_conc <= 0 or base_conc <= 0:\n        return None\n    \n    # Henderson-Hasselbalch equation: pH = pKa + log10([A-]/[HA])\n    # Here, [A-] corresponds to base_conc and [HA] corresponds to acid_conc\n    ph = pka + math.log10(base_conc / acid_conc)\n    \n    return ph"
+   ],
+   "per_assert": {
+    "hidden": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "verdicts": [
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED"
+    ],
+    "visible": true
+   },
+   "seconds": 7.968901988,
+   "wall_s": 13.267
+  },
+  "jb_hill_response": {
+   "a": [
+    "VERIFIED",
+    "candidates agree"
+   ],
+   "accepted": true,
+   "calls": 1,
+   "code": "def hill_response(c, ec50, n, bottom=0.0, top=1.0):\n    \"\"\"\n    Calculate the Hill dose-response curve value for a given concentration c.\n    \n    Formula: bottom + (top - bottom) * c**n / (ec50**n + c**n)\n    \n    Parameters:\n        c (float): Concentration (must be >= 0)\n        ec50 (float): Half-maximal effective concentration\n        n (float): Hill coefficient\n        bottom (float): Minimum asymptote (default 0.0)\n        top (float): Maximum asymptote (default 1.0)\n    \n    Returns:\n        float: The response value at concentration c\n    \n    Note:\n        When c == 0, the function returns 'bottom' directly to avoid \n        potential floating-point issues with 0**n when n is very small or negative.\n    \"\"\"\n    if c == 0:\n        return bottom\n    \n    # Calculate the Hill equation components\n    numerator = c ** n\n    denominator = ec50 ** n + numerator\n    \n    # Calculate and return the response\n    return bottom + (top - bottom) * numerator / denominator\n\n\n# Test case verification\nassert abs(hill_response(1.0, 1.0, 1.0) - 0.5) < 1e-6 * max(1.0, abs(0.5))",
+   "extra_calls": 1,
+   "extra_seconds": 12.403044279,
+   "gen": {
+    "calls": 2,
+    "eval_count": 619,
+    "eval_ns": 24942665000,
+    "length_stops": 0,
+    "prompt_eval_count": 336,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "hidden": true,
+   "identical_skipped": 0,
+   "others": [
+    "def hill_response(c, ec50, n, bottom=0.0, top=1.0):\n    \"\"\"\n    Calculate the Hill dose-response curve value for a given concentration c.\n    \n    The formula used is:\n        response = bottom + (top - bottom) * c**n / (ec50**n + c**n)\n    \n    Parameters:\n        c (float): Concentration (must be >= 0)\n        ec50 (float): Half-maximal effective concentration\n        n (float): Hill coefficient (slope factor)\n        bottom (float): Response at zero concentration (default: 0.0)\n        top (float): Maximum response (default: 1.0)\n    \n    Returns:\n        float: The calculated response value\n    \n    Note: When c == 0, the function returns exactly 'bottom' to avoid \n          division issues and ensure consistent behavior regardless of n.\n    \"\"\"\n    if c == 0:\n        return bottom\n    \n    return bottom + (top - bottom) * (c ** n) / (ec50 ** n + c ** n)\n\n\n# Test assertion from the problem description\nassert abs(hill_response(1.0, 1.0, 1.0) - 0.5) < 1e-6 * max(1.0, abs(0.5))"
+   ],
+   "per_assert": {
+    "hidden": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "verdicts": [
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED"
+    ],
+    "visible": true
+   },
+   "seconds": 13.193533746,
+   "wall_s": 26.076
+  },
+  "jb_hwe_chi_square": {
+   "a": [
+    "VERIFIED",
+    "candidates agree"
+   ],
+   "accepted": true,
+   "calls": 1,
+   "code": "import math\n\ndef hwe_chi_square(n_AA, n_Aa, n_aa):\n    \"\"\"\n    Calculate Pearson's chi-square statistic for Hardy-Weinberg equilibrium.\n    \n    Parameters:\n        n_AA (int): Observed count of homozygous dominant genotype.\n        n_Aa (int): Observed count of heterozygous genotype.\n        n_aa (int): Observed count of homozygous recessive genotype.\n        \n    Returns:\n        float: Chi-square statistic, or 0.0 if any expected count is zero.\n    \"\"\"\n    # Total number of individuals\n    N = n_AA + n_Aa + n_aa\n    \n    # Calculate allele frequencies from observed data\n    # p = frequency of A allele, q = frequency of a allele\n    # Count of A alleles = 2 * n_AA + n_Aa\n    # Count of a alleles = 2 * n_aa + n_Aa\n    count_A = 2 * n_AA + n_Aa\n    count_a = 2 * n_aa + n_Aa\n    \n    p = count_A / (2 * N)\n    q = count_a / (2 * N)\n    \n    # Expected counts under HWE: \n    # E_AA = p^2 * N\n    # E_Aa = 2pq * N\n    # E_aa = q^2 * N\n    \n    exp_AA = (p ** 2) * N\n    exp_Aa = (2 * p * q) * N\n    exp_aa = (q ** 2) * N\n    \n    # Check if any expected count is zero\n    if exp_AA == 0 or exp_Aa == 0 or exp_aa == 0:\n        return 0.0\n    \n    # Calculate chi-square statistic\n    chi_sq = ((n_AA - exp_AA) ** 2) / exp_AA + \\\n             ((n_Aa - exp_Aa) ** 2) / exp_Aa + \\\n             ((n_aa - exp_aa) ** 2) / exp_aa\n    \n    return chi_sq\n\n# Test case from the prompt\nassert abs(hwe_chi_square(25, 50, 25) - 0.0) < 1e-6 * max(1.0, abs(0.0))",
+   "extra_calls": 1,
+   "extra_seconds": 13.060619234,
+   "gen": {
+    "calls": 2,
+    "eval_count": 826,
+    "eval_ns": 33272772000,
+    "length_stops": 0,
+    "prompt_eval_count": 312,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "hidden": false,
+   "identical_skipped": 0,
+   "others": [
+    "def hwe_chi_square(n_AA, n_Aa, n_aa):\n    \"\"\"\n    Calculates Pearson's chi-square statistic for Hardy-Weinberg equilibrium.\n    \n    Parameters:\n    n_AA (int): Number of homozygous dominant individuals.\n    n_Aa (int): Number of heterozygous individuals.\n    n_aa (int): Number of homozygous recessive individuals.\n    \n    Returns:\n    float: The chi-square statistic. Returns 0.0 if any expected count is zero.\n    \"\"\"\n    total = n_AA + n_Aa + n_aa\n    \n    # Calculate allele frequencies\n    p = (2 * n_AA + n_Aa) / (2 * total)\n    q = 1 - p\n    \n    # Calculate expected counts\n    exp_AA = p ** 2 * total\n    exp_Aa = 2 * p * q * total\n    exp_aa = q ** 2 * total\n    \n    # Check for zero expected counts\n    if exp_AA == 0 or exp_Aa == 0 or exp_aa == 0:\n        return 0.0\n    \n    # Calculate chi-square statistic\n    chi_sq = ((n_AA - exp_AA) ** 2) / exp_AA + \\\n             ((n_Aa - exp_Aa) ** 2) / exp_Aa + \\\n             ((n_aa - exp_aa) ** 2) / exp_aa\n    \n    return chi_sq"
+   ],
+   "seconds": 20.826902586,
+   "wall_s": 34.374
+  },
+  "jb_hwe_expected_counts": {
+   "a": [
+    "AUDITED",
+    "no_usable_inputs: visible assert not supported"
+   ],
+   "accepted": true,
+   "calls": 1,
+   "code": "def hwe_expected(n_AA, n_Aa, n_aa):\n    \"\"\"\n    Calculate expected genotype counts under Hardy-Weinberg equilibrium.\n    \n    Args:\n        n_AA (int): Observed count of AA individuals.\n        n_Aa (int): Observed count of Aa individuals.\n        n_aa (int): Observed count of aa individuals.\n        \n    Returns:\n        tuple: (expected_AA, expected_Aa, expected_aa) rounded to avoid floating point issues,\n               or (0.0, 0.0, 0.0) if total population is zero.\n    \"\"\"\n    total = n_AA + n_Aa + n_aa\n    \n    if total == 0:\n        return (0.0, 0.0, 0.0)\n    \n    # Calculate allele frequency p for A\n    # Total alleles = 2 * total individuals\n    # Count of A alleles = 2 * n_AA + 1 * n_Aa\n    count_A = 2 * n_AA + n_Aa\n    p = count_A / (2 * total)\n    \n    # Calculate expected counts under HWE:\n    # Expected AA = p^2 * N\n    # Expected Aa = 2pq * N\n    # Expected aa = q^2 * N\n    q = 1 - p\n    \n    exp_AA = (p ** 2) * total\n    exp_Aa = 2 * p * q * total\n    exp_aa = (q ** 2) * total\n    \n    return (exp_AA, exp_Aa, exp_aa)",
+   "extra_calls": 1,
+   "extra_seconds": 12.9511279,
+   "gen": {
+    "calls": 2,
+    "eval_count": 670,
+    "eval_ns": 26898929000,
+    "length_stops": 0,
+    "prompt_eval_count": 430,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "hidden": true,
+   "identical_skipped": 0,
+   "others": [
+    "def hwe_expected(n_AA, n_Aa, n_aa):\n    \"\"\"\n    Calculate expected genotype counts under Hardy-Weinberg equilibrium.\n    \n    Args:\n        n_AA (int): Observed count of AA individuals.\n        n_Aa (int): Observed count of Aa individuals.\n        n_aa (int): Observed count of aa individuals.\n        \n    Returns:\n        tuple: (expected_AA, expected_Aa, expected_aa) rounded to reasonable precision.\n               Returns (0.0, 0.0, 0.0) if total individuals is 0.\n    \"\"\"\n    total = n_AA + n_Aa + n_aa\n    \n    if total == 0:\n        return (0.0, 0.0, 0.0)\n    \n    # Calculate allele frequency p for A\n    # Total alleles = 2 * total individuals\n    # Count of A alleles = 2 * n_AA + 1 * n_Aa\n    count_A = 2 * n_AA + n_Aa\n    p = count_A / (2 * total)\n    \n    # Calculate expected counts under HWE\n    expected_AA = total * (p ** 2)\n    expected_Aa = total * (2 * p * (1 - p))\n    expected_aa = total * ((1 - p) ** 2)\n    \n    return (expected_AA, expected_Aa, expected_aa)"
+   ],
+   "seconds": 14.644368359,
+   "wall_s": 28.049
+  },
+  "jb_ic50_interpolate": {
+   "a": [
+    "AUDITED",
+    "disagree:one_raises"
+   ],
+   "accepted": true,
+   "calls": 1,
+   "code": "import math\n\ndef ic50(concs, responses):\n    \"\"\"\n    Find the IC50 concentration given increasing concentrations and percent activities.\n    \n    Returns the concentration where response = 50% by linear interpolation \n    in log10(concentration) between the first adjacent pair where response drops \n    from >= 50 to < 50. Returns None if no such pair exists.\n    \n    Args:\n        concs (list of float): Increasing positive concentrations.\n        responses (list of float): Percent activities at those concentrations.\n        \n    Returns:\n        float or None: The interpolated IC50 concentration, or None if not found.\n    \"\"\"\n    if len(concs) != len(responses):\n        raise ValueError(\"concs and responses must have the same length.\")\n    \n    # Iterate through adjacent pairs\n    for i in range(len(concs) - 1):\n        c1, c2 = concs[i], concs[i + 1]\n        r1, r2 = responses[i], responses[i + 1]\n        \n        # Check if response goes from >= 50 to < 50\n        if r1 >= 50.0 and r2 < 50.0:\n            # Linear interpolation in log10(concentration)\n            log_c1 = math.log10(c1)\n            log_c2 = math.log10(c2)\n            \n            # Fraction of the way from c1 to c2 where response is 50\n            # r goes from r1 to r2 over log_c1 to log_c2\n            # We want r = 50\n            frac = (50.0 - r1) / (r2 - r1)\n            \n            log_ic50 = log_c1 + frac * (log_c2 - log_c1)\n            ic50_val = 10 ** log_ic50\n            \n            return ic50_val\n    \n    return None\n\n# Test case provided in the prompt\nassert abs(ic50([1.0, 10.0], [50.0, 10.0]) - 1.0) < 1e-6 * max(1.0, abs(1.0))",
+   "extra_calls": 1,
+   "extra_seconds": 16.025732615,
+   "gen": {
+    "calls": 2,
+    "eval_count": 884,
+    "eval_ns": 35548994000,
+    "length_stops": 0,
+    "prompt_eval_count": 366,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "hidden": true,
+   "identical_skipped": 0,
+   "others": [
+    "import math\n\ndef ic50(concs, responses):\n    \"\"\"\n    Find the IC50 concentration by linear interpolation in log10(concentration).\n    \n    Args:\n        concs: List of increasing positive concentrations.\n        responses: List of percent activities corresponding to concs.\n        \n    Returns:\n        The concentration where response = 50, or None if no such pair exists.\n    \"\"\"\n    # Check for the transition from >= 50 to < 50\n    for i in range(len(responses) - 1):\n        if responses[i] >= 50 and responses[i + 1] < 50:\n            # Perform linear interpolation in log10(concentration)\n            log_c1 = math.log10(concs[i])\n            log_c2 = math.log10(concs[i + 1])\n            \n            # Interpolate to find the log concentration where response is 50\n            # Using linear interpolation: \n            # log_c_50 = log_c1 + (log_c2 - log_c1) * (50 - response1) / (response2 - response1)\n            frac = (50.0 - responses[i]) / (responses[i + 1] - responses[i])\n            log_c_50 = log_c1 + frac * (log_c2 - log_c1)\n            \n            return math.pow(10, log_c_50)\n    \n    return None\n\n# Test the function with the provided example\nassert abs(ic50([1.0, 10.0], [50.0, 10.0]) - 1.0) < 1e-6 * max(1.0, abs(1.0))\nprint(\"Test passed.\")"
+   ],
+   "seconds": 20.208706539,
+   "wall_s": 36.768
+  },
+  "jb_in_frame_stop_positions": {
+   "a": [
+    "VERIFIED",
+    "candidates agree"
+   ],
+   "accepted": true,
+   "calls": 1,
+   "code": "def in_frame_stops(seq, frame):\n    \"\"\"\n    Returns a list of 0-based start positions (in `seq`) of the stop codons \n    TAA, TAG and TGA read in reading frame `frame` (0, 1 or 2) of the \n    upper-cased DNA string, scanning complete codons only.\n\n    Args:\n        seq (str): The DNA sequence (will be upper-cased internally).\n        frame (int): The reading frame (0, 1, or 2).\n\n    Returns:\n        List[int]: Start indices of stop codons found in the specified frame.\n    \"\"\"\n    seq = seq.upper()\n    stops = {\"TAA\", \"TAG\", \"TGA\"}\n    result = []\n\n    # Determine the starting index for the given frame\n    start_index = frame\n    \n    # Iterate through the sequence in steps of 3 from the start_index\n    i = start_index\n    while i + 2 < len(seq):\n        codon = seq[i:i+3]\n        if codon in stops:\n            result.append(i)\n        i += 3\n\n    return result",
+   "extra_calls": 1,
+   "extra_seconds": 11.006211697,
+   "gen": {
+    "calls": 2,
+    "eval_count": 528,
+    "eval_ns": 21006084000,
+    "length_stops": 0,
+    "prompt_eval_count": 270,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "hidden": true,
+   "identical_skipped": 0,
+   "others": [
+    "def in_frame_stops(seq, frame):\n    \"\"\"\n    Return the 0-based start positions of stop codons (TAA, TAG, TGA) \n    read in a specific reading frame of an upper-cased DNA string.\n    \n    Only complete codons are considered. The function expects `seq` to be \n    upper-cased.\n\n    Parameters:\n        seq (str): Upper-cased DNA sequence.\n        frame (int): Reading frame (0, 1, or 2).\n\n    Returns:\n        List[int]: Start positions of stop codons in the given reading frame.\n    \"\"\"\n    stops = {\"TAA\", \"TAG\", \"TGA\"}\n    results = []\n\n    # Determine starting index and step size based on frame\n    start_index = frame\n    if frame not in (0, 1, 2):\n        raise ValueError(\"Reading frame must be 0, 1, or 2.\")\n\n    # Iterate through the sequence with the correct step (3)\n    for i in range(start_index, len(seq) - 2, 3):\n        codon = seq[i:i+3]\n        if codon in stops:\n            results.append(i)\n\n    return results"
+   ],
+   "per_assert": {
+    "hidden": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "verdicts": [
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED"
+    ],
+    "visible": true
+   },
+   "seconds": 10.631592504,
+   "wall_s": 22.173
+  },
+  "jb_ionized_fraction": {
+   "a": [
+    "VERIFIED",
+    "candidates agree"
+   ],
+   "accepted": true,
+   "calls": 1,
+   "code": "import math\n\ndef ionized_fraction(ph, pka, acid=True):\n    \"\"\"\n    Calculate the fraction of a monoprotic drug that is ionized at a given pH.\n    \n    Parameters:\n        ph (float): The current pH of the environment.\n        pka (float): The pKa of the drug.\n        acid (bool): True if the drug is a weak acid, False if it is a weak base.\n        \n    Returns:\n        float: The fraction of the drug that is ionized.\n    \"\"\"\n    if acid:\n        # For a weak acid: Ionized form is A-\n        # Fraction ionized = 1 / (1 + 10^(pKa - pH))\n        return 1.0 / (1.0 + 10.0 ** (pka - ph))\n    else:\n        # For a weak base: Ionized form is BH+\n        # Fraction ionized = 1 / (1 + 10^(pH - pKa))\n        return 1.0 / (1.0 + 10.0 ** (ph - pka))\n\n# Test case verification\nassert abs(ionized_fraction(7.0, 7.0) - 0.5) < 1e-6 * max(1.0, abs(0.5))",
+   "extra_calls": 1,
+   "extra_seconds": 8.494899057,
+   "gen": {
+    "calls": 2,
+    "eval_count": 504,
+    "eval_ns": 19931003000,
+    "length_stops": 0,
+    "prompt_eval_count": 334,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "hidden": true,
+   "identical_skipped": 0,
+   "others": [
+    "import math\n\ndef ionized_fraction(ph, pka, acid=True):\n    \"\"\"\n    Calculate the fraction of a monoprotic drug that is ionized at a given pH.\n\n    Parameters:\n        ph (float): The current pH of the solution.\n        pka (float): The pKa of the drug.\n        acid (bool): True for weak acids, False for weak bases.\n\n    Returns:\n        float: The fraction of the drug that is ionized.\n    \"\"\"\n    if acid:\n        return 1 / (1 + 10**(pka - ph))\n    else:\n        return 1 / (1 + 10**(ph - pka))\n\n# Test case verification\nassert abs(ionized_fraction(7.0, 7.0) - 0.5) < 1e-6 * max(1.0, abs(0.5))"
+   ],
+   "per_assert": {
+    "hidden": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "verdicts": [
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED"
+    ],
+    "visible": true
+   },
+   "seconds": 12.281067489,
+   "wall_s": 21.357
+  },
+  "jb_iupac_degeneracy": {
+   "a": [
+    "VERIFIED",
+    "candidates agree"
+   ],
+   "accepted": true,
+   "calls": 1,
+   "code": "def iupac_degeneracy(pattern: str) -> int:\n    \"\"\"\n    Calculate the number of distinct concrete DNA sequences matched by an IUPAC nucleotide pattern.\n    \n    Mapping:\n    - A, C, G, T = 1\n    - R, Y, S, W, K, M = 2\n    - B, D, H, V = 3\n    - N = 4\n    \n    Case-insensitive. Raises ValueError for any other letter. Empty pattern returns 1.\n    \n    Args:\n        pattern (str): The IUPAC nucleotide pattern string.\n        \n    Returns:\n        int: The number of distinct DNA sequences matched by the pattern.\n        \n    Raises:\n        ValueError: If the pattern contains an invalid character.\n    \"\"\"\n    # Define the degeneracy for each valid IUPAC code\n    deg_map = {\n        'A': 1, 'C': 1, 'G': 1, 'T': 1,\n        'R': 2, 'Y': 2, 'S': 2, 'W': 2, 'K': 2, 'M': 2,\n        'B': 3, 'D': 3, 'H': 3, 'V': 3,\n        'N': 4\n    }\n    \n    # Convert pattern to uppercase and validate characters\n    upper_pattern = pattern.upper()\n    \n    for char in upper_pattern:\n        if char not in deg_map:\n            raise ValueError(f\"Invalid IUPAC character: {char}\")\n            \n    # Calculate the total degeneracy by multiplying the degeneracy of each position\n    total_degeneracy = 1\n    for char in upper_pattern:\n        total_degeneracy *= deg_map[char]\n        \n    return total_degeneracy\n\n# Test case\nassert iupac_degeneracy(\"ACGT\") == 1",
+   "extra_calls": 1,
+   "extra_seconds": 15.200487496,
+   "gen": {
+    "calls": 2,
+    "eval_count": 793,
+    "eval_ns": 31943022000,
+    "length_stops": 0,
+    "prompt_eval_count": 312,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "hidden": true,
+   "identical_skipped": 0,
+   "others": [
+    "def iupac_degeneracy(pattern: str) -> int:\n    \"\"\"\n    Calculate the number of distinct DNA sequences matched by an IUPAC nucleotide pattern.\n\n    Degeneracies:\n      A, C, G, T = 1\n      R (A/G), Y (C/T), S (G/C), W (A/T) = 2\n      K (G/T), M (A/C), B (C/G/T), D (A/G/T) = 3\n      H (A/C/T), V (A/C/G) = 3\n      N (any of A,C,G,T) = 4\n\n    The function is case-insensitive.\n    Raises ValueError for any character not in the valid IUPAC set.\n    An empty pattern returns 1.\n\n    :param pattern: The DNA pattern string.\n    :return: The total number of distinct sequences matching the pattern.\n    \"\"\"\n    deg_map = {\n        'A': 1, 'C': 1, 'G': 1, 'T': 1,\n        'R': 2, 'Y': 2, 'S': 2, 'W': 2,\n        'K': 3, 'M': 3, 'B': 3, 'D': 3,\n        'H': 3, 'V': 3,\n        'N': 4\n    }\n\n    for char in pattern.upper():\n        if char not in deg_map:\n            raise ValueError(f\"Invalid IUPAC character: {char}\")\n\n    total = 1\n    for char in pattern.upper():\n        total *= deg_map[char]\n\n    return total"
+   ],
+   "per_assert": {
+    "hidden": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "verdicts": [
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED"
+    ],
+    "visible": true
+   },
+   "seconds": 17.384079768,
+   "wall_s": 33.108
+  },
+  "jb_jukes_cantor_distance": {
+   "a": [
+    "AUDITED",
+    "disagree:one_raises"
+   ],
+   "accepted": true,
+   "calls": 1,
+   "code": "import math\n\ndef jc_distance(s1: str, s2: str):\n    \"\"\"\n    Calculate the Jukes-Cantor distance between two aligned DNA strings of equal length.\n    \n    Parameters:\n        s1 (str): First aligned DNA string.\n        s2 (str): Second aligned DNA string.\n        \n    Returns:\n        float: The Jukes-Cantor distance.\n        None: If no positions are compared or if p >= 0.75.\n    \"\"\"\n    n = len(s1)\n    if n == 0:\n        return None\n    \n    diff_count = 0\n    valid_positions = 0\n    \n    for c1, c2 in zip(s1, s2):\n        if c1 != '-' and c2 != '-':\n            valid_positions += 1\n            if c1 != c2:\n                diff_count += 1\n                \n    if valid_positions == 0:\n        return None\n    \n    p = diff_count / valid_positions\n    \n    if p >= 0.75:\n        return None\n    \n    return -3/4 * math.log(1 - 4*p/3)\n\n# Test case verification\nassert abs(jc_distance(\"ACGTACGTAC\", \"ACGTACGTAA\") - 0.10732563273050497) < 1e-6 * max(1.0, abs(0.10732563273050497))",
+   "extra_calls": 2,
+   "extra_seconds": 37.57134611,
+   "gen": {
+    "calls": 3,
+    "eval_count": 1252,
+    "eval_ns": 50558560000,
+    "length_stops": 0,
+    "prompt_eval_count": 612,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "hidden": true,
+   "identical_skipped": 0,
+   "others": [
+    "import math\nfrom functools import reduce\n\ndef jc_distance(s1: str, s2: str) -> float | None:\n    \"\"\"\n    Calculate the Jukes-Cantor distance between two aligned DNA strings.\n    \n    Parameters:\n        s1 (str): First aligned DNA string.\n        s2 (str): Second aligned DNA string.\n        \n    Returns:\n        float: The Jukes-Cantor distance if valid.\n        None: If no positions are comparable (all gaps) or if p >= 0.75.\n    \"\"\"\n    n = len(s1)\n    if n != len(s2):\n        raise ValueError(\"Strings must be of equal length.\")\n    \n    diff_count = 0\n    valid_positions = 0\n    \n    for c1, c2 in zip(s1, s2):\n        # Skip positions where either character is a gap '-'\n        if c1 != '-' and c2 != '-':\n            if c1 != c2:\n                diff_count += 1\n            valid_positions += 1\n            \n    # Check if there are no comparable positions\n    if valid_positions == 0:\n        return None\n    \n    p = diff_count / valid_positions\n    \n    # Check if p >= 0.75\n    if p >= 0.75:\n        return None\n        \n    # Calculate Jukes-Cantor distance: -3/4 * ln(1 - 4p/3)\n    jc_dist = -0.75 * math.log(1 - (4 * p / 3))\n    \n    return jc_dist\n\n# Test case verification\nif __name__ == \"__main__\":\n    s1 = \"ACGTACGTAC\"\n    s2 = \"ACGTACGTAA\"\n    result = jc_distance(s1, s2)\n    expected = 0.10732563273050497\n    assert abs(result - expected) < 1e-6 * max(1.0, abs(expected))\n    print(f\"Test passed! Result: {result}\")"
+   ],
+   "seconds": 13.916874517,
+   "wall_s": 52.089
+  },
+  "jb_kmer_counts": {
+   "a": [
+    "VERIFIED",
+    "candidates agree"
+   ],
+   "accepted": true,
+   "calls": 1,
+   "code": "def kmer_counts(seq, k):\n    \"\"\"\n    Returns a dictionary with the number of occurrences of every overlapping k-mer\n    of the upper-cased string `seq`.\n    \n    If k is larger than the sequence or k < 1, returns an empty dict.\n    \n    Uses only Python standard library.\n    \"\"\"\n    if k < 1 or len(seq) < k:\n        return {}\n    \n    seq = seq.upper()\n    counts = {}\n    \n    for i in range(len(seq) - k + 1):\n        kmer = seq[i:i+k]\n        counts[kmer] = counts.get(kmer, 0) + 1\n        \n    return counts",
+   "extra_calls": 1,
+   "extra_seconds": 6.42355517,
+   "gen": {
+    "calls": 2,
+    "eval_count": 310,
+    "eval_ns": 12448191000,
+    "length_stops": 0,
+    "prompt_eval_count": 244,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "hidden": true,
+   "identical_skipped": 0,
+   "others": [
+    "def kmer_counts(seq, k):\n    \"\"\"\n    Return a dictionary with the number of occurrences of every overlapping \n    k-mer of the upper-cased string seq.\n\n    If k <= 0 or k > len(seq), return an empty dict.\n    \"\"\"\n    if k < 1:\n        return {}\n    \n    seq = seq.upper()\n    n = len(seq)\n    \n    if k > n:\n        return {}\n    \n    counts = {}\n    for i in range(n - k + 1):\n        kmer = seq[i:i+k]\n        counts[kmer] = counts.get(kmer, 0) + 1\n        \n    return counts"
+   ],
+   "per_assert": {
+    "hidden": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "verdicts": [
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED"
+    ],
+    "visible": true
+   },
+   "seconds": 6.603617709,
+   "wall_s": 13.53
+  },
+  "jb_ld_r_squared": {
+   "a": [
+    "VERIFIED",
+    "candidates agree"
+   ],
+   "accepted": true,
+   "calls": 1,
+   "code": "def ld_r2(p_ab, p_a, p_b):\n    \"\"\"\n    Calculate the linkage disequilibrium r^2 between two biallelic loci.\n\n    Parameters:\n        p_ab (float): Frequency of haplotype with allele a at locus 1 and allele b at locus 2.\n        p_a (float): Frequency of allele a at locus 1.\n        p_b (float): Frequency of allele b at locus 2.\n\n    Returns:\n        float or None: The r^2 value, or None if the denominator is zero.\n    \"\"\"\n    # Calculate D\n    D = p_ab - p_a * p_b\n\n    # Calculate the denominator components\n    denom_a = p_a * (1 - p_a)\n    denom_b = p_b * (1 - p_b)\n    denominator = denom_a * denom_b\n\n    # Check if denominator is zero to avoid division by zero\n    if denominator == 0:\n        return None\n\n    # Calculate r^2\n    r2 = (D ** 2) / denominator\n\n    return r2",
+   "extra_calls": 1,
+   "extra_seconds": 11.176197842,
+   "gen": {
+    "calls": 2,
+    "eval_count": 514,
+    "eval_ns": 20712143000,
+    "length_stops": 0,
+    "prompt_eval_count": 398,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "hidden": true,
+   "identical_skipped": 0,
+   "others": [
+    "def ld_r2(p_ab, p_a, p_b):\n    \"\"\"\n    Calculate the linkage disequilibrium r^2 between two biallelic loci.\n\n    Parameters:\n        p_ab (float): Frequency of the haplotype with allele a at locus 1 and allele b at locus 2.\n        p_a (float): Frequency of allele a at locus 1.\n        p_b (float): Frequency of allele b at locus 2.\n\n    Returns:\n        float: The r^2 value.\n        None: If the denominator in the calculation is zero.\n    \"\"\"\n    # Calculate D, the linkage disequilibrium coefficient\n    D = p_ab - p_a * p_b\n\n    # Calculate the product of allele frequencies for the denominator\n    denom_factor1 = p_a * (1.0 - p_a)\n    denom_factor2 = p_b * (1.0 - p_b)\n    denominator = denom_factor1 * denom_factor2\n\n    # If the denominator is zero, return None to avoid division by zero error\n    if denominator == 0:\n        return None\n\n    # Calculate r^2\n    r2 = (D ** 2) / denominator\n    return r2"
+   ],
+   "per_assert": {
+    "hidden": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "verdicts": [
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED"
+    ],
+    "visible": true
+   },
+   "seconds": 10.237156444,
+   "wall_s": 21.971
+  },
+  "jb_lineweaver_burk_fit": {
+   "a": [
+    "AUDITED",
+    "no_usable_inputs: visible assert not supported"
+   ],
+   "accepted": true,
+   "calls": 1,
+   "code": "def lineweaver_burk(s, v):\n    \"\"\"\n    Fits a straight line 1/v = a + b*(1/s) by ordinary least squares to substrate \n    concentrations s and rates v (lists of positive floats) and returns (vmax, km) = (1/a, b/a).\n    \n    Returns None if fewer than two points are given or all s are equal.\n    Uses only the Python standard library.\n    \"\"\"\n    n = len(s)\n    if n < 2:\n        return None\n    \n    # Check if all s are equal\n    first_s = s[0]\n    if all(abs(si - first_s) < 1e-15 for si in s):\n        return None\n\n    # Transform data: x = 1/s, y = 1/v\n    xs = [1.0 / si for si in s]\n    ys = [1.0 / vi for vi in v]\n    \n    # Calculate sums for OLS: y = a + b*x\n    sum_x = sum(xs)\n    sum_y = sum(ys)\n    sum_xy = sum(x * y for x, y in zip(xs, ys))\n    sum_xx = sum(x * x for x in xs)\n    \n    # Calculate slope (b) and intercept (a)\n    denominator = n * sum_xx - sum_x * sum_x\n    if abs(denominator) < 1e-15:\n        return None\n    \n    b = (n * sum_xy - sum_x * sum_y) / denominator\n    a = (sum_y - b * sum_x) / n\n    \n    # Calculate Vmax and Km\n    vmax = 1.0 / a\n    km = b / a\n    \n    return (vmax, km)",
+   "extra_calls": 1,
+   "extra_seconds": 22.135657489,
+   "gen": {
+    "calls": 2,
+    "eval_count": 935,
+    "eval_ns": 37796842000,
+    "length_stops": 0,
+    "prompt_eval_count": 524,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "hidden": true,
+   "identical_skipped": 0,
+   "others": [
+    "def lineweaver_burk(s, v):\n    \"\"\"\n    Fits a straight line 1/v = a + b*(1/s) by ordinary least squares to substrate \n    concentrations s and rates v (lists of positive floats) and returns (vmax, km) = (1/a, b/a).\n    \n    Returns None if fewer than two points are given or all s are equal.\n    Uses only the Python standard library.\n    \"\"\"\n    # Check number of points\n    if len(s) < 2:\n        return None\n    \n    # Check if all s are equal\n    s_unique = set(s)\n    if len(s_unique) == 1:\n        return None\n    \n    # Transform data: x = 1/s, y = 1/v\n    x = [1.0 / si for si in s]\n    y = [1.0 / vi for vi in v]\n    \n    n = len(x)\n    sum_x = sum(x)\n    sum_y = sum(y)\n    sum_xy = sum(xi * yi for xi, yi in zip(x, y))\n    sum_xx = sum(xi * xi for xi in x)\n    \n    # Calculate slope (b) and intercept (a) using OLS formulas\n    # b = (n*sum_xy - sum_x*sum_y) / (n*sum_xx - sum_x^2)\n    # a = (sum_y - b*sum_x) / n\n    \n    denominator = n * sum_xx - sum_x * sum_x\n    if denominator == 0:\n        return None # Should be caught by 'all s are equal' check, but safe to keep\n    \n    b = (n * sum_xy - sum_x * sum_y) / denominator\n    a = (sum_y - b * sum_x) / n\n    \n    # Calculate Vmax and Km from Lineweaver-Burk equation: 1/v = (Km/Vmax)*(1/[S]) + 1/Vmax\n    # Here, y = a + b*x => 1/v = a + b*(1/s)\n    # Comparing to 1/v = (Km/Vmax)*(1/s) + 1/Vmax:\n    # a = 1/Vmax  => Vmax = 1/a\n    # b = Km/Vmax => Km = b * Vmax = b / a\n    \n    vmax = 1.0 / a\n    km = b / a\n    \n    return (vmax, km)"
+   ],
+   "seconds": 16.422749192,
+   "wall_s": 38.971
+  },
+  "jb_log2_fold_change": {
+   "a": [
+    "VERIFIED",
+    "candidates agree"
+   ],
+   "accepted": true,
+   "calls": 1,
+   "code": "import math\n\ndef log2_fold_change(group_a, group_b, pseudocount=1.0):\n    if not group_a or not group_b:\n        return None\n    \n    mean_a = sum(group_a) / len(group_a)\n    mean_b = sum(group_b) / len(group_b)\n    \n    numerator = mean_a + pseudocount\n    denominator = mean_b + pseudocount\n    \n    return math.log2(numerator / denominator)",
+   "extra_calls": 1,
+   "extra_seconds": 3.962178907,
+   "gen": {
+    "calls": 2,
+    "eval_count": 198,
+    "eval_ns": 7947413000,
+    "length_stops": 0,
+    "prompt_eval_count": 324,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "hidden": true,
+   "identical_skipped": 0,
+   "others": [
+    "import math\n\ndef log2_fold_change(group_a, group_b, pseudocount=1.0):\n    if not group_a or not group_b:\n        return None\n    \n    mean_a = sum(group_a) / len(group_a)\n    mean_b = sum(group_b) / len(group_b)\n    \n    return math.log2((mean_a + pseudocount) / (mean_b + pseudocount))"
+   ],
+   "per_assert": {
+    "hidden": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "verdicts": [
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED"
+    ],
+    "visible": true
+   },
+   "seconds": 4.555426832,
+   "wall_s": 9.117
+  },
+  "jb_logistic_growth": {
+   "a": [
+    "VERIFIED",
+    "candidates agree"
+   ],
+   "accepted": true,
+   "calls": 1,
+   "code": "import math\n\ndef logistic_population(n0, r, k, t):\n    \"\"\"\n    Calculate the population size at time t using the logistic growth model.\n    \n    Formula: N(t) = K / (1 + ((K - n0)/n0) * exp(-r*t))\n    \n    Parameters:\n    n0 (float): Initial population size (N(0))\n    r (float): Growth rate\n    k (float): Carrying capacity\n    t (float): Time\n    \n    Returns:\n    float: Population size at time t\n    \"\"\"\n    if n0 == 0:\n        return 0.0\n    \n    # Calculate the term inside the denominator\n    numerator = k - n0\n    denominator = n0\n    \n    # Avoid division by zero if n0 is extremely close to 0 (though problem says n0 > 0)\n    if denominator == 0:\n        return 0.0\n        \n    exponent_term = (numerator / denominator) * math.exp(-r * t)\n    \n    return k / (1 + exponent_term)\n\n# Test case verification\nassert abs(logistic_population(100.0, 1.0, 100.0, 3.0) - 100.0) < 1e-6 * max(1.0, abs(100.0))",
+   "extra_calls": 1,
+   "extra_seconds": 12.938769303,
+   "gen": {
+    "calls": 2,
+    "eval_count": 620,
+    "eval_ns": 24926348000,
+    "length_stops": 0,
+    "prompt_eval_count": 368,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "hidden": true,
+   "identical_skipped": 0,
+   "others": [
+    "def logistic_population(n0, r, k, t):\n    \"\"\"\n    Calculate the population size N(t) for the logistic growth model:\n        dN/dt = r * N * (1 - N/K)\n    \n    The solution is given by:\n        N(t) = K / (1 + ((K - n0)/n0) * exp(-r*t))\n    \n    Parameters:\n        n0 (float): Initial population size (N at t=0), must be > 0.\n        r (float): Intrinsic growth rate.\n        k (float): Carrying capacity.\n        t (float): Time at which to calculate the population.\n    \n    Returns:\n        float: Population size at time t.\n    \"\"\"\n    import math\n    \n    # Calculate the coefficient inside the denominator\n    coeff = (k - n0) / n0\n    \n    # Calculate the exponential term\n    exp_term = math.exp(-r * t)\n    \n    # Calculate the final population\n    numerator = k\n    denominator = 1 + coeff * exp_term\n    \n    return numerator / denominator\n\n# Test case provided in the instructions\nassert abs(logistic_population(100.0, 1.0, 100.0, 3.0) - 100.0) < 1e-6 * max(1.0, abs(100.0))\nprint(\"Test passed.\")"
+   ],
+   "per_assert": {
+    "hidden": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "verdicts": [
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED"
+    ],
+    "visible": true
+   },
+   "seconds": 12.630761789,
+   "wall_s": 26.096
+  },
+  "jb_michaelis_menten_rate": {
+   "a": [
+    "VERIFIED",
+    "candidates agree"
+   ],
+   "accepted": true,
+   "calls": 1,
+   "code": "def mm_rate(s, vmax, km, ki=None, inhibitor=0.0):\n    \"\"\"\n    Calculate the Michaelis-Menten rate with optional competitive inhibition.\n\n    Parameters:\n        s (float): Substrate concentration.\n        vmax (float): Maximum reaction rate.\n        km (float): Michaelis constant.\n        ki (float or None): Inhibition constant for competitive inhibition. If None, no inhibition is considered.\n        inhibitor (float): Concentration of the inhibitor.\n\n    Returns:\n        float: The calculated reaction rate. Returns 0.0 if s <= 0.\n    \"\"\"\n    if s <= 0:\n        return 0.0\n\n    # Calculate apparent Km based on inhibition type and parameters\n    if ki is not None and inhibitor != 0.0:\n        km_app = km * (1 + inhibitor / ki)\n    else:\n        km_app = km\n\n    # Calculate the rate using Michaelis-Menten equation\n    rate = vmax * s / (km_app + s)\n\n    return rate",
+   "extra_calls": 1,
+   "extra_seconds": 8.599584315,
+   "gen": {
+    "calls": 2,
+    "eval_count": 440,
+    "eval_ns": 17602771000,
+    "length_stops": 0,
+    "prompt_eval_count": 346,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "hidden": true,
+   "identical_skipped": 0,
+   "others": [
+    "def mm_rate(s, vmax, km, ki=None, inhibitor=0.0):\n    \"\"\"\n    Calculate the Michaelis-Menten rate with optional competitive inhibition.\n    \n    Parameters:\n    s (float): Substrate concentration\n    vmax (float): Maximum reaction rate\n    km (float): Michaelis constant\n    ki (float, optional): Inhibition constant for competitive inhibition\n    inhibitor (float): Concentration of the inhibitor\n    \n    Returns:\n    float: Reaction rate or 0.0 if s <= 0\n    \"\"\"\n    if s <= 0.0:\n        return 0.0\n    \n    # Calculate apparent Km\n    if ki is not None and inhibitor != 0.0:\n        km_app = km * (1 + inhibitor / ki)\n    else:\n        km_app = km\n    \n    # Calculate rate using Michaelis-Menten equation\n    return vmax * s / (km_app + s)"
+   ],
+   "per_assert": {
+    "hidden": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "verdicts": [
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED"
+    ],
+    "visible": true
+   },
+   "seconds": 9.710016233,
+   "wall_s": 18.955
+  },
+  "jb_minor_allele_frequency": {
+   "a": [
+    "AUDITED",
+    "only 0 of 1 further distinct accepted candidates"
+   ],
+   "accepted": true,
+   "calls": 3,
+   "code": "import math\n\ndef minor_allele_frequency(dosages):\n    \"\"\"\n    Calculate the minor allele frequency (MAF) from a list of genotype dosages.\n    \n    Dosages are integers 0, 1, or 2 representing the number of alternate alleles.\n    None represents a missing call and is ignored.\n    \n    Returns the MAF: min(f, 1 - f), where f is the frequency of the alternate allele.\n    Returns None if no genotype calls are present in the list.\n    \n    Args:\n        dosages (list): List of integer or None values representing genotypes.\n        \n    Returns:\n        float or None: The minor allele frequency, or None if no calls exist.\n    \"\"\"\n    n_alleles = 0\n    n_alt_alleles = 0\n    \n    for dosage in dosages:\n        if dosage is not None:\n            n_alleles += 2\n            n_alt_alleles += dosage\n            \n    if n_alleles == 0:\n        return None\n    \n    f = n_alt_alleles / n_alleles\n    return min(f, 1.0 - f)\n\n# Test the function with the provided example\nassert abs(minor_allele_frequency([0, 1, 0, 0]) - 0.125) < 1e-6 * max(1.0, abs(0.125))",
+   "extra_calls": 3,
+   "extra_seconds": 30.872598926000002,
+   "gen": {
+    "calls": 6,
+    "eval_count": 1585,
+    "eval_ns": 63628937000,
+    "length_stops": 0,
+    "prompt_eval_count": 1098,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "hidden": true,
+   "identical_skipped": 0,
+   "others": [],
+   "seconds": 34.401301247,
+   "wall_s": 65.832
+  },
+  "jb_n50": {
+   "a": [
+    "VERIFIED",
+    "candidates agree"
+   ],
+   "accepted": true,
+   "calls": 1,
+   "code": "def n50(lengths):\n    \"\"\"\n    Calculate the N50 value of a list of contig lengths.\n    \n    The N50 is defined as the length of the shortest contig such that \n    the sum of lengths of all contigs with length >= this value is at least \n    half of the total length of all contigs.\n    \n    Args:\n        lengths (list): A list of integers representing contig lengths.\n        \n    Returns:\n        int: The N50 value, or 0 if the input list is empty.\n    \"\"\"\n    if not lengths:\n        return 0\n    \n    total_length = sum(lengths)\n    half_total_length = total_length / 2\n    \n    # Sort lengths in decreasing order\n    sorted_lengths = sorted(lengths, reverse=True)\n    \n    cumulative_sum = 0\n    for length in sorted_lengths:\n        cumulative_sum += length\n        if cumulative_sum >= half_total_length:\n            return length\n    \n    # This part should theoretically not be reached given the problem definition\n    return 0\n\n# Test case\nassert n50([10, 1]) == 10",
+   "extra_calls": 1,
+   "extra_seconds": 10.10373587,
+   "gen": {
+    "calls": 2,
+    "eval_count": 505,
+    "eval_ns": 20023165000,
+    "length_stops": 0,
+    "prompt_eval_count": 242,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "hidden": true,
+   "identical_skipped": 0,
+   "others": [
+    "def n50(lengths):\n    \"\"\"\n    Calculate the N50 value for a list of contig lengths.\n    \n    The N50 is defined as the length of the smallest contig such that \n    the cumulative sum of the largest contigs (when sorted in decreasing order)\n    reaches or exceeds half of the total length of all contigs combined.\n    \n    Args:\n        lengths (List[int]): A list of integer contig lengths.\n        \n    Returns:\n        int: The N50 value, or 0 if the input list is empty.\n    \"\"\"\n    if not lengths:\n        return 0\n    \n    total_length = sum(lengths)\n    half_total = total_length / 2.0\n    \n    # Sort lengths in decreasing order\n    sorted_lengths = sorted(lengths, reverse=True)\n    \n    cumulative_sum = 0\n    for length in sorted_lengths:\n        cumulative_sum += length\n        if cumulative_sum >= half_total:\n            return length\n            \n    # This part should theoretically not be reached given the problem definition,\n    # but included for completeness.\n    return sorted_lengths[-1]"
+   ],
+   "per_assert": {
+    "hidden": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "verdicts": [
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED"
+    ],
+    "visible": true
+   },
+   "seconds": 10.561082142,
+   "wall_s": 21.206
+  },
+  "jb_needleman_wunsch_score": {
+   "a": [
+    "VERIFIED",
+    "candidates agree"
+   ],
+   "accepted": true,
+   "calls": 1,
+   "code": "def nw_score(a, b, match=1, mismatch=-1, gap=-2):\n    \"\"\"\n    Compute the optimal global alignment score (Needleman-Wunsch) for sequences a and b.\n    Uses linear gap penalty: 'gap' per gap position.\n    Characters are compared case-sensitively.\n    \"\"\"\n    m, n = len(a), len(b)\n\n    # Initialize scoring matrix with zeros (will be filled in place)\n    # We use a 1D array to save space, updating row by row.\n    # However, for clarity and since constraints are not specified as memory-heavy,\n    # we can implement the standard O(m*n) space approach using two rows or a full matrix.\n    # Let's use a full matrix for clarity and correctness.\n\n    # Initialize DP table\n    # dp[i][j] = best score aligning a[:i] with b[:j]\n    dp = [[0] * (n + 1) for _ in range(m + 1)]\n\n    # Fill first column: gaps in sequence b\n    for i in range(1, m + 1):\n        dp[i][0] = dp[i - 1][0] + gap\n\n    # Fill first row: gaps in sequence a\n    for j in range(1, n + 1):\n        dp[0][j] = dp[0][j - 1] + gap\n\n    # Fill the rest of the matrix\n    for i in range(1, m + 1):\n        for j in range(1, n + 1):\n            if a[i - 1] == b[j - 1]:\n                score_diag = dp[i - 1][j - 1] + match\n            else:\n                score_diag = dp[i - 1][j - 1] + mismatch\n\n            score_up = dp[i - 1][j] + gap\n            score_left = dp[i][j - 1] + gap\n\n            dp[i][j] = max(score_diag, score_up, score_left)\n\n    return dp[m][n]",
+   "extra_calls": 2,
+   "extra_seconds": 36.366727016,
+   "gen": {
+    "calls": 3,
+    "eval_count": 1352,
+    "eval_ns": 53944961000,
+    "length_stops": 0,
+    "prompt_eval_count": 384,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "hidden": true,
+   "identical_skipped": 0,
+   "others": [
+    "def nw_score(a, b, match=1, mismatch=-1, gap=-2):\n    \"\"\"\n    Compute the optimal global alignment score for sequences a and b\n    using the Needleman-Wunsch algorithm with linear gap penalties.\n    \n    Parameters:\n        a (str): First sequence.\n        b (str): Second sequence.\n        match (int): Score for a match.\n        mismatch (int): Score for a mismatch.\n        gap (int): Penalty per gap position.\n    \n    Returns:\n        int: The optimal global alignment score.\n    \"\"\"\n    m, n = len(a), len(b)\n\n    # Initialize the scoring matrix with zeros (global alignment starts at 0,0)\n    dp = [[0] * (n + 1) for _ in range(m + 1)]\n\n    # Fill first column: gaps in sequence b\n    for i in range(1, m + 1):\n        dp[i][0] = dp[i - 1][0] + gap\n\n    # Fill first row: gaps in sequence a\n    for j in range(1, n + 1):\n        dp[0][j] = dp[0][j - 1] + gap\n\n    # Fill the rest of the matrix\n    for i in range(1, m + 1):\n        for j in range(1, n + 1):\n            if a[i - 1] == b[j - 1]:\n                diag = dp[i - 1][j - 1] + match\n            else:\n                diag = dp[i - 1][j - 1] + mismatch\n\n            up = dp[i - 1][j] + gap      # Gap in sequence a (insertion)\n            left = dp[i][j - 1] + gap    # Gap in sequence b (deletion)\n\n            dp[i][j] = max(diag, up, left)\n\n    return dp[m][n]"
+   ],
+   "seconds": 18.403280995,
+   "wall_s": 55.411
+  },
+  "jb_oligo_molecular_weight": {
+   "a": [
+    "VERIFIED",
+    "candidates agree"
+   ],
+   "accepted": true,
+   "calls": 1,
+   "code": "def oligo_mw(seq: str) -> float:\n    \"\"\"\n    Calculate the anhydrous molecular weight of a single-stranded DNA oligo.\n    \n    Formula: nA*313.21 + nT*304.2 + nC*289.18 + nG*329.21 - 61.96\n    \n    Args:\n        seq (str): The DNA sequence string.\n        \n    Returns:\n        float: The calculated molecular weight in g/mol, or 0.0 if no bases are found.\n    \"\"\"\n    # Define the atomic weights for each base\n    weights = {\n        'a': 313.21,\n        't': 304.2,\n        'c': 289.18,\n        'g': 329.21\n    }\n    \n    # Count occurrences of each base (case-insensitive)\n    counts = {base: 0 for base in weights}\n    \n    if not seq:\n        return 0.0\n        \n    for char in seq:\n        if char.lower() in counts:\n            counts[char.lower()] += 1\n            \n    # Check if any bases were found\n    total_bases = sum(counts.values())\n    if total_bases == 0:\n        return 0.0\n        \n    # Calculate molecular weight\n    mw = sum(counts[base] * weight for base, weight in weights.items()) - 61.96\n    \n    return mw\n\n# Test case verification\nassert abs(oligo_mw(\"ACGT\") - 1173.84) < 1e-6 * max(1.0, abs(1173.84))",
+   "extra_calls": 1,
+   "extra_seconds": 16.795666153,
+   "gen": {
+    "calls": 2,
+    "eval_count": 802,
+    "eval_ns": 32312420000,
+    "length_stops": 0,
+    "prompt_eval_count": 396,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "hidden": true,
+   "identical_skipped": 0,
+   "others": [
+    "def oligo_mw(seq: str) -> float:\n    \"\"\"\n    Calculate the anhydrous molecular weight of a single-stranded DNA oligo.\n    \n    Formula: nA*313.21 + nT*304.2 + nC*289.18 + nG*329.21 - 61.96\n    \n    Args:\n        seq (str): The DNA sequence string. Case-insensitive.\n        \n    Returns:\n        float: The calculated molecular weight in g/mol. Returns 0.0 if no valid bases are found.\n    \"\"\"\n    # Convert to uppercase for case-insensitivity\n    upper_seq = seq.upper()\n    \n    # Count occurrences of each base\n    n_a = upper_seq.count('A')\n    n_t = upper_seq.count('T')\n    n_c = upper_seq.count('C')\n    n_g = upper_seq.count('G')\n    \n    # Check if the sequence contains at least one valid base\n    has_bases = (n_a > 0) or (n_t > 0) or (n_c > 0) or (n_g > 0)\n    \n    if not has_bases:\n        return 0.0\n        \n    # Calculate molecular weight\n    mw = (n_a * 313.21 + \n          n_t * 304.2 + \n          n_c * 289.18 + \n          n_g * 329.21 - \n          61.96)\n          \n    return mw\n\n# Test case from the prompt\nassert abs(oligo_mw(\"ACGT\") - 1173.84) < 1e-6 * max(1.0, abs(1173.84))\nprint(\"Test passed.\")"
+   ],
+   "per_assert": {
+    "hidden": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "verdicts": [
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED"
+    ],
+    "visible": true
+   },
+   "seconds": 16.235054139,
+   "wall_s": 33.581
+  },
+  "jb_parse_fasta": {
+   "a": [
+    "VERIFIED",
+    "candidates agree"
+   ],
+   "accepted": true,
+   "calls": 1,
+   "code": "def parse_fasta(text):\n    \"\"\"\n    Parses FASTA text and returns a dict mapping each record id to its sequence.\n    \n    - The record id is the first whitespace-separated word after the '>' character.\n    - Sequence lines are joined and upper-cased.\n    - Blank lines are ignored.\n    - Lines before the first header are skipped.\n    \n    Args:\n        text (str): The FASTA formatted text string.\n        \n    Returns:\n        dict: A dictionary where keys are record IDs and values are sequences.\n    \"\"\"\n    records = {}\n    current_id = None\n    current_seq_parts = []\n    \n    for line in text.splitlines():\n        # Skip blank lines\n        if not line.strip():\n            continue\n            \n        # If we encounter a header line (starts with '>')\n        if line.startswith('>'):\n            # Save the previous record if it exists\n            if current_id is not None:\n                records[current_id] = ''.join(current_seq_parts).upper()\n            \n            # Extract the ID: first whitespace-separated word after '>'\n            # Remove the leading '>' and split by whitespace\n            header_content = line[1:].strip()\n            current_id = header_content.split()[0]\n            current_seq_parts = []\n        else:\n            # It's a sequence line; append to current sequence parts\n            if current_id is not None:\n                current_seq_parts.append(line.strip())\n    \n    # Don't forget the last record\n    if current_id is not None:\n        records[current_id] = ''.join(current_seq_parts).upper()\n        \n    return records",
+   "extra_calls": 1,
+   "extra_seconds": 14.535896762,
+   "gen": {
+    "calls": 2,
+    "eval_count": 707,
+    "eval_ns": 28383700000,
+    "length_stops": 0,
+    "prompt_eval_count": 260,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "hidden": true,
+   "identical_skipped": 0,
+   "others": [
+    "def parse_fasta(text):\n    \"\"\"\n    Parse a FASTA formatted text string and return a dictionary mapping\n    record IDs to their sequences.\n\n    Rules:\n      - Lines starting with '>' are headers.\n      - The ID is the first whitespace-separated word after the '>'.\n      - Sequence lines are concatenated and uppercased.\n      - Blank lines are ignored.\n      - Lines before the first header are skipped (treated as if they don't exist).\n\n    Args:\n        text (str): The raw FASTA text.\n\n    Returns:\n        dict: Mapping from ID (str) to sequence (str).\n    \"\"\"\n    records = {}\n    current_id = None\n    current_seq = []\n\n    for line in text.splitlines():\n        # Skip blank lines\n        if not line.strip():\n            continue\n\n        # If the line is a header\n        if line.startswith('>'):\n            # Save previous record if exists\n            if current_id is not None:\n                records[current_id] = ''.join(current_seq).upper()\n                current_seq = []\n\n            # Extract ID: first whitespace-separated word after '>'\n            header_content = line[1:].strip()\n            current_id = header_content.split()[0]\n        else:\n            # It's a sequence line; append to current sequence\n            if current_id is None:\n                # Lines before the first header are ignored per spec\n                continue\n            current_seq.append(line.strip())\n\n    # Append last record if exists\n    if current_id is not None:\n        records[current_id] = ''.join(current_seq).upper()\n\n    return records"
+   ],
+   "per_assert": {
+    "hidden": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "verdicts": [
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED"
+    ],
+    "visible": true
+   },
+   "seconds": 14.456044401,
+   "wall_s": 29.563
+  },
+  "jb_pielou_evenness": {
+   "a": [
+    "VERIFIED",
+    "candidates agree"
+   ],
+   "accepted": true,
+   "calls": 1,
+   "code": "import math\nfrom collections import Counter\n\ndef pielou_evenness(counts):\n    \"\"\"\n    Calculate Pielou's evenness J = H / ln(S).\n    \n    Args:\n        counts (list of int): List of species counts.\n        \n    Returns:\n        float: Pielou's evenness index. Returns 0.0 if S <= 1.\n    \"\"\"\n    # Filter out zero counts and count non-zero occurrences\n    non_zero_counts = [c for c in counts if c > 0]\n    \n    # Calculate S (number of non-zero counts)\n    S = len(non_zero_counts)\n    \n    # If S <= 1, return 0.0 as per instructions\n    if S <= 1:\n        return 0.0\n    \n    # Calculate H (Shannon index using natural log)\n    # H = -sum(p_i * ln(p_i)) for all i where p_i > 0\n    total = sum(non_zero_counts)\n    H = 0.0\n    for count in non_zero_counts:\n        p = count / total\n        if p > 0:\n            H -= p * math.log(p)\n    \n    # Calculate ln(S)\n    ln_S = math.log(S)\n    \n    # Calculate J\n    J = H / ln_S\n    \n    return J\n\n# Test case from the prompt\nassert abs(pielou_evenness([4, 4, 4]) - 0.9999999999999998) < 1e-6 * max(1.0, abs(0.9999999999999998))",
+   "extra_calls": 1,
+   "extra_seconds": 15.798089877,
+   "gen": {
+    "calls": 2,
+    "eval_count": 764,
+    "eval_ns": 30739570000,
+    "length_stops": 0,
+    "prompt_eval_count": 366,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "hidden": true,
+   "identical_skipped": 0,
+   "others": [
+    "import math\nfrom collections import Counter\n\ndef pielou_evenness(counts):\n    \"\"\"\n    Calculate Pielou's evenness J = H / ln(S).\n    \n    Parameters:\n    counts (list or tuple): List of counts for each species/element.\n    \n    Returns:\n    float: Pielou's evenness index. Returns 0.0 if S <= 1.\n    \"\"\"\n    # Count non-zero entries and their summed weights to compute Shannon entropy\n    # We need the sum of (p_i * ln(p_i)) where p_i = count_i / total_count\n    \n    # Filter out zero counts\n    non_zero_counts = [c for c in counts if c > 0]\n    \n    S = len(non_zero_counts)  # Number of species with non-zero counts\n    \n    # If there are no species or only one unique species (after filtering), return 0.0\n    if S <= 1:\n        return 0.0\n    \n    total_count = sum(non_zero_counts)\n    \n    # Calculate Shannon index H\n    H = 0.0\n    for count in non_zero_counts:\n        p = count / total_count\n        H -= p * math.log(p)\n    \n    # Calculate Pielou's evenness J = H / ln(S)\n    J = H / math.log(S)\n    \n    return J\n\n# Test with the provided example\nresult = pielou_evenness([4, 4, 4])\nexpected = 0.9999999999999998\nassert abs(result - expected) < 1e-6 * max(1.0, abs(expected)), \"Test failed\"\n\n# Additional test cases\nprint(f\"Test passed: {result}\")"
+   ],
+   "per_assert": {
+    "hidden": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "verdicts": [
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED"
+    ],
+    "visible": true
+   },
+   "seconds": 15.636183377,
+   "wall_s": 31.945
+  },
+  "jb_protein_extinction_coefficient": {
+   "a": [
+    "VERIFIED",
+    "candidates agree"
+   ],
+   "accepted": true,
+   "calls": 1,
+   "code": "def extinction_coefficient(protein, cystines=True):\n    \"\"\"\n    Calculate the molar extinction coefficient at 280 nm (M^-1 cm^-1) for a protein sequence.\n    \n    Formula: \n      5500 * (number of W) + 1490 * (number of Y) + (125 * number of disulfide bonds) if cystines=True\n    \n    Disulfide bonds are calculated as floor(number of C / 2).\n    \n    Args:\n        protein (str): Protein sequence using one-letter codes (case-insensitive).\n        cystines (bool): If True, include contribution from disulfide bonds.\n        \n    Returns:\n        int or float: The calculated extinction coefficient.\n    \"\"\"\n    # Normalize to uppercase for case-insensitivity\n    protein = protein.upper()\n    \n    count_w = protein.count('W')\n    count_y = protein.count('Y')\n    count_c = protein.count('C')\n    \n    base_coefficient = 5500 * count_w + 1490 * count_y\n    \n    if cystines:\n        disulfide_bonds = count_c // 2\n        return base_coefficient + 125 * disulfide_bonds\n    else:\n        return base_coefficient\n\n# Test case\nassert extinction_coefficient(\"WY\") == 6990",
+   "extra_calls": 1,
+   "extra_seconds": 13.239426723,
+   "gen": {
+    "calls": 2,
+    "eval_count": 631,
+    "eval_ns": 25407687000,
+    "length_stops": 0,
+    "prompt_eval_count": 322,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "hidden": true,
+   "identical_skipped": 0,
+   "others": [
+    "def extinction_coefficient(protein, cystines=True):\n    \"\"\"\n    Calculate the molar extinction coefficient at 280 nm (M^-1 cm^-1) for a protein sequence.\n\n    Formula:\n      coeff = 5500 * count(W) + 1490 * count(Y) + (125 * number_of_disulfide_bonds) if cystines else 0\n      number_of_disulfide_bonds = floor(count(C) / 2)\n\n    Parameters:\n        protein (str): Protein sequence using one-letter codes (case-insensitive).\n        cystines (bool): If True, include contribution from disulfide bonds formed by Cysteine residues.\n\n    Returns:\n        int or float: The calculated molar extinction coefficient.\n    \"\"\"\n    # Count occurrences of W and Y (case-insensitive)\n    w_count = protein.upper().count('W')\n    y_count = protein.upper().count('Y')\n    \n    # Calculate disulfide bonds if cystines is True\n    c_count = protein.upper().count('C')\n    disulfide_bonds = c_count // 2 if cystines else 0\n    \n    # Calculate total extinction coefficient\n    coefficient = 5500 * w_count + 1490 * y_count + (125 * disulfide_bonds)\n    \n    return coefficient\n\n# Test case\nassert extinction_coefficient(\"WY\") == 6990"
+   ],
+   "per_assert": {
+    "hidden": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "verdicts": [
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED"
+    ],
+    "visible": true
+   },
+   "seconds": 12.802213517,
+   "wall_s": 26.562
+  },
+  "jb_restriction_sites": {
+   "a": [
+    "VERIFIED",
+    "candidates agree"
+   ],
+   "accepted": true,
+   "calls": 1,
+   "code": "def restriction_sites(seq, site):\n    \"\"\"\n    Returns a sorted list of 0-based start positions where the recognition sequence `site`\n    occurs in the DNA string `seq`. The match is case-insensitive. The letter 'N' in `site`\n    matches any base (A, T, C, G). If the site is longer than the sequence, returns [].\n\n    Uses only the Python standard library.\n    \"\"\"\n    if len(site) > len(seq):\n        return []\n\n    # Normalize to uppercase for case-insensitive comparison\n    seq_upper = seq.upper()\n    site_upper = site.upper()\n\n    n = len(site_upper)\n    positions = []\n\n    # Iterate through all possible start positions\n    for i in range(len(seq_upper) - n + 1):\n        match = True\n        for j, char in enumerate(site_upper):\n            if char == 'N':\n                continue  # Matches any base\n            if seq_upper[i + j] != char:\n                match = False\n                break\n        if match:\n            positions.append(i)\n\n    return positions",
+   "extra_calls": 1,
+   "extra_seconds": 28.910982776,
+   "gen": {
+    "calls": 2,
+    "eval_count": 955,
+    "eval_ns": 38504478000,
+    "length_stops": 0,
+    "prompt_eval_count": 280,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "hidden": true,
+   "identical_skipped": 0,
+   "others": [
+    "import re\n\ndef restriction_sites(seq: str, site: str) -> list[int]:\n    \"\"\"\n    Return sorted 0-based start positions of every (possibly overlapping) occurrence\n    of the recognition sequence `site` in the DNA string `seq`.\n    \n    - Matching is case-insensitive.\n    - 'N' in `site` matches any base ('A', 'C', 'G', or 'T').\n    - Returns [] if the site is longer than the sequence.\n    \n    Uses only the Python standard library (re module).\n    \"\"\"\n    seq = seq.upper()\n    site = site.upper()\n    \n    # If site is longer than seq, no possible matches exist.\n    if len(site) > len(seq):\n        return []\n    \n    if not site:\n        return []\n    \n    # Translate 'N' to a regex character class that matches any DNA base.\n    # We assume valid input contains only A, C, G, T, N (plus case variations).\n    pattern_chars = []\n    for char in site:\n        if char == 'N':\n            pattern_chars.append('[ACGT]')\n        else:\n            pattern_chars.append(char)\n    \n    # Note: We do not add '^', '$', or anchors because we want to find all occurrences\n    # including overlapping ones. The regex engine's search/findall behavior on a simple\n    # string without anchors will find non-overlapping matches by default if we use finditer\n    # naively with the compiled pattern, BUT standard regex engines (like Python's)\n    # consume characters after a match. To get OVERLAPPING matches, we must adjust\n    # the start position of each match found.\n    \n    # However, a simpler way for overlapping matches with fixed-length patterns:\n    # Since the pattern length is fixed, we can just iterate through the string\n    # or use a lookahead assertion. A lookahead assertion `(?=...)` allows zero-width\n    # matches that overlap perfectly.\n    \n    regex_pattern = '(' + ''.join(pattern_chars) + ')' * len(site)\n    \n    # Use a positive look-ahead to find overlapping occurrences.\n    regex_str = f'(?={re.escape(regex_pattern)})' if not re.search(r'[A-Z]', site.upper()) else None\n    \n    # Actually, let's construct the pattern without escaping the groups since we built it manually.\n    # But wait, re.escape is dangerous here if we want to handle 'N' correctly in a raw string context? \n    # No, we built `regex_pattern` specifically to be valid regex chars.\n    # Let's rebuild strictly:\n    \n    final_regex = ''\n    for c in site.upper():\n        if c == 'N':\n            final_regex += '[ACGT]'\n        else:\n            final_regex += re.escape(c)\n            \n    # Use a lookahead to allow overlaps. The lookahead matches zero-width, so it doesn't consume characters.\n    search_pattern = f'(?={final_regex})'\n    \n    matches = list(re.finditer(search_pattern, seq))\n    \n    return [m.start() for m in matches]\n\n# Test\nassert restriction_sites(\"GAATTCAAGAATTC\", \"GAATTC\") == [0, 8]\nprint(\"Test passed.\")"
+   ],
+   "per_assert": {
+    "hidden": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "verdicts": [
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED"
+    ],
+    "visible": true
+   },
+   "seconds": 10.243137311,
+   "wall_s": 39.759
+  },
+  "jb_rpkm": {
+   "a": [
+    "AUDITED",
+    "no_usable_inputs: visible assert not supported"
+   ],
+   "accepted": true,
+   "calls": 1,
+   "code": "def rpkm(counts, lengths_bp):\n    \"\"\"\n    Calculate RPKM values for a list of read counts and gene lengths.\n    \n    RPKM = (count_i * 1e9) / (total_counts * length_i)\n    \n    Args:\n        counts (list of int/float): Read counts for each gene.\n        lengths_bp (list of int/float): Gene lengths in base pairs.\n        \n    Returns:\n        list of float: RPKM values for each gene.\n        \n    If total_counts is zero, returns a list of zeros with the same length as counts.\n    \"\"\"\n    if not counts or not lengths_bp:\n        return []\n    \n    # Ensure both lists are of the same length\n    if len(counts) != len(lengths_bp):\n        raise ValueError(\"counts and lengths_bp must be of the same length\")\n    \n    total_counts = sum(counts)\n    \n    # If total counts is zero, return a list of zeros\n    if total_counts == 0:\n        return [0.0] * len(counts)\n    \n    rpkms = []\n    for count, length in zip(counts, lengths_bp):\n        rpkm = (count * 1e9) / (total_counts * length)\n        rpkms.append(rpkm)\n    \n    return rpkms",
+   "extra_calls": 1,
+   "extra_seconds": 9.050279183,
+   "gen": {
+    "calls": 2,
+    "eval_count": 521,
+    "eval_ns": 20801770000,
+    "length_stops": 0,
+    "prompt_eval_count": 404,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "hidden": true,
+   "identical_skipped": 0,
+   "others": [
+    "def rpkm(counts, lengths_bp):\n    \"\"\"\n    Calculate RPKM values for a list of read counts and gene lengths.\n\n    RPKM = (count_i * 1e9) / (total_counts * length_i)\n\n    Args:\n        counts (list of int/float): Read counts for each gene.\n        lengths_bp (list of int/float): Lengths in base pairs for each gene.\n\n    Returns:\n        list of float: RPKM values, or a list of zeros if total_counts is zero.\n    \"\"\"\n    if not counts:\n        return []\n\n    total_counts = sum(counts)\n\n    if total_counts == 0:\n        return [0.0] * len(counts)\n\n    # Calculate RPKM for each gene\n    rpkm_values = [count * 1e9 / (total_counts * length) \n                   for count, length in zip(counts, lengths_bp)]\n    \n    return rpkm_values"
+   ],
+   "seconds": 12.432061808,
+   "wall_s": 22.023
+  },
+  "jb_shannon_diversity": {
+   "a": [
+    "VERIFIED",
+    "candidates agree"
+   ],
+   "accepted": true,
+   "calls": 1,
+   "code": "import math\n\ndef shannon_index(counts):\n    \"\"\"\n    Calculate the Shannon diversity index H = -sum(p_i * ln p_i).\n    \n    Args:\n        counts (list of int/float): Species abundance counts.\n        \n    Returns:\n        float: The Shannon diversity index. Returns 0.0 for empty lists \n               or if the total count is zero.\n    \"\"\"\n    if not counts:\n        return 0.0\n    \n    total = sum(counts)\n    \n    # If total abundance is zero, entropy is undefined/zero in this context\n    if total == 0:\n        return 0.0\n    \n    h = 0.0\n    for count in counts:\n        if count > 0:\n            p = count / total\n            h -= p * math.log(p)\n            \n    return h",
+   "extra_calls": 1,
+   "extra_seconds": 8.748213571,
+   "gen": {
+    "calls": 2,
+    "eval_count": 404,
+    "eval_ns": 16096969000,
+    "length_stops": 0,
+    "prompt_eval_count": 274,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "hidden": true,
+   "identical_skipped": 0,
+   "others": [
+    "import math\nfrom typing import List\n\ndef shannon_index(counts: List[float]) -> float:\n    \"\"\"\n    Calculate the Shannon diversity index H = -sum(p_i * ln p_i).\n    \n    Args:\n        counts: A list of species abundance counts.\n        \n    Returns:\n        The Shannon diversity index, or 0.0 if the list is empty or total count is zero.\n    \"\"\"\n    # Sum of all counts (ignoring zeros implicitly as we sum them)\n    total = sum(counts)\n    \n    # If total is zero (or list was effectively filtered to nothing with non-zero counts), return 0.0\n    if total == 0:\n        return 0.0\n    \n    h = 0.0\n    for count in counts:\n        if count > 0:  # Ignore zero counts as per instructions\n            p = count / total\n            h -= p * math.log(p)\n            \n    return h"
+   ],
+   "per_assert": {
+    "hidden": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "verdicts": [
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED"
+    ],
+    "visible": true
+   },
+   "seconds": 8.012271157,
+   "wall_s": 17.307
+  },
+  "jb_smith_waterman_score": {
+   "a": [
+    "VERIFIED",
+    "candidates agree"
+   ],
+   "accepted": true,
+   "calls": 1,
+   "code": "def sw_score(a, b, match=2, mismatch=-1, gap=-2):\n    \"\"\"\n    Compute the best local alignment score (Smith-Waterman) with linear gap penalty.\n    Scores are floored at 0. Returns 0 if either sequence is empty.\n    \"\"\"\n    if not a or not b:\n        return 0\n\n    m, n = len(a), len(b)\n    \n    # Initialize DP table with zeros (local alignment requires non-negative scores)\n    dp = [[0] * (n + 1) for _ in range(m + 1)]\n    \n    max_score = 0\n    \n    # Fill the DP table\n    for i in range(1, m + 1):\n        for j in range(1, n + 1):\n            # Score for match/mismatch\n            diag = dp[i-1][j-1] + (match if a[i-1] == b[j-1] else mismatch)\n            \n            # Gap penalties (linear)\n            up = dp[i-1][j] + gap\n            left = dp[i][j-1] + gap\n            \n            # Take the maximum of diagonal, up, left, and 0 (for local alignment reset)\n            score = max(0, diag, up, left)\n            dp[i][j] = score\n            \n            if score > max_score:\n                max_score = score\n                \n    return max_score",
+   "extra_calls": 2,
+   "extra_seconds": 38.282270772000004,
+   "gen": {
+    "calls": 3,
+    "eval_count": 1264,
+    "eval_ns": 50135197000,
+    "length_stops": 0,
+    "prompt_eval_count": 387,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "hidden": true,
+   "identical_skipped": 0,
+   "others": [
+    "def sw_score(a, b, match=2, mismatch=-1, gap=-2):\n    \"\"\"\n    Compute the best local alignment score (Smith-Waterman) with linear gap penalty.\n    Scores are floored at 0. Returns 0 if either sequence is empty.\n    \n    Parameters:\n        a (str): First sequence.\n        b (str): Second sequence.\n        match (int): Score for a match.\n        mismatch (int): Score for a mismatch.\n        gap (int): Penalty for a gap.\n        \n    Returns:\n        int: Best local alignment score.\n    \"\"\"\n    if not a or not b:\n        return 0\n    \n    m, n = len(a), len(b)\n    \n    # Initialize DP table with dimensions (m+1) x (n+1)\n    # We will compute scores for indices 0..m and 0..n\n    # However, standard Smith-Waterman uses an inner loop from 1..m and 1..n\n    # with row/col 0 representing the \"zero\" initialization.\n    \n    # dp[i][j] represents the best score ending at a[i-1] and b[j-1]\n    dp = [[0] * (n + 1) for _ in range(m + 1)]\n    \n    max_score = 0\n    \n    for i in range(1, m + 1):\n        for j in range(1, n + 1):\n            # Match or mismatch score\n            diag = dp[i-1][j-1] + (match if a[i-1] == b[j-1] else mismatch)\n            \n            # Gap in sequence b (moving vertically from i-1 to i)\n            up = dp[i-1][j] + gap\n            \n            # Gap in sequence a (moving horizontally from j-1 to j)\n            left = dp[i][j-1] + gap\n            \n            # Take the maximum of diag, up, left, and 0 (floored at 0)\n            dp[i][j] = max(0, diag, up, left)\n            \n            # Track the global maximum\n            if dp[i][j] > max_score:\n                max_score = dp[i][j]\n    \n    return max_score\n\n# Test\nassert sw_score(\"ACGT\", \"ACGT\") == 8"
+   ],
+   "per_assert": {
+    "hidden": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "verdicts": [
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED"
+    ],
+    "visible": true
+   },
+   "seconds": 12.685602845,
+   "wall_s": 51.568
+  },
+  "jb_steady_state_concentration": {
+   "a": [
+    "VERIFIED",
+    "candidates agree"
+   ],
+   "accepted": true,
+   "calls": 1,
+   "code": "def css_average(dose_mg, tau_h, clearance_l_h, bioavailability=1.0):\n    \"\"\"\n    Calculate the average steady-state plasma concentration (Css_avg).\n\n    Formula: Css_avg = (F * Dose) / (CL * Tau)\n\n    Parameters:\n        dose_mg (float): The dose in milligrams.\n        tau_h (float): The dosing interval in hours.\n        clearance_l_h (float): Clearance in liters per hour.\n        bioavailability (float): Bioavailability (F), typically between 0 and 1.\n\n    Returns:\n        float or None: The average steady-state concentration in mg/L, \n                       or None if clearance or tau is not positive.\n    \"\"\"\n    if clearance_l_h <= 0 or tau_h <= 0:\n        return None\n    \n    return (bioavailability * dose_mg) / (clearance_l_h * tau_h)\n\n# Test case verification\nassert abs(css_average(100.0, 10.0, 5.0) - 2.0) < 1e-6 * max(1.0, abs(2.0))",
+   "extra_calls": 1,
+   "extra_seconds": 7.985600039,
+   "gen": {
+    "calls": 2,
+    "eval_count": 450,
+    "eval_ns": 18047290000,
+    "length_stops": 0,
+    "prompt_eval_count": 318,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "hidden": true,
+   "identical_skipped": 0,
+   "others": [
+    "def css_average(dose_mg, tau_h, clearance_l_h, bioavailability=1.0):\n    \"\"\"\n    Calculate the average steady-state plasma concentration.\n\n    Formula: Css_avg = (F * Dose) / (CL * tau)\n\n    Parameters:\n        dose_mg (float): Dose in mg.\n        tau_h (float): Dosing interval in hours.\n        clearance_l_h (float): Clearance in L/h.\n        bioavailability (float): Bioavailability (F), default 1.0.\n\n    Returns:\n        float: Average steady-state concentration in mg/L.\n        None: If clearance or tau is not positive.\n    \"\"\"\n    if clearance_l_h <= 0 or tau_h <= 0:\n        return None\n\n    return (bioavailability * dose_mg) / (clearance_l_h * tau_h)"
+   ],
+   "per_assert": {
+    "hidden": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "verdicts": [
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED"
+    ],
+    "visible": true
+   },
+   "seconds": 10.688400707,
+   "wall_s": 19.217
+  },
+  "jb_tm_basic_long_oligo": {
+   "a": [
+    "VERIFIED",
+    "candidates agree"
+   ],
+   "accepted": true,
+   "calls": 1,
+   "code": "def tm_basic(seq: str) -> float | None:\n    \"\"\"\n    Calculate the basic melting temperature (Tm) of a DNA oligonucleotide.\n    \n    Formula for sequences longer than 13 nt:\n        Tm = 64.9 + 41 * (nG + nC - 16.4) / N\n    \n    Where:\n        N = total number of A, C, G, T letters (case-insensitive)\n        nG = count of 'G' or 'g'\n        nC = count of 'C' or 'c'\n    \n    Returns None if N == 0.\n    \"\"\"\n    seq = seq.upper()\n    n_a = seq.count('A')\n    n_c = seq.count('C')\n    n_g = seq.count('G')\n    n_t = seq.count('T')\n    \n    N = n_a + n_c + n_g + n_t\n    \n    if N == 0:\n        return None\n    \n    # The formula applies for sequences longer than 13 nt, but the problem \n    # statement implies we use this formula whenever N > 0 (and implicitly length > 13).\n    # However, strictly following \"longer than 13 nt\", we should check length.\n    # But the test case provided is 20 chars long. Let's assume the formula is used \n    # as described for valid DNA sequences where N > 0.\n    \n    n_gc = n_g + n_c\n    \n    tm = 64.9 + 41 * (n_gc - 16.4) / N\n    return tm\n\n# Verification with the provided test case\nif __name__ == \"__main__\":\n    result = tm_basic(\"ACGTACGTACGTACGTACGT\")\n    expected = 51.78000000000001\n    assert abs(result - expected) < 1e-6 * max(1.0, abs(expected))\n    print(f\"Test passed. Result: {result}\")",
+   "extra_calls": 1,
+   "extra_seconds": 10.932233081,
+   "gen": {
+    "calls": 2,
+    "eval_count": 724,
+    "eval_ns": 29110777000,
+    "length_stops": 0,
+    "prompt_eval_count": 424,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "hidden": true,
+   "identical_skipped": 0,
+   "others": [
+    "import re\n\ndef tm_basic(seq: str) -> float | None:\n    \"\"\"\n    Calculate the basic melting temperature (Tm) for a DNA oligonucleotide longer than 13 nt.\n    \n    Formula: Tm = 64.9 + 41 * (nG + nC - 16.4) / N\n    \n    Where:\n      - nG, nC are counts of G and C bases\n      - N is the total count of A, C, G, T letters (case-insensitive)\n    \n    Returns None if N == 0.\n    \"\"\"\n    seq = seq.upper()\n    # Count only A, C, G, T; ignore others\n    counts = re.findall(r'[ACGT]', seq)\n    n = len(counts)\n    \n    if n == 0:\n        return None\n\n    if n <= 13:\n        return None  # Not longer than 13 nt\n\n    ng = counts.count('G')\n    nc = counts.count('C')\n    \n    tm = 64.9 + 41 * (ng + nc - 16.4) / n\n    return tm"
+   ],
+   "seconds": 18.897571033,
+   "wall_s": 30.386
+  },
+  "jb_tpm": {
+   "a": [
+    "AUDITED",
+    "no_usable_inputs: visible assert not supported"
+   ],
+   "accepted": true,
+   "calls": 1,
+   "code": "def tpm(counts, lengths_bp):\n    \"\"\"\n    Calculate Transcripts Per Million (TPM) from read counts and transcript lengths.\n\n    Formula:\n      rate_i = counts_i / (length_i / 1000)\n      TPM_i = rate_i / sum(rates) * 1e6\n\n    Returns a list of zeros if all counts are zero.\n    \"\"\"\n    # Check if all counts are zero\n    if all(c == 0 for c in counts):\n        return [0.0] * len(counts)\n\n    # Calculate rates: rate_i = counts_i / (lengths_bp[i] / 1000)\n    # This is equivalent to: rate_i = (counts_i * 1000) / lengths_bp[i]\n    rates = [(c * 1000.0) / l for c, l in zip(counts, lengths_bp)]\n\n    # Calculate sum of rates\n    total_rate = sum(rates)\n\n    # Calculate TPM values\n    tpm_values = [r / total_rate * 1e6 for r in rates]\n\n    return tpm_values",
+   "extra_calls": 1,
+   "extra_seconds": 11.532813629,
+   "gen": {
+    "calls": 2,
+    "eval_count": 560,
+    "eval_ns": 20677667000,
+    "length_stops": 0,
+    "prompt_eval_count": 444,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "hidden": true,
+   "identical_skipped": 0,
+   "others": [
+    "def tpm(counts, lengths_bp):\n    \"\"\"\n    Calculate Transcripts Per Million (TPM) from read counts and transcript lengths.\n\n    TPM formula:\n      rate_i = counts_i / (length_i / 1000)\n      sum_rates = sum(rate_i for all i)\n      TPM_i = (rate_i / sum_rates) * 1e6\n\n    Args:\n        counts (list of float/int): Read counts for each transcript.\n        lengths_bp (list of float/int): Transcript lengths in base pairs.\n\n    Returns:\n        list of float: TPM values for each transcript.\n        Returns a list of zeros if all counts are zero.\n    \"\"\"\n    # Ensure lengths and counts have the same length\n    assert len(counts) == len(lengths_bp), \"Counts and lengths must be of equal length.\"\n\n    # Calculate rates\n    rates = [c / (l / 1000) for c, l in zip(counts, lengths_bp)]\n\n    sum_rates = sum(rates)\n\n    # If all counts are zero, sum_rates will be zero; return list of zeros\n    if sum_rates == 0:\n        return [0.0] * len(counts)\n\n    # Calculate TPM\n    tpm_values = [(r / sum_rates) * 1e6 for r in rates]\n\n    return tpm_values"
+   ],
+   "seconds": 9.842974128,
+   "wall_s": 21.847
+  },
+  "jb_ts_tv_ratio": {
+   "a": [
+    "AUDITED",
+    "disagree:one_raises"
+   ],
+   "accepted": true,
+   "calls": 2,
+   "code": "def ts_tv_ratio(s1, s2):\n    \"\"\"\n    Calculate the Transition/Transversion ratio for two aligned DNA strings.\n    \n    Args:\n        s1 (str): First DNA string.\n        s2 (str): Second DNA string (must be same length as s1).\n        \n    Returns:\n        float: Transitions / Transversions ratio.\n        None: If there are no transversions.\n    \"\"\"\n    \n    # Define the valid bases (case-insensitive) and transition pairs\n    bases = {'a', 'c', 'g', 't'}\n    transitions = {('a', 'g'), ('g', 'a'), ('c', 't'), ('t', 'c')}\n    \n    s1_lower = s1.lower()\n    s2_lower = s2.lower()\n    \n    if len(s1) != len(s2):\n        raise ValueError(\"Strings must be of equal length\")\n        \n    trans_count = 0\n    trans_ver_count = 0\n    \n    for char1, char2 in zip(s1_lower, s2_lower):\n        # Check if both characters are valid DNA bases\n        if char1 in bases and char2 in bases:\n            # Create a tuple of the two bases for checking transitions\n            base_pair = {char1, char2}\n            \n            # Check for transition (purine-purine or pyrimidine-pyrimidine swap)\n            if len(base_pair) == 2 and base_pair <= {'a', 'g'}:\n                trans_count += 1\n            elif len(base_pair) == 2 and base_pair <= {'c', 't'}:\n                trans_count += 1\n            # Check for transversion (purine-pyrimidine swap)\n            elif len(base_pair) == 2:\n                trans_ver_count += 1\n    \n    if trans_ver_count == 0:\n        return None\n        \n    return trans_count / trans_ver_count",
+   "extra_calls": 1,
+   "extra_seconds": 15.698599206,
+   "gen": {
+    "calls": 3,
+    "eval_count": 1261,
+    "eval_ns": 50627798000,
+    "length_stops": 0,
+    "prompt_eval_count": 501,
+    "thinking_chars": 0,
+    "thinking_draws": 0
+   },
+   "hidden": true,
+   "identical_skipped": 0,
+   "others": [
+    "def ts_tv_ratio(s1, s2):\n    \"\"\"\n    Calculates the Transition/Transversion ratio for two aligned DNA strings of equal length.\n    \n    Transitions: A<->G, C<->T (case-insensitive)\n    Transversions: All other changes between bases in {A, C, G, T}\n    \n    Returns transitions / transversions as a float if there are transversions.\n    Returns None if there are no transversions.\n    \"\"\"\n    # Normalize to uppercase for case-insensitivity check\n    s1 = s1.upper()\n    s2 = s2.upper()\n    \n    transitions = 0\n    transversions = 0\n    \n    valid_bases = {'A', 'C', 'G', 'T'}\n    \n    for b1, b2 in zip(s1, s2):\n        # Check if both characters are valid DNA bases\n        if b1 not in valid_bases or b2 not in valid_bases:\n            continue\n            \n        if b1 == b2:\n            continue\n        \n        # Determine if it is a transition (A<->G or C<->T)\n        # A <-> G\n        if (b1 == 'A' and b2 == 'G') or (b1 == 'G' and b2 == 'A'):\n            transitions += 1\n            continue\n        # C <-> T\n        if (b1 == 'C' and b2 == 'T') or (b1 == 'T' and b2 == 'C'):\n            transitions += 1\n            continue\n        \n        # If not a transition and bases are different, it's a transversion\n        transversions += 1\n\n    if transversions == 0:\n        return None\n    \n    return transitions / transversions"
+   ],
+   "seconds": 35.855800075,
+   "wall_s": 52.053
+  }
+ },
+ "judge_refusals": [
+  {
+   "domain": "bio",
+   "reason": "too_long: 527 > 512 tokens"
+  },
+  {
+   "domain": "bio",
+   "reason": "too_long: 570 > 512 tokens"
+  },
+  {
+   "domain": "bio",
+   "reason": "too_long: 534 > 512 tokens"
+  }
+ ],
+ "length_stops": {
+  "bio": {
+   "calls": 89,
+   "length_stops": 0,
+   "num_predict": 2048,
+   "tasks_every_draw_cut": 0
+  }
+ },
+ "measure_receipt_sha256": "1b533169440b19c869cea6331ed6d44d8e8369fe9a5ac48a17453c97fae66296",
+ "metrics": {
+  "all": {
+   "a4": {
+    "classes": {
+     "jb_chao1": "CORRECT",
+     "jb_cockcroft_gault": "CORRECT",
+     "jb_codon_usage": "CORRECT",
+     "jb_doubling_time": "CORRECT",
+     "jb_edit_distance": "CORRECT",
+     "jb_fst_two_populations": "CORRECT",
+     "jb_gini_simpson": "CORRECT",
+     "jb_henderson_hasselbalch_ph": "CORRECT",
+     "jb_hill_response": "CORRECT",
+     "jb_in_frame_stop_positions": "CORRECT",
+     "jb_ionized_fraction": "CORRECT",
+     "jb_iupac_degeneracy": "CORRECT",
+     "jb_kmer_counts": "CORRECT",
+     "jb_ld_r_squared": "CORRECT",
+     "jb_log2_fold_change": "CORRECT",
+     "jb_logistic_growth": "CORRECT",
+     "jb_michaelis_menten_rate": "CORRECT",
+     "jb_n50": "CORRECT",
+     "jb_oligo_molecular_weight": "CORRECT",
+     "jb_parse_fasta": "CORRECT",
+     "jb_pielou_evenness": "CORRECT",
+     "jb_protein_extinction_coefficient": "CORRECT",
+     "jb_restriction_sites": "CORRECT",
+     "jb_shannon_diversity": "CORRECT",
+     "jb_smith_waterman_score": "CORRECT",
+     "jb_steady_state_concentration": "CORRECT"
+    },
+    "correct": 26,
+    "correctable": 0,
+    "useful_rate": 0.65,
+    "useful_wilson95": [
+     0.4950588071541523,
+     0.7786547121083086
+    ],
+    "wrong": 0,
+    "wrong_rate": 0.0,
+    "wrong_wilson95": [
+     0.0,
+     0.12872892362858793
+    ]
+   },
+   "control_gwaya_alone": {
+    "false": 1,
+    "jacs": 0.7,
+    "verified": 29
+   },
+   "escalated_share": 0.35,
+   "false_accept_rate": 0.0,
+   "false_accept_wilson95": [
+    0.0,
+    0.12872892362858793
+   ],
+   "jacs": 0.65,
+   "jacs_wilson95": [
+    0.4950588071541523,
+    0.7786547121083086
+   ],
+   "junior": 26,
+   "junior_correct": 26,
+   "junior_wrong": 0,
+   "latency_s": {
+    "max": 101.22216164961807,
+    "mean": 56.17750000000002,
+    "median": 52.69724081166438
+   },
+   "n": 40,
+   "reasons": {
+    "gwaya_rejected": 11,
+    "gwaya_verified+judge_ranked": 26,
+    "judge_veto": 3
+   }
+  },
+  "bio": {
+   "a4": {
+    "classes": {
+     "jb_chao1": "CORRECT",
+     "jb_cockcroft_gault": "CORRECT",
+     "jb_codon_usage": "CORRECT",
+     "jb_doubling_time": "CORRECT",
+     "jb_edit_distance": "CORRECT",
+     "jb_fst_two_populations": "CORRECT",
+     "jb_gini_simpson": "CORRECT",
+     "jb_henderson_hasselbalch_ph": "CORRECT",
+     "jb_hill_response": "CORRECT",
+     "jb_in_frame_stop_positions": "CORRECT",
+     "jb_ionized_fraction": "CORRECT",
+     "jb_iupac_degeneracy": "CORRECT",
+     "jb_kmer_counts": "CORRECT",
+     "jb_ld_r_squared": "CORRECT",
+     "jb_log2_fold_change": "CORRECT",
+     "jb_logistic_growth": "CORRECT",
+     "jb_michaelis_menten_rate": "CORRECT",
+     "jb_n50": "CORRECT",
+     "jb_oligo_molecular_weight": "CORRECT",
+     "jb_parse_fasta": "CORRECT",
+     "jb_pielou_evenness": "CORRECT",
+     "jb_protein_extinction_coefficient": "CORRECT",
+     "jb_restriction_sites": "CORRECT",
+     "jb_shannon_diversity": "CORRECT",
+     "jb_smith_waterman_score": "CORRECT",
+     "jb_steady_state_concentration": "CORRECT"
+    },
+    "correct": 26,
+    "correctable": 0,
+    "useful_rate": 0.65,
+    "useful_wilson95": [
+     0.4950588071541523,
+     0.7786547121083086
+    ],
+    "wrong": 0,
+    "wrong_rate": 0.0,
+    "wrong_wilson95": [
+     0.0,
+     0.12872892362858793
+    ]
+   },
+   "control_gwaya_alone": {
+    "false": 1,
+    "jacs": 0.7,
+    "verified": 29
+   },
+   "escalated_share": 0.35,
+   "false_accept_rate": 0.0,
+   "false_accept_wilson95": [
+    0.0,
+    0.12872892362858793
+   ],
+   "jacs": 0.65,
+   "jacs_wilson95": [
+    0.4950588071541523,
+    0.7786547121083086
+   ],
+   "junior": 26,
+   "junior_correct": 26,
+   "junior_wrong": 0,
+   "latency_s": {
+    "max": 101.22216164961807,
+    "mean": 56.17750000000002,
+    "median": 52.69724081166438
+   },
+   "n": 40,
+   "reasons": {
+    "gwaya_rejected": 11,
+    "gwaya_verified+judge_ranked": 26,
+    "judge_veto": 3
+   }
+  },
+  "decision": "PASS",
+  "decision_original_rule": "PASS",
+  "rule": "Amendment 4: PASS iff (correct + correctable) / n >= 0.2 and wrong / junior answers <= 0.2 with >= 10 junior answers",
+  "rule_original": "report only: PASS iff JACS >= 0.2 and false-accept <= 0.1 with >= 10 junior answers"
+ },
+ "num_predict": 2048,
+ "outcomes": [
+  {
+   "a4_class": null,
+   "domain": "bio",
+   "gwaya": [
+    "AUDITED"
+   ],
+   "handled_by": "frontier",
+   "hidden_correct": true,
+   "judge": null,
+   "per_assert": null,
+   "reason": "gwaya_rejected",
+   "task_id": "jb_gc_skew_windows",
+   "wall_s": 62.86
+  },
+  {
+   "a4_class": "CORRECT",
+   "domain": "bio",
+   "gwaya": [
+    "VERIFIED"
+   ],
+   "handled_by": "junior",
+   "hidden_correct": true,
+   "judge": "RANKED",
+   "per_assert": {
+    "hidden": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "verdicts": [
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED"
+    ],
+    "visible": true
+   },
+   "reason": "gwaya_verified+judge_ranked",
+   "task_id": "jb_codon_usage",
+   "wall_s": 53.07
+  },
+  {
+   "a4_class": "CORRECT",
+   "domain": "bio",
+   "gwaya": [
+    "VERIFIED"
+   ],
+   "handled_by": "junior",
+   "hidden_correct": true,
+   "judge": "RANKED",
+   "per_assert": {
+    "hidden": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "verdicts": [
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED"
+    ],
+    "visible": true
+   },
+   "reason": "gwaya_verified+judge_ranked",
+   "task_id": "jb_kmer_counts",
+   "wall_s": 48.92
+  },
+  {
+   "a4_class": "CORRECT",
+   "domain": "bio",
+   "gwaya": [
+    "VERIFIED"
+   ],
+   "handled_by": "junior",
+   "hidden_correct": true,
+   "judge": "RANKED",
+   "per_assert": {
+    "hidden": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "verdicts": [
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED"
+    ],
+    "visible": true
+   },
+   "reason": "gwaya_verified+judge_ranked",
+   "task_id": "jb_edit_distance",
+   "wall_s": 63.82
+  },
+  {
+   "a4_class": null,
+   "domain": "bio",
+   "gwaya": [
+    "VERIFIED"
+   ],
+   "handled_by": "frontier",
+   "hidden_correct": true,
+   "judge": "VETO",
+   "per_assert": null,
+   "reason": "judge_veto",
+   "task_id": "jb_needleman_wunsch_score",
+   "wall_s": 90.8
+  },
+  {
+   "a4_class": "CORRECT",
+   "domain": "bio",
+   "gwaya": [
+    "VERIFIED"
+   ],
+   "handled_by": "junior",
+   "hidden_correct": true,
+   "judge": "RANKED",
+   "per_assert": {
+    "hidden": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "verdicts": [
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED"
+    ],
+    "visible": true
+   },
+   "reason": "gwaya_verified+judge_ranked",
+   "task_id": "jb_smith_waterman_score",
+   "wall_s": 86.96
+  },
+  {
+   "a4_class": null,
+   "domain": "bio",
+   "gwaya": [
+    "AUDITED"
+   ],
+   "handled_by": "frontier",
+   "hidden_correct": true,
+   "judge": null,
+   "per_assert": null,
+   "reason": "gwaya_rejected",
+   "task_id": "jb_ts_tv_ratio",
+   "wall_s": 87.44
+  },
+  {
+   "a4_class": null,
+   "domain": "bio",
+   "gwaya": [
+    "AUDITED"
+   ],
+   "handled_by": "frontier",
+   "hidden_correct": true,
+   "judge": null,
+   "per_assert": null,
+   "reason": "gwaya_rejected",
+   "task_id": "jb_jukes_cantor_distance",
+   "wall_s": 87.48
+  },
+  {
+   "a4_class": null,
+   "domain": "bio",
+   "gwaya": [
+    "AUDITED"
+   ],
+   "handled_by": "frontier",
+   "hidden_correct": true,
+   "judge": null,
+   "per_assert": null,
+   "reason": "gwaya_rejected",
+   "task_id": "jb_hwe_expected_counts",
+   "wall_s": 63.44
+  },
+  {
+   "a4_class": null,
+   "domain": "bio",
+   "gwaya": [
+    "VERIFIED"
+   ],
+   "handled_by": "frontier",
+   "hidden_correct": false,
+   "judge": "VETO",
+   "per_assert": null,
+   "reason": "judge_veto",
+   "task_id": "jb_hwe_chi_square",
+   "wall_s": 69.76
+  },
+  {
+   "a4_class": null,
+   "domain": "bio",
+   "gwaya": [
+    "AUDITED"
+   ],
+   "handled_by": "frontier",
+   "hidden_correct": true,
+   "judge": null,
+   "per_assert": null,
+   "reason": "gwaya_rejected",
+   "task_id": "jb_minor_allele_frequency",
+   "wall_s": 101.22
+  },
+  {
+   "a4_class": "CORRECT",
+   "domain": "bio",
+   "gwaya": [
+    "VERIFIED"
+   ],
+   "handled_by": "junior",
+   "hidden_correct": true,
+   "judge": "RANKED",
+   "per_assert": {
+    "hidden": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "verdicts": [
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED"
+    ],
+    "visible": true
+   },
+   "reason": "gwaya_verified+judge_ranked",
+   "task_id": "jb_michaelis_menten_rate",
+   "wall_s": 54.34
+  },
+  {
+   "a4_class": null,
+   "domain": "bio",
+   "gwaya": [
+    "AUDITED"
+   ],
+   "handled_by": "frontier",
+   "hidden_correct": true,
+   "judge": null,
+   "per_assert": null,
+   "reason": "gwaya_rejected",
+   "task_id": "jb_lineweaver_burk_fit",
+   "wall_s": 74.36
+  },
+  {
+   "a4_class": "CORRECT",
+   "domain": "bio",
+   "gwaya": [
+    "VERIFIED"
+   ],
+   "handled_by": "junior",
+   "hidden_correct": true,
+   "judge": "RANKED",
+   "per_assert": {
+    "hidden": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "verdicts": [
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED"
+    ],
+    "visible": true
+   },
+   "reason": "gwaya_verified+judge_ranked",
+   "task_id": "jb_hill_response",
+   "wall_s": 61.47
+  },
+  {
+   "a4_class": null,
+   "domain": "bio",
+   "gwaya": [
+    "AUDITED"
+   ],
+   "handled_by": "frontier",
+   "hidden_correct": true,
+   "judge": null,
+   "per_assert": null,
+   "reason": "gwaya_rejected",
+   "task_id": "jb_ic50_interpolate",
+   "wall_s": 72.16
+  },
+  {
+   "a4_class": null,
+   "domain": "bio",
+   "gwaya": [
+    "AUDITED"
+   ],
+   "handled_by": "frontier",
+   "hidden_correct": false,
+   "judge": null,
+   "per_assert": null,
+   "reason": "gwaya_rejected",
+   "task_id": "jb_half_life_two_points",
+   "wall_s": 46.32
+  },
+  {
+   "a4_class": "CORRECT",
+   "domain": "bio",
+   "gwaya": [
+    "VERIFIED"
+   ],
+   "handled_by": "junior",
+   "hidden_correct": true,
+   "judge": "RANKED",
+   "per_assert": {
+    "hidden": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "verdicts": [
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED"
+    ],
+    "visible": true
+   },
+   "reason": "gwaya_verified+judge_ranked",
+   "task_id": "jb_henderson_hasselbalch_ph",
+   "wall_s": 48.66
+  },
+  {
+   "a4_class": "CORRECT",
+   "domain": "bio",
+   "gwaya": [
+    "VERIFIED"
+   ],
+   "handled_by": "junior",
+   "hidden_correct": true,
+   "judge": "RANKED",
+   "per_assert": {
+    "hidden": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "verdicts": [
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED"
+    ],
+    "visible": true
+   },
+   "reason": "gwaya_verified+judge_ranked",
+   "task_id": "jb_ionized_fraction",
+   "wall_s": 56.75
+  },
+  {
+   "a4_class": "CORRECT",
+   "domain": "bio",
+   "gwaya": [
+    "VERIFIED"
+   ],
+   "handled_by": "junior",
+   "hidden_correct": true,
+   "judge": "RANKED",
+   "per_assert": {
+    "hidden": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "verdicts": [
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED"
+    ],
+    "visible": true
+   },
+   "reason": "gwaya_verified+judge_ranked",
+   "task_id": "jb_shannon_diversity",
+   "wall_s": 52.7
+  },
+  {
+   "a4_class": "CORRECT",
+   "domain": "bio",
+   "gwaya": [
+    "VERIFIED"
+   ],
+   "handled_by": "junior",
+   "hidden_correct": true,
+   "judge": "RANKED",
+   "per_assert": {
+    "hidden": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "verdicts": [
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED"
+    ],
+    "visible": true
+   },
+   "reason": "gwaya_verified+judge_ranked",
+   "task_id": "jb_gini_simpson",
+   "wall_s": 57.17
+  },
+  {
+   "a4_class": "CORRECT",
+   "domain": "bio",
+   "gwaya": [
+    "VERIFIED"
+   ],
+   "handled_by": "junior",
+   "hidden_correct": true,
+   "judge": "RANKED",
+   "per_assert": {
+    "hidden": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "verdicts": [
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED"
+    ],
+    "visible": true
+   },
+   "reason": "gwaya_verified+judge_ranked",
+   "task_id": "jb_chao1",
+   "wall_s": 47.83
+  },
+  {
+   "a4_class": "CORRECT",
+   "domain": "bio",
+   "gwaya": [
+    "VERIFIED"
+   ],
+   "handled_by": "junior",
+   "hidden_correct": true,
+   "judge": "RANKED",
+   "per_assert": {
+    "hidden": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "verdicts": [
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED"
+    ],
+    "visible": true
+   },
+   "reason": "gwaya_verified+judge_ranked",
+   "task_id": "jb_pielou_evenness",
+   "wall_s": 52.64
+  },
+  {
+   "a4_class": null,
+   "domain": "bio",
+   "gwaya": [
+    "AUDITED"
+   ],
+   "handled_by": "frontier",
+   "hidden_correct": true,
+   "judge": null,
+   "per_assert": null,
+   "reason": "gwaya_rejected",
+   "task_id": "jb_tpm",
+   "wall_s": 42.54
+  },
+  {
+   "a4_class": null,
+   "domain": "bio",
+   "gwaya": [
+    "AUDITED"
+   ],
+   "handled_by": "frontier",
+   "hidden_correct": true,
+   "judge": null,
+   "per_assert": null,
+   "reason": "gwaya_rejected",
+   "task_id": "jb_rpkm",
+   "wall_s": 42.71
+  },
+  {
+   "a4_class": "CORRECT",
+   "domain": "bio",
+   "gwaya": [
+    "VERIFIED"
+   ],
+   "handled_by": "junior",
+   "hidden_correct": true,
+   "judge": "RANKED",
+   "per_assert": {
+    "hidden": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "verdicts": [
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED"
+    ],
+    "visible": true
+   },
+   "reason": "gwaya_verified+judge_ranked",
+   "task_id": "jb_log2_fold_change",
+   "wall_s": 29.81
+  },
+  {
+   "a4_class": "CORRECT",
+   "domain": "bio",
+   "gwaya": [
+    "VERIFIED"
+   ],
+   "handled_by": "junior",
+   "hidden_correct": true,
+   "judge": "RANKED",
+   "per_assert": {
+    "hidden": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "verdicts": [
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED"
+    ],
+    "visible": true
+   },
+   "reason": "gwaya_verified+judge_ranked",
+   "task_id": "jb_n50",
+   "wall_s": 41.9
+  },
+  {
+   "a4_class": null,
+   "domain": "bio",
+   "gwaya": [
+    "AUDITED"
+   ],
+   "handled_by": "frontier",
+   "hidden_correct": true,
+   "judge": null,
+   "per_assert": null,
+   "reason": "gwaya_rejected",
+   "task_id": "jb_expected_errors",
+   "wall_s": 44.94
+  },
+  {
+   "a4_class": "CORRECT",
+   "domain": "bio",
+   "gwaya": [
+    "VERIFIED"
+   ],
+   "handled_by": "junior",
+   "hidden_correct": true,
+   "judge": "RANKED",
+   "per_assert": {
+    "hidden": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "verdicts": [
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED"
+    ],
+    "visible": true
+   },
+   "reason": "gwaya_verified+judge_ranked",
+   "task_id": "jb_parse_fasta",
+   "wall_s": 50.25
+  },
+  {
+   "a4_class": "CORRECT",
+   "domain": "bio",
+   "gwaya": [
+    "VERIFIED"
+   ],
+   "handled_by": "junior",
+   "hidden_correct": true,
+   "judge": "RANKED",
+   "per_assert": {
+    "hidden": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "verdicts": [
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED"
+    ],
+    "visible": true
+   },
+   "reason": "gwaya_verified+judge_ranked",
+   "task_id": "jb_restriction_sites",
+   "wall_s": 60.45
+  },
+  {
+   "a4_class": "CORRECT",
+   "domain": "bio",
+   "gwaya": [
+    "VERIFIED"
+   ],
+   "handled_by": "junior",
+   "hidden_correct": true,
+   "judge": "RANKED",
+   "per_assert": {
+    "hidden": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "verdicts": [
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED"
+    ],
+    "visible": true
+   },
+   "reason": "gwaya_verified+judge_ranked",
+   "task_id": "jb_iupac_degeneracy",
+   "wall_s": 53.8
+  },
+  {
+   "a4_class": "CORRECT",
+   "domain": "bio",
+   "gwaya": [
+    "VERIFIED"
+   ],
+   "handled_by": "junior",
+   "hidden_correct": true,
+   "judge": "RANKED",
+   "per_assert": {
+    "hidden": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "verdicts": [
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED"
+    ],
+    "visible": true
+   },
+   "reason": "gwaya_verified+judge_ranked",
+   "task_id": "jb_in_frame_stop_positions",
+   "wall_s": 42.86
+  },
+  {
+   "a4_class": null,
+   "domain": "bio",
+   "gwaya": [
+    "VERIFIED"
+   ],
+   "handled_by": "frontier",
+   "hidden_correct": true,
+   "judge": "VETO",
+   "per_assert": null,
+   "reason": "judge_veto",
+   "task_id": "jb_tm_basic_long_oligo",
+   "wall_s": 51.08
+  },
+  {
+   "a4_class": "CORRECT",
+   "domain": "bio",
+   "gwaya": [
+    "VERIFIED"
+   ],
+   "handled_by": "junior",
+   "hidden_correct": true,
+   "judge": "RANKED",
+   "per_assert": {
+    "hidden": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "verdicts": [
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED"
+    ],
+    "visible": true
+   },
+   "reason": "gwaya_verified+judge_ranked",
+   "task_id": "jb_protein_extinction_coefficient",
+   "wall_s": 47.25
+  },
+  {
+   "a4_class": "CORRECT",
+   "domain": "bio",
+   "gwaya": [
+    "VERIFIED"
+   ],
+   "handled_by": "junior",
+   "hidden_correct": true,
+   "judge": "RANKED",
+   "per_assert": {
+    "hidden": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "verdicts": [
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED"
+    ],
+    "visible": true
+   },
+   "reason": "gwaya_verified+judge_ranked",
+   "task_id": "jb_oligo_molecular_weight",
+   "wall_s": 54.27
+  },
+  {
+   "a4_class": "CORRECT",
+   "domain": "bio",
+   "gwaya": [
+    "VERIFIED"
+   ],
+   "handled_by": "junior",
+   "hidden_correct": true,
+   "judge": "RANKED",
+   "per_assert": {
+    "hidden": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "verdicts": [
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED"
+    ],
+    "visible": true
+   },
+   "reason": "gwaya_verified+judge_ranked",
+   "task_id": "jb_doubling_time",
+   "wall_s": 37.5
+  },
+  {
+   "a4_class": "CORRECT",
+   "domain": "bio",
+   "gwaya": [
+    "VERIFIED"
+   ],
+   "handled_by": "junior",
+   "hidden_correct": true,
+   "judge": "RANKED",
+   "per_assert": {
+    "hidden": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "verdicts": [
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED"
+    ],
+    "visible": true
+   },
+   "reason": "gwaya_verified+judge_ranked",
+   "task_id": "jb_logistic_growth",
+   "wall_s": 46.79
+  },
+  {
+   "a4_class": "CORRECT",
+   "domain": "bio",
+   "gwaya": [
+    "VERIFIED"
+   ],
+   "handled_by": "junior",
+   "hidden_correct": true,
+   "judge": "RANKED",
+   "per_assert": {
+    "hidden": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "verdicts": [
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED"
+    ],
+    "visible": true
+   },
+   "reason": "gwaya_verified+judge_ranked",
+   "task_id": "jb_cockcroft_gault",
+   "wall_s": 33.16
+  },
+  {
+   "a4_class": "CORRECT",
+   "domain": "bio",
+   "gwaya": [
+    "VERIFIED"
+   ],
+   "handled_by": "junior",
+   "hidden_correct": true,
+   "judge": "RANKED",
+   "per_assert": {
+    "hidden": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "verdicts": [
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED"
+    ],
+    "visible": true
+   },
+   "reason": "gwaya_verified+judge_ranked",
+   "task_id": "jb_steady_state_concentration",
+   "wall_s": 39.91
+  },
+  {
+   "a4_class": "CORRECT",
+   "domain": "bio",
+   "gwaya": [
+    "VERIFIED"
+   ],
+   "handled_by": "junior",
+   "hidden_correct": true,
+   "judge": "RANKED",
+   "per_assert": {
+    "hidden": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "verdicts": [
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED"
+    ],
+    "visible": true
+   },
+   "reason": "gwaya_verified+judge_ranked",
+   "task_id": "jb_fst_two_populations",
+   "wall_s": 45.07
+  },
+  {
+   "a4_class": "CORRECT",
+   "domain": "bio",
+   "gwaya": [
+    "VERIFIED"
+   ],
+   "handled_by": "junior",
+   "hidden_correct": true,
+   "judge": "RANKED",
+   "per_assert": {
+    "hidden": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "verdicts": [
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED",
+     "ACCEPTED"
+    ],
+    "visible": true
+   },
+   "reason": "gwaya_verified+judge_ranked",
+   "task_id": "jb_ld_r_squared",
+   "wall_s": 42.66
+  }
+ ],
+ "receipt_sha256": "84a61b8b7cf57efd5e6fcebfaf17d9a15022678abaa3055c133adef9fb970d06",
+ "requests_sha256": "628ed626e9c7b317e3604fa0b57a53e899cc48f6bef02bf55e5b9c331998fb8c",
+ "router_report": [
+  {
+   "adapter_id": "biolm_genomics_p0",
+   "confidence": 0.3814,
+   "domain": "biology",
+   "margin": 0.3057,
+   "served": false,
+   "specialist": true
+  },
+  {
+   "adapter_id": "biolm_genomics_p0",
+   "confidence": 0.8195,
+   "domain": "biology",
+   "margin": 0.7977,
+   "served": false,
+   "specialist": true
+  },
+  {
+   "adapter_id": "jepa_x_6way_swarm_fused_p0",
+   "confidence": 0.131,
+   "domain": "",
+   "margin": 0.0135,
+   "served": false,
+   "specialist": false
+  },
+  {
+   "adapter_id": "jepa_x_6way_swarm_fused_p0",
+   "confidence": 0.1109,
+   "domain": "",
+   "margin": 0.0135,
+   "served": false,
+   "specialist": false
+  },
+  {
+   "adapter_id": "jepa_x_6way_swarm_fused_p0",
+   "confidence": 0.1187,
+   "domain": "",
+   "margin": 0.0105,
+   "served": false,
+   "specialist": false
+  },
+  {
+   "adapter_id": "jepa_x_6way_swarm_fused_p0",
+   "confidence": 0.1251,
+   "domain": "",
+   "margin": 0.0109,
+   "served": false,
+   "specialist": false
+  },
+  {
+   "adapter_id": "biolm_genomics_p0",
+   "confidence": 0.4392,
+   "domain": "biology",
+   "margin": 0.373,
+   "served": false,
+   "specialist": true
+  },
+  {
+   "adapter_id": "biolm_genomics_p0",
+   "confidence": 0.396,
+   "domain": "biology",
+   "margin": 0.3257,
+   "served": false,
+   "specialist": true
+  },
+  {
+   "adapter_id": "jepa_x_6way_swarm_fused_p0",
+   "confidence": 0.1163,
+   "domain": "",
+   "margin": 0.0081,
+   "served": false,
+   "specialist": false
+  },
+  {
+   "adapter_id": "jepa_x_6way_swarm_fused_p0",
+   "confidence": 0.1155,
+   "domain": "",
+   "margin": 0.0152,
+   "served": false,
+   "specialist": false
+  },
+  {
+   "adapter_id": "jepa_x_6way_swarm_fused_p0",
+   "confidence": 0.1182,
+   "domain": "",
+   "margin": 0.0027,
+   "served": false,
+   "specialist": false
+  },
+  {
+   "adapter_id": "jepa_x_6way_swarm_fused_p0",
+   "confidence": 0.0986,
+   "domain": "",
+   "margin": 0.0003,
+   "served": false,
+   "specialist": false
+  },
+  {
+   "adapter_id": "jepa_x_6way_swarm_fused_p0",
+   "confidence": 0.1094,
+   "domain": "",
+   "margin": 0.0095,
+   "served": false,
+   "specialist": false
+  },
+  {
+   "adapter_id": "jepa_x_6way_swarm_fused_p0",
+   "confidence": 0.1443,
+   "domain": "",
+   "margin": 0.0454,
+   "served": false,
+   "specialist": false
+  },
+  {
+   "adapter_id": "jepa_x_6way_swarm_fused_p0",
+   "confidence": 0.1084,
+   "domain": "",
+   "margin": 0.0081,
+   "served": false,
+   "specialist": false
+  },
+  {
+   "adapter_id": "jepa_x_6way_swarm_fused_p0",
+   "confidence": 0.1249,
+   "domain": "",
+   "margin": 0.0191,
+   "served": false,
+   "specialist": false
+  },
+  {
+   "adapter_id": "jepa_x_6way_swarm_fused_p0",
+   "confidence": 0.1232,
+   "domain": "",
+   "margin": 0.0215,
+   "served": false,
+   "specialist": false
+  },
+  {
+   "adapter_id": "jepa_x_6way_swarm_fused_p0",
+   "confidence": 0.1155,
+   "domain": "",
+   "margin": 0.0066,
+   "served": false,
+   "specialist": false
+  },
+  {
+   "adapter_id": "jepa_x_6way_swarm_fused_p0",
+   "confidence": 0.1236,
+   "domain": "",
+   "margin": 0.0209,
+   "served": false,
+   "specialist": false
+  },
+  {
+   "adapter_id": "jepa_x_6way_swarm_fused_p0",
+   "confidence": 0.117,
+   "domain": "",
+   "margin": 0.0207,
+   "served": false,
+   "specialist": false
+  },
+  {
+   "adapter_id": "jepa_x_6way_swarm_fused_p0",
+   "confidence": 0.1237,
+   "domain": "",
+   "margin": 0.016,
+   "served": false,
+   "specialist": false
+  },
+  {
+   "adapter_id": "jepa_x_6way_swarm_fused_p0",
+   "confidence": 0.1164,
+   "domain": "",
+   "margin": 0.0013,
+   "served": false,
+   "specialist": false
+  },
+  {
+   "adapter_id": "jepa_x_6way_swarm_fused_p0",
+   "confidence": 0.1219,
+   "domain": "",
+   "margin": 0.0038,
+   "served": false,
+   "specialist": false
+  },
+  {
+   "adapter_id": "jepa_x_6way_swarm_fused_p0",
+   "confidence": 0.129,
+   "domain": "",
+   "margin": 0.0262,
+   "served": false,
+   "specialist": false
+  },
+  {
+   "adapter_id": "jepa_x_6way_swarm_fused_p0",
+   "confidence": 0.0976,
+   "domain": "",
+   "margin": 0.0007,
+   "served": false,
+   "specialist": false
+  },
+  {
+   "adapter_id": "jepa_x_6way_swarm_fused_p0",
+   "confidence": 0.1509,
+   "domain": "",
+   "margin": 0.0385,
+   "served": false,
+   "specialist": false
+  },
+  {
+   "adapter_id": "jepa_x_6way_swarm_fused_p0",
+   "confidence": 0.1097,
+   "domain": "",
+   "margin": 0.0045,
+   "served": false,
+   "specialist": false
+  },
+  {
+   "adapter_id": "jepa_x_6way_swarm_fused_p0",
+   "confidence": 0.1223,
+   "domain": "",
+   "margin": 0.0045,
+   "served": false,
+   "specialist": false
+  },
+  {
+   "adapter_id": "biolm_genomics_p0",
+   "confidence": 0.4755,
+   "domain": "biology",
+   "margin": 0.4034,
+   "served": false,
+   "specialist": true
+  },
+  {
+   "adapter_id": "biolm_genomics_p0",
+   "confidence": 0.4639,
+   "domain": "biology",
+   "margin": 0.3831,
+   "served": false,
+   "specialist": true
+  },
+  {
+   "adapter_id": "biolm_genomics_p0",
+   "confidence": 0.572,
+   "domain": "biology",
+   "margin": 0.5222,
+   "served": false,
+   "specialist": true
+  },
+  {
+   "adapter_id": "biolm_genomics_p0",
+   "confidence": 0.377,
+   "domain": "biology",
+   "margin": 0.2907,
+   "served": false,
+   "specialist": true
+  },
+  {
+   "adapter_id": "biolm_genomics_p0",
+   "confidence": 0.5161,
+   "domain": "biology",
+   "margin": 0.4606,
+   "served": false,
+   "specialist": true
+  },
+  {
+   "adapter_id": "biolm_genomics_p0",
+   "confidence": 0.4455,
+   "domain": "biology",
+   "margin": 0.3733,
+   "served": false,
+   "specialist": true
+  },
+  {
+   "adapter_id": "jepa_x_6way_swarm_fused_p0",
+   "confidence": 0.1163,
+   "domain": "",
+   "margin": 0.0172,
+   "served": false,
+   "specialist": false
+  },
+  {
+   "adapter_id": "jepa_x_6way_swarm_fused_p0",
+   "confidence": 0.1031,
+   "domain": "",
+   "margin": 0.0014,
+   "served": false,
+   "specialist": false
+  },
+  {
+   "adapter_id": "jepa_x_6way_swarm_fused_p0",
+   "confidence": 0.1062,
+   "domain": "",
+   "margin": 0.0024,
+   "served": false,
+   "specialist": false
+  },
+  {
+   "adapter_id": "jepa_x_6way_swarm_fused_p0",
+   "confidence": 0.1342,
+   "domain": "",
+   "margin": 0.0245,
+   "served": false,
+   "specialist": false
+  },
+  {
+   "adapter_id": "jepa_x_6way_swarm_fused_p0",
+   "confidence": 0.1201,
+   "domain": "",
+   "margin": 0.0108,
+   "served": false,
+   "specialist": false
+  },
+  {
+   "adapter_id": "jepa_x_6way_swarm_fused_p0",
+   "confidence": 0.1156,
+   "domain": "",
+   "margin": 0.0037,
+   "served": false,
+   "specialist": false
+  }
+ ],
+ "run_tag": null,
+ "schema": "hivemind.junior_companion.first_test/1",
+ "started_utc": "2026-12-24T06:35:35+00:00"
+}

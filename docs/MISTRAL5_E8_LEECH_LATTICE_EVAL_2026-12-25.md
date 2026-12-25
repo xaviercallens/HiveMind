@@ -114,3 +114,36 @@ Un **quantifieur exact global** pour le treillis de Leech $\Lambda_{24}$ (partit
    - Prendre les deux verrous GPU partagés (`gpu_lease.py` + `scripts/t4_gpu_lease.py`) et activer `VramWatch` (arrêt immédiat si VRAM libre `< 4 300 MiB`).
    - Évaluer `nano-light-31pct-leech-1.5bpw` en duel apparié (`McNemar` / IC 95 %) face à la baseline prouvée **`qwen3.5:9b` (`6 293 MiB`, `MET` 7,5 % faux-`VERIFIED`)** sur un split disjoint Quantum / CWE / Bio.
    - **Critère de promotion T4 :** battre `qwen3.5:9b` sur les tâches tenues à l'écart avec **`faux-VERIFIED <= 10 %`**, **`0` OOM**, et **`free_vram_min >= 4 300 MiB`**.
+
+---
+
+## 8. Exécution complète des 4 piliers (débit factorisé égal, `H1.6`, `H1.5`, pré-enregistrement & porte Lean 4)
+
+Exécuté sur CPU (`13,603 s`, `0 MiB` VRAM T4) via `scripts/run_nemochonk_matched_rate_pipeline.py` (`src/hivemind/compress/nemochonk_lattice_pipeline.py`), reçu scellé `artifacts/experiments/E_M5_MATCHED_RATE_KLT_E8_A2_LEECH_2026-12-25.json` (`receipt_sha256: d892b7efef055d55c17e94dd2531178ff52f87a3062ac7f247ca86b201f4858a`) :
+
+1. **Vérification bi-face exhaustive (`brute_force_decoder_check` + `verify_golay_g24_invariants`) :** `Z`, `A2`, `E8` (`0` erreur sur boule de rayon 3) et `Leech G_24` (`100 %` appartenance bi-face `is_in_leech_scaled`) → **4/4 PASSÉS**.
+2. **`H1.6` — Treillis hexagonal $A_2$ sans transformée sur 128 plans RoPE 2D (`head_dim = 256`, débit factorisé exact `3,508` vs `3,506 bpd`) :**
+   - **`relMSE(A2 / Z2) = 0,9569`** (**`-4,31 %` MSE**, **`+0,192 dB`** à octets mesurés égaux) → **PASSÉ** (en ligne avec la borne de Fejes Tóth `-3,775 %` / `+0,167 dB`).
+3. **`H1.5` / `H1.10` — Comparaison à débit factorisé mesuré exactement égal (blocs MoE corrélés `24D` AR(1) $\rho=0,65$, queue lourde + *outlier* `4,5×`) :**
+
+| Bras (tous calibrés par bissection à débit factorisé mesuré égal) | SNR @ `1,50 bpd` (débit mesuré) | Gain vs $\mathbb{Z}^8$ @ `1,5 bpd` | SNR @ `2,00 bpd` (débit mesuré) | Gain vs $\mathbb{Z}^8$ @ `2,0 bpd` |
+|---|---|---|---|---|
+| **Baseline $\mathbb{Z}^8$ scalaire** | `8,846 dB` (`1,479 bpd`) | `0,000 dB` | `12,454 dB` (`2,009 bpd`) | `0,000 dB` |
+| **$E_8$ brut (sans KLT)** | `9,902 dB` (`1,513 bpd`) | `+1,056 dB` | `13,222 dB` (`1,997 bpd`) | `+0,768 dB` |
+| **`KLT + E_8` (`H1.5` / `H1.10`)** | **`11,273 dB`** (`1,497 bpd`) | **`+2,427 dB`** | **`14,249 dB`** (`1,994 bpd`) | **`+1,795 dB`** |
+| **`KLT + Leech` ($\Lambda_{24}$ exact)** | **`13,223 dB`** (`1,504 bpd`) | **`+4,377 dB`** | **`17,492 dB`** (`2,025 bpd`) | **`+5,038 dB`** |
+| **Contrôle anti-pattern : `KLT → Paley H24 → E_8`** | **`7,922 dB`** (`1,492 bpd`) | **`-0,924 dB` (`-3,351 dB` vs `KLT+E_8`)** | **`11,234 dB`** (`2,009 bpd`) | **`-1,220 dB` (`-3,015 dB` vs `KLT+E_8`)** |
+
+> **Règle d'ingénierie établie par les deux contrôles négatifs (Section 6 + Section 8) :**
+> - **Régime débit variable (codage entropique / stockage / transfert réseau) :** appliquer **KLT SEUL** avant $E_8$ ou Leech (**ne jamais** chaîner `KLT → Paley H24`, qui détruit la compaction des valeurs propres et perd `-3,0` à `-3,4 dB`).
+> - **Régime débit fixe (kernel GPU LUT isotrope sans codeur entropique) :** appliquer **Paley $H_{24}$ SEUL** avant Leech / $E_8$ (Section 6 : évite la perte `-0,111 dB` sur blocs creux/`w2` et apporte `+0,804 dB` à `1,5 bpw`).
+> - *Limite honnête :* les gains KLT ci-dessus viennent d'un modèle synthétique corrélé ($\rho=0,65$) ; sur les vrais tenseurs MoE de `NemoChonk-Nano`, la corrélation inter-canaux réelle (mesurée en Phase 1 sur RTX 2070) fixera le gain effectif.
+
+4. **Pré-enregistrement & porte formelle Lean 4.33 (`0 sorry`, `0 native_decide`, cœur Lean 4 sans Mathlib) :**
+   - Pré-enregistrement figé avant tout run GPU : `artifacts/experiments/PREREG_E_M5_NANO_LIGHT_LATTICE_2026-12-25.json`.
+   - **6 théorèmes certifiés par machine dans `lean4/LeechNemoChonkCert.lean`** (compilé par `lake env lean LeechNemoChonkCert.lean`, `exit 0`) :
+     - `leech_coset_parity_iff` (équivalence algébrique exacte `(4*S + 24*m + 2*W) % 8 = 4*m ↔ S % 2 = m % 2` fondant le décodeur exact à `8 192` cosets),
+     - `leech_odd_coset_no_roots` & `leech_even_zero_coset_no_roots` (exclusion des racines de norme² 16),
+     - `nemochonk_lattice_dimension_alignment` (`256 % 8 = 0`, `256 % 24 = 16`, `768 % 24 = 0`),
+     - `nano_light_31pct_t4_vram_guard` (`9431 + 4300 ≤ 15360`, `5929 ≥ 4300 MiB`),
+     - `lattice_nsm_strict_ordering` (`G(Leech) < G(E8) < G(A2) < G(Z)` en arithmétique rationnelle exacte).

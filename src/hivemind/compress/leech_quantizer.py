@@ -211,13 +211,83 @@ def paley_hadamard_unrotate(y: np.ndarray, signs: np.ndarray) -> np.ndarray:
     return (np.asarray(y, dtype=np.float64) @ q24.T) * signs
 
 
-def _empirical_symbol_rate_bpd(codes: np.ndarray, *, dim: int, group_size: int = 1) -> float:
-    """Conservative plug-in entropy estimate (bits/dim) of quantized lattice symbols."""
-    flat = np.rint(codes).astype(np.int64).reshape(-1, group_size)
-    _, counts = np.unique(flat, axis=0, return_counts=True)
-    probs = counts.astype(np.float64) / float(counts.sum())
-    entropy_per_group = float(-np.sum(probs * np.log2(np.maximum(probs, 1e-15))))
-    return entropy_per_group / float(group_size)
+def factorised_rate_leech_bits_per_dim(x_int: np.ndarray) -> float:
+    """Honest, achievable factorised bits/dim for integer-scaled `sqrt(8) * Lambda_24` codewords.
+
+    Follows the exact `lattice_quantizer.factorised_rate_bits_per_dim` conditioning discipline:
+      1. Uniform parity bit `m in {0, 1}`: `H(m)`.
+      2. Golay `G_24` codeword `c = (b_0..b_11) G_24` via its 12 systematic information bits:
+         `sum_{j=0}^{11} H(b_j | m)` (binary marginals avoid finite-sample plug-in saturation bias
+         and give a valid achievable upper bound on `H(c | m)`).
+      3. First 23 integer coordinates `k_0..k_22` given `(m, c_i)`: `sum_{i=0}^{22} H(k_i | m, c_i)`.
+      4. Last coordinate `k_23` given `(m, c_23, sum(k_0..k_22) mod 2)` (captures the exact
+         `sum k_i == m (mod 2)` parity constraint).
+    """
+    from hivemind.compress.lattice_quantizer import _cond_entropy_bits, _entropy_bits
+
+    arr = np.atleast_2d(np.rint(np.asarray(x_int, dtype=np.float64)).astype(np.int64))
+    if arr.shape[1] != LEECH_DIM:
+        raise ValueError(f"Expected 24D scaled Leech codewords, got shape {arr.shape}")
+    if not bool(np.all(is_in_leech_scaled(arr))):
+        raise ValueError("Input codewords failed two-sided is_in_leech_scaled membership check")
+
+    m = (arr[:, 0] & 1).astype(np.int64)
+    c = ((arr - m[:, None]) // 2) & 1
+    k = (arr - m[:, None] - 2 * c) // 4
+
+    bits = _entropy_bits([m])
+    # First 12 columns of G_24 = [I_12 | B] are the exact 12 systematic Golay information bits
+    for j in range(12):
+        bits += _cond_entropy_bits(c[:, j], m)
+    for i in range(23):
+        bits += _cond_entropy_bits(k[:, i], m, c[:, i])
+    prefix_parity = np.mod(k[:, :23].sum(axis=1), 2).astype(np.int64)
+    bits += _cond_entropy_bits(k[:, 23], m, c[:, 23], prefix_parity)
+    return float(bits / float(LEECH_DIM))
+
+
+def calibrate_scale_for_leech_rate(
+    x: np.ndarray,
+    target_bpd: float,
+    *,
+    tol: float = 0.03,
+    iters: int = 24,
+) -> tuple[float, float, np.ndarray]:
+    """Bisection on log-scale so measured factorised Leech rate matches `target_bpd` honestly."""
+    arr = np.atleast_2d(np.asarray(x, dtype=np.float64))
+    if arr.shape[1] != LEECH_DIM:
+        raise ValueError(f"Expected 24D rows, got shape {arr.shape}")
+    sd = float(np.std(arr)) or 1.0
+
+    def eval_scale(s: float) -> tuple[float, np.ndarray]:
+        q = nearest_leech(arr / s)
+        x_int = np.rint(q * SQRT8).astype(np.int64)
+        return factorised_rate_leech_bits_per_dim(x_int), q * s
+
+    lo, hi = math.log(sd * 0.15), math.log(sd * 8.0)
+    r_lo, q_lo = eval_scale(math.exp(lo))
+    r_hi, q_hi = eval_scale(math.exp(hi))
+    if target_bpd >= r_lo:
+        return math.exp(lo), r_lo, q_lo
+    if target_bpd <= r_hi:
+        return math.exp(hi), r_hi, q_hi
+
+    best_s, best_r, best_q = math.exp(0.5 * (lo + hi)), r_hi, q_hi
+    best_err = abs(best_r - target_bpd)
+    for _ in range(iters):
+        mid = 0.5 * (lo + hi)
+        s = math.exp(mid)
+        r, q_rec = eval_scale(s)
+        err = abs(r - target_bpd)
+        if err < best_err:
+            best_s, best_r, best_q, best_err = s, r, q_rec, err
+        if err <= tol:
+            return s, r, q_rec
+        if r > target_bpd:
+            lo = mid
+        else:
+            hi = mid
+    return best_s, best_r, best_q
 
 
 def _quantize_lattice_at_scale(x: np.ndarray, lattice: str, scale: float) -> tuple[np.ndarray, np.ndarray]:

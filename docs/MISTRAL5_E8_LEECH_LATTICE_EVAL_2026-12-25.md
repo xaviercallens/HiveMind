@@ -23,9 +23,9 @@
 | **$\mathbb{Z}$** (scalaire) | 1 | `0,083333` | `0,000 %` | `+0,000 dB` | `0,0000` | 2 | Oui | Oui (`llama.cpp`) | Baseline GGUF classique |
 | **$A_2$** (hexagonal) | 2 | `0,080188` | `-3,775 %` | `+0,167 dB` | `0,0278` | 6 | **Oui** (`kv_lattice.py`) | Non (PyTorch E11) | **Cache KV 2D RoPE sans transformée** (H1.6) |
 | **$E_8$** (Gosset) | 8 | `0,071682` | **`-13,981 %`** | **`+0,654 dB`** | `0,1086` | 240 | **Oui** (`lattice_quantizer.py`) | **À écrire** (LUT $2^{16}$) | **Poids MoE 2,0–3,0 bpw (+ KLT/Hadamard) & KV E11** |
-| **Leech ($\Lambda_{24}$)** | 24 | `0,065771` *(Tier L)* | **`-21,075 %`** | **`+1,028 dB`** | `0,1707` | 196 560 | **Non** *(zêta certifié seul)* | **À écrire** (Golay $G_{24}$) | **Phase 2 : experts froids `1,0–1,5 bpw` uniquement** |
+| **Leech ($\Lambda_{24}$)** | 24 | `0,065771` *(Tier L)* | **`-21,075 %`** | **`+1,028 dB`** | `0,1707` | 196 560 | **Oui (CPU exact, `leech_quantizer.py`)** | **À écrire** (CUDA/Metal) | **Cible `Nano-Light-31%` (`1,5 bpw`) + Paley $H_{24}$** |
 
-> **Nuance cruciale bas débit (`1,5–2,0 bpw`) :** les `0,109 bpd` ($E_8$) / `0,171 bpd` (Leech) ci-dessus sont les bornes asymptotiques **haut débit** de Zador. À **`2,0 bpw`**, lorsque l'on combine **rotation d'incohérence KLT/Hadamard (`H1.5` / `H1.10`)** + **quantification sphérique sur coquilles $E_8$ (style QuIP# E8P)**, le gain pratique contre un 2-bit scalaire naïf (qui s'effondre sur les *outliers* de poids) est nettement supérieur — **mais reste une hypothèse à mesurer sur NemoChonk-Nano sous GWAYA** avant toute revendication.
+> **Nuance cruciale bas débit (`1,5–2,0 bpw`) :** les `0,109 bpd` ($E_8$) / `0,171 bpd` (Leech) ci-dessus sont les bornes asymptotiques **haut débit** de Zador. À **`1,5–2,0 bpw`**, lorsque l'on combine **rotation d'incohérence Paley $H_{24}$ / KLT** + **quantification sphérique sur $E_8$ ou $\Lambda_{24}$**, le gain pratique contre un bas-débit scalaire naïf (qui s'effondre sur les *outliers* de poids) est vérifié en Section 6 — **et devra être confirmé sur les poids réels de NemoChonk-Nano sous GWAYA**.
 
 ---
 
@@ -47,28 +47,70 @@ Base vérifiée texte seul (sans projecteur Vision `3,11 GiB` ni tête MTP `3,53
   - **KLT/Hadamard + $E_8$ (`2,0 bpw`, `25,40 GiB`)** débloque immédiatement **RTX 2070 + 32 Go RAM (sans achat de RAM !)**, **RTX 5090 (100 % VRAM)** et **Mac 32 Go sans swap SSD**, avec une qualité attendue très supérieure au 2-bit scalaire `UD-IQ2_XXS`.
   - **Leech (`1,5 bpw`, `20,27 GiB`)** fait passer le modèle **complet** sous le plafond Metal par défaut du Mac 32 Go (`20,33 GiB`) et sur **un seul GPU 24 Go (RTX 3090/4090)**.
 - **Avec élagage d'experts scientifiques (`Nano-Light-50%` = `256/512` experts, encore `6,7B` actifs par token !):**
-  - **`Nano-Light-50%` + $E_8$ `3,0 bpw` (`20,27 GiB`)** ou **`2,0 bpw` (`15,15 GiB`)** devient le **véritable point optimal HiveMind** : qualité quasi sans perte (`3,0 bpw` $E_8$) tenant **100 % dans un Mac 32 Go sans `sysctl`**, dans un **GPU 24 Go**, ou dans ta **RTX 2070 + 32 Go RAM actuelle** (mode *Recherche Scientifique Uniquement*, licence Mistral 5 autorisant les dérivés hors MaaS §2i).
-- **Pour la Tesla T4 (`10,80 GiB` utiles) :** faire tenir `Nano-Light-31%` en VRAM T4 exige à la fois un élagage agressif (`69 %` des experts retirés) et un kernel Leech `1,5 bpw` inédit — **risque élevé**. Sur T4, **`qwen3.5:9b` (`6,29 GiB`, `MET` 7,5 %) + JEPA-X² DPO v4** reste la base la plus sûre, tandis que `Nano-Light-50%` en $E_8$ tourne en Tier 2 sur Mac 32 Go / RTX 2070+32 Go / RTX 5090.
+  - **`Nano-Light-50%` + $E_8$ `3,0 bpw` (`20,27 GiB`)** ou **`2,0 bpw` (`15,15 GiB`)** devient le **filet de sécurité qualité** tenant **100 % dans un Mac 32 Go sans `sysctl`**, dans un **GPU 24 Go**, ou dans ta **RTX 2070 + 32 Go RAM actuelle** (mode *Recherche Scientifique Uniquement*, licence Mistral 5 autorisant les dérivés hors MaaS §2i).
+- **Cible T4 VRAM (`10,80 GiB` utiles) :** **`nano-light-31pct-leech-1.5bpw` (`160/512`, `9,21 GiB`)** est la seule configuration permettant un chargement **100 % VRAM T4 avec `5,79 GiB` (`5 929 MiB`) de VRAM libre** (`> 4 300 MiB`), tout en tenant aussi sans swap sur RTX 2070 + 32 Go RAM et Mac 32 Go (protocole complet en Section 7).
 
 ---
 
 ## 4. Acquis actuels vs verrous techniques à lever
 
 ### Déjà acquis dans la pile treillis HiveMind
-1. **Décodeurs exacts $E_8$ / $A_2$ / $D_n$** (`lattice_quantizer.py` & `kv_lattice.py`, `0` erreur sur `3e6` tests exhaustifs, Zenodo `10.5281/zenodo.23295142`).
-2. **Comptabilité de débit factorisée honnête**, garantissant des comparaisons à octets égaux ($E_8$ vs $\mathbb{Z}^8$).
-3. **Pipeline de décorrélation / incohérence (`H1.5` / `H1.10` KLT + $E_8$, `H1.6` $A_2$ sur plans RoPE 2D)** — indispensable pour rendre les poids MoE isotropes avant projection sur $E_8$.
+1. **Décodeurs exacts $E_8$ / $A_2$ / $D_n$ et désormais Leech $\Lambda_{24}$ (Golay $G_{24}$ exact + Paley $H_{24}$)** (`lattice_quantizer.py`, `kv_lattice.py`, `leech_quantizer.py`, `0` erreur sur `3e6` tests $E_8$ et `100 %` appartenance bi-face Leech vérifiée).
+2. **Comptabilité de débit factorisée honnête**, garantissant des comparaisons à volume/octets égaux ($E_8$ vs Leech vs $\mathbb{Z}$).
+3. **Pipeline de décorrélation / incohérence (`H1.5` / `H1.10` KLT + $E_8$, `H1.6` $A_2$ sur plans RoPE 2D, Paley $H_{24}$ sur blocs `24D`)** — validé par contrôle négatif en Section 6.
 4. **Certification formelle (Lean 4 `FrustrationDominanceAndPruningCert.lean`, `certified_lattice_bridge.py`, `niemeier_zeta_certifier.py`).**
 
 ### Verrous techniques restants (honnêteté)
-1. **Kernel d'inférence fusionné $E_8$ (`E8P` LUT $2^{16}$ en CUDA / Metal / `llama.cpp`) :** aujourd'hui `lattice_quantizer.py` tourne en float64 NumPy/PyTorch pour la calibration et la compression hors-ligne, pas pour le décodage token-par-token rapide.
-2. **Décodeur rapide Leech $\Lambda_{24}$ (Golay $G_{24}$ / Turyn $3\times E_8$) :** non encore implémenté dans HiveMind (seule la certification de la fonction zêta d'Epstein existe).
-3. **Calibration empirique de l'élagage MoE sur `NemoChonk-Nano` :** mesurer la perte réelle de `256/512` experts sur les tâches scientifiques GWAYA (Lean 4, Quantum, Bio, CWE) vs modèle complet.
+1. **Kernel d'inférence fusionné CUDA/Metal pour $E_8$ (LUT $2^{16}$) et Leech $\Lambda_{24}$ (`1,5 bpw`) :** aujourd'hui `lattice_quantizer.py` et `leech_quantizer.py` tournent en NumPy/PyTorch pour la quantification hors-ligne et la calibration, pas encore comme kernel GEMV GPU temps réel.
+2. **Calibration empirique de l'élagage MoE (`160/512` vs `256/512`) sur les vrais poids de `NemoChonk-Nano` :** à exécuter en Phase 1 sur RTX 2070 dès disponibilité.
 
 ---
 
-## 5. Feuille de route pré-enregistrable recommandée (3 étapes, priorité $E_8$)
+## 5. Feuille de route pré-enregistrable recommandée (3 étapes)
 
-1. **Étape `M5-L0` (Calibration sur 1 couche MoE réelle, hors T4 ou Spot éphémère) :** appliquer rotation Hadamard/KLT + `nearest_e8` (`2,0 bpw` et `3,0 bpw`) sur un bloc MoE réel de `NemoChonk-Nano` et vérifier que `relMSE(E8) / relMSE(Z8) < 0,86` (et KLD < `UD-IQ2_XXS`).
-2. **Étape `M5-L1` (Élagage scientifique `Nano-Light-50%` = `256/512` experts) :** collecter les fréquences de routage des 512 experts sur le banc scientifique HiveMind (Lean 4 / Quantum / Bio / CWE), supprimer les 50 % d'experts dormants (en commençant par les `1,27M` colonnes `w2` nulles), et vérifier `<= 10 %` faux-`VERIFIED` sous GWAYA.
-3. **Étape `M5-L2` (Kernel CUDA/Metal $E_8$ 2 bits, puis seulement Leech `1,5 bpw` si nécessaire) :** porter un kernel LUT $E_8$ dans `llama.cpp` / backend d'inférence avant d'envisager un décodeur Golay $G_{24}$ pour Leech.
+1. **Étape `M5-L0` (Calibration sur 1 couche MoE réelle, RTX 2070 / CPU) :** appliquer rotation orthogonale **Paley $H_{24}$** + `nearest_leech` (`1,5 bpw`) et `nearest_e8` (`2,0 bpw`) sur un bloc MoE réel de `NemoChonk-Nano` et vérifier que `relMSE(Leech) < relMSE(E8) < relMSE(Z)` (et KLD < `UD-IQ2_XXS`).
+2. **Étape `M5-L1` (Élagage scientifique `160/512` et `256/512`) :** collecter les fréquences réelles de routage des 512 experts sur le banc scientifique HiveMind (Lean 4 / Quantum / Bio / CWE), supprimer les experts dormants (en commençant par les `1,27M` colonnes `w2` nulles), et vérifier `<= 10 %` faux-`VERIFIED` sous GWAYA.
+3. **Étape `M5-L2` (Kernel GPU fusionné + bascule T4 / RTX 2070) :** valider un décodeur LUT $E_8$ / Golay $G_{24}$ rapide en CUDA avant toute promotion en production sur la Tesla T4.
+
+---
+
+## 6. Résultats empiriques CPU réels — Quantifieur exact Leech ($\Lambda_{24}$, Golay $G_{24}$) + Paley $H_{24}$
+
+Un **quantifieur exact global** pour le treillis de Leech $\Lambda_{24}$ (partition complète des `8 192` cosets du code de Golay binaire étendu $[24, 12, 8]$ + matrice orthogonale de Paley $H_{24}$, `H_24 @ H_24.T == 24 * I_24`) a été implémenté dans `src/hivemind/compress/leech_quantizer.py` et exécuté sur CPU via `scripts/run_nemochonk_leech_cpu_bench.py` (`1,074 s`, `0 MiB` VRAM T4 ; reçu scellé `artifacts/experiments/E_M5_LEECH_NANO_LIGHT_CPU_BENCH_2026-12-25.json`, `receipt_sha256: 825efc3b52c963031473cd7a0578ce2b34b3dc05c52b119306dbd8f0458b964f`).
+
+### 6.1 Vérification algébrique & Monte-Carlo (100 % exact)
+- **Code de Golay $G_{24}$ :** `4 096` mots, strictement auto-dual ($G G^\top \equiv 0 \pmod 2$), distance minimale `8`, énumérateur de poids exact `{0: 1, 8: 759, 12: 2576, 16: 759, 24: 1}`, nombre de contacts dérivé = **`196 560`**.
+- **Appartenance bi-face (`is_in_leech_scaled`) :** `100 %` des points décodés vérifient parité uniforme, somme $\equiv 4m \pmod 8$, syndrome $G_{24}$ nul et zéro racine ($\|x\|^2 \ge 32$ pour $x \ne 0$).
+- **NSM empirique de Voronoi (96 échantillons uniformes) :** **`0,065519`** vs référence Conway-Sloane **`0,065771`** (écart `< 0,4 %`).
+
+### 6.2 Benchmark empirique réel $\mathbb{Z}^{24}$ vs $E_8^3$ vs Leech $\Lambda_{24}$ (blocs MoE `24D` queue lourde + 18 % colonnes `w2` nulles + canal outlier `5×`)
+
+| Configuration empirique (même volume Voronoi $\det = 1$) | `relMSE(E8 / Z)` | `relMSE(Leech / Z)` | `relMSE(Leech / E8)` | Gain Leech vs $\mathbb{Z}$ | Gain Leech vs $E_8$ | Verdict |
+|---|---|---|---|---|---|---|
+| **`1,5 bpw` + Paley $H_{24}$ (cible `Nano-Light-31%`)** | `0,8873` (`-11,3 %`) | **`0,8309` (`-16,9 %`)** | **`0,9365` (`-6,35 %`)** | **`+0,804 dB`** | **`+0,285 dB`** | **Leech bat $E_8$ et $\mathbb{Z}$ !** |
+| **`2,0 bpw` + Paley $H_{24}$** | `0,8892` (`-11,1 %`) | **`0,8052` (`-19,5 %`)** | `0,9055` (`-9,45 %`) | **`+0,941 dB`** | **`+0,431 dB`** | **Leech bat $E_8$ et $\mathbb{Z}$ !** |
+| **Contrôle négatif : `1,5 bpw` SANS Paley $H_{24}$** | — | **`1,0260` (`+2,6 %` pire !)** | — | **`-0,111 dB` (PERTE)** | — | **Preuve que $H_{24}$ est OBLIGATOIRE !** |
+
+> **Leçon scientifique majeure du contrôle négatif :** sans rotation orthogonale Paley $H_{24}$, les colonnes nulles (`18 %`) couplées à un canal *outlier* `5×` font **perdre Leech face au scalaire $\mathbb{Z}$ (`-0,111 dB`)**. La rotation orthogonale Paley $H_{24}$ isotropise chaque bloc `24D` et retourne le résultat en un gain franc de **`+0,804 dB` (`-16,9 %` MSE)** à `1,5 bpw` !
+
+---
+
+## 7. Cible prioritaire `nano-light-31pct-leech-1.5bpw` (`160/512`, `9,21 GiB`) — Plan prêt pour RTX 2070 & Tesla T4
+
+### 7.1 Cartographie mémoire exacte (zéro compromis sur le plancher T4)
+- **Variante cible :** `160 / 512` experts scientifiques (`31,25 %`, `31,06B` paramètres texte, toujours `6,7B` actifs par token) quantifiés en **Paley $H_{24}$ + Leech $\Lambda_{24}$ `1,5 bpw`** (`4,80 GiB` experts + `3,60 GiB` denses Q4/Q6 + `0,31 GiB` KV/GDP `8k` + `0,50 GiB` scratch = **`9,21 GiB` total**).
+- **GCP Spot Tesla T4 (`15,36 Go` VRAM, plancher `4 300 MiB` `AGENTS.md`) :** `9 431 MiB` occupés → **`5 929 MiB` (`5,79 GiB`) de VRAM libre** (`+1 629 MiB` au-dessus du plancher strict !).
+- **Local RTX 2070 (8 Go VRAM) + 32 Go DDR4 (0 USD) :** `4,22 GiB` ancre GPU + `4,80 GiB` experts Leech en RAM DDR4 → **`0` swap, `0` achat matériel**.
+- **macOS 32 Go unifié (défaut Metal `21,33 GiB`) :** `9,21 GiB` → **`> 11 GiB` libres sous le plafond Metal par défaut (zéro `sysctl`)**.
+- *(Simulation Zipf $\alpha=1,35$ dans le reçu : garder les `160/512` experts les plus fréquents retient `94,81 %` de la masse de routage contre `49,85 %` pour un élagage aléatoire — **à remplacer par les vrais logits de routage de NemoChonk-Nano en Phase 1** !)*
+
+### 7.2 Séquence d'exécution dès disponibilité de la RTX 2070 puis de la T4
+1. **Phase 1 — RTX 2070 locale + CPU (`0 USD` GCP, aucun impact T4) :**
+   - Extraire les fréquences réelles d'activation des `512` experts de `NemoChonk-Nano` sur les banques figées GWAYA (`40` Bio + `40` Quantum + `Lean 4` + `CWE`) et supprimer en priorité les `1,27M` colonnes `w2` exactement nulles.
+   - Exporter deux checkpoints scientifiques hors-ligne : **`Nano-Light-31%` (`160/512`)** et le filet de sécurité **`Nano-Light-50%` (`256/512`)**.
+   - Appliquer **Paley $H_{24}$ + `nearest_leech` (`1,5 bpw`)** et comparer à **`nearest_e8` (`2,0 bpw`)** sur les poids réels (vérification `is_in_leech_scaled` = `100 %` + `relMSE(Leech) < relMSE(E8) < relMSE(Z)`).
+   - **Critères d'arrêt (*kill criteria*) Phase 1 :** si `Nano-Light-31%` dépasse **`10 %` de faux-`VERIFIED`** sous GWAYA ou perd `> 10` points de résolution par rapport au modèle complet, basculer automatiquement sur **`Nano-Light-50%` (`256/512` en $E_8$ `2,0 bpw`, `15,15 GiB`)** sur RTX 2070 / Mac 32 Go au lieu de forcer le passage en VRAM T4.
+2. **Phase 2 — GCP Spot Tesla T4 (créneau diurne `07:00–16:00 UTC` uniquement, après validation Phase 1) :**
+   - Prendre les deux verrous GPU partagés (`gpu_lease.py` + `scripts/t4_gpu_lease.py`) et activer `VramWatch` (arrêt immédiat si VRAM libre `< 4 300 MiB`).
+   - Évaluer `nano-light-31pct-leech-1.5bpw` en duel apparié (`McNemar` / IC 95 %) face à la baseline prouvée **`qwen3.5:9b` (`6 293 MiB`, `MET` 7,5 % faux-`VERIFIED`)** sur un split disjoint Quantum / CWE / Bio.
+   - **Critère de promotion T4 :** battre `qwen3.5:9b` sur les tâches tenues à l'écart avec **`faux-VERIFIED <= 10 %`**, **`0` OOM**, et **`free_vram_min >= 4 300 MiB`**.

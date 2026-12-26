@@ -554,6 +554,12 @@ def group_key(family: str, relpath: str) -> str:
 
 
 def assign_group_split(key: str, *, eval_fraction: float, holdout_fraction: float, seed: int) -> str:
+    """Hash-based split of a file group. Raises `ValueError` unless both fractions are in [0, 1] and sum to at most 1."""
+    if not (0.0 <= eval_fraction <= 1.0 and 0.0 <= holdout_fraction <= 1.0) or eval_fraction + holdout_fraction > 1.0:
+        raise ValueError(
+            "eval_fraction and holdout_fraction must be in [0, 1] and sum to at most 1, "
+            f"got {eval_fraction} and {holdout_fraction}"
+        )
     u = int.from_bytes(hashlib.sha256(f"lean4-large-split:{seed}:{key}".encode()).digest()[:8], "big") / 2.0**64
     if u < holdout_fraction:
         return "holdout"

@@ -1,0 +1,34 @@
+{
+  "budget": {
+    "allowed_window_utc": "07:00-16:00 UTC",
+    "estimated_spot_cost_usd": 0.048,
+    "max_wall_minutes": 15,
+    "max_wall_seconds": 900
+  },
+  "config_sha256": "fbe100993a28b567fe14bb0c386e06d4f108ea55b758a36b338752cada28c858",
+  "goal_id": "G5",
+  "guardrails": {
+    "forbid_silent_cpu_fallback_ll42e": true,
+    "min_free_vram_mib": 4300,
+    "producer": "claude-t4-ash",
+    "protected_dir_forbidden": "/opt/hivemind/t4",
+    "require_cuda_active": true,
+    "verifier": "agy-cpu-v2"
+  },
+  "hypothesis": {
+    "id": "CHRISTMAS_JEPAX_P0_RATCHET_AND_REAL_M42_PROBE",
+    "kill_criteria": [
+      "Any silent CPU fallback (cuda_active=false or peak_vram_mib=0).",
+      "Free T4 VRAM drops below 4,300 MiB or P_0 leakage >= 1e-5.",
+      "Wall-clock exceeds 900 seconds."
+    ],
+    "statement": "Verify ASH t4-exec --job jepa_x P_0 ker(V_0) orthogonality ratchet (<1e-5) plus <=10m real-backbone M4.2 RankMe and LeanLM tactic_reverse order diagnostic without altering historical NOT_MET verdicts."
+  },
+  "recorded_at_utc": "2026-12-26T16:17:00Z",
+  "schema": "hivemind.t4_micro_slot_prereg.v1",
+  "slot_id": "T4_MICRO_SLOT2_JEPAX_CHRISTMAS_2026_12_26",
+  "status": "queued_for_ash_t4_watcher",
+  "t4_gpu_used_mib_at_registration": 0,
+  "t4_job": "jepa_x",
+  "tracking_issue": "xaviercallens/HiveMind#1298"
+}

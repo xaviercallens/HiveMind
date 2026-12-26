@@ -1,0 +1,35 @@
+{
+  "budget": {
+    "allowed_window_utc": "07:00-16:00 UTC",
+    "estimated_spot_cost_usd": 0.048,
+    "max_wall_minutes": 15,
+    "max_wall_seconds": 900
+  },
+  "config_sha256": "a6f010691cab52e99d74f16849efdf6bd04dc02c2f3b948973f94e4882f707ac",
+  "goal_id": "G5",
+  "guardrails": {
+    "forbid_silent_cpu_fallback_ll42e": true,
+    "forbid_tuning_on_spent_dpo_v4_heldout": true,
+    "min_free_vram_mib": 4300,
+    "producer": "claude-t4-ash",
+    "protected_dir_forbidden": "/opt/hivemind/t4",
+    "require_cuda_active": true,
+    "verifier": "agy-cpu-v2"
+  },
+  "hypothesis": {
+    "id": "CHRISTMAS_QUANTUMLM_REAL_TESTS_AND_KER_V0_RATCHET",
+    "kill_criteria": [
+      "Any silent CPU fallback (cuda_active=false or peak_vram_mib=0).",
+      "Free T4 VRAM drops below 4,300 MiB or P_0 leakage >= 1e-5.",
+      "Wall-clock exceeds 900 seconds."
+    ],
+    "statement": "Verify ASH t4-exec --job quantumlm ker(V_0) ratchet + length-neutral health and real-test score (>=45 without 15 file-presence points) inside <=15m T4 slot."
+  },
+  "recorded_at_utc": "2026-12-26T16:18:00Z",
+  "schema": "hivemind.t4_micro_slot_prereg.v1",
+  "slot_id": "T4_MICRO_SLOT3_QUANTUM_CHRISTMAS_2026_12_26",
+  "status": "queued_for_ash_t4_watcher",
+  "t4_gpu_used_mib_at_registration": 0,
+  "t4_job": "quantumlm",
+  "tracking_issue": "xaviercallens/HiveMind#1298"
+}

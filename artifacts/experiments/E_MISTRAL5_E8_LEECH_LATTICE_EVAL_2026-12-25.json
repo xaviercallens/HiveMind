@@ -1,0 +1,275 @@
+{
+  "lattice_shaping_metrics": {
+    "A2": {
+      "decoder_implemented_in_hivemind": true,
+      "dimension": 2,
+      "fused_inference_kernel_ready": false,
+      "gap_to_infinite_sphere_limit_db": 1.366,
+      "kissing_number": 6,
+      "mse_reduction_vs_z_pct": 3.775,
+      "name": "A2",
+      "nsm": 0.08018753738744804,
+      "nsm_rounded": 0.080188,
+      "rate_saving_bits_per_dim_vs_z": 0.0278,
+      "recommended_role": "Zero-transform 2D RoPE KV-cache quantization (H1.6 hexagonal plane, +0.167 dB over Z2).",
+      "snr_gain_db_vs_z": 0.167
+    },
+    "E8": {
+      "decoder_implemented_in_hivemind": true,
+      "dimension": 8,
+      "fused_inference_kernel_ready": false,
+      "gap_to_infinite_sphere_limit_db": 0.879,
+      "kissing_number": 240,
+      "mse_reduction_vs_z_pct": 13.981,
+      "name": "E8",
+      "nsm": 0.07168209876543209,
+      "nsm_rounded": 0.071682,
+      "rate_saving_bits_per_dim_vs_z": 0.1086,
+      "recommended_role": "Best performance-per-dB lattice for 2.0-3.0 bpw MoE weights (with KLT/Hadamard incoherence rotation) and E11 KV pages: 2^16 SRAM LUT decodable, 0 mismatches in 3e6 brute-force checks.",
+      "snr_gain_db_vs_z": 0.654
+    },
+    "Leech": {
+      "decoder_implemented_in_hivemind": false,
+      "dimension": 24,
+      "fused_inference_kernel_ready": false,
+      "gap_to_infinite_sphere_limit_db": 0.505,
+      "kissing_number": 196560,
+      "mse_reduction_vs_z_pct": 21.075,
+      "name": "Leech",
+      "nsm": 0.065771,
+      "nsm_rounded": 0.065771,
+      "rate_saving_bits_per_dim_vs_z": 0.1707,
+      "recommended_role": "Ultra-low-rate (1.0-1.5 bpw) offline MoE compression & cold expert archival via Golay G24/Turyn shells (+0.374 dB over E8, 196,560 minimal vectors); needs new Golay decoder + GPU kernel first.",
+      "snr_gain_db_vs_z": 1.028
+    },
+    "Z": {
+      "decoder_implemented_in_hivemind": true,
+      "dimension": 1,
+      "fused_inference_kernel_ready": true,
+      "gap_to_infinite_sphere_limit_db": 1.533,
+      "kissing_number": 2,
+      "mse_reduction_vs_z_pct": 0.0,
+      "name": "Z",
+      "nsm": 0.08333333333333333,
+      "nsm_rounded": 0.083333,
+      "rate_saving_bits_per_dim_vs_z": 0.0,
+      "recommended_role": "Scalar quantization baseline (standard GGUF Q4/Q2 without lattice shaping).",
+      "snr_gain_db_vs_z": 0.0
+    }
+  },
+  "mode": "cpu_analytical_study_only",
+  "nemochonk_alignment": {
+    "dimensions": {
+      "head_dim": {
+        "dim": 256,
+        "divisible_by_A2_2": true,
+        "divisible_by_E8_8": true,
+        "divisible_by_Leech_24": false,
+        "e8_blocks": 32,
+        "leech_blocks": 10,
+        "leech_remainder": 16
+      },
+      "latent_moe_dim": {
+        "dim": 768,
+        "divisible_by_A2_2": true,
+        "divisible_by_E8_8": true,
+        "divisible_by_Leech_24": true,
+        "e8_blocks": 96,
+        "leech_blocks": 32,
+        "leech_remainder": 0
+      },
+      "num_routed_experts": {
+        "dim": 512,
+        "divisible_by_A2_2": true,
+        "divisible_by_E8_8": true,
+        "divisible_by_Leech_24": false,
+        "e8_blocks": 64,
+        "leech_blocks": 21,
+        "leech_remainder": 8
+      },
+      "vocab_size": {
+        "dim": 262144,
+        "divisible_by_A2_2": true,
+        "divisible_by_E8_8": true,
+        "divisible_by_Leech_24": false,
+        "e8_blocks": 32768,
+        "leech_blocks": 10922,
+        "leech_remainder": 16
+      }
+    },
+    "key_finding": "E8 (dim=8) divides every key NemoChonk-Nano dimension cleanly (head_dim=256 -> 32 blocks, latent_moe=768 -> 96 blocks). Leech (dim=24) divides latent_moe=768 cleanly (32 blocks) for MoE weights, but does NOT divide head_dim=256 (remainder 16), making A2/E8 strictly cleaner for KV cache while Leech applies to MoE expert weight matrices.",
+    "model_id": "mistralai/NemoChonk-Nano-95B-A7B-Preview"
+  },
+  "receipt_sha256": "6d1c7ae65e94e21294c18e3037578f537d7f1787d9e184982a7d2677144376e6",
+  "recorded_at_utc": "2026-12-25T08:33:54+00:00",
+  "scenarios": [
+    {
+      "dense_gib": 4.1,
+      "engineering_readiness": "decoder_exists_needs_fused_gpu_kernel",
+      "expert_keep_ratio": 1.0,
+      "hardware_fits": {
+        "gcp_t4_full_vram_under_4300mib_floor": false,
+        "gcp_t4_hybrid_cpu_moe_zero_swap": true,
+        "macos_32gb_default_metal_zero_sysctl": false,
+        "macos_32gb_unified_ram_zero_swap": true,
+        "rtx2070_8gb_plus_32gb_ram_hybrid_zero_swap": true,
+        "single_24gb_gpu_full_vram": false,
+        "single_32gb_rtx5090_full_vram": true
+      },
+      "is_pruned_hypothesis": false,
+      "kept_experts": 512,
+      "kv_and_state_gib": 0.312,
+      "lattice": "E8",
+      "routed_bpw": 2.0,
+      "routed_params_b": 85.0,
+      "routed_with_scales_gib": 20.48,
+      "total_experts": 512,
+      "total_footprint_gib": 25.4,
+      "total_text_params_b": 89.5,
+      "variant_id": "nano-full-e8-2.0bpw"
+    },
+    {
+      "dense_gib": 4.1,
+      "engineering_readiness": "needs_golay_g24_decoder_and_fused_gpu_kernel",
+      "expert_keep_ratio": 1.0,
+      "hardware_fits": {
+        "gcp_t4_full_vram_under_4300mib_floor": false,
+        "gcp_t4_hybrid_cpu_moe_zero_swap": true,
+        "macos_32gb_default_metal_zero_sysctl": true,
+        "macos_32gb_unified_ram_zero_swap": true,
+        "rtx2070_8gb_plus_32gb_ram_hybrid_zero_swap": true,
+        "single_24gb_gpu_full_vram": true,
+        "single_32gb_rtx5090_full_vram": true
+      },
+      "is_pruned_hypothesis": false,
+      "kept_experts": 512,
+      "kv_and_state_gib": 0.312,
+      "lattice": "Leech",
+      "routed_bpw": 1.5,
+      "routed_params_b": 85.0,
+      "routed_with_scales_gib": 15.36,
+      "total_experts": 512,
+      "total_footprint_gib": 20.27,
+      "total_text_params_b": 89.5,
+      "variant_id": "nano-full-leech-1.5bpw"
+    },
+    {
+      "dense_gib": 4.1,
+      "engineering_readiness": "decoder_exists_needs_fused_gpu_kernel",
+      "expert_keep_ratio": 0.5,
+      "hardware_fits": {
+        "gcp_t4_full_vram_under_4300mib_floor": false,
+        "gcp_t4_hybrid_cpu_moe_zero_swap": true,
+        "macos_32gb_default_metal_zero_sysctl": true,
+        "macos_32gb_unified_ram_zero_swap": true,
+        "rtx2070_8gb_plus_32gb_ram_hybrid_zero_swap": true,
+        "single_24gb_gpu_full_vram": true,
+        "single_32gb_rtx5090_full_vram": true
+      },
+      "is_pruned_hypothesis": true,
+      "kept_experts": 256,
+      "kv_and_state_gib": 0.312,
+      "lattice": "E8",
+      "routed_bpw": 3.0,
+      "routed_params_b": 42.5,
+      "routed_with_scales_gib": 15.36,
+      "total_experts": 512,
+      "total_footprint_gib": 20.27,
+      "total_text_params_b": 47.0,
+      "variant_id": "nano-light-50pct-e8-3.0bpw"
+    },
+    {
+      "dense_gib": 4.1,
+      "engineering_readiness": "decoder_exists_needs_fused_gpu_kernel",
+      "expert_keep_ratio": 0.5,
+      "hardware_fits": {
+        "gcp_t4_full_vram_under_4300mib_floor": false,
+        "gcp_t4_hybrid_cpu_moe_zero_swap": true,
+        "macos_32gb_default_metal_zero_sysctl": true,
+        "macos_32gb_unified_ram_zero_swap": true,
+        "rtx2070_8gb_plus_32gb_ram_hybrid_zero_swap": true,
+        "single_24gb_gpu_full_vram": true,
+        "single_32gb_rtx5090_full_vram": true
+      },
+      "is_pruned_hypothesis": true,
+      "kept_experts": 256,
+      "kv_and_state_gib": 0.312,
+      "lattice": "E8",
+      "routed_bpw": 2.0,
+      "routed_params_b": 42.5,
+      "routed_with_scales_gib": 10.24,
+      "total_experts": 512,
+      "total_footprint_gib": 15.15,
+      "total_text_params_b": 47.0,
+      "variant_id": "nano-light-50pct-e8-2.0bpw"
+    },
+    {
+      "dense_gib": 3.6,
+      "engineering_readiness": "decoder_exists_needs_fused_gpu_kernel",
+      "expert_keep_ratio": 0.3125,
+      "hardware_fits": {
+        "gcp_t4_full_vram_under_4300mib_floor": false,
+        "gcp_t4_hybrid_cpu_moe_zero_swap": true,
+        "macos_32gb_default_metal_zero_sysctl": true,
+        "macos_32gb_unified_ram_zero_swap": true,
+        "rtx2070_8gb_plus_32gb_ram_hybrid_zero_swap": true,
+        "single_24gb_gpu_full_vram": true,
+        "single_32gb_rtx5090_full_vram": true
+      },
+      "is_pruned_hypothesis": true,
+      "kept_experts": 160,
+      "kv_and_state_gib": 0.312,
+      "lattice": "E8",
+      "routed_bpw": 2.0,
+      "routed_params_b": 26.56,
+      "routed_with_scales_gib": 6.4,
+      "total_experts": 512,
+      "total_footprint_gib": 10.81,
+      "total_text_params_b": 31.06,
+      "variant_id": "nano-light-31pct-e8-2.0bpw"
+    },
+    {
+      "dense_gib": 3.6,
+      "engineering_readiness": "needs_golay_g24_decoder_and_fused_gpu_kernel",
+      "expert_keep_ratio": 0.3125,
+      "hardware_fits": {
+        "gcp_t4_full_vram_under_4300mib_floor": true,
+        "gcp_t4_hybrid_cpu_moe_zero_swap": true,
+        "macos_32gb_default_metal_zero_sysctl": true,
+        "macos_32gb_unified_ram_zero_swap": true,
+        "rtx2070_8gb_plus_32gb_ram_hybrid_zero_swap": true,
+        "single_24gb_gpu_full_vram": true,
+        "single_32gb_rtx5090_full_vram": true
+      },
+      "is_pruned_hypothesis": true,
+      "kept_experts": 160,
+      "kv_and_state_gib": 0.312,
+      "lattice": "Leech",
+      "routed_bpw": 1.5,
+      "routed_params_b": 26.56,
+      "routed_with_scales_gib": 4.8,
+      "total_experts": 512,
+      "total_footprint_gib": 9.21,
+      "total_text_params_b": 31.06,
+      "variant_id": "nano-light-31pct-leech-1.5bpw"
+    }
+  ],
+  "schema": "hivemind.mistral5_nemochonk.e8_leech_lattice_eval.v1",
+  "specialist_registry_count": 11,
+  "t4_gpu_used_mib": 0,
+  "t4_usable_vram_gib": 10.8,
+  "universal_lattice_codec_assessment": {
+    "already_available": [
+      "Exact Conway-Sloane E8/A2/Dn decoders in hivemind.compress.lattice_quantizer (0 mismatches in 3e6 brute-force checks; Zenodo 10.5281/zenodo.23295142).",
+      "Factorised rate/entropy accounting for fair equal-byte lattice vs scalar comparisons.",
+      "Incoherence rotation pipeline (H1.5/H1.10 per-head KLT/Hadamard + E8; H1.6 zero-transform A2 per 2D RoPE plane).",
+      "Certified E8 covering-radius bounds & Leech Epstein-zeta dominance certifiers (certified_lattice_bridge.py, niemeier_zeta_certifier.py)."
+    ],
+    "missing_engineering_gaps": [
+      "Fused CUDA/Metal/llama.cpp GEMV dequantization kernel for 2-bit E8P LUT (currently float64 NumPy/PyTorch reference).",
+      "Fast Golay G24 / Turyn 3xE8 nearest-point decoder for Leech Lambda_24 (not yet implemented in HiveMind).",
+      "Empirical calibration & GWAYA accuracy verification of domain-pruned MoE experts (256/512 or 160/512) on NemoChonk-Nano."
+    ],
+    "recommended_priority": "1) Prioritize KLT/Hadamard incoherence + E8 (2.0 bpw) FIRST over Leech: captures ~64% of Leech's total dB gain (+0.654 dB vs +1.028 dB) with SRAM-LUT decoding and existing decoders. 2) Combine E8 (2.0-3.0 bpw) with scientific domain MoE pruning (Nano-Light 50% = 256/512 experts) to fit 100% in macOS 32 GiB default Metal (15.15-20.27 GiB) and RTX 2070 + 32 GiB RAM (zero upgrade). 3) Reserve Leech Lambda_24 (1.5 bpw) for cold expert archival or extreme T4-VRAM Nano-Light-31% (9.21 GiB) only after E8P kernel & MoE pruning prove <= 10% false-VERIFIED under GWAYA."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "schema": "hivemind.preregistration.v1",
+  "experiment_id": "E_M5_NANO_LIGHT_LATTICE_2026-12-25",
+  "recorded_at_utc": "2026-12-25T10:20:00Z",
+  "status": "preregistered_before_gpu_execution",
+  "hardware_used_so_far": {
+    "t4_gpu_used_mib": 0,
+    "rtx2070_used_mib": 0,
+    "cpu_only_preparation": true
+  },
+  "target_model": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+  "license_mode": "scientific_research_local_harness",
+  "license_guardrails": {
+    "expose_raw_third_party_api": false,
+    "public_maas_blocked_fail_closed": true,
+    "clause": "Mistral 5 Ecosystem Open-Weight License Section 3(a) & Section 2(a)"
+  },
+  "lean4_formal_certificate": "lean4/LeechNemoChonkCert.lean",
+  "hypotheses": [
+    {
+      "id": "H_A2_ROPE_KV",
+      "statement": "Zero-transform hexagonal A2 lattice per 2D RoPE KV plane (head_dim=256 -> 128 planes) lowers reconstruction MSE vs scalar Z2 at matched measured factorised rate (<= 0.05 bpd gap).",
+      "negative_control": "Scalar Z2 at matched measured factorised rate.",
+      "kill_criterion": "relMSE(A2/Z2) >= 1.0 or measured rate gap > 0.05 bpd."
+    },
+    {
+      "id": "H_KLT_E8_MOE",
+      "statement": "KLT + Paley-H24 decorrelation followed by Gosset E8 quantization lowers reconstruction MSE vs scalar Z8 AND vs unrotated raw E8 at matched measured factorised rate (1.5 bpd and 2.0 bpd).",
+      "negative_control": "Unrotated raw E8 without KLT/Hadamard on correlated outlier MoE weights.",
+      "kill_criterion": "relMSE(KLT+H24+E8 / Z8) >= 1.0 or KLT+H24+E8 fails to beat raw E8."
+    },
+    {
+      "id": "H_H24_LEECH_1_5BPW",
+      "statement": "Paley-H24 + exact Golay-G24 Leech Lambda_24 quantization at 1.5 bpd achieves lower MSE than scalar Z24 and E8^3 at matched Voronoi density / factorised rate on NemoChonk MoE weight blocks.",
+      "negative_control": "Unrotated Leech Lambda_24 without Paley-H24 on sparse/outlier w2 blocks.",
+      "kill_criterion": "Paley-H24 + Leech fails to beat scalar Z24 or fails two-sided is_in_leech_scaled check."
+    },
+    {
+      "id": "H_NANO_LIGHT_31PCT_T4_RTX2070",
+      "statement": "Domain-pruned Nano-Light-31% (160/512 scientific experts, 9.21 GiB in Paley-H24 + Leech 1.5 bpw) fits RTX 2070 + 32 GiB RAM (0 swap) and GCP Tesla T4 (>= 4,300 MiB free VRAM) and outperforms baseline qwen3.5:9b on held-out Quantum/CWE/Bio tasks behind fail-closed GWAYA.",
+      "negative_control": "Random 160/512 expert pruning (must retain strictly less routing mass & lower GWAYA accuracy than frequency-calibrated scientific pruning).",
+      "fallback_arm": "Nano-Light-50% (256/512 experts, E8 2.0 bpw, 15.15 GiB) on RTX 2070 + 32 GiB RAM / macOS 32 GiB.",
+      "kill_criteria": [
+        "GWAYA false-VERIFIED rate > 10.0% on held-out scientific tasks.",
+        "Task pass rate drop > 10 percentage points vs unpruned NemoChonk-Nano-95B.",
+        "Any T4 free VRAM drop below 4,300 MiB floor or OOM.",
+        "Failure to beat qwen3.5:9b baseline (MET 7.5% false-VERIFIED) on held-out paired McNemar test."
+      ]
+    }
+  ],
+  "execution_phases": [
+    "Phase 0 (CPU, completed): Two-sided decoder verification (Z/A2/E8/Leech), Lean 4 zero-sorry proof, and matched-factorised-rate synthetic MoE/RoPE benchmark.",
+    "Phase 1 (RTX 2070 + 32 GiB RAM local, 0 USD GCP): Real NemoChonk-Nano router-logit calibration on frozen GWAYA banks, dead w2 column stripping, Top-160 & Top-256 export, offline Paley-H24 Leech/E8 quantization, GWAYA audit.",
+    "Phase 2 (GCP Spot Tesla T4 daytime 07-16 UTC only, dual GPU lease + VramWatch): Paired McNemar evaluation vs qwen3.5:9b on disjoint Quantum/CWE/Bio split."
+  ]
+}

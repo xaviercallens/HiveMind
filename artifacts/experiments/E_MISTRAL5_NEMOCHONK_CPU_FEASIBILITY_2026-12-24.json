@@ -1,0 +1,1023 @@
+{
+  "evaluations": [
+    {
+      "est_decode_tok_s_analytical_unmeasured": [
+        0.0,
+        0.0
+      ],
+      "kv_and_state": {
+        "context_tokens": 8192.0,
+        "gdp_state_mib": 256.0,
+        "kv_bytes_per_token": 8192.0,
+        "kv_cache_mib": 64.0,
+        "total_kv_plus_state_mib": 320.0
+      },
+      "model_id": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+      "profile_id": "gcp-t4-agora-node1",
+      "quant_id": "nano-gguf-ud-q4-k-xl",
+      "reason": "CPU MoE experts 45.90 GiB > usable host RAM 24.00 GiB",
+      "required_cpu_ram_gib": 45.9,
+      "required_gpu_mib": 4220.0,
+      "ssd_overflow_gib": 0.0,
+      "t4_floor_respected": true,
+      "unified_memory": false,
+      "usable_ram_gib": 24.0,
+      "usable_vram_mib": 11060,
+      "verdict": "INFEASIBLE"
+    },
+    {
+      "est_decode_tok_s_analytical_unmeasured": [
+        6.7,
+        10.8
+      ],
+      "kv_and_state": {
+        "context_tokens": 8192.0,
+        "gdp_state_mib": 256.0,
+        "kv_bytes_per_token": 8192.0,
+        "kv_cache_mib": 64.0,
+        "total_kv_plus_state_mib": 320.0
+      },
+      "model_id": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+      "profile_id": "gcp-t4-agora-node1",
+      "quant_id": "nano-gguf-ud-iq2-xxs",
+      "reason": "Fits via CPU MoE offload (4220 MiB GPU + 21.11 GiB RAM), but sub-3-bit quantization degrades code/verification reliability; not recommended for GWAYA.",
+      "required_cpu_ram_gib": 21.11,
+      "required_gpu_mib": 4220.0,
+      "ssd_overflow_gib": 0.0,
+      "t4_floor_respected": true,
+      "unified_memory": false,
+      "usable_ram_gib": 24.0,
+      "usable_vram_mib": 11060,
+      "verdict": "MARGINAL_LOW_BIT_NOT_RECOMMENDED"
+    },
+    {
+      "est_decode_tok_s_analytical_unmeasured": [
+        0.0,
+        0.0
+      ],
+      "kv_and_state": {
+        "context_tokens": 8192.0,
+        "gdp_state_mib": 512.0,
+        "kv_bytes_per_token": 12288.0,
+        "kv_cache_mib": 96.0,
+        "total_kv_plus_state_mib": 608.0
+      },
+      "model_id": "mistralai/NemoChonk-Flash-422B-A24B-Preview",
+      "profile_id": "gcp-t4-agora-node1",
+      "quant_id": "flash-gguf-q4-est",
+      "reason": "CPU MoE experts 210.72 GiB > usable host RAM 24.00 GiB",
+      "required_cpu_ram_gib": 210.72,
+      "required_gpu_mib": 10108.0,
+      "ssd_overflow_gib": 0.0,
+      "t4_floor_respected": true,
+      "unified_memory": false,
+      "usable_ram_gib": 24.0,
+      "usable_vram_mib": 11060,
+      "verdict": "INFEASIBLE"
+    },
+    {
+      "est_decode_tok_s_analytical_unmeasured": [
+        0.0,
+        0.0
+      ],
+      "kv_and_state": {
+        "context_tokens": 8192.0,
+        "gdp_state_mib": 256.0,
+        "kv_bytes_per_token": 8192.0,
+        "kv_cache_mib": 64.0,
+        "total_kv_plus_state_mib": 320.0
+      },
+      "model_id": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+      "profile_id": "local-rtx2070-32gb",
+      "quant_id": "nano-gguf-ud-q4-k-xl",
+      "reason": "CPU MoE experts 45.90 GiB > usable host RAM 26.00 GiB",
+      "required_cpu_ram_gib": 45.9,
+      "required_gpu_mib": 4220.0,
+      "ssd_overflow_gib": 0.0,
+      "t4_floor_respected": true,
+      "unified_memory": false,
+      "usable_ram_gib": 26.0,
+      "usable_vram_mib": 7168,
+      "verdict": "INFEASIBLE"
+    },
+    {
+      "est_decode_tok_s_analytical_unmeasured": [
+        8.6,
+        13.8
+      ],
+      "kv_and_state": {
+        "context_tokens": 8192.0,
+        "gdp_state_mib": 256.0,
+        "kv_bytes_per_token": 8192.0,
+        "kv_cache_mib": 64.0,
+        "total_kv_plus_state_mib": 320.0
+      },
+      "model_id": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+      "profile_id": "local-rtx2070-32gb",
+      "quant_id": "nano-gguf-ud-iq2-xxs",
+      "reason": "Fits via CPU MoE offload (4220 MiB GPU + 21.11 GiB RAM), but sub-3-bit quantization degrades code/verification reliability; not recommended for GWAYA.",
+      "required_cpu_ram_gib": 21.11,
+      "required_gpu_mib": 4220.0,
+      "ssd_overflow_gib": 0.0,
+      "t4_floor_respected": true,
+      "unified_memory": false,
+      "usable_ram_gib": 26.0,
+      "usable_vram_mib": 7168,
+      "verdict": "MARGINAL_LOW_BIT_NOT_RECOMMENDED"
+    },
+    {
+      "est_decode_tok_s_analytical_unmeasured": [
+        0.0,
+        0.0
+      ],
+      "kv_and_state": {
+        "context_tokens": 8192.0,
+        "gdp_state_mib": 512.0,
+        "kv_bytes_per_token": 12288.0,
+        "kv_cache_mib": 96.0,
+        "total_kv_plus_state_mib": 608.0
+      },
+      "model_id": "mistralai/NemoChonk-Flash-422B-A24B-Preview",
+      "profile_id": "local-rtx2070-32gb",
+      "quant_id": "flash-gguf-q4-est",
+      "reason": "GPU anchor 10108 MiB > usable VRAM 7168 MiB; CPU MoE experts 210.72 GiB > usable host RAM 26.00 GiB",
+      "required_cpu_ram_gib": 210.72,
+      "required_gpu_mib": 10108.0,
+      "ssd_overflow_gib": 0.0,
+      "t4_floor_respected": true,
+      "unified_memory": false,
+      "usable_ram_gib": 26.0,
+      "usable_vram_mib": 7168,
+      "verdict": "INFEASIBLE"
+    },
+    {
+      "est_decode_tok_s_analytical_unmeasured": [
+        7.1,
+        11.3
+      ],
+      "kv_and_state": {
+        "context_tokens": 8192.0,
+        "gdp_state_mib": 256.0,
+        "kv_bytes_per_token": 8192.0,
+        "kv_cache_mib": 64.0,
+        "total_kv_plus_state_mib": 320.0
+      },
+      "model_id": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+      "profile_id": "local-rtx2070-64gb",
+      "quant_id": "nano-gguf-ud-q4-k-xl",
+      "reason": "Viable asynchronous local Senior Teacher via llama.cpp MoE CPU-expert offload (4220 MiB GPU + 45.90 GiB host RAM; analytical ceiling 7.1-11.3 tok/s).",
+      "required_cpu_ram_gib": 45.9,
+      "required_gpu_mib": 4220.0,
+      "ssd_overflow_gib": 0.0,
+      "t4_floor_respected": true,
+      "unified_memory": false,
+      "usable_ram_gib": 56.0,
+      "usable_vram_mib": 7168,
+      "verdict": "FIT_HYBRID_MOE_OFFLOAD"
+    },
+    {
+      "est_decode_tok_s_analytical_unmeasured": [
+        9.2,
+        14.7
+      ],
+      "kv_and_state": {
+        "context_tokens": 8192.0,
+        "gdp_state_mib": 256.0,
+        "kv_bytes_per_token": 8192.0,
+        "kv_cache_mib": 64.0,
+        "total_kv_plus_state_mib": 320.0
+      },
+      "model_id": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+      "profile_id": "local-rtx2070-64gb",
+      "quant_id": "nano-gguf-ud-iq2-xxs",
+      "reason": "Fits via CPU MoE offload (4220 MiB GPU + 21.11 GiB RAM), but sub-3-bit quantization degrades code/verification reliability; not recommended for GWAYA.",
+      "required_cpu_ram_gib": 21.11,
+      "required_gpu_mib": 4220.0,
+      "ssd_overflow_gib": 0.0,
+      "t4_floor_respected": true,
+      "unified_memory": false,
+      "usable_ram_gib": 56.0,
+      "usable_vram_mib": 7168,
+      "verdict": "MARGINAL_LOW_BIT_NOT_RECOMMENDED"
+    },
+    {
+      "est_decode_tok_s_analytical_unmeasured": [
+        0.0,
+        0.0
+      ],
+      "kv_and_state": {
+        "context_tokens": 8192.0,
+        "gdp_state_mib": 512.0,
+        "kv_bytes_per_token": 12288.0,
+        "kv_cache_mib": 96.0,
+        "total_kv_plus_state_mib": 608.0
+      },
+      "model_id": "mistralai/NemoChonk-Flash-422B-A24B-Preview",
+      "profile_id": "local-rtx2070-64gb",
+      "quant_id": "flash-gguf-q4-est",
+      "reason": "GPU anchor 10108 MiB > usable VRAM 7168 MiB; CPU MoE experts 210.72 GiB > usable host RAM 56.00 GiB",
+      "required_cpu_ram_gib": 210.72,
+      "required_gpu_mib": 10108.0,
+      "ssd_overflow_gib": 0.0,
+      "t4_floor_respected": true,
+      "unified_memory": false,
+      "usable_ram_gib": 56.0,
+      "usable_vram_mib": 7168,
+      "verdict": "INFEASIBLE"
+    },
+    {
+      "est_decode_tok_s_analytical_unmeasured": [
+        11.1,
+        17.7
+      ],
+      "kv_and_state": {
+        "context_tokens": 8192.0,
+        "gdp_state_mib": 256.0,
+        "kv_bytes_per_token": 8192.0,
+        "kv_cache_mib": 64.0,
+        "total_kv_plus_state_mib": 320.0
+      },
+      "model_id": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+      "profile_id": "local-rtx3060-64gb",
+      "quant_id": "nano-gguf-ud-q4-k-xl",
+      "reason": "Viable asynchronous local Senior Teacher via llama.cpp MoE CPU-expert offload (4220 MiB GPU + 45.90 GiB host RAM; analytical ceiling 11.1-17.7 tok/s).",
+      "required_cpu_ram_gib": 45.9,
+      "required_gpu_mib": 4220.0,
+      "ssd_overflow_gib": 0.0,
+      "t4_floor_respected": true,
+      "unified_memory": false,
+      "usable_ram_gib": 56.0,
+      "usable_vram_mib": 10752,
+      "verdict": "FIT_HYBRID_MOE_OFFLOAD"
+    },
+    {
+      "est_decode_tok_s_analytical_unmeasured": [
+        14.4,
+        23.0
+      ],
+      "kv_and_state": {
+        "context_tokens": 8192.0,
+        "gdp_state_mib": 256.0,
+        "kv_bytes_per_token": 8192.0,
+        "kv_cache_mib": 64.0,
+        "total_kv_plus_state_mib": 320.0
+      },
+      "model_id": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+      "profile_id": "local-rtx3060-64gb",
+      "quant_id": "nano-gguf-ud-iq2-xxs",
+      "reason": "Fits via CPU MoE offload (4220 MiB GPU + 21.11 GiB RAM), but sub-3-bit quantization degrades code/verification reliability; not recommended for GWAYA.",
+      "required_cpu_ram_gib": 21.11,
+      "required_gpu_mib": 4220.0,
+      "ssd_overflow_gib": 0.0,
+      "t4_floor_respected": true,
+      "unified_memory": false,
+      "usable_ram_gib": 56.0,
+      "usable_vram_mib": 10752,
+      "verdict": "MARGINAL_LOW_BIT_NOT_RECOMMENDED"
+    },
+    {
+      "est_decode_tok_s_analytical_unmeasured": [
+        0.0,
+        0.0
+      ],
+      "kv_and_state": {
+        "context_tokens": 8192.0,
+        "gdp_state_mib": 512.0,
+        "kv_bytes_per_token": 12288.0,
+        "kv_cache_mib": 96.0,
+        "total_kv_plus_state_mib": 608.0
+      },
+      "model_id": "mistralai/NemoChonk-Flash-422B-A24B-Preview",
+      "profile_id": "local-rtx3060-64gb",
+      "quant_id": "flash-gguf-q4-est",
+      "reason": "CPU MoE experts 210.72 GiB > usable host RAM 56.00 GiB",
+      "required_cpu_ram_gib": 210.72,
+      "required_gpu_mib": 10108.0,
+      "ssd_overflow_gib": 0.0,
+      "t4_floor_respected": true,
+      "unified_memory": false,
+      "usable_ram_gib": 56.0,
+      "usable_vram_mib": 10752,
+      "verdict": "INFEASIBLE"
+    },
+    {
+      "est_decode_tok_s_analytical_unmeasured": [
+        13.3,
+        21.3
+      ],
+      "kv_and_state": {
+        "context_tokens": 8192.0,
+        "gdp_state_mib": 256.0,
+        "kv_bytes_per_token": 4096.0,
+        "kv_cache_mib": 32.0,
+        "total_kv_plus_state_mib": 288.0
+      },
+      "model_id": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+      "profile_id": "volunteer-rtx5090-128gb",
+      "quant_id": "nano-gguf-ud-q4-k-xl",
+      "reason": "Viable asynchronous local Senior Teacher via llama.cpp MoE CPU-expert offload (4188 MiB GPU + 45.90 GiB host RAM; analytical ceiling 13.3-21.3 tok/s).",
+      "required_cpu_ram_gib": 45.9,
+      "required_gpu_mib": 4188.0,
+      "ssd_overflow_gib": 0.0,
+      "t4_floor_respected": true,
+      "unified_memory": false,
+      "usable_ram_gib": 116.0,
+      "usable_vram_mib": 30720,
+      "verdict": "FIT_HYBRID_MOE_OFFLOAD"
+    },
+    {
+      "est_decode_tok_s_analytical_unmeasured": [
+        292.5,
+        454.9
+      ],
+      "kv_and_state": {
+        "context_tokens": 8192.0,
+        "gdp_state_mib": 256.0,
+        "kv_bytes_per_token": 4096.0,
+        "kv_cache_mib": 32.0,
+        "total_kv_plus_state_mib": 288.0
+      },
+      "model_id": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+      "profile_id": "volunteer-rtx5090-128gb",
+      "quant_id": "nano-gguf-ud-iq2-xxs",
+      "reason": "Fits entirely in usable GPU VRAM (26830 MiB <= 30720 MiB), but low-bit quantization (2.14 bpw) degrades verification reliability; experimental research only behind GWAYA.",
+      "required_cpu_ram_gib": 0.0,
+      "required_gpu_mib": 26830.1,
+      "ssd_overflow_gib": 0.0,
+      "t4_floor_respected": true,
+      "unified_memory": false,
+      "usable_ram_gib": 116.0,
+      "usable_vram_mib": 30720,
+      "verdict": "MARGINAL_LOW_BIT_NOT_RECOMMENDED"
+    },
+    {
+      "est_decode_tok_s_analytical_unmeasured": [
+        0.0,
+        0.0
+      ],
+      "kv_and_state": {
+        "context_tokens": 8192.0,
+        "gdp_state_mib": 512.0,
+        "kv_bytes_per_token": 6144.0,
+        "kv_cache_mib": 48.0,
+        "total_kv_plus_state_mib": 560.0
+      },
+      "model_id": "mistralai/NemoChonk-Flash-422B-A24B-Preview",
+      "profile_id": "volunteer-rtx5090-128gb",
+      "quant_id": "flash-gguf-q4-est",
+      "reason": "CPU MoE experts 210.72 GiB > usable host RAM 116.00 GiB",
+      "required_cpu_ram_gib": 210.72,
+      "required_gpu_mib": 10060.0,
+      "ssd_overflow_gib": 0.0,
+      "t4_floor_respected": true,
+      "unified_memory": false,
+      "usable_ram_gib": 116.0,
+      "usable_vram_mib": 30720,
+      "verdict": "INFEASIBLE"
+    },
+    {
+      "est_decode_tok_s_analytical_unmeasured": [
+        19.3,
+        30.8
+      ],
+      "kv_and_state": {
+        "context_tokens": 8192.0,
+        "gdp_state_mib": 256.0,
+        "kv_bytes_per_token": 8192.0,
+        "kv_cache_mib": 64.0,
+        "total_kv_plus_state_mib": 320.0
+      },
+      "model_id": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+      "profile_id": "macos-apple-silicon-32gb-default",
+      "quant_id": "nano-gguf-iq1-s",
+      "reason": "Fits in 32 GiB unified RAM with 0 SSD swap via Metal+CPU split (23.08 <= 26.00 GiB usable), bypassing macOS default Metal wired cap (20.33 GiB), but 1.92 bpw degrades accuracy; experimental scientific research only behind GWAYA.",
+      "required_cpu_ram_gib": 18.96,
+      "required_gpu_mib": 4220.0,
+      "ssd_overflow_gib": 0.0,
+      "t4_floor_respected": true,
+      "unified_memory": true,
+      "usable_ram_gib": 26.0,
+      "usable_vram_mib": 20818,
+      "verdict": "MARGINAL_LOW_BIT_NOT_RECOMMENDED"
+    },
+    {
+      "est_decode_tok_s_analytical_unmeasured": [
+        17.3,
+        27.6
+      ],
+      "kv_and_state": {
+        "context_tokens": 8192.0,
+        "gdp_state_mib": 256.0,
+        "kv_bytes_per_token": 8192.0,
+        "kv_cache_mib": 64.0,
+        "total_kv_plus_state_mib": 320.0
+      },
+      "model_id": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+      "profile_id": "macos-apple-silicon-32gb-default",
+      "quant_id": "nano-gguf-ud-iq2-xxs",
+      "reason": "Fits in 32 GiB unified RAM with 0 SSD swap via Metal+CPU split (25.73 <= 26.00 GiB usable), bypassing macOS default Metal wired cap (20.33 GiB), but 2.14 bpw degrades accuracy; experimental scientific research only behind GWAYA.",
+      "required_cpu_ram_gib": 21.61,
+      "required_gpu_mib": 4220.0,
+      "ssd_overflow_gib": 0.0,
+      "t4_floor_respected": true,
+      "unified_memory": true,
+      "usable_ram_gib": 26.0,
+      "usable_vram_mib": 20818,
+      "verdict": "MARGINAL_LOW_BIT_NOT_RECOMMENDED"
+    },
+    {
+      "est_decode_tok_s_analytical_unmeasured": [
+        0.64,
+        1.75
+      ],
+      "kv_and_state": {
+        "context_tokens": 8192.0,
+        "gdp_state_mib": 256.0,
+        "kv_bytes_per_token": 8192.0,
+        "kv_cache_mib": 64.0,
+        "total_kv_plus_state_mib": 320.0
+      },
+      "model_id": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+      "profile_id": "macos-apple-silicon-32gb-default",
+      "quant_id": "nano-gguf-ud-q2-k-xl",
+      "reason": "Slow NVMe SSD mmap streaming (llama.cpp --mmap): 4.12 GiB Metal anchor + 20.88 GiB RAM page-cache + 11.00 GiB NVMe overflow (analytical ceiling 0.64-1.75 tok/s, unmeasured). Viable ONLY for offline batch scientific research behind GWAYA (non-interactive, monitor SSD wear).",
+      "required_cpu_ram_gib": 20.88,
+      "required_gpu_mib": 4220.0,
+      "ssd_overflow_gib": 11.0,
+      "t4_floor_respected": true,
+      "unified_memory": true,
+      "usable_ram_gib": 26.0,
+      "usable_vram_mib": 20818,
+      "verdict": "FIT_SLOW_SSD_MMAP_RESEARCH_ONLY"
+    },
+    {
+      "est_decode_tok_s_analytical_unmeasured": [
+        0.0,
+        0.0
+      ],
+      "kv_and_state": {
+        "context_tokens": 8192.0,
+        "gdp_state_mib": 256.0,
+        "kv_bytes_per_token": 8192.0,
+        "kv_cache_mib": 64.0,
+        "total_kv_plus_state_mib": 320.0
+      },
+      "model_id": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+      "profile_id": "macos-apple-silicon-32gb-default",
+      "quant_id": "nano-mlx-2bit-oq2e",
+      "reason": "Format requires full Metal residency (no llama.cpp mmap streaming) and 36.81 GiB > 26.00 GiB usable unified RAM",
+      "required_cpu_ram_gib": 32.19,
+      "required_gpu_mib": 4220.0,
+      "ssd_overflow_gib": 10.81,
+      "t4_floor_respected": true,
+      "unified_memory": true,
+      "usable_ram_gib": 26.0,
+      "usable_vram_mib": 20818,
+      "verdict": "INFEASIBLE"
+    },
+    {
+      "est_decode_tok_s_analytical_unmeasured": [
+        0.29,
+        0.79
+      ],
+      "kv_and_state": {
+        "context_tokens": 8192.0,
+        "gdp_state_mib": 256.0,
+        "kv_bytes_per_token": 8192.0,
+        "kv_cache_mib": 64.0,
+        "total_kv_plus_state_mib": 320.0
+      },
+      "model_id": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+      "profile_id": "macos-apple-silicon-32gb-default",
+      "quant_id": "nano-gguf-ud-q4-k-xl",
+      "reason": "Slow NVMe SSD mmap streaming (llama.cpp --mmap): 4.12 GiB Metal anchor + 20.88 GiB RAM page-cache + 25.02 GiB NVMe overflow (analytical ceiling 0.29-0.79 tok/s, unmeasured). Viable ONLY for offline batch scientific research behind GWAYA (non-interactive, monitor SSD wear).",
+      "required_cpu_ram_gib": 20.88,
+      "required_gpu_mib": 4220.0,
+      "ssd_overflow_gib": 25.02,
+      "t4_floor_respected": true,
+      "unified_memory": true,
+      "usable_ram_gib": 26.0,
+      "usable_vram_mib": 20818,
+      "verdict": "FIT_SLOW_SSD_MMAP_RESEARCH_ONLY"
+    },
+    {
+      "est_decode_tok_s_analytical_unmeasured": [
+        0.0,
+        0.0
+      ],
+      "kv_and_state": {
+        "context_tokens": 8192.0,
+        "gdp_state_mib": 512.0,
+        "kv_bytes_per_token": 12288.0,
+        "kv_cache_mib": 96.0,
+        "total_kv_plus_state_mib": 608.0
+      },
+      "model_id": "mistralai/NemoChonk-Flash-422B-A24B-Preview",
+      "profile_id": "macos-apple-silicon-32gb-default",
+      "quant_id": "flash-gguf-q4-est",
+      "reason": "Weights 220.00 GiB exceed 2.2x usable unified RAM cap (57.20 GiB); catastrophic SSD thrashing",
+      "required_cpu_ram_gib": 210.72,
+      "required_gpu_mib": 10108.0,
+      "ssd_overflow_gib": 195.09,
+      "t4_floor_respected": true,
+      "unified_memory": true,
+      "usable_ram_gib": 26.0,
+      "usable_vram_mib": 20818,
+      "verdict": "INFEASIBLE"
+    },
+    {
+      "est_decode_tok_s_analytical_unmeasured": [
+        36.4,
+        56.6
+      ],
+      "kv_and_state": {
+        "context_tokens": 8192.0,
+        "gdp_state_mib": 256.0,
+        "kv_bytes_per_token": 8192.0,
+        "kv_cache_mib": 64.0,
+        "total_kv_plus_state_mib": 320.0
+      },
+      "model_id": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+      "profile_id": "macos-apple-silicon-32gb-tuned",
+      "quant_id": "nano-gguf-iq1-s",
+      "reason": "Fits in macOS Metal wired unified memory with 0 SSD swap (23.08 GiB <= 26.00 GiB), but extreme low-bit quantization (1.92 bpw) degrades syntax/reasoning; restrict to experimental scientific research behind fail-closed GWAYA.",
+      "required_cpu_ram_gib": 0.0,
+      "required_gpu_mib": 23636.5,
+      "ssd_overflow_gib": 0.0,
+      "t4_floor_respected": true,
+      "unified_memory": true,
+      "usable_ram_gib": 27.0,
+      "usable_vram_mib": 26624,
+      "verdict": "MARGINAL_LOW_BIT_NOT_RECOMMENDED"
+    },
+    {
+      "est_decode_tok_s_analytical_unmeasured": [
+        32.6,
+        50.8
+      ],
+      "kv_and_state": {
+        "context_tokens": 8192.0,
+        "gdp_state_mib": 256.0,
+        "kv_bytes_per_token": 8192.0,
+        "kv_cache_mib": 64.0,
+        "total_kv_plus_state_mib": 320.0
+      },
+      "model_id": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+      "profile_id": "macos-apple-silicon-32gb-tuned",
+      "quant_id": "nano-gguf-ud-iq2-xxs",
+      "reason": "Fits in macOS Metal wired unified memory with 0 SSD swap (25.73 GiB <= 26.00 GiB), but extreme low-bit quantization (2.14 bpw) degrades syntax/reasoning; restrict to experimental scientific research behind fail-closed GWAYA.",
+      "required_cpu_ram_gib": 0.0,
+      "required_gpu_mib": 26350.1,
+      "ssd_overflow_gib": 0.0,
+      "t4_floor_respected": true,
+      "unified_memory": true,
+      "usable_ram_gib": 27.0,
+      "usable_vram_mib": 26624,
+      "verdict": "MARGINAL_LOW_BIT_NOT_RECOMMENDED"
+    },
+    {
+      "est_decode_tok_s_analytical_unmeasured": [
+        0.7,
+        1.93
+      ],
+      "kv_and_state": {
+        "context_tokens": 8192.0,
+        "gdp_state_mib": 256.0,
+        "kv_bytes_per_token": 8192.0,
+        "kv_cache_mib": 64.0,
+        "total_kv_plus_state_mib": 320.0
+      },
+      "model_id": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+      "profile_id": "macos-apple-silicon-32gb-tuned",
+      "quant_id": "nano-gguf-ud-q2-k-xl",
+      "reason": "Slow NVMe SSD mmap streaming (llama.cpp --mmap): 4.12 GiB Metal anchor + 21.88 GiB RAM page-cache + 10.00 GiB NVMe overflow (analytical ceiling 0.7-1.93 tok/s, unmeasured). Viable ONLY for offline batch scientific research behind GWAYA (non-interactive, monitor SSD wear).",
+      "required_cpu_ram_gib": 21.88,
+      "required_gpu_mib": 4220.0,
+      "ssd_overflow_gib": 10.0,
+      "t4_floor_respected": true,
+      "unified_memory": true,
+      "usable_ram_gib": 27.0,
+      "usable_vram_mib": 26624,
+      "verdict": "FIT_SLOW_SSD_MMAP_RESEARCH_ONLY"
+    },
+    {
+      "est_decode_tok_s_analytical_unmeasured": [
+        0.0,
+        0.0
+      ],
+      "kv_and_state": {
+        "context_tokens": 8192.0,
+        "gdp_state_mib": 256.0,
+        "kv_bytes_per_token": 8192.0,
+        "kv_cache_mib": 64.0,
+        "total_kv_plus_state_mib": 320.0
+      },
+      "model_id": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+      "profile_id": "macos-apple-silicon-32gb-tuned",
+      "quant_id": "nano-mlx-2bit-oq2e",
+      "reason": "Format requires full Metal residency (no llama.cpp mmap streaming) and 36.81 GiB > 27.00 GiB usable unified RAM",
+      "required_cpu_ram_gib": 32.19,
+      "required_gpu_mib": 4220.0,
+      "ssd_overflow_gib": 9.81,
+      "t4_floor_respected": true,
+      "unified_memory": true,
+      "usable_ram_gib": 27.0,
+      "usable_vram_mib": 26624,
+      "verdict": "INFEASIBLE"
+    },
+    {
+      "est_decode_tok_s_analytical_unmeasured": [
+        0.3,
+        0.83
+      ],
+      "kv_and_state": {
+        "context_tokens": 8192.0,
+        "gdp_state_mib": 256.0,
+        "kv_bytes_per_token": 8192.0,
+        "kv_cache_mib": 64.0,
+        "total_kv_plus_state_mib": 320.0
+      },
+      "model_id": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+      "profile_id": "macos-apple-silicon-32gb-tuned",
+      "quant_id": "nano-gguf-ud-q4-k-xl",
+      "reason": "Slow NVMe SSD mmap streaming (llama.cpp --mmap): 4.12 GiB Metal anchor + 21.88 GiB RAM page-cache + 24.02 GiB NVMe overflow (analytical ceiling 0.3-0.83 tok/s, unmeasured). Viable ONLY for offline batch scientific research behind GWAYA (non-interactive, monitor SSD wear).",
+      "required_cpu_ram_gib": 21.88,
+      "required_gpu_mib": 4220.0,
+      "ssd_overflow_gib": 24.02,
+      "t4_floor_respected": true,
+      "unified_memory": true,
+      "usable_ram_gib": 27.0,
+      "usable_vram_mib": 26624,
+      "verdict": "FIT_SLOW_SSD_MMAP_RESEARCH_ONLY"
+    },
+    {
+      "est_decode_tok_s_analytical_unmeasured": [
+        0.0,
+        0.0
+      ],
+      "kv_and_state": {
+        "context_tokens": 8192.0,
+        "gdp_state_mib": 512.0,
+        "kv_bytes_per_token": 12288.0,
+        "kv_cache_mib": 96.0,
+        "total_kv_plus_state_mib": 608.0
+      },
+      "model_id": "mistralai/NemoChonk-Flash-422B-A24B-Preview",
+      "profile_id": "macos-apple-silicon-32gb-tuned",
+      "quant_id": "flash-gguf-q4-est",
+      "reason": "Weights 220.00 GiB exceed 2.2x usable unified RAM cap (59.40 GiB); catastrophic SSD thrashing",
+      "required_cpu_ram_gib": 210.72,
+      "required_gpu_mib": 10108.0,
+      "ssd_overflow_gib": 194.09,
+      "t4_floor_respected": true,
+      "unified_memory": true,
+      "usable_ram_gib": 27.0,
+      "usable_vram_mib": 26624,
+      "verdict": "INFEASIBLE"
+    },
+    {
+      "est_decode_tok_s_analytical_unmeasured": [
+        72.8,
+        113.2
+      ],
+      "kv_and_state": {
+        "context_tokens": 8192.0,
+        "gdp_state_mib": 256.0,
+        "kv_bytes_per_token": 8192.0,
+        "kv_cache_mib": 64.0,
+        "total_kv_plus_state_mib": 320.0
+      },
+      "model_id": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+      "profile_id": "macos-apple-silicon-64gb-ref",
+      "quant_id": "nano-gguf-iq1-s",
+      "reason": "Fits in macOS Metal wired unified memory with 0 SSD swap (23.08 GiB <= 46.00 GiB), but extreme low-bit quantization (1.92 bpw) degrades syntax/reasoning; restrict to experimental scientific research behind fail-closed GWAYA.",
+      "required_cpu_ram_gib": 0.0,
+      "required_gpu_mib": 23636.5,
+      "ssd_overflow_gib": 0.0,
+      "t4_floor_respected": true,
+      "unified_memory": true,
+      "usable_ram_gib": 56.0,
+      "usable_vram_mib": 47104,
+      "verdict": "MARGINAL_LOW_BIT_NOT_RECOMMENDED"
+    },
+    {
+      "est_decode_tok_s_analytical_unmeasured": [
+        65.3,
+        101.5
+      ],
+      "kv_and_state": {
+        "context_tokens": 8192.0,
+        "gdp_state_mib": 256.0,
+        "kv_bytes_per_token": 8192.0,
+        "kv_cache_mib": 64.0,
+        "total_kv_plus_state_mib": 320.0
+      },
+      "model_id": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+      "profile_id": "macos-apple-silicon-64gb-ref",
+      "quant_id": "nano-gguf-ud-iq2-xxs",
+      "reason": "Fits in macOS Metal wired unified memory with 0 SSD swap (25.73 GiB <= 46.00 GiB), but extreme low-bit quantization (2.14 bpw) degrades syntax/reasoning; restrict to experimental scientific research behind fail-closed GWAYA.",
+      "required_cpu_ram_gib": 0.0,
+      "required_gpu_mib": 26350.1,
+      "ssd_overflow_gib": 0.0,
+      "t4_floor_respected": true,
+      "unified_memory": true,
+      "usable_ram_gib": 56.0,
+      "usable_vram_mib": 47104,
+      "verdict": "MARGINAL_LOW_BIT_NOT_RECOMMENDED"
+    },
+    {
+      "est_decode_tok_s_analytical_unmeasured": [
+        70.0,
+        108.9
+      ],
+      "kv_and_state": {
+        "context_tokens": 8192.0,
+        "gdp_state_mib": 256.0,
+        "kv_bytes_per_token": 8192.0,
+        "kv_cache_mib": 64.0,
+        "total_kv_plus_state_mib": 320.0
+      },
+      "model_id": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+      "profile_id": "macos-apple-silicon-64gb-ref",
+      "quant_id": "nano-gguf-ud-q2-k-xl",
+      "reason": "Fits in macOS Metal wired unified memory with 0 SSD swap (36.50 GiB <= 46.00 GiB), but extreme low-bit quantization (3.07 bpw) degrades syntax/reasoning; restrict to experimental scientific research behind fail-closed GWAYA.",
+      "required_cpu_ram_gib": 0.0,
+      "required_gpu_mib": 37378.6,
+      "ssd_overflow_gib": 0.0,
+      "t4_floor_respected": true,
+      "unified_memory": true,
+      "usable_ram_gib": 56.0,
+      "usable_vram_mib": 47104,
+      "verdict": "MARGINAL_LOW_BIT_NOT_RECOMMENDED"
+    },
+    {
+      "est_decode_tok_s_analytical_unmeasured": [
+        69.3,
+        107.8
+      ],
+      "kv_and_state": {
+        "context_tokens": 8192.0,
+        "gdp_state_mib": 256.0,
+        "kv_bytes_per_token": 8192.0,
+        "kv_cache_mib": 64.0,
+        "total_kv_plus_state_mib": 320.0
+      },
+      "model_id": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+      "profile_id": "macos-apple-silicon-64gb-ref",
+      "quant_id": "nano-mlx-2bit-oq2e",
+      "reason": "Fits in macOS Metal wired unified memory with 0 SSD swap (36.81 GiB <= 46.00 GiB), but extreme low-bit quantization (3.10 bpw) degrades syntax/reasoning; restrict to experimental scientific research behind fail-closed GWAYA.",
+      "required_cpu_ram_gib": 0.0,
+      "required_gpu_mib": 37696.0,
+      "ssd_overflow_gib": 0.0,
+      "t4_floor_respected": true,
+      "unified_memory": true,
+      "usable_ram_gib": 56.0,
+      "usable_vram_mib": 47104,
+      "verdict": "MARGINAL_LOW_BIT_NOT_RECOMMENDED"
+    },
+    {
+      "est_decode_tok_s_analytical_unmeasured": [
+        20.7,
+        33.1
+      ],
+      "kv_and_state": {
+        "context_tokens": 8192.0,
+        "gdp_state_mib": 256.0,
+        "kv_bytes_per_token": 8192.0,
+        "kv_cache_mib": 64.0,
+        "total_kv_plus_state_mib": 320.0
+      },
+      "model_id": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+      "profile_id": "macos-apple-silicon-64gb-ref",
+      "quant_id": "nano-gguf-ud-q4-k-xl",
+      "reason": "Fits in unified RAM with 0 SSD swap via Metal anchor (4.12 GiB) + CPU unified RAM (46.40 GiB, total 50.52 <= 56.00 GiB).",
+      "required_cpu_ram_gib": 46.4,
+      "required_gpu_mib": 4220.0,
+      "ssd_overflow_gib": 0.0,
+      "t4_floor_respected": true,
+      "unified_memory": true,
+      "usable_ram_gib": 56.0,
+      "usable_vram_mib": 47104,
+      "verdict": "FIT_HYBRID_MOE_OFFLOAD"
+    },
+    {
+      "est_decode_tok_s_analytical_unmeasured": [
+        0.0,
+        0.0
+      ],
+      "kv_and_state": {
+        "context_tokens": 8192.0,
+        "gdp_state_mib": 512.0,
+        "kv_bytes_per_token": 12288.0,
+        "kv_cache_mib": 96.0,
+        "total_kv_plus_state_mib": 608.0
+      },
+      "model_id": "mistralai/NemoChonk-Flash-422B-A24B-Preview",
+      "profile_id": "macos-apple-silicon-64gb-ref",
+      "quant_id": "flash-gguf-q4-est",
+      "reason": "Weights 220.00 GiB exceed 2.2x usable unified RAM cap (123.20 GiB); catastrophic SSD thrashing",
+      "required_cpu_ram_gib": 210.72,
+      "required_gpu_mib": 10108.0,
+      "ssd_overflow_gib": 165.09,
+      "t4_floor_respected": true,
+      "unified_memory": true,
+      "usable_ram_gib": 56.0,
+      "usable_vram_mib": 47104,
+      "verdict": "INFEASIBLE"
+    }
+  ],
+  "license_compliance": [
+    {
+      "allowed": true,
+      "clause": "Section 3(a) internal evaluation / Section 2 non-MaaS",
+      "mode": "internal_research_eval",
+      "note": "Permitted free of charge for internal research, benchmarking, and fine-tuning (no third-party access).",
+      "requires_commercial_license": false
+    },
+    {
+      "allowed": true,
+      "clause": "Section 3(a) research/eval & Section 2(a) embedded non-MaaS scientific harness",
+      "mode": "scientific_research_local_harness",
+      "note": "Permitted free of charge for HiveMind Scientific Research-Only mode: local execution on each researcher's own machine (macOS 32 GiB+ / RTX) or strictly embedded inside the GWAYA scientific verifier (Lean 4, Quantum, Bio, CWE) with zero raw third-party API exposure and revenue <= $1B.",
+      "requires_commercial_license": false
+    },
+    {
+      "allowed": true,
+      "clause": "Section 2(a) embedded end-user product/harness exception",
+      "mode": "embedded_harness_product",
+      "note": "Allowed when model is strictly embedded inside a specific harness (e.g. GWAYA verifier) without raw third-party API control.",
+      "requires_commercial_license": false
+    },
+    {
+      "allowed": true,
+      "clause": "Section 2(b) mere relaying & Section 3(b) official products",
+      "mode": "api_relay_to_hosted_provider",
+      "note": "Relaying escalation calls to Mistral API or OpenRouter is explicitly excluded from MaaS.",
+      "requires_commercial_license": false
+    },
+    {
+      "allowed": false,
+      "clause": "Section 2(i) Model-as-a-Service restriction",
+      "mode": "third_party_self_hosted_maas",
+      "note": "REFUSED fail-closed: self-hosting Mistral 5 weights to expose raw third-party inference or fine-tuning APIs (even under a research label, e.g. public MaaS via hivemind-openrouter) requires a separate commercial Mistral license.",
+      "requires_commercial_license": true
+    },
+    {
+      "allowed": false,
+      "clause": "Section 2(i) Model-as-a-Service restriction",
+      "mode": "scientific_research_local_harness",
+      "note": "REFUSED fail-closed: self-hosting Mistral 5 weights to expose raw third-party inference or fine-tuning APIs (even under a research label, e.g. public MaaS via hivemind-openrouter) requires a separate commercial Mistral license.",
+      "requires_commercial_license": true
+    }
+  ],
+  "mode": "cpu_analytical_study_only",
+  "models": {
+    "nemochonk-flash-422b": {
+      "active_params_b": 24.1,
+      "experts_per_token": 10,
+      "full_sparse_mqa_layers": 12,
+      "gdp_recurrent_state_mib": 512,
+      "head_dim": 256,
+      "license_name": "mistral-5-ecosystem-open-weight-license",
+      "max_context_tokens": 1048576,
+      "model_id": "mistralai/NemoChonk-Flash-422B-A24B-Preview",
+      "mtp_depth": 3,
+      "n_kv_heads": 1,
+      "n_layers": 92,
+      "non_expert_gpu_anchor_mib": 9500,
+      "num_routed_experts": 512,
+      "num_shared_experts": 1,
+      "official_safetensors_gib": 240.53,
+      "short_name": "nemochonk-flash-422b",
+      "total_params_b": 422.1,
+      "vision_mmproj_f16_gib": 3.11,
+      "vocab_size": 262144
+    },
+    "nemochonk-nano-95b": {
+      "active_params_b": 6.7,
+      "experts_per_token": 10,
+      "full_sparse_mqa_layers": 8,
+      "gdp_recurrent_state_mib": 256,
+      "head_dim": 256,
+      "license_name": "mistral-5-ecosystem-open-weight-license",
+      "max_context_tokens": 1048576,
+      "model_id": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+      "mtp_depth": 3,
+      "n_kv_heads": 1,
+      "n_layers": 72,
+      "non_expert_gpu_anchor_mib": 3900,
+      "num_routed_experts": 512,
+      "num_shared_experts": 1,
+      "official_safetensors_gib": 58.94,
+      "short_name": "nemochonk-nano-95b",
+      "total_params_b": 95.2,
+      "vision_mmproj_f16_gib": 3.11,
+      "vocab_size": 262144
+    }
+  },
+  "quant_profiles": {
+    "flash-gguf-q4-est": {
+      "bits_per_weight_eff": 4.27,
+      "measured_from_hf_blobs": false,
+      "model_short_name": "nemochonk-flash-422b",
+      "note": "Estimated Q4 GGUF footprint (~220 GiB); requires >= 256 GiB DDR5/Unified RAM or multi-GPU.",
+      "quant_id": "flash-gguf-q4-est",
+      "recommended_for_gwaya_gate": true,
+      "supports_mmap_streaming": true,
+      "weight_gib": 220.0
+    },
+    "flash-official-mxfp4": {
+      "bits_per_weight_eff": 4.67,
+      "measured_from_hf_blobs": true,
+      "model_short_name": "nemochonk-flash-422b",
+      "note": "Official 13-shard MXFP4/BF16 (8xH100 / 4xH200 / 2xB200 / 512 GiB Mac Studio).",
+      "quant_id": "flash-official-mxfp4",
+      "recommended_for_gwaya_gate": true,
+      "supports_mmap_streaming": true,
+      "weight_gib": 240.53
+    },
+    "nano-gguf-iq1-s": {
+      "bits_per_weight_eff": 1.92,
+      "measured_from_hf_blobs": true,
+      "model_short_name": "nemochonk-nano-95b",
+      "note": "AtomicChat IQ1_S (23.91 GB); smallest GGUF fitting 32 GiB Mac in unified RAM without SSD swap, but severe 1-bit KLD/truncation risk -> experimental research only behind GWAYA.",
+      "quant_id": "nano-gguf-iq1-s",
+      "recommended_for_gwaya_gate": false,
+      "supports_mmap_streaming": true,
+      "weight_gib": 22.27
+    },
+    "nano-gguf-ud-iq2-xxs": {
+      "bits_per_weight_eff": 2.14,
+      "measured_from_hf_blobs": true,
+      "model_short_name": "nemochonk-nano-95b",
+      "note": "unsloth UD-IQ2_XXS (26.76 GB; reported 89.2% code top-1); fits 32 GiB Mac in unified RAM tightly (0 swap), experimental scientific research only behind GWAYA.",
+      "quant_id": "nano-gguf-ud-iq2-xxs",
+      "recommended_for_gwaya_gate": false,
+      "supports_mmap_streaming": true,
+      "weight_gib": 24.92
+    },
+    "nano-gguf-ud-q2-k-xl": {
+      "bits_per_weight_eff": 3.07,
+      "measured_from_hf_blobs": true,
+      "model_short_name": "nemochonk-nano-95b",
+      "note": "unsloth UD-Q2_K_XL (38.33 GB; reported 94.6% code top-1); overflows 32 GiB Mac by ~10 GiB -> slow NVMe mmap for offline research, or in-RAM on 48-64 GiB Mac.",
+      "quant_id": "nano-gguf-ud-q2-k-xl",
+      "recommended_for_gwaya_gate": false,
+      "supports_mmap_streaming": true,
+      "weight_gib": 35.69
+    },
+    "nano-gguf-ud-q3-k-xl": {
+      "bits_per_weight_eff": 4.0,
+      "measured_from_hf_blobs": true,
+      "model_short_name": "nemochonk-nano-95b",
+      "note": "unsloth UD-Q3_K_XL (reported 98.0% code top-1); fits 64 GiB RAM in-memory or 32 GiB Mac via slow SSD mmap.",
+      "quant_id": "nano-gguf-ud-q3-k-xl",
+      "recommended_for_gwaya_gate": true,
+      "supports_mmap_streaming": true,
+      "weight_gib": 46.48
+    },
+    "nano-gguf-ud-q4-k-xl": {
+      "bits_per_weight_eff": 4.28,
+      "measured_from_hf_blobs": true,
+      "model_short_name": "nemochonk-nano-95b",
+      "note": "unsloth 2-shard UD-Q4_K_XL (46.12 + 3.59 GiB; reported 99.0% KLD code top-1); sweet spot for 64+ GiB RAM or slow NVMe mmap on 32 GiB Mac.",
+      "quant_id": "nano-gguf-ud-q4-k-xl",
+      "recommended_for_gwaya_gate": true,
+      "supports_mmap_streaming": true,
+      "weight_gib": 49.71
+    },
+    "nano-mlx-2bit-oq2e": {
+      "bits_per_weight_eff": 3.1,
+      "measured_from_hf_blobs": true,
+      "model_short_name": "nemochonk-nano-95b",
+      "note": "Apple Silicon MLX 2-bit dynamic quant (~36.0 GiB on disk, ~33.6-38.7 GB RAM); requires Metal residency (>= 48-64 GiB Mac, no llama.cpp mmap expert streaming).",
+      "quant_id": "nano-mlx-2bit-oq2e",
+      "recommended_for_gwaya_gate": false,
+      "supports_mmap_streaming": false,
+      "weight_gib": 36.0
+    },
+    "nano-official-mxfp4": {
+      "bits_per_weight_eff": 4.95,
+      "measured_from_hf_blobs": true,
+      "model_short_name": "nemochonk-nano-95b",
+      "note": "Official 4-shard MXFP4 routed experts + BF16 dense/attention (1x H100/H200 or 96+ GiB Mac).",
+      "quant_id": "nano-official-mxfp4",
+      "recommended_for_gwaya_gate": true,
+      "supports_mmap_streaming": true,
+      "weight_gib": 58.94
+    }
+  },
+  "receipt_sha256": "407635db42cbef28ee8e52004884e2f93b03d39ddaf9588a1a264bbff17c7ee0",
+  "recommendation": {
+    "api_escalation_role": "NemoChonk-Flash-422B-A24B or Nano-95B via Mistral API / OpenRouter relay (0 MiB T4 VRAM, License \u00a72(b) compliant) for escalated frontier tasks.",
+    "gcp_t4_role": "KEEP qwen3.5:9b (MET 7.5% false-VERIFIED, 6,293 MiB) + JEPA-X2 DPO v4 judges; DO NOT load Mistral 5 weights on T4.",
+    "local_rtx_role": "NemoChonk-Nano-95B-A7B (UD-Q4_K_XL, 49.71 GiB) via llama.cpp MoE CPU offload on RTX 2070/3060 + >= 64 GiB RAM as async open-weight Senior Teacher behind GWAYA.",
+    "maas_guardrail": "BLOCKED fail-closed on public self-hosted MaaS (even under a research label) unless a commercial Mistral license is acquired.",
+    "macos_32gb_scientific_role": "Offer strictly in HiveMind Scientific Research-Only mode (License \u00a73a/\u00a72a, 0 raw public MaaS): (1) Zero-swap experimental in-RAM via UD-IQ2_XXS (24.92 GiB) or IQ1_S (22.27 GiB) with llama.cpp Metal+CPU split or sysctl iogpu.wired_limit_mb=27648, always gated fail-closed by GWAYA; (2) Slow overnight batch fidelity via UD-Q2_K_XL (35.69 GiB) or UD-Q4_K_XL (49.71 GiB) using llama.cpp --mmap NVMe expert streaming (~0.3-1.8 tok/s analytical, unmeasured). MLX 2-bit/3-bit requires >= 48-64 GiB unified RAM."
+  },
+  "recorded_at_utc": "2026-12-24T11:22:16+00:00",
+  "schema": "hivemind.mistral5_nemochonk.feasibility.v1",
+  "specialist_registry_count": 11,
+  "t4_gpu_used_mib": 0,
+  "t4_min_free_vram_mib": 4300
+}

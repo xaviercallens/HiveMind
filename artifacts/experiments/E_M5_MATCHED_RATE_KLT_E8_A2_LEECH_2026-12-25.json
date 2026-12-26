@@ -1,0 +1,162 @@
+{
+  "cpu_wall_seconds": 13.603,
+  "h16_a2_rope_kv": {
+    "a2": {
+      "measured_bpd": 3.5084,
+      "mse": 0.010481,
+      "scale": 0.388703,
+      "snr_db": 19.72
+    },
+    "a2_beats_z2_at_matched_rate": true,
+    "a2_gain_db_over_z2": 0.192,
+    "head_dim": 256,
+    "hypothesis": "H1.6_zero_transform_A2_on_2D_RoPE_KV_planes",
+    "num_tokens": 128,
+    "rate_gap_bpd": 0.0021,
+    "rel_mse_a2_over_z2": 0.9569,
+    "rope_2d_planes": 128,
+    "target_bpd": 3.5,
+    "z2": {
+      "measured_bpd": 3.5062,
+      "mse": 0.010954,
+      "scale": 0.362348,
+      "snr_db": 19.528
+    }
+  },
+  "honest_gaps_remaining": [
+    "No fused CUDA/Metal GEMV kernel yet for E8 (2^16 LUT) or Leech (Golay G24) inference.",
+    "Real NemoChonk-Nano router-logit calibration & GWAYA evaluation (160/512 vs 256/512 experts) awaits RTX 2070 / T4 availability.",
+    "Factorised Leech rate uses 12 binary systematic Golay marginals (honest conservative upper bound on joint Golay entropy)."
+  ],
+  "matched_rate_moe_1_5_bpd": {
+    "arms": {
+      "klt_e8_h15": {
+        "measured_bpd": 1.4971,
+        "mse": 0.074593,
+        "scale": 1.047902,
+        "snr_db": 11.273
+      },
+      "klt_leech24": {
+        "measured_bpd": 1.5043,
+        "mse": 0.04761,
+        "scale": 0.854369,
+        "snr_db": 13.223
+      },
+      "klt_then_h24_e8_smear_control": {
+        "measured_bpd": 1.4916,
+        "mse": 0.161375,
+        "scale": 1.523902,
+        "snr_db": 7.922
+      },
+      "raw_e8_no_klt": {
+        "measured_bpd": 1.5134,
+        "mse": 0.102291,
+        "scale": 1.205908,
+        "snr_db": 9.902
+      },
+      "scalar_z8_baseline": {
+        "measured_bpd": 1.4786,
+        "mse": 0.130442,
+        "scale": 1.263697,
+        "snr_db": 8.846
+      }
+    },
+    "klt_e8_beats_z8_at_matched_rate": true,
+    "klt_e8_gain_db_over_raw_e8": 1.371,
+    "klt_e8_gain_db_over_z8": 2.427,
+    "klt_leech_beats_z8_at_matched_rate": true,
+    "klt_leech_gain_db_over_klt_e8": 1.95,
+    "klt_leech_gain_db_over_z8": 4.377,
+    "num_blocks_24d": 96,
+    "smear_penalty_db_vs_pure_klt_e8": -3.351,
+    "target_bpd": 1.5
+  },
+  "matched_rate_moe_2_0_bpd": {
+    "arms": {
+      "klt_e8_h15": {
+        "measured_bpd": 1.994,
+        "mse": 0.037589,
+        "scale": 0.720596,
+        "snr_db": 14.249
+      },
+      "klt_leech24": {
+        "measured_bpd": 2.0249,
+        "mse": 0.017817,
+        "scale": 0.519721,
+        "snr_db": 17.492
+      },
+      "klt_then_h24_e8_smear_control": {
+        "measured_bpd": 2.0087,
+        "mse": 0.075263,
+        "scale": 1.023679,
+        "snr_db": 11.234
+      },
+      "raw_e8_no_klt": {
+        "measured_bpd": 1.9968,
+        "mse": 0.047617,
+        "scale": 0.810068,
+        "snr_db": 13.222
+      },
+      "scalar_z8_baseline": {
+        "measured_bpd": 2.0093,
+        "mse": 0.056829,
+        "scale": 0.82925,
+        "snr_db": 12.454
+      }
+    },
+    "klt_e8_beats_z8_at_matched_rate": true,
+    "klt_e8_gain_db_over_raw_e8": 1.027,
+    "klt_e8_gain_db_over_z8": 1.795,
+    "klt_leech_beats_z8_at_matched_rate": true,
+    "klt_leech_gain_db_over_klt_e8": 3.243,
+    "klt_leech_gain_db_over_z8": 5.038,
+    "num_blocks_24d": 96,
+    "smear_penalty_db_vs_pure_klt_e8": -3.015,
+    "target_bpd": 2.0
+  },
+  "mode": "cpu_matched_factorised_rate_audit_zero_t4_used",
+  "receipt_sha256": "d892b7efef055d55c17e94dd2531178ff52f87a3062ac7f247ca86b201f4858a",
+  "recorded_at_utc": "2026-12-25T10:21:20+00:00",
+  "schema": "hivemind.mistral5.matched_rate_klt_e8_a2_leech.v1",
+  "t4_gpu_used_mib": 0,
+  "two_sided_decoder_verification": {
+    "A2": {
+      "kind": "A2",
+      "lattice_points_in_ball": 37,
+      "mismatches": 0,
+      "n_queries": 512,
+      "non_members": 0,
+      "passed": true
+    },
+    "E8": {
+      "kind": "E8",
+      "lattice_points_in_ball": 26641,
+      "mismatches": 0,
+      "n_queries": 256,
+      "non_members": 0,
+      "passed": true
+    },
+    "Leech_G24": {
+      "codeword_count": 4096,
+      "derived_leech_kissing_number": 196560,
+      "matches_expected_enumerator": true,
+      "min_nonzero_distance": 8,
+      "self_dual": true,
+      "weight_enumerator": {
+        "0": 1,
+        "8": 759,
+        "12": 2576,
+        "16": 759,
+        "24": 1
+      }
+    },
+    "Z": {
+      "kind": "Z",
+      "lattice_points_in_ball": 33809,
+      "mismatches": 0,
+      "n_queries": 256,
+      "non_members": 0,
+      "passed": true
+    }
+  }
+}

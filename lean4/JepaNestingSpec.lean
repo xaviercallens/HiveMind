@@ -160,6 +160,9 @@ theorem ladder_false_accept_union {α : Type} (w : α → Nat) (ok : α → Bool
     simp only [List.map_cons, List.sum_cons]
     omega
 
+/-- Control: on `[1, 2, 3, 4]`, each outcome weighing its own value, the even outcomes weigh `2 + 4 = 6`. -/
+example : mass (fun n : Nat => n) (fun n => n % 2 == 0) [1, 2, 3, 4] = 6 := by decide
+
 end HiveMind.JepaNestingSpec
 
 open HiveMind.JepaNestingSpec in

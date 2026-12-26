@@ -1,0 +1,79 @@
+{
+  "schema": "hivemind.preregistration.deeptree_gwaya3_sub4gb.v1",
+  "prereg_id": "E-DEEPTREE-GWAYA3-SUB4GB-2026-12-29",
+  "status": "PREREGISTERED_CPU_VERIFIED_AWAITING_T4_SLOT",
+  "created_at_utc": "2026-12-26T22:45:00+00:00",
+  "owner_approval_required_before_gpu": true,
+  "t4_gpu_used_mib_so_far": 0,
+  "preconditions": [
+    "Loop 2 (50 tasks + 20 anchors, v0.9.0) completed and sealed",
+    "JEPA-X^2 DPO v4 judge replayed and calibrated on Loop 1's 528 stored draws (anchors excluded)",
+    "ASH T4 PR watcher CUDA pre-flight fixed (LL-42-e: torch.cuda.is_available() == True and peak_vram_mib > 0)"
+  ],
+  "cpu_prototype_receipt": {
+    "path": "artifacts/experiments/E_DEEPTREE_GWAYA3_CPU_BENCHMARK_2026-12-26.json",
+    "receipt_sha256": "0ce2a05b04f5e7385fd6a32a1a25882c8623a9c51dae8d2000cf8748878934fa",
+    "all_vram_floors_respected": true,
+    "claim_grounding_precision": 1.0,
+    "claim_grounding_recall": 1.0,
+    "false_accept_rate_pct": 0.0,
+    "lm_t01_vacuous_trap_verdict": "VACUOUS_CONTROL",
+    "deeptree_pruned_unsafe_branches": "3/3",
+    "deeptree_selected_branch": "B4_atomic_4stage_dag"
+  },
+  "evaluation_dataset": {
+    "name": "loop1_20_frozen_anchors",
+    "count": 20,
+    "strictly_disjoint_from_calibration_and_training": true
+  },
+  "seeds": [3072, 3073, 3074],
+  "arms": {
+    "arm_a_baseline": {
+      "generator": "qwen3.5:9b (Q4_K_M)",
+      "planner": "none",
+      "judge": "none",
+      "mechanical_tools": "v0.9.0 (ruff --fix, ruff format, cargo fmt, strict_blocks)"
+    },
+    "arm_b_deeptree_sub4gb_gwaya3": {
+      "layer1_router": "JepaX2CertifiedRouter (int8 E8, 0 MiB GPU)",
+      "layer2_micro_router": "Qwen/Qwen3-1.7B (Q4_K_M, ~1.55 GiB runtime)",
+      "planner_default_ollama": "Qwen/Qwen3-4B (Q4_K_M, /think, <= 80 LOC atomic leaves, depth <= 3, beam <= 3)",
+      "planner_vllm_en_math_optional": "microsoft/Phi-4-mini-flash-reasoning (SambaY, strictly gated to vLLM + EN math/formal)",
+      "generator": "qwen3.5:9b (Q4_K_M, leaf-by-leaf ratchet execution)",
+      "stage0_gates": [
+        "ZeroStubAudit",
+        "PRSecurityScanner",
+        "GWAYA v3 Claim Grounding Gate",
+        "GWAYA v3 Non-Vacuous Oracle Gate"
+      ],
+      "stage2_cross_family_judge": "HuggingFaceTB/SmolLM3-3B (Q4_K_M, NoPE 64K-128K, non-Qwen family)"
+    },
+    "arm_c_iso_budget_negative_control": {
+      "generator": "qwen3.5:9b (Q4_K_M)",
+      "planner": "none",
+      "compute_matching": "Matched total GPU-seconds and token budget to Arm B on each anchor task"
+    }
+  },
+  "hardware_constraints": {
+    "t4_total_vram_mib": 15360,
+    "t4_min_free_vram_mib": 4300,
+    "max_slot_minutes": 30,
+    "monthly_gcp_budget_usd": 150
+  },
+  "promotion_criteria": {
+    "min_autonomous_pass_gain_pts_vs_arm_a_and_arm_c": 5.0,
+    "bootstrap_ci_95_excludes_zero": true,
+    "max_false_description_rate_pct": 10.0,
+    "max_vacuous_control_leaks": 0,
+    "vram_floor_compliance_pct": 100.0
+  },
+  "kill_criteria": [
+    "Arm B fails to beat iso-budget Arm C by >= +5.0 pts on the 20 anchors -> reject Deep-Tree overhead",
+    "SmolLM3-3B Diff-vs-Claim judge calibrated AUROC < 0.65 (anchors excluded) -> disable Stage-2 neural judge, keep deterministic GWAYA v3 Claim Grounding Gate only",
+    "Any T4 measurement violates free_vram_mib < 4300 or reports peak_vram_mib == 0 (silent CPU fallback) -> immediate abort"
+  ],
+  "exclusions": [
+    "DeepSeek-R1-Distill-Qwen-1.5B (historical negative baseline only)",
+    "INTACT-Zero (UNVERIFIED_DEMO, excluded from all HiveMind promotion gates)"
+  ]
+}

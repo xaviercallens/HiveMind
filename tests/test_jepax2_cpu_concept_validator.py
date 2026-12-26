@@ -1,0 +1,173 @@
+# Copyright (c) 2024-2026 Xavier Callens / Project HiveMind. Licensed under the AGPL-3.0.
+"""Unit, reproducibility, security, and privacy tests for JEPA-X^2 CPU concept validation."""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+import torch
+
+from hivemind.jepa.honest_publication_bundle import scan_text_for_privacy_leaks
+from hivemind.jepa.jepa_x_specialist_router import JEPA_X_SPECIALIST_REGISTRY
+from hivemind.jepa.jepax2_cpu_concept_validator import (
+    CONCEPT_VALIDATOR_SCHEMA,
+    EXPECTED_SPECIALIST_COUNT,
+    compute_dead_dims_pct,
+    compute_deterministic_vicreg_loss,
+    compute_rankme_effective_rank,
+    compute_sadl_supply_demand_loss,
+    run_all_jepax2_cpu_concept_validations,
+    run_v1_sadl_vs_sigreg_cpu,
+    run_v2_jepa_dna_2stage_freeze_and_ker_v0_cpu,
+    run_v3_sgdm_vs_adamw_ema_cpu,
+    run_v4_intact_guarded_cbf_reachy_cpu,
+)
+from hivemind.security.pr_security_scanner import PRSecurityScanner
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+RECEIPT_PATH = REPO_ROOT / "artifacts/experiments/E_JEPAX2_CPU_CONCEPT_VALIDATION_2026-12-26.json"
+REVIEW_DOC_PATH = REPO_ROOT / "docs/JUNIOR_LOOP1_WSP0_V2_REVIEW_AND_JEPAX2_PLAN_2026-12-26.md"
+ROADMAP_PATH = REPO_ROOT / "docs/roadmap/JEPA_X_MULTI_DOMAIN_ROADMAP_2026.md"
+VALIDATOR_SRC_PATH = REPO_ROOT / "src/hivemind/jepa/jepax2_cpu_concept_validator.py"
+CLI_SCRIPT_PATH = REPO_ROOT / "scripts/run_jepax2_cpu_concept_validation.py"
+
+
+def test_rankme_effective_rank_and_edge_cases() -> None:
+    torch.manual_seed(0)
+    full_rank = torch.randn(64, 16)
+    rank_full = compute_rankme_effective_rank(full_rank)
+    assert 10.0 < rank_full <= 16.0
+
+    # Rank-1 matrix collapses to effective rank ~1.0
+    col = torch.linspace(-2.0, 2.0, 32).unsqueeze(1)
+    rank_one = col @ torch.ones((1, 8))
+    assert compute_rankme_effective_rank(rank_one) == pytest.approx(1.0, abs=1e-4)
+
+    # Constant / zero tensor safely returns 1.0
+    zeros = torch.zeros((16, 8))
+    assert compute_rankme_effective_rank(zeros) == 1.0
+
+    # Invalid shapes raise ValueError
+    with pytest.raises(ValueError):
+        compute_rankme_effective_rank(torch.ones((1, 8)))
+    with pytest.raises(ValueError):
+        compute_rankme_effective_rank(torch.ones(8))
+
+
+def test_dead_dims_and_sadl_and_vicreg_losses() -> None:
+    # Half alive, half collapsed
+    x = torch.zeros((32, 8))
+    torch.manual_seed(1)
+    x[:, :4] = torch.randn(32, 4)
+    assert compute_dead_dims_pct(x) == 50.0
+
+    # SADL triggers positive penalty when encoder H has huge shared mean bias vs centered projector Z
+    h_biased = torch.full((32, 16), 10.0) + 0.01 * torch.randn(32, 16)
+    z_spread = torch.randn(32, 16)
+    loss_biased, q_val, k_val = compute_sadl_supply_demand_loss(h_biased, z_spread)
+    assert float(loss_biased.item()) > 0.0
+    assert q_val > k_val
+
+    # SADL produces zero loss when supply >= demand (low-variance projector, high-variance encoder)
+    h_rich = torch.randn(32, 16)
+    z_tiny = 0.001 * h_rich
+    loss_rich, q_rich, k_rich = compute_sadl_supply_demand_loss(h_rich, z_tiny)
+    assert float(loss_rich.item()) == 0.0
+    assert k_rich >= q_rich
+
+    # Deterministic VICReg returns finite positive loss and penalizes collapse
+    z_collapsed = 0.01 * torch.randn(32, 16)
+    z_iso = torch.randn(64, 16)
+    v_col = float(compute_deterministic_vicreg_loss(z_collapsed).item())
+    v_iso = float(compute_deterministic_vicreg_loss(z_iso).item())
+    assert v_col > v_iso > 0.0
+
+
+def test_individual_v1_v2_v3_v4_cpu_experiments() -> None:
+    v1 = run_v1_sadl_vs_sigreg_cpu(seeds=(3072,), steps=10, batch_size=16)
+    assert v1["experiment"] == "V1_SADL_VS_POSTNORM_COLLAPSE"
+    for regime in ("nominal_lr_1e3", "stress_lr_4e3"):
+        arms = v1["regimes"][regime]
+        assert set(arms.keys()) == {
+            "post_norm_sigreg_only",
+            "pre_norm_sigreg_only",
+            "pre_norm_sigreg_plus_sadl",
+        }
+        assert arms["pre_norm_sigreg_plus_sadl"]["mean_encoder_supply_k"] > arms["post_norm_sigreg_only"]["mean_encoder_supply_k"]
+
+    v2 = run_v2_jepa_dna_2stage_freeze_and_ker_v0_cpu(seeds=(3072,), total_steps=20, freeze_steps=8)
+    assert v2["arms"]["two_stage_freeze_predictor_warmup"]["mean_early_encoder_drift"] == 0.0
+    assert v2["arms"]["two_stage_freeze_predictor_warmup"]["max_p0_annihilation_norm"] < 1e-6
+    assert v2["arms"]["two_stage_freeze_predictor_warmup"]["mean_rankme_h"] > 20.0
+
+    v3 = run_v3_sgdm_vs_adamw_ema_cpu(seeds=(3072,), steps=20)
+    assert set(v3["arms"].keys()) == {"sgdm_momentum_0p9", "adamw_default"}
+    assert v3["arms"]["sgdm_momentum_0p9"]["mean_ema_rankme"] > 10.0
+
+    v4 = run_v4_intact_guarded_cbf_reachy_cpu(seed=3072)
+    assert v4["modes"]["intact_guarded_a_cbf"]["safe_episodes"] == "12/12"
+    assert v4["modes"]["intact_guarded_a_cbf"]["safe_rate_pct"] == 100.0
+    assert v4["modes"]["intact_guarded_a_cbf"]["min_observed_cbf_margin"] >= 0.0
+    assert v4["modes"]["intact_direct_unshielded"]["safe_rate_pct"] < 100.0
+
+
+def test_sealed_receipt_matches_deterministic_reexecution_and_cli(tmp_path: Path) -> None:
+    assert len(JEPA_X_SPECIALIST_REGISTRY) == EXPECTED_SPECIALIST_COUNT == 11
+    assert RECEIPT_PATH.exists(), f"Missing sealed receipt: {RECEIPT_PATH}"
+    sealed = json.loads(RECEIPT_PATH.read_text(encoding="utf-8"))
+
+    assert sealed["schema"] == CONCEPT_VALIDATOR_SCHEMA
+    assert sealed["t4_gpu_used_mib"] == 0
+    assert sealed["cuda_active"] is False
+    assert sealed["specialist_registry_count"] == 11
+
+    # Re-run full suite via Python API and verify identical deterministic receipt_sha256
+    fresh = run_all_jepax2_cpu_concept_validations()
+    assert fresh["receipt_sha256"] == sealed["receipt_sha256"]
+    assert fresh["v4_intact_guarded_cbf_reachy"]["modes"]["intact_guarded_a_cbf"]["safe_episodes"] == "12/12"
+
+    # Verify CLI writes clean JSON with identical deterministic receipt_sha256
+    out_file = tmp_path / "cli_receipt.json"
+    proc = subprocess.run(
+        [sys.executable, str(CLI_SCRIPT_PATH), "--receipt", str(out_file)],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    assert proc.returncode == 0
+    cli_data = json.loads(out_file.read_text(encoding="utf-8"))
+    assert cli_data["receipt_sha256"] == sealed["receipt_sha256"]
+    assert "recorded_at_utc" in cli_data
+
+
+def test_security_privacy_and_doc_consistency() -> None:
+    # 1. Verify PRSecurityScanner 4-layer static security checks pass on all new Python files
+    scanner = PRSecurityScanner()
+    for py_path in (VALIDATOR_SRC_PATH, CLI_SCRIPT_PATH, Path(__file__)):
+        rel = str(py_path.relative_to(REPO_ROOT))
+        text = py_path.read_text(encoding="utf-8")
+        assert scanner.scan_python_ast_security(rel, text) == []
+        assert scanner.scan_text_for_payment_solicitation(text, rel) == []
+        assert scanner.scan_text_for_secrets_and_exfiltration(text, rel) == []
+        assert scanner.scan_unicode_trojan_source(text, rel) == []
+
+    # 2. Verify zero privacy leaks on all newly created files and the newly appended Section 10 slice
+    for new_path in (VALIDATOR_SRC_PATH, CLI_SCRIPT_PATH, RECEIPT_PATH, REVIEW_DOC_PATH):
+        leaks = scan_text_for_privacy_leaks(new_path.read_text(encoding="utf-8"))
+        assert leaks == [], f"Privacy leaks in {new_path}: {leaks}"
+
+    roadmap_text = ROADMAP_PATH.read_text(encoding="utf-8")
+    sec10_idx = roadmap_text.index("## 10. Loop 1 / `v0.9.0` / `WSP-0` Integration")
+    sec10_slice = roadmap_text[sec10_idx:]
+    assert scan_text_for_privacy_leaks(sec10_slice) == []
+
+    # 3. Verify sealed SHA-256 is cited accurately in both review doc and roadmap Section 10
+    sealed_sha = json.loads(RECEIPT_PATH.read_text(encoding="utf-8"))["receipt_sha256"]
+    assert sealed_sha in REVIEW_DOC_PATH.read_text(encoding="utf-8")
+    assert sealed_sha in sec10_slice
+    assert "UNVERIFIED_DEMO" in REVIEW_DOC_PATH.read_text(encoding="utf-8")
+    assert "UNVERIFIED_DEMO" in sec10_slice

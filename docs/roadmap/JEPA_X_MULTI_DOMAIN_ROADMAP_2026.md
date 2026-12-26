@@ -229,4 +229,28 @@ Following the merge of PRs `#1160`, `#1161`, `#1163`–`#1168` (`main @ 22051cb`
 
 All training runs execute strictly on ephemeral self-destructing Spot GPUs (`~1.96 USD` full 6-stage cycle on T4 Spot / `~3.92 USD` on L4 Spot, well inside the `150 USD/mo` budget) or free local RTX 2070, while all inference and oracle verification run strictly on **CPU (`0 MiB` GPU VRAM)**.
 
+---
 
+## 10. Loop 1 / `v0.9.0` / `WSP-0` Integration, 2025–2026 Literature Synthesis & CPU-Validated JEPA-X² Implementation Plan (`2026-12-26`)
+
+Full independent V2 review & implementation dossier: **[`docs/JUNIOR_LOOP1_WSP0_V2_REVIEW_AND_JEPAX2_PLAN_2026-12-26.md`](../JUNIOR_LOOP1_WSP0_V2_REVIEW_AND_JEPAX2_PLAN_2026-12-26.md)** · Deterministic CPU concept validation code & receipt (`0 MiB` GPU): **[`src/hivemind/jepa/jepax2_cpu_concept_validator.py`](../../src/hivemind/jepa/jepax2_cpu_concept_validator.py)** + **[`artifacts/experiments/E_JEPAX2_CPU_CONCEPT_VALIDATION_2026-12-26.json`](../../artifacts/experiments/E_JEPAX2_CPU_CONCEPT_VALIDATION_2026-12-26.json)** (`receipt_sha256`: `3f93877282258f43a1d0a3ec068a2d827f04c793a14d3f1dc7bfc527d69d32ab`).
+
+### 10.1 Audited Release `v0.9.0`, Junior Loop 1 & `WSP-0` Findings
+- **Junior Loop 1 (`100` counted tasks, `528` draws, `qwen3.5:9b`, `AgoraSwarmHermes @ b39870e`):** **`44/100` (`44%`) direct successes**, **`61/100` (`61%`) cumulative** after correction, `39/100` frontier patches, and **`19/99` (`19.2%`) false descriptions** (below the `20%` kill bar, mirroring the cross-repo pilot `4c11ed8d...e8028a` where `LM-T01` passed Lean with a vacuous negative control).
+- **`WSP-0` Failure Census (`282/528` failed draws):** Only **`11/528` (`2.1%`)** are weight-editable blockers (`5` loops, `3` 2048-token run-ons, `3` format omissions -> `< 1 pt` WSP headroom), matching six 2026 WSP follow-up papers (`arXiv:2612.19633`, `2612.07194`, `2611.39858`, `2612.25872`, `2612.32829`, `2612.27474`). Meanwhile, `76` (`27.0%`) are mechanical conventions (`ruff`/`cargo fmt` in `v0.9.0`), `38` (`13.5%`) are policy/fidelity (`strict_blocks`/`self_repair` in `v0.9.0`), and **`157` (`55.7%`, incl. `88` hidden acceptance)** are **Skill** — the true target for **JEPA-X²** judging and post-Loop-1+2 generator LoRA distillation.
+- **Loop 2 Scope (`2026-12-26` owner decision):** `50` counted tasks (`25` maintenance, `16` tests, `9` improvements) + `20` Loop-1 anchors, primary target **`>= 20%` autonomous open-weight mode** (attempt 1 + mechanical repair, zero frontier feedback), zero escalation patches, one flaky-CI re-run before Kill 4.
+
+### 10.2 Audited 2025–2026 Literature & CPU Concept Validation Summary (`0 MiB` GPU, `11.167 s`)
+
+| Pillar / Paper | CPU Measurement (`E_JEPAX2_CPU_CONCEPT_VALIDATION_2026-12-26.json`) | Actionable Impact on JEPA-X² -> X³/X⁴ |
+| :--- | :--- | :--- |
+| **V1: `SADL` (`arXiv:2611.21596`) vs `SIGReg`** | Raises encoder supply `k` **`~9.4x–10.6x`** (`0.0007 -> 0.0074` at `1e-3`, `0.0017 -> 0.0159` at `4e-3`), **but** lowers centered `RankMe(H)` at `B=32` (`21.38 -> 13.25`). | **MIXED:** Do not enable `SADL` blindly on small batches; gate on T4 `E-SADL-01` (`B >= 64`/GradCache) with mandatory `RankMe(H) >= 20`. |
+| **V2: `JEPA-DNA` (`arXiv:2602.17162v4`) 2-Stage Freeze + `ker(V_0)` `P_0` + Det. `VICReg` + Latent `[MASK]`** | **`0.0` early encoder drift** (`step 20`), final EMA cosine `0.8628 ± 0.0052`, `RankMe(H) = 24.667 > 20`, `max \|\|Delta W V_0^T\|\|_F = 1.169e-10` (`< 1e-6`). | **CONFIRMED (Mechanically):** Primary architecture to unblock `GWAYA v2` `STAGE0_SAFE_INTERLOCK` (`E17-v2`) with oracle-verified good views (`arXiv:2610.39302`, non-degenerate graph `arXiv:2611.16182`). |
+| **V3: `JEPA-DNA` Table 13 (`SGDM 0.9` vs `AdamW`)** | `SGDM`: `0.7068 ± 0.0176` (`RankMe 23.40`) vs `AdamW`: `0.7020 ± 0.0135` (`RankMe 24.35`). | **INCONCLUSIVE ON CPU:** Keep `SGDM (0.9)` strictly as a 3-seed T4 ablation arm for Rust-B seed-variance stabilization. |
+| **V4: `INTACT` (`arXiv:2607.26056`) + `Guarded-A-CBF` on `ReachyMiniState`** | Unshielded Direct: **`0/12` safe** (`min CBF = -0.9957`, `54.08°`, `0.371 ms`). **`Guarded-A-CBF`**: **`12/12` safe** (`min CBF = +0.0070`, `51.91°`, **`1.326 ms/step`**). | **DECISIVELY CONFIRMED:** Mandatory fail-closed `Guarded-A-CBF` shield for `JEPA-ReachyMini-v1` & `JEPA-ControlLM`; `INTACT-Zero` remains excluded (`UNVERIFIED_DEMO`). |
+
+### 10.3 Revised Execution Sequence (JEPA-X² First, Then Dec 29+ X³/X⁴ Prototyping)
+1. **ASH T4 Watcher Pre-Flight (`LL-42-e`) + Loop 2 (`v0.9.0`):** Fix CUDA `torch` in ASH T4 watcher (`peak_vram_mib > 0` fail-closed check) and run Loop 2 (`50` tasks + `20` anchors, `>= 20%` autonomous target).
+2. **JEPA-X² Judge Calibration on Loop 1's `528` Stored Draws:** Replay & cluster-calibrate the `JEPA-X² DPO v4` judge (anchors excluded) against hidden-acceptance (`88`) and false-description (`19/99`) failures; activate reranking only at calibrated `AUROC >= 0.65`.
+3. **Unblock `GWAYA v2` (`E17-v2`) & Specialist Floors -> Post-Loop-1+2 Generator LoRA:** Apply `V2` (2-stage freeze + det. `VICReg` + oracle good views in `ker(V_0)`), ablate `V3` (`SGDM`) on Rust-B, close Quantum/Security floors, then distill a `ker(V_0)` generator LoRA (`>= +5 pts` gate on the `20` Loop-1 anchors).
+4. **JEPA-X³ / X⁴ Prototyping (Dec 29+):** Run preregistered `E-SADL-01` (`B >= 64`), `E-INTACT-01` (`DOP853` twin horizon `H=15–20`), Procrustes $Q \in O(k)$ alignment, `E7b-1` `3x` terminal KV sharing, and `E8`/`Leech` compression (`PR #1272`).

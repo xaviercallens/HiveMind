@@ -917,9 +917,9 @@ class ContentAddressedSwarmStore:
     def lease_ledger_summary(self) -> Dict[str, Any]:
         """Return exact conservation telemetry (`granted == committed + reclaimed + active`, 0 duplicates)."""
         total_granted = len(self._shard_leases)
-        committed_count = sum(1 for l in self._shard_leases.values() if l.status == "committed")
-        reclaimed_count = sum(1 for l in self._shard_leases.values() if l.status == "reclaimed")
-        active_count = sum(1 for l in self._shard_leases.values() if l.status == "active")
+        committed_count = sum(1 for lease in self._shard_leases.values() if lease.status == "committed")
+        reclaimed_count = sum(1 for lease in self._shard_leases.values() if lease.status == "reclaimed")
+        active_count = sum(1 for lease in self._shard_leases.values() if lease.status == "active")
         unique_committed = len(self._committed_shards)
         duplicate_commits = committed_count - unique_committed
         conservation = (

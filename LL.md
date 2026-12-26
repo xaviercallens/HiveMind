@@ -3,6 +3,21 @@
 Short, measured lessons from HiveMind operations. Each entry says what happened, the evidence, and the rule we now follow.
 Newest first. Add an entry when something costs time, breaks a rule, or misleads a reader.
 
+## LL-2026-12d — Audit des pistes JEPA-DNA, SADL, INTACT, 360°-JEPA & discipline d'enchaînement JEPA-X² → X³/X⁴ (26 décembre 2026)
+
+Context: review of December 2026 external JEPA discussions (`SADL` `arXiv:2611.21596`, `INTACT` `arXiv:2607.26056`, `INTACT-Zero` demo, `360°-JEPA` `arXiv:2612.22573`) and cross-project oncology feedback on `JEPA-DNA` (`arXiv:2602.17162v4`). Pre-registered for the ~29 Dec GPU window in `docs/E_JEPAX_SADL_INTACT_DEC29_PREREGISTRATION.md` + `artifacts/experiments/PREREG_E_JEPAX_SADL_INTACT_2026-12-29.json` and tracked in `JEPAXatacaleplan.md` §12 (`0 MiB` GPU used; `ROADMAP.md` untouched).
+
+### 1. Re-verify the failure mode in our own receipts before importing a fix (`E17 X3-2` vs `JEPA-DNA`)
+- What happened: cross-session feedback attributed `E17_good_views = NOT_MET` primarily to `RankMe` collapse and suggested VICReg + cosine diversity loss + SGDM for both `E17` and `Rust B`. Re-reading `artifacts/experiments/E_JEPAX3_GOODVIEWS_X3_2_2026-12-22.json` showed `G3 (RankMe)` **passed** (`16.77` / `19.82`), `G1` passed (`+0.115`), and `G4` passed (`3/3` seeds); only **`G2 (A - C surface-matched = -0.002)`** failed — with an encoder that had **`"no projector, no predictor"`** and **`AdamW`**. Also, `JEPA-DNA` Table 4 shows `1.92x–3.98x` training VRAM overhead (inference `1.00x`), and its cosine loss (§3.3.2) is `L_jepa`, not a separate cosine diversity term.
+- Rule: isolate `JEPA-DNA` upgrades one factor per arm in `E17-v2` (4-layer Transformer predictor + latent re-masking + 2-stage `freeze_encoder_steps` protecting `ker(V_0)`; `SGDM 0.9` vs `AdamW` on the EMA/JEPA branch only, decoupled from DPO; deterministic `VICReg` vs pre-norm `LeJEPA/SIGReg` × `SADL`), keep the surface-matched `Arm C` and gate-count baseline on the same split (`LL-2026-12c §1`), and guard T4 VRAM (`>= 4,300 MiB` free).
+
+### 2. Separate reproducible papers from viral video demos (`SADL`/`INTACT`/`360°-JEPA` vs `INTACT-Zero`)
+- What happened: community threads conflated `SADL` (code + checkpoints, MIT), `INTACT` (code + 72 checkpoints, MIT), `360°-JEPA` (distinct team, panoramic encoder fix), and `INTACT-Zero` (23 Dec video demo only: no paper, no training code, no weights, no failure statistics, no OOD protocol).
+- Rule: register only reproducible methods with honest caveats (`SADL` small-batch/LayerNorm still untested; `INTACT` must sit behind our non-clamping CBF shield as `Guarded-A-CBF`); lock `INTACT-Zero` as `EXCLUDED / UNVERIFIED_DEMO` until reproducible code, weights, and full evaluation protocols exist.
+
+### 3. Strict owner phase order: finish JEPA-X² + GWAYA real T4 validation before X³/X⁴ prototyping
+- Rule: keep the current GPU T4 focus 100% on finishing real-condition validation of **JEPA-X²**, **GWAYA**, and the operational loops. Only after that closes (around ~29 Dec, daytime `07:00–16:00 UTC`, owner go required) run the pre-registered **JEPA-X³ / JEPA-X⁴** prototyping and verification tracks step by step.
+
 ## LL-2026-12c — JEPA-X³ X3-2, DPO v3, GWAYA v2, E7b-1 and the run incidents of 20–22 December 2026
 
 Context: three days of pre-registered T4 runs while HiveMind was frozen (owner's autonomy mandate). Receipts: PRs #1242, #1244, #1250,

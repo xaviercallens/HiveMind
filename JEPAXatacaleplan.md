@@ -391,3 +391,24 @@ Face aux usines à jetons propriétaires des géants américains, `JEPA-X At Sca
    - **`CHALLENGE-X2` (Mécanique de Lagrange–Stewart sur `Reachy Mini`) :** brancher [`src/hivemind/jepa/reachy_mini_jepa.py`](src/hivemind/jepa/reachy_mini_jepa.py) sur `reachy-mini-daemon --sim` (MuJoCo) et sur les robots physiques en publiant des épisodes `LeRobotDataset` vérifiés.
    - **`CHALLENGE-X3` (Pont physique `Mistral Crash Dynamics 1.5B` × `JEPA-PhysLM`) :** dès l'ouverture des poids sur Hugging Face en janvier 2027, coupler les lois de conservation/dissipation élastoplastique aux oracles `rusty-SUNDIALS` / `DOP853`.
    - **`CHALLENGE-X4` (Fédération citoyenne `8 Go` `~40 Mo`) :** passer à l'échelle sur `10–100` GPU à Noël puis `1 000` GPU en 2027 avec `SIGReg` pré-normalisation — l'école française des mathématiques face à l'approche brute des géants propriétaires.
+
+---
+
+## 12. Extension Plan C & Matrice Factorielle `VICReg (JEPA-DNA)` × `LeJEPA/SIGReg` × `SADL` × `INTACT` (26 déc. 2026 — ordre d'exécution strict)
+
+Suite à l'audit des articles **`JEPA-DNA`** ([arXiv:2602.17162v4](https://arxiv.org/abs/2602.17162), NVIDIA Digital Bio — dont la §5 cite explicitement **LeJEPA** comme prochaine étape d'échelle), **`SADL`** ([arXiv:2611.21596](https://arxiv.org/abs/2611.21596), `zju3dv/SADL`), **`INTACT`** ([arXiv:2607.26056](https://arxiv.org/abs/2607.26056), `zju3dv/INTACT-JEPA`) et **`360°-JEPA`** ([arXiv:2612.22573](https://arxiv.org/abs/2612.22573)), la feuille de route suit un **enchaînement rigoureux en trois phases** (pré-enregistrement scellé [`PREREG_E_JEPAX_SADL_INTACT_2026-12-29.json`](artifacts/experiments/PREREG_E_JEPAX_SADL_INTACT_2026-12-29.json), journal [`LL.md`](LL.md) `LL-2026-12d`) :
+
+1. **Étape 1 (Priorité absolue — en cours sur GPU T4) : Clôturer la validation en conditions réelles de `JEPA-X²` + `GWAYA` + les boucles.**
+   Aucune expérience `JEPA-X³`/`JEPA-X⁴` ne vient interrompre cette validation opérationnelle.
+2. **Étape 2 (à partir du ~29 déc. 2026, mode vérification & prototypage pré-enregistré) : `JEPA-X³` / `JEPA-X⁴` un facteur à la fois (`LL-2026-12b §3`).**
+   - **Piste 1 (`E_REACHY_INTACT_SADL_V2`) :** `SADL` ($\lambda_S = 0,01$, 0 paramètre) + tête isomorphe `INTACT` + raffinement local **`Guarded-A-CBF`** sur [`reachy_mini_jepa.py`](src/hivemind/jepa/reachy_mini_jepa.py) (`36/36` sécurité non-clamping obligatoire, objectif latence `< 4–6,7 ms` CPU).
+   - **Piste 2 & 2b (`E17-v2_JEPA_DNA_ABLATION`) :** s'attaque directement au vrai blocage de `E17 X3-2` (`G2 A - C = -0,002` avec `"no projector, no predictor"` et `AdamW`) en isolant successivement : (a) prédicteur Transformer 4 couches + *re-masking* latent (`[MASK]` appris) + dégel en 2 temps (`freeze_encoder_steps` protégeant $\ker(V_0)$), (b) `SGDM (0,9)` vs `AdamW` uniquement sur la branche prédicteur/EMA-JEPA (Table 13 de `JEPA-DNA`, découplé de DPO), (c) matrice anti-effondrement ci-dessous en conservant le contrôle de surface `Arm C` sur le même split (`LL-2026-12c §1`).
+3. **Étape 3 (Passage à l'échelle 10 → 1 000 GPU, 2027 — Proposition Yann LeCun & Randall Balestriero + Pont Oncologie / `JEPA-BioLM`) :**
+
+| Axe factoriel (anti-effondrement) | Complexité | Coût VRAM entraînement / inférence | Cible scientifique & rôle dans le plan `10 → 1 000 GPU` |
+| :--- | :--- | :--- | :--- |
+| **`VICReg` déterministe (`JEPA-DNA`, §3.3.3)** | $\mathcal{O}(D^2)$ (covariance) | `1,92×–3,98×` train (Table 4) / **`1,00×` inférence** | Référence solide sur petits/moyens `D` (`E17-v2`, `M4.2`, génomique/oncologie `DNABERT-2`/`NTv3` : `+12,1 %` BEND Disease Variant, `+5,2 %` OMIM, `+6,8 %` meQTL). |
+| **`LeJEPA / SIGReg` pré-normalisation (Balestriero & LeCun)** | **$\mathcal{O}(D)$** (tranches 1D) | Quasi-constant / **`1,00×` inférence** | Passage à l'échelle `10 → 1 000 GPU` sans matrice $D \times D$ ; aligne directement HiveMind et la §5 de `JEPA-DNA` avec le programme LeCun/Balestriero. |
+| **`+ SADL` unilatéral sur encodeur brut $H$ (`arXiv:2611.21596`)** | $\mathcal{O}(1)$ params (`0` ajouté) | Négligeable / **`1,00×` inférence** | Empêche l'effondrement silencieux de $H$ derrière un projecteur normalisé ; orthogonal à `VICReg` comme à `SIGReg` (suivi obligatoire de `RankMe(H)`). |
+
+> **Hygiène épistémique :** `INTACT-Zero` (`RoboParty/INTACT-Zero`, vidéos uniquement au 26 déc. 2026) reste explicitement **exclu (`UNVERIFIED_DEMO`)** tant qu'aucun article, code, poids ni protocole d'échecs n'est publié. `360°-JEPA` (`arXiv:2612.22573`, équipe distincte) est conservé en guidance différée (transport exact de symétries géométriques).

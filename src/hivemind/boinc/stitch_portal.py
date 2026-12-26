@@ -17,8 +17,7 @@ Integrates high-fidelity designs and tokens from Google Stitch (Project 71707367
 from __future__ import annotations
 
 import json
-import time
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List
 
 
 CYBER_BEE_LOGO_SVG = '''<svg id="la-ruche-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none" class="w-10 h-10 drop-shadow-[0_0_12px_rgba(251,191,36,0.6)] la-ruche-svg">
@@ -339,7 +338,6 @@ def render_stitch_enhanced_portal(
     cloud_run = gcp.get("public_cloud_run_gateway", {})
     tpu = gcp.get("primary_tpu_vm", {})
     cuda_node = gcp.get("primary_cuda_node", {})
-    formal = state.get("formal_verification", {})
 
     state_json = json.dumps(state, default=str)
     i18n_json = json.dumps(I18N_DICTIONARY, ensure_ascii=False)

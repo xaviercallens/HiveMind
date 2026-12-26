@@ -65,7 +65,7 @@ Un grand modèle de langage classique apprend un nouveau métier (ex. cybersécu
 | **`HiveMind` / `xPersonaShield` (audit PR, C/Python CWE)** | `hivemind-jepa-seclm:v2` | `hivemind/jepa-seclm-v2` | `PRSecurityScanner` · `gcc -fsanitize=address,undefined` · [`seclm_cve_oracle_verifier.py`](../scripts/seclm_cve_oracle_verifier.py) |
 | **`rusty-SUNDIALS` (`cvode`/`ida`), `fenris-cmrr`, Rust/Verus** | `hivemind-jepa-rustlm:v2` | `hivemind/jepa-rustlm-v2` | `cargo test --release` · `cargo clippy` · `Verus` + `Z3` |
 | **`DualScaleSimulator`, `K3-DarkMatter`, physique/astro ODE** | `hivemind-jepa-physlm:v2` | `hivemind/jepa-physlm-v2` | [`physlm_sundials_oracle_verifier.py`](../scripts/physlm_sundials_oracle_verifier.py) · `SciPy DOP853` · `SymPy` |
-| **`SocrateAI-Scientific-Genetic`, génomique & TDA** | `hivemind-jepa-biolm:v2` | `hivemind/jepa-biolm-v2` | [`biolm_genomics_oracle_verifier.py`](../scripts/biolm_genomics_oracle_verifier.py) · `BioPython` · `GUDHI` |
+| **`SocrateAI-Scientific-Genetic`, génomique & TDA** | `hivemind-jepa-biolm:v2` | `hivemind/jepa-biolm-v2` | [`biolm_oracle_verifier.py`](../scripts/biolm_oracle_verifier.py) · `BioPython` · `GUDHI` |
 | **`triangular-universal-optimality-lean`, preuves Lean 4** | `jepa-leanlm:v2` | `/v2/jepa/prove` (`:8094`) | `lake env lean <Fichier>.lean` (`0 sorry`) |
 | **`SocrateAI-Scientific-QuantumComputing`, Qiskit/Stim/QuTiP** | `hivemind-jepa-quantumlm:v2` | `hivemind/jepa-quantumlm-v2` | [`quantumlm_oracle_verifier.py`](../scripts/quantumlm_oracle_verifier.py) |
 | **Tâche mixte ou routage automatique multi-domaines** | `hivemind-jepa-x-swarm:v2` | `hivemind/jepa-x-swarm-v2` | Détection automatique via [`jepa_x_specialist_router.py`](../src/hivemind/jepa/jepa_x_specialist_router.py) |

@@ -1,0 +1,131 @@
+{
+  "companion_doc": "docs/E_JEPAX_SADL_INTACT_DEC29_PREREGISTRATION.md",
+  "config_sha256": "3b592eab088b510245f8ffb1ab4a421f98070edadc2844c04a13c6e31cd9fcaa",
+  "excluded_unverified_sources": [
+    {
+      "id": "INTACT-Zero",
+      "reason": "Video demonstrations only as of 2026-12-26; no paper, no training code, no weights, no failure statistics, no OOD protocol.",
+      "repo": "https://github.com/RoboParty/INTACT-Zero",
+      "status": "UNVERIFIED_DEMO"
+    }
+  ],
+  "experiment_id": "E_JEPAX_SADL_INTACT_DEC29",
+  "gcp_t4_guardrails": {
+    "estimated_run_cost_usd": 0.382,
+    "hourly_spot_rate_usd": 0.191,
+    "min_free_vram_mib": 4300,
+    "monthly_budget_usd": 150.0,
+    "planned_hours": 2.0,
+    "producer": "claude-t4-socreateai-agora-hermes-node1",
+    "project_id": "gen-lang-client-0625573011",
+    "protected_dir_forbidden": "/opt/hivemind/t4",
+    "provisioning_model": "SPOT",
+    "require_autostop_armed": true,
+    "require_cuda_active": true,
+    "require_producer_ne_verifier": true,
+    "static_ip_attached": false,
+    "verifier": "agy-cpu-v2",
+    "vm_name": "socreateai-agora-hermes-node1",
+    "work_dir": "/var/tmp/hivemind_jepax_dec29",
+    "zone": "us-east4-b"
+  },
+  "hardware_used_so_far": {
+    "cpu_only_registration": true,
+    "rtx_gpu_used_mib": 0,
+    "t4_gpu_used_mib": 0
+  },
+  "recorded_at_utc": "2026-12-26T08:52:00Z",
+  "scheduled_gpu_window_utc": {
+    "agora_t4_label_set_now": false,
+    "end_utc": "2026-12-29T16:00:00Z",
+    "owner_go_required": true,
+    "start_utc": "2026-12-29T07:00:00Z",
+    "target_date": "2026-12-29"
+  },
+  "schema": "hivemind.preregistration.v1",
+  "seeds": [
+    3072,
+    3073,
+    3074
+  ],
+  "specialist_registry_invariant": 11,
+  "status": "registered_not_run",
+  "tracks": [
+    {
+      "arms": [
+        "A_baseline_pre_norm_sigreg_mpc_cbf",
+        "B_sadl_encoder_supply_guard_small_batch",
+        "B_neg_post_norm_sigreg_no_sadl",
+        "C_intact_isomorphic_guarded_a_cbf",
+        "C_neg_intact_direct_no_cbf_shield"
+      ],
+      "kill_criteria": [
+        "Any non-clamping CBF safety violation (< 36/36) in Arm C.",
+        "Mean gaze error regression > +2.0 deg vs 16.09 deg baseline.",
+        "Median latency speedup < 2.0x vs 13.38 ms CPU baseline.",
+        "Arm B fails to improve RankMe(H) under 4x LR stress across 3/3 seeds."
+      ],
+      "promotion_thresholds_proposal": {
+        "arm_b_min_seeds_improved_under_stress": 3,
+        "arm_b_stress_lr_multiplier": 4.0,
+        "arm_b_zero_collapse_rate": 0.0,
+        "arm_c_max_gaze_error_deg": 18.09,
+        "arm_c_min_latency_speedup_x": 2.0,
+        "arm_c_min_observed_cbf_margin": 0.0,
+        "arm_c_required_cbf_safe_episodes": "36/36 (100.0%)"
+      },
+      "target_module": "src/hivemind/jepa/reachy_mini_jepa.py",
+      "track_id": "E_REACHY_INTACT_SADL_V2"
+    },
+    {
+      "arms": [
+        "D0_e17_good_views_sigreg_layernorm",
+        "D1_e17_good_views_sigreg_plus_sadl_lambda_0p01"
+      ],
+      "depends_on": "E17_JX_H1 (docs/E_JEPAX3_GOOD_VIEWS_PREREGISTRATION.md)",
+      "kill_criteria": [
+        "Paired 95% bootstrap CI includes 0 and RankMe(H) inter-seed variance reduction < 50%.",
+        "Any statistically significant regression on lean4 or biolm.",
+        "Any T4 free VRAM drop below 4,300 MiB floor."
+      ],
+      "non_regression_domains": [
+        "lean4",
+        "biolm"
+      ],
+      "promotion_thresholds_proposal": {
+        "allow_lean4_biolm_regression": false,
+        "paired_bootstrap_ci_level": 0.95,
+        "paired_bootstrap_resamples": 10000,
+        "require_ci_excludes_zero_or_rankme_var_cut_pct": 50.0
+      },
+      "target_domains": [
+        "quantum",
+        "security"
+      ],
+      "track_id": "E_JEPAX4_SADL_DOMAIN_ADDON"
+    }
+  ],
+  "upstream_references": [
+    {
+      "arxiv": "arXiv:2611.21596",
+      "id": "SADL",
+      "inclusion": "INCLUDED_TRACK1_AND_TRACK2",
+      "license": "MIT",
+      "repo": "https://github.com/zju3dv/SADL"
+    },
+    {
+      "arxiv": "arXiv:2607.26056",
+      "id": "INTACT",
+      "inclusion": "INCLUDED_TRACK1",
+      "license": "MIT",
+      "repo": "https://github.com/zju3dv/INTACT-JEPA"
+    },
+    {
+      "arxiv": "arXiv:2612.22573",
+      "id": "360-JEPA",
+      "inclusion": "DEFERRED_TRACK3_SYMMETRY_TRANSPORT_GUIDANCE",
+      "license": "MIT (code)",
+      "note": "Distinct team (Yao Zhang et al.); confirms exact physical coordinate transport dominates masking."
+    }
+  ]
+}

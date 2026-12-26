@@ -3,6 +3,25 @@
 Short, measured lessons from HiveMind operations. Each entry says what happened, the evidence, and the rule we now follow.
 Newest first. Add an entry when something costs time, breaks a rule, or misleads a reader.
 
+## LL-2026-12d — Length-neutral DPO v4, GWAYA v3b, Lean/Rust A and first junior companion runs (23–24 December 2026)
+
+Context: completion of the 3-day stabilization window. Receipts: PRs `#1259`, `#1260`, `#1262`, `#1263`, `#1265`, `#1266`, `#1267`, `#1269`, and `#1270` (independently V2-verified by `agy`); summary `docs/BILAN_CONNAISSANCES_2026-12-24.md` and `docs/LEAN_RUST_JUNIOR_RESULTS_2026-12-24.md`.
+
+### 1. Fixing the data confound unlocks genuine DPO lift (Quantum, Bio, Lean B MET)
+- What happened: after length-neutral `candidates_v3` removed the length shortcut (`length-only = 0.505`), DPO v4 passed all 3 seeds in Quantum (`0.684–0.724` vs `0.601` base) and Bio (`0.740–0.746` vs `0.572` base), and Lean Part B passed (`0.592–0.595` vs `0.568`, `length-only = 0.500`, though E1 top-10% false accepts were `31.6% > 20%`).
+- Rule: never chase hyperparameter sweeps when a shortcut baseline beats the model; rebuild the dataset to be shortcut-neutral first, and keep `lean4` uncalibrated/fail-closed until calibrated below the 20% E1 bar.
+
+### 2. Generation truncation (`num_predict=512`) caused Quantum Run 1 to FAIL — and the judge's 512-token serving cap still masks judge scoring
+- What happened: in Quantum Run 1 (`FAIL`, `13/40` JACS, `2/15 = 13.3%` false-accept), `91/155` calls hit the 512-token generation cap. Raising `num_predict` to `2048` (Amendment 4) yielded **Bio `PASS` (`26/40 = 65%`, `0` wrong)** and **Quantum Run 2 `PASS` (`14/40 = 35%`, `0` WRONG)** with `min_free_mib >= 7,351 MiB`. However, all `3` judge vetoes in Bio and all `3` in Quantum Run 2 hit the judge's **512-token serving cap (`too_long`)**, so **zero vetoes came from the judge score itself**.
+- Rule: always log `length_stops` and `judge_refusals` separately from score-based vetoes. Do not credit the judge score for a PASS driven by GWAYA + truncation; raise and recalibrate the judge cap (`~1024` tokens) on `inner_val` only before claiming judge lift.
+
+### 3. Cold-load timeouts and `exec()`/`exec_module` shortcuts must be avoided structurally
+- What happened: `rust_seed` failed on the first Ollama cold-load call at `120 s` (fixed to `900 s` in `#1267`), skipping `rust_label`/`rust_b`. Separately, PR `#1262` tripped `SEC-01` for `exec()` calls in test helpers; replacing `exec()` with in-process `exec_module` is still an unacceptable workaround for running generated/reference code.
+- Rule: always size first-call Ollama timeouts for cold model loads, and always execute generated or reference code in an isolated subprocess (`scripts/junior_ref_subprocess.py`), never via `exec()`, `eval()`, or `importlib` `exec_module`.
+
+### 4. Multi-session discipline (`Producer != Verifier`, owner-only merges)
+- Rule (`AgoraSwarmHermes #42`, `docs/REMOTE_SESSIONS.md`): Claude Code keeps priority on its branches, `agy` works on `agora/agy/<topic>` as independent V2 verifier (quoting `file_sha256` + `receipt_sha256` seals), and **only the owner merges PRs** (never force-push).
+
 ## LL-2026-12c — JEPA-X³ X3-2, DPO v3, GWAYA v2, E7b-1 and the run incidents of 20–22 December 2026
 
 Context: three days of pre-registered T4 runs while HiveMind was frozen (owner's autonomy mandate). Receipts: PRs #1242, #1244, #1250,

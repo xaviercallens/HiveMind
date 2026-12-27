@@ -8,6 +8,23 @@
 
 > **Core Thesis Validated:** HiveMind must not remain an abstract platform for external contributors only — **we run our own engineering stack (ASH `v1.0.0` Junior Mode / PR Loops + JEPA-X²/X³ + GWAYA) as both a HiveMind `Producer / OpenTrainer` and a HiveMind `Consumer`**. Every inference call and LoRA training round our own nodes perform validates HiveMind's OpenRouter gateway, hash-chained non-monetary HMT ledger (`0.00 EUR / 0.00 USD`), and federated `OpenTrainer` pipeline end to end.
 
+> **Scope correction (27 December 2026, added after the merge of PR #1307).** Read the rest of this page with these limits:
+>
+> - **No model answered.** The gateway, the SQLite ledger and the OpenTrainer endpoints are the real code, but the producer behind them is
+>   `_LoopbackProducerTransport`, a stub that returns fixed sentences and fixed token counts (48 + 24, and 32 + 18 for the stream). The producer
+>   shield, the producer agent and Ollama are not in the path. `ttft_ms` and `tokens_per_s` therefore time the stub, not a model, and the HMT
+>   amounts follow from the fixed counts.
+> - **The training figures are inputs, not results.** The losses (1.94 -> 1.62, 1.88 -> 1.59), the delta norms and the 7,610 MiB of free memory are
+>   constants written in the script; the delta hashes are hashes of short strings. No adapter was trained.
+> - **7,345 MiB is a sum, not a measurement:** 15,360 - 6,465 - 1,550. The 6,465 MiB for `qwen3.5:9b` was measured (24 December, 8,192-token context);
+>   the 1,550 MiB for `qwen3:1.7b` is a catalogue estimate. The card reports 15,360 MiB of which about 449 MiB are reserved, so the same sum on the
+>   usable 14,911 MiB gives about 6,896 MiB, still above the 4,300 MiB floor.
+> - **It concerns two models on the T4, not four.** The other two are assigned to the RTX 2070. The two T4 models were never loaded together, and the
+>   Ollama service on that machine runs with `OLLAMA_MAX_LOADED_MODELS=1`, which allows one model at a time.
+> - **The T4 command in section 4 stops at its preflight today:** on 27 December the machine had neither `qwen3:1.7b` nor `qwen2.5-coder:7b` under these
+>   names. The variables `ASH_JUNIOR_MODEL`, `ASH_PLANNER_MODEL` and `ASH_CROSS_JUDGE_MODEL` are not read by the current loop code, so setting them does not
+>   send the loop through HiveMind.
+
 ---
 
 ## 1. Integrated `AgoraSwarmHermes v1.0.0` Results (`72251eb`)

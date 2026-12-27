@@ -227,10 +227,12 @@ A GPU holds only some models at once (a Tesla T4 with `OLLAMA_MAX_LOADED_MODELS=
 
 Heartbeat fields:
 
-- per model entry: `loaded` (bool), `vram_mib` (int, MiB the model occupies; 0 to 1,048,576), `cold_start_s` (float, your estimate of the seconds to load it; clamped to 0..600);
+- per model entry: `loaded` (bool), `vram_mib` (int, MiB the model occupies; 0 to 1,048,576), `cold_start_s` (float, your estimate of the seconds to load it; clamped to 0..600), `context_tokens` (int, the context window your server really uses for the model);
 - top level: `gpu_vram_mib` (int, the card's memory).
 
 `scripts/hivemind_producer_agent.py` fills them by asking your local Ollama which models are resident (read-only `GET /api/ps` on `--local-endpoint`, default `http://127.0.0.1:11434`, 2 s timeout; if it fails the heartbeat simply carries nothing). The card size comes from `--gpu-vram-mib` or `nvidia-smi`; `--cold-start-s` sets your load-time estimate (default 60). Pass `--no-residency` to turn all of this off.
+
+`context_tokens` is the `context_length` Ollama gives for a loaded model. For another server, or before the model is loaded, declare it with `--context-tokens N`; the observed value wins. A gateway older than this field refuses the heartbeat (HTTP 400): the agent then sends the same heartbeat without it and stops reporting it.
 
 Routing:
 
@@ -238,6 +240,7 @@ Routing:
 - If every candidate reports the model **not** loaded and the shortest `cold_start_s` is at least `cold_start_wait_budget_s` (gateway setting, default 20 s; 60 s is assumed when no estimate is given), the gateway does not forward and wait for a timeout. It answers at once with HTTP 503, `error.code = "model_loading"`, a message with the expected cold start, and `Retry-After: <seconds, rounded up>`. No escrow is taken and nothing is charged. It also sends one tiny background request (`max_tokens=1`, at most once per 30 s per server and model) so the model really starts loading, but only to a server that reports no model loaded at all, so a resident model is never evicted; disable with `warmup_unloaded=False`. A shorter cold start is forwarded normally.
 - An upstream timeout is never an opaque error. If the producer reported the model not loaded, the answer is the same 503 `model_loading`; if it reported it loaded or reports no residency, it is HTTP 504 with `error.code = "upstream_timeout"` and no claimed cause. In both cases the request is not charged.
 - Declared capacity must fit the card: if `gpu_vram_mib` and the `vram_mib` of the models marked loaded are given and they add up to more than the card, the models that do not fit (in listed order) are treated as not loaded and the endpoint's declared capacity is scaled by the share that fits. The reason is returned in the heartbeat response (`residency.capacity_note`) and stored with the endpoint for the monitor. All numbers are self-declared and clamped; the existing operator capacity clamp still applies.
+- **Context size.** Ollama's OpenAI endpoint ignores `options.num_ctx` and uses the server's own default (often 4,096 tokens), so a client cannot set it through HiveMind. It can ask for a minimum: with `options.num_ctx` (or a top-level `num_ctx`), producers that report a smaller window are left out, and those that report a sufficient one are tried before those that report nothing. If every live producer reports a smaller one, the answer is HTTP 400 `context_not_available` with the largest reported window; nothing is held or charged. The answer carries `hivemind.context_tokens` when the producer reports it; when it is absent, the window is unknown. Limits: the value is self-declared and read at the last heartbeat, so a model reloaded since then may use another window; without `num_ctx` nothing is checked; and the gateway does not count prompt tokens, so it does not say whether a given prompt fits. To offer 8,192 tokens with Ollama, start its server with `OLLAMA_CONTEXT_LENGTH=8192` (it applies to all its models and uses more memory).
 - `GET /v1/models` adds an aggregate `"loaded": true|false` to a model only when some live producer reports residency for it; no producer identity is exposed.
 
 Backward compatibility: a producer that sends none of these fields behaves exactly as before (rank "unknown", never deferred); a heartbeat without them clears an earlier report. Databases gain a nullable `residency_json` column in place.
@@ -429,7 +432,7 @@ What running real clients against the live router and one Tesla T4 taught us. Ea
   points per request and a 50-point account was refused. Set a model output limit (the OpenCode snippet now does) or top up.
 - **Tool calls.** The 7B coder tier often writes an agent tool call as plain JSON text, so editor agents that rely on tool calls do not
   edit files; chat-style help works. Turn the editor's tools off for these tiers.
-- **Context.** Ollama's default context is 4,096 tokens on the T4; OpenCode's own prompt is about 2,000, so keep project prompts short.
+- **Context.** Ollama's default context is 4,096 tokens on the T4 (ask for a minimum with `options.num_ctx`, see "Context size" above); OpenCode's own prompt is about 2,000, so keep project prompts short.
 - **Quality.** On 257 held-out MBPP-sanitized tasks the 7B tier passed 76.3% on the first attempt and 82.9% with the verify-and-repair
   loop (`scripts/hivemind_verified.py`; 17 rescued, none lost). Complex multi-rule tasks (an expression parser) still failed in 3 rounds.
 - **Determinism.** Ollama at temperature 0 with a fixed seed was not always repeatable (1 of 3 repeated requests differed) and ignores

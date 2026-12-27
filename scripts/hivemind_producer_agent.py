@@ -68,11 +68,12 @@ def parse_model_spec(raw: str) -> dict[str, str]:
     return {"id": model_id, "local_name": local_name}
 
 
-def probe_residency(
+def probe_local_models(
     local_endpoint: str, *, transport: httpx.BaseTransport | None = None, timeout_s: float = RESIDENCY_TIMEOUT_S
-) -> dict[str, int] | None:
-    """Which models the LOCAL Ollama holds in memory right now: ``{name: vram_mib}`` from ``GET /api/ps``, or ``None``.
+) -> tuple[dict[str, int], dict[str, int]] | None:
+    """What the LOCAL Ollama holds in memory right now, from one ``GET /api/ps``: ``({name: vram_mib}, {name: context_tokens})``, or ``None``.
 
+    The second map holds only the models for which Ollama gives a ``context_length``: the window the loaded model really uses.
     Read-only and best effort: any failure (server down, timeout, odd JSON) returns ``None`` so that the heartbeat simply reports nothing.
     """
     if not isinstance(local_endpoint, str) or not local_endpoint.strip():
@@ -89,6 +90,7 @@ def probe_residency(
     if not isinstance(listed, list):
         return None
     resident: dict[str, int] = {}
+    contexts: dict[str, int] = {}
     for item in listed:
         if not isinstance(item, dict):
             continue
@@ -98,7 +100,18 @@ def probe_residency(
             continue
         mib = int(size) // (1024 * 1024) if isinstance(size, (int, float)) and not isinstance(size, bool) and size >= 0 else 0
         resident[name] = mib
-    return resident
+        context = item.get("context_length")
+        if isinstance(context, int) and not isinstance(context, bool) and context > 0:
+            contexts[name] = context
+    return resident, contexts
+
+
+def probe_residency(
+    local_endpoint: str, *, transport: httpx.BaseTransport | None = None, timeout_s: float = RESIDENCY_TIMEOUT_S
+) -> dict[str, int] | None:
+    """The first map of :func:`probe_local_models`: ``{name: vram_mib}`` of the models in memory, or ``None`` when the probe fails."""
+    found = probe_local_models(local_endpoint, transport=transport, timeout_s=timeout_s)
+    return None if found is None else found[0]
 
 
 def probe_model_sizes_mib(
@@ -188,6 +201,26 @@ def apply_residency(
         else:
             entry["loaded"] = False
             entry["cold_start_s"] = cold_start_s
+    return payload
+
+
+def apply_context(payload: dict[str, Any], contexts: Mapping[str, int] | None, *, declared: int | None = None) -> dict[str, Any]:
+    """Add ``context_tokens`` to each model entry (in place and returned): the observed window, else ``declared``, else nothing.
+
+    Without it the gateway cannot know that a request does not fit: Ollama's OpenAI endpoint ignores ``options.num_ctx`` and silently uses its own default.
+    """
+    if not isinstance(payload, dict):
+        raise TypeError("payload must be a dict")
+    if contexts is not None and not isinstance(contexts, Mapping):
+        raise TypeError("contexts must be a Mapping or None")
+    if declared is not None and (isinstance(declared, bool) or not isinstance(declared, int) or declared <= 0):
+        raise ValueError("declared must be a positive integer or None")
+    seen = contexts or {}
+    for entry in payload["models"]:
+        local = entry["local_name"]
+        value = seen.get(local, seen.get(f"{local}:latest", declared))
+        if value is not None:
+            entry["context_tokens"] = value
     return payload
 
 
@@ -453,6 +486,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--local-endpoint", default=DEFAULT_LOCAL_ENDPOINT, help=f"Local Ollama base URL for the read-only GET /api/ps residency probe (default {DEFAULT_LOCAL_ENDPOINT})")
     parser.add_argument("--routed-upstream", action="append", default=[], metavar="LOCAL_NAME=URL", help="Mark a non-Ollama routed model (e.g. hf.co/Vxtzq/Crowd-v1=http://127.0.0.1:8791) as loaded while its local /healthz or /v1/models answers 200")
     parser.add_argument("--cold-start-s", type=float, default=DEFAULT_COLD_START_S, help=f"Your estimate of the seconds needed to load a model that is not resident (default {DEFAULT_COLD_START_S:g}, max 600)")
+    parser.add_argument("--context-tokens", type=int, help="Context window your server uses, for models whose window cannot be read from the local Ollama (vLLM, llama.cpp, or not loaded yet)")
     parser.add_argument("--gpu-vram-mib", type=int, help="Card memory in MiB to report with residency (default: read from nvidia-smi when possible)")
     parser.add_argument("--pinned-vram-mib", type=int, default=0, help="VRAM in MiB reserved by pinned daemons such as llama-server (default 0)")
     parser.add_argument("--min-free-vram-mib", type=int, default=0, help="Minimum free VRAM headroom in MiB to preserve when filtering models (e.g. 4300 on Tesla T4)")
@@ -596,6 +630,8 @@ def main(
 
         if not 0 <= args.cold_start_s <= 600:
             parser.error("--cold-start-s must be between 0 and 600")
+        if args.context_tokens is not None and args.context_tokens <= 0:
+            parser.error("--context-tokens must be a positive integer")
         gpu_mib: int | None = None
         if not args.no_residency:
             gpu_mib = args.gpu_vram_mib
@@ -629,14 +665,17 @@ def main(
             if sep and r_name.strip() and r_url.strip().startswith(("http://127.0.0.1", "http://localhost")):
                 routed_upstreams[r_name.strip()] = r_url.strip().rstrip("/")
 
+        send_context = True  # turned off for good by a gateway older than this field: it refuses unknown fields (HTTP 400 from ours, 422 from plain FastAPI)
+
         def make_payload() -> dict[str, Any]:
             built = build_heartbeat_payload(
                 endpoint=args.endpoint, models=models, cost_per_1k=cost, capacity_1k=capacity,
                 execution_class=args.execution_class, endpoint_token=token,
             )
             if args.no_residency:
-                return built
-            resident = probe_residency(args.local_endpoint, transport=residency_transport)
+                return apply_context(built, None, declared=args.context_tokens) if send_context else built
+            found = probe_local_models(args.local_endpoint, transport=residency_transport)
+            resident = None if found is None else found[0]
             if routed_upstreams:
                 merged_res = dict(resident or {})
                 with httpx.Client(timeout=RESIDENCY_TIMEOUT_S, transport=residency_transport, follow_redirects=False) as rclient:
@@ -655,6 +694,8 @@ def main(
                         except (httpx.HTTPError, ValueError):
                             pass
                 resident = merged_res if merged_res or resident is not None else None
+            if send_context:
+                apply_context(built, None if found is None else found[1], declared=args.context_tokens)
             return apply_residency(built, resident, cold_start_s=args.cold_start_s, gpu_vram_mib=gpu_mib)
 
         # Remote control (HM-S16-05): the gateway's heartbeat ack may carry {"paused", "vram_cap_mib"}; the next heartbeat obeys it and the state is
@@ -663,14 +704,24 @@ def main(
         warned = False
 
         def beat() -> dict[str, Any]:
-            nonlocal control, warned
+            nonlocal control, warned, send_context
             current_payload = make_payload()
             if args.sync_remote_config:
                 rc = fetch_remote_config(client, args.gateway, api_key)
                 if rc.get("node_state") == "paused":
                     return {"status": "paused_by_remote_control", "remote_config": rc}
                 current_payload["cost_per_1k"] = max(float(current_payload["cost_per_1k"]), float(rc.get("min_price_per_1k", current_payload["cost_per_1k"])))
-            body = send_heartbeat(client, args.gateway, api_key, apply_control(current_payload, control))
+            ready = apply_control(current_payload, control)
+            try:
+                body = send_heartbeat(client, args.gateway, api_key, ready)
+            except httpx.HTTPStatusError as exc:
+                if exc.response.status_code not in (400, 422) or not any("context_tokens" in entry for entry in ready["models"]):
+                    raise
+                for entry in ready["models"]:
+                    entry.pop("context_tokens", None)
+                body = send_heartbeat(client, args.gateway, api_key, ready)
+                send_context = False  # only once the same heartbeat passes without the field
+                print("this gateway does not accept context_tokens yet; heartbeats go on without it", file=sys.stderr, flush=True)
             if "control" in body:
                 try:
                     received = parse_control(body["control"])

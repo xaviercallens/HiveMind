@@ -253,6 +253,7 @@ DEFAULT_COLD_START_WAIT_BUDGET_S = 20.0  # forward to a known-unloaded model onl
 DEFAULT_COLD_START_S = 60.0  # assumed load time of a model reported not loaded without a cold_start_s estimate
 MAX_COLD_START_S = 600.0
 MAX_GPU_VRAM_MIB = 1_048_576  # 1 TiB: anything above is a typo or a lie
+MAX_CONTEXT_TOKENS: int = 16_777_216  # sanity ceiling on a producer's self-declared context window
 WARMUP_MIN_INTERVAL_S = 30.0
 DEFAULT_MAX_TOKENS = 1024
 REGISTER_LIMIT = 10
@@ -744,6 +745,8 @@ class ModelEntry(BaseModel):
     loaded: StrictBool | None = None
     vram_mib: int | None = Field(default=None, ge=0, le=MAX_GPU_VRAM_MIB)
     cold_start_s: float | None = Field(default=None, ge=0.0, allow_inf_nan=False)  # clamped to MAX_COLD_START_S by the gateway
+    # Context window the producer's server really uses for this model. Ollama's OpenAI endpoint ignores ``options.num_ctx``, so only the producer knows.
+    context_tokens: StrictInt | None = Field(default=None, ge=1, le=MAX_CONTEXT_TOKENS)
 
 
 class HeartbeatRequest(BaseModel):
@@ -1025,12 +1028,13 @@ def residency_report(
     """
     models: dict[str, dict[str, Any]] = {}
     for public, entry in entries:
-        if entry.loaded is None and entry.vram_mib is None and entry.cold_start_s is None:
+        if entry.loaded is None and entry.vram_mib is None and entry.cold_start_s is None and entry.context_tokens is None:
             continue
         models[public] = {
             "loaded": entry.loaded,
             "vram_mib": entry.vram_mib,
             "cold_start_s": None if entry.cold_start_s is None else min(entry.cold_start_s, MAX_COLD_START_S),
+            **({} if entry.context_tokens is None else {"context_tokens": entry.context_tokens}),
         }
     if not models and gpu_vram_mib is None:
         return None, capacity_1k
@@ -1045,6 +1049,27 @@ def _residency_rank(record: ProducerRecord, model_id: str) -> int:
     """0 = reported loaded, 1 = unknown (no report; keeps old producers where they were), 2 = reported not loaded."""
     state = record.model_state(model_id)
     return 0 if state is True else (2 if state is False else 1)
+
+
+def requested_context(body: Mapping[str, Any]) -> int | None:
+    """The context size a client asks for: ``options.num_ctx`` (Ollama's name), else a top-level ``num_ctx``. Anything but a positive integer is ``None``."""
+    options = body.get("options")
+    for value in (options.get("num_ctx") if isinstance(options, Mapping) else None, body.get("num_ctx")):
+        if isinstance(value, int) and not isinstance(value, bool) and value > 0:
+            return value
+    return None
+
+
+def _context_too_small(record: ProducerRecord, model_id: str, wanted: int | None) -> bool:
+    """``True`` only when the producer reports a context below the one asked for; a producer that reports nothing is not excluded."""
+    known = record.context_tokens(model_id)
+    return wanted is not None and known is not None and known < wanted
+
+
+def _served_context(record: ProducerRecord, model_id: str) -> dict[str, int]:
+    """``{"context_tokens": n}`` for the answer when the producer reports it; empty when unknown, so the client can tell the two apart."""
+    known = record.context_tokens(model_id)
+    return {} if known is None else {"context_tokens": known}
 
 
 def _holds_loaded_model(record: ProducerRecord) -> bool:
@@ -1697,6 +1722,19 @@ def create_router_app(
         ]
         if ready and len(ready) < len(records):
             records = ready
+        # A context size cannot be set through the OpenAI protocol: serve such a request only where the model already has it, or say so, before any hold.
+        wanted_context = requested_context(body)
+        roomy = [r for r in records if not all(_context_too_small(s, model_id, wanted_context) for s in r.per_endpoint())]
+        if not roomy:
+            largest = max(s.context_tokens(model_id) or 0 for r in records for s in r.per_endpoint())
+            raise RouterError(
+                400,
+                f"No live producer of '{requested}' offers the {wanted_context} context tokens asked for; the largest reported is {largest}. "
+                "Ask for less, or leave out num_ctx.",
+                "invalid_request_error",
+                "context_not_available",
+            )
+        records = roomy
         eq = equilibrium(model_id, records, account)
         if eq.mechanism == MECHANISM_NO_TRADE and eq.price_per_1k <= 0.0:
             raise RouterError(503, f"No capacity is offered for '{requested}' right now.", "service_unavailable", "no_capacity")
@@ -1722,7 +1760,8 @@ def create_router_app(
             raise RouterError(503, f"No producer is willing to serve '{requested}' at the current price.", "service_unavailable", "no_capacity")
         by_id = {r.account_id: r for r in records}
         # residency gate (HM-S16-06): every candidate server reports the model NOT loaded and loading takes too long to wait for: say so now, no hold taken
-        servers_all = [s for a in eq.active_producers if a in by_id for s in by_id[a].per_endpoint()]
+        usable = {a: [s for s in r.per_endpoint() if not _context_too_small(s, model_id, wanted_context)] for a, r in by_id.items()}
+        servers_all = [s for a in eq.active_producers if a in by_id for s in usable[a]]
         if servers_all and all(s.model_state(model_id) is False for s in servers_all):
             cold = min(_cold_start_of(s, model_id) for s in servers_all)
             if cold >= cold_start_wait_budget_s:
@@ -1746,14 +1785,15 @@ def create_router_app(
         order = rotation.order(rotation_key, weights)
         candidates: list[ProducerRecord] = []
         for a in order:
-            servers = by_id[a].per_endpoint()
+            servers = usable[a]
             if len(servers) > 1:  # one account, several servers: spread load over them by capacity, keep the rest as fallbacks
                 by_url = {s.endpoint_url: s for s in servers}
                 shares = {u: min(s.capacity_1k, capacity_clamp) for u, s in by_url.items()}
                 candidates.extend(by_url[u] for u in rotation.order(f"{model_id}|{a}", shares))
             else:
                 candidates.append(servers[0])
-        candidates.sort(key=lambda r: (_cooling(r), _residency_rank(r, model_id)))  # cooling endpoints last; then: loaded, then unknown, then known-not-loaded; rotation order kept within a rank
+        # cooling endpoints last; then, when a context size was asked for, producers that report one; then: loaded, unknown, known-not-loaded; rotation order kept within a rank
+        candidates.sort(key=lambda r: (_cooling(r), wanted_context is not None and r.context_tokens(model_id) is None, _residency_rank(r, model_id)))
         return _Plan(
             request_id=request_id,
             model_id=model_id,
@@ -1975,6 +2015,7 @@ def create_router_app(
                 "requested_model": _public_model(plan.requested_model or plan.model_id),
                 "routing_mode": plan.routing_mode,
                 "local_model": record.local_name(plan.model_id) or plan.model_id,
+                **_served_context(record, plan.model_id),
                 **({"expert_id": plan.routed_expert_id} if plan.routed_expert_id else {}),
                 **({"cluster_id": plan.routed_cluster_id} if plan.routed_cluster_id else {}),
             }
@@ -2015,10 +2056,10 @@ def create_router_app(
                 stream_headers["X-HiveMind-Expert-Id"] = plan.routed_expert_id
             if plan.routed_cluster_id:
                 stream_headers["X-HiveMind-Cluster-Id"] = plan.routed_cluster_id
-            return StreamingResponse(_stream_body(plan, account, record.account_id, upstream), media_type="text/event-stream", headers=stream_headers)
+            return StreamingResponse(_stream_body(plan, account, record.account_id, upstream, _served_context(record, plan.model_id)), media_type="text/event-stream", headers=stream_headers)
         raise upstream_exhausted(plan, timed_out, account=account, reasons=failure_reasons)
 
-    def _stream_body(plan: _Plan, account: Account, producer_id: str, upstream: httpx.Response) -> Iterator[bytes]:
+    def _stream_body(plan: _Plan, account: Account, producer_id: str, upstream: httpx.Response, served: Mapping[str, int]) -> Iterator[bytes]:
         public = _public_model(plan.model_id)
         completion_bytes = 0
         stream_text: list[str] = []
@@ -2084,7 +2125,7 @@ def create_router_app(
                 if info is not None
                 else {"price_per_1k": plan.price_per_1k, "charged_hmt": 0.0, "producer_id": producer_id, "mechanism": plan.mechanism, "request_id": plan.request_id}
             )
-            yield _sse({"id": completion_id, "object": "chat.completion.chunk", "created": int(clock()), "model": public, "choices": [], "hivemind": summary})
+            yield _sse({"id": completion_id, "object": "chat.completion.chunk", "created": int(clock()), "model": public, "choices": [], "hivemind": {**summary, **served}})
             yield b"data: [DONE]\n\n"
         finally:
             upstream.close()

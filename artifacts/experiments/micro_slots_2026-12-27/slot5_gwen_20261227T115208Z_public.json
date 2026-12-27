@@ -1,0 +1,601 @@
+{
+ "abort_reason": null,
+ "command": "<DATA>/offload_from_boot/autoevolve-venv/bin/python3.11 <DATA>/agora_control/micro_slots_20261227b/slot5_gwen/probe.py",
+ "design": {
+  "bars": {
+   "ambient_vs_catalogue_tol_mib": 200,
+   "generator_vs_catalogue_tol_pct": 10.0,
+   "gpu_fraction_min": 0.999,
+   "return_to_baseline_tol_mib": 300
+  },
+  "catalogue_under_test": {
+   "ambient_vram_mib": 450,
+   "generator_vram_mib": 6465,
+   "micro_router_vram_mib": 1550,
+   "source": "PR #1303 SUB4GB_MODEL_CATALOG / HardwareProfile (catalogue estimates, merged 2026-12-27)"
+  },
+  "generation": {
+   "keep_alive": "5m",
+   "num_predict": 64,
+   "seed": 20261227,
+   "temperature": 0
+  },
+  "inventory": {
+   "models_used": [
+    "qwen3.5:9b",
+    "callensxavier/gwaya-agora-p0-dpo:3b-q8_0",
+    "qwen2.5-coder:1.5b"
+   ],
+   "models_used_detail": [
+    {
+     "name": "qwen3.5:9b",
+     "parameter_size": "9.0B",
+     "quantization": "Q4_K_M",
+     "size_mib": 6247.4
+    },
+    {
+     "name": "callensxavier/gwaya-agora-p0-dpo:3b-q8_0",
+     "parameter_size": "3.1B",
+     "quantization": "Q8_0",
+     "size_mib": 3133.3
+    },
+    {
+     "name": "qwen2.5-coder:1.5b",
+     "parameter_size": "1.5B",
+     "quantization": "Q4_K_M",
+     "size_mib": 940.4
+    }
+   ],
+   "n_tags": 49,
+   "pr1303_catalogue_tags_present": {
+    "deepseek_r1_distill_qwen_1p5b": false,
+    "phi4_mini_flash_reasoning": false,
+    "qwen3_1p7b": false,
+    "qwen3_4b": false,
+    "smollm3_3b": false
+   },
+   "pr1303_catalogue_tags_wanted": {
+    "deepseek_r1_distill_qwen_1p5b": "deepseek-r1:1.5b",
+    "phi4_mini_flash_reasoning": "(not an Ollama model)",
+    "qwen3_1p7b": "qwen3:1.7b",
+    "qwen3_4b": "qwen3:4b",
+    "smollm3_3b": "smollm3:3b"
+   }
+  },
+  "not_measured": [
+   "false_accept_rate_pct = 0.0 (not decidable: with k = 0 of n the 95 % upper bound is ~3/n)",
+   "PR #1303's qwen3:1.7b / qwen3:4b / smollm3:3b tiers (not pulled on this host)",
+   "GwenLaya (prose and one gate test only on this host; no weights)",
+   "||scale*B(A V_0^T)|| on the GGUF planner (raw LoRA tensors not reachable through Ollama)"
+  ],
+  "phases": {
+   "P1": "qwen3.5:9b at num_ctx 4096 then 8192",
+   "P2": "P1 + callensxavier/gwaya-agora-p0-dpo:3b-q8_0",
+   "P3": "P2 + qwen2.5-coder:1.5b"
+  },
+  "prompts": {
+   "callensxavier/gwaya-agora-p0-dpo:3b-q8_0": "Split this change into atomic steps: add a helper, add its unit test. Answer as a numbered list.",
+   "qwen2.5-coder:1.5b": "Classify this request in one word (lean4, rust, python, quantum): 'prove omega in HiveMindSpec'.",
+   "qwen3.5:9b": "Write a Python function that returns the median of a list of floats. Code only."
+  },
+  "prompts_sha256": "dec86a6f9870dbb50c8c4c75a02805402d8b34063d5c6128704d821dd9441a0d",
+  "question": "replace PR #1303's catalogue VRAM constants with measurements on the real T4, phase by phase"
+ },
+ "device": {
+  "cuda_active": true,
+  "device_really_used": "cuda (Tesla T4)",
+  "evidence": {
+   "nvidia_smi_max_util_pct": 94,
+   "nvidia_smi_peak_above_baseline_mib": 6450,
+   "nvidia_smi_samples_util_ge_10pct": 28,
+   "ollama": [
+    {
+     "max_size_vram_mib": 5438.9,
+     "min_gpu_fraction": 1.0,
+     "name": "qwen3.5:9b",
+     "size_mib": 5438.9
+    }
+   ]
+  }
+ },
+ "dry_run": false,
+ "end_utc": "2026-12-27T11:54:53+00:00",
+ "exit_code": 0,
+ "floor_ok": true,
+ "gpu_baseline": {
+  "free_mib": 14909,
+  "name": "Tesla T4",
+  "total_mib": 15360,
+  "used_mib": 3,
+  "util_pct": 0
+ },
+ "gpu_sampling": {
+  "baseline_used_mib": 3,
+  "compute_apps_seen": [
+   {
+    "max_used_mib": 10,
+    "name": "/usr/local/bin/ollama",
+    "pid": 832563
+   },
+   {
+    "max_used_mib": 6450,
+    "name": "/usr/local/lib/ollama/llama-server",
+    "pid": 832578
+   },
+   {
+    "max_used_mib": 10,
+    "name": "/usr/local/lib/ollama/llama-server",
+    "pid": 832671
+   },
+   {
+    "max_used_mib": 10,
+    "name": "/usr/local/lib/ollama/llama-server",
+    "pid": 832702
+   },
+   {
+    "max_used_mib": 6282,
+    "name": "/usr/local/lib/ollama/llama-server",
+    "pid": 832730
+   },
+   {
+    "max_used_mib": 10,
+    "name": "/usr/local/lib/ollama/llama-server",
+    "pid": 833030
+   },
+   {
+    "max_used_mib": 10,
+    "name": "/usr/local/lib/ollama/llama-server",
+    "pid": 833092
+   },
+   {
+    "max_used_mib": 3724,
+    "name": "/usr/local/lib/ollama/llama-server",
+    "pid": 833156
+   },
+   {
+    "max_used_mib": 10,
+    "name": "/usr/local/lib/ollama/llama-server",
+    "pid": 837928
+   },
+   {
+    "max_used_mib": 6282,
+    "name": "/usr/local/lib/ollama/llama-server",
+    "pid": 838047
+   },
+   {
+    "max_used_mib": 102,
+    "name": "[No data]",
+    "pid": 838321
+   },
+   {
+    "max_used_mib": 10,
+    "name": "/usr/local/lib/ollama/llama-server",
+    "pid": 838380
+   },
+   {
+    "max_used_mib": 1038,
+    "name": "/usr/local/lib/ollama/llama-server",
+    "pid": 838466
+   },
+   {
+    "max_used_mib": 10,
+    "name": "/usr/local/bin/ollama",
+    "pid": 839057
+   },
+   {
+    "max_used_mib": 3724,
+    "name": "/usr/local/lib/ollama/llama-server",
+    "pid": 839116
+   },
+   {
+    "max_used_mib": 6282,
+    "name": "/usr/local/lib/ollama/llama-server",
+    "pid": 839272
+   }
+  ],
+  "errors": 0,
+  "floor_violation": null,
+  "max_util_pct": 94,
+  "mean_util_pct": 10.8,
+  "min_free_mib": 8459,
+  "n_samples": 160,
+  "peak_used_above_baseline_mib": 6450,
+  "peak_used_mib": 6453,
+  "period_s": 1.0,
+  "samples_util_ge_10pct": 28
+ },
+ "hard_stop_s": 900,
+ "host": "socreateai-agora-hermes-node1",
+ "internal_budget_s": 840,
+ "leases": {
+  "dry_run": false,
+  "hm_lock_acquired_utc": "2026-12-27T11:52:09+00:00",
+  "hm_lock_released_utc": "2026-12-27T11:54:53+00:00",
+  "holder": "micro-slot-5",
+  "shared_acquired_utc": "2026-12-27T11:52:09+00:00",
+  "shared_cmd": "-I <DATA>/gpu_lease/gpu_lease.py acquire --holder micro-slot-5 --purpose 'HiveMind #1298 micro-slot 5 (gwen) PR #1305' --ttl 1200 --pid 832503",
+  "shared_release_rc": 0,
+  "shared_released_utc": "2026-12-27T11:54:53+00:00"
+ },
+ "local_prereg": {
+  "file": "PREREG.md",
+  "sha256": "a75eea41cd524ad299e4b2216704888112e9da5d6187227312fb71182f30167d"
+ },
+ "metrics": {
+  "A_inventory": {
+   "models_used": [
+    "qwen3.5:9b",
+    "callensxavier/gwaya-agora-p0-dpo:3b-q8_0",
+    "qwen2.5-coder:1.5b"
+   ],
+   "models_used_detail": [
+    {
+     "name": "qwen3.5:9b",
+     "parameter_size": "9.0B",
+     "quantization": "Q4_K_M",
+     "size_mib": 6247.4
+    },
+    {
+     "name": "callensxavier/gwaya-agora-p0-dpo:3b-q8_0",
+     "parameter_size": "3.1B",
+     "quantization": "Q8_0",
+     "size_mib": 3133.3
+    },
+    {
+     "name": "qwen2.5-coder:1.5b",
+     "parameter_size": "1.5B",
+     "quantization": "Q4_K_M",
+     "size_mib": 940.4
+    }
+   ],
+   "n_tags": 49,
+   "pr1303_catalogue_tags_present": {
+    "deepseek_r1_distill_qwen_1p5b": false,
+    "phi4_mini_flash_reasoning": false,
+    "qwen3_1p7b": false,
+    "qwen3_4b": false,
+    "smollm3_3b": false
+   },
+   "pr1303_catalogue_tags_wanted": {
+    "deepseek_r1_distill_qwen_1p5b": "deepseek-r1:1.5b",
+    "phi4_mini_flash_reasoning": "(not an Ollama model)",
+    "qwen3_1p7b": "qwen3:1.7b",
+    "qwen3_4b": "qwen3:4b",
+    "smollm3_3b": "smollm3:3b"
+   }
+  },
+  "B_generations": [
+   {
+    "answer_chars": 0,
+    "done_reason": "length",
+    "eval_count": 64,
+    "eval_duration_ns": 1978309000,
+    "load_duration_ns": 6743551497,
+    "model": "qwen3.5:9b",
+    "num_ctx": 8192,
+    "tokens_per_s": 32.35,
+    "wall_s": 8.96
+   },
+   {
+    "answer_chars": 0,
+    "done_reason": "length",
+    "eval_count": 64,
+    "eval_duration_ns": 1972449000,
+    "load_duration_ns": 7480816927,
+    "model": "qwen3.5:9b",
+    "num_ctx": 4096,
+    "tokens_per_s": 32.45,
+    "wall_s": 9.66
+   },
+   {
+    "answer_chars": 295,
+    "done_reason": "length",
+    "eval_count": 64,
+    "eval_duration_ns": 1147865000,
+    "load_duration_ns": 81610340169,
+    "model": "callensxavier/gwaya-agora-p0-dpo:3b-q8_0",
+    "num_ctx": 4096,
+    "tokens_per_s": 55.76,
+    "wall_s": 82.96
+   },
+   {
+    "answer_chars": 0,
+    "done_reason": "length",
+    "eval_count": 64,
+    "eval_duration_ns": 2016418000,
+    "load_duration_ns": 8205459091,
+    "model": "qwen3.5:9b",
+    "num_ctx": 4096,
+    "tokens_per_s": 31.74,
+    "wall_s": 10.47
+   },
+   {
+    "answer_chars": 6,
+    "done_reason": "stop",
+    "eval_count": 2,
+    "eval_duration_ns": 28063000,
+    "load_duration_ns": 31304760904,
+    "model": "qwen2.5-coder:1.5b",
+    "num_ctx": 4096,
+    "tokens_per_s": 71.27,
+    "wall_s": 31.45
+   },
+   {
+    "answer_chars": 295,
+    "done_reason": "length",
+    "eval_count": 64,
+    "eval_duration_ns": 1073415000,
+    "load_duration_ns": 5597110353,
+    "model": "callensxavier/gwaya-agora-p0-dpo:3b-q8_0",
+    "num_ctx": 4096,
+    "tokens_per_s": 59.62,
+    "wall_s": 6.78
+   },
+   {
+    "answer_chars": 0,
+    "done_reason": "length",
+    "eval_count": 64,
+    "eval_duration_ns": 2091143000,
+    "load_duration_ns": 7683573377,
+    "model": "qwen3.5:9b",
+    "num_ctx": 4096,
+    "tokens_per_s": 30.61,
+    "wall_s": 10.03
+   }
+  ],
+  "B_measured": {
+   "after_unload_used_mib": 3,
+   "ambient_total_minus_free_mib": 451,
+   "ambient_used_mib_at_baseline": 3,
+   "free_min_mib": {
+    "P1": 8459,
+    "P2": 8627,
+    "P3": 8627
+   },
+   "generator_above_baseline_mib_ctx4096": 6282,
+   "generator_above_baseline_mib_ctx8192": 6450,
+   "generator_vs_catalogue_pct": 0.23,
+   "gpu_total_mib": 15360,
+   "p2_above_baseline_mib": 6282,
+   "p3_above_baseline_mib": 6282
+  },
+  "B_models_not_loaded": [],
+  "B_phases": [
+   {
+    "co_resident": true,
+    "expected_resident": [
+     "qwen3.5:9b"
+    ],
+    "gpu_free_mib": 8459,
+    "gpu_used_mib": 6453,
+    "gpu_util_pct": 84,
+    "not_co_resident": [],
+    "phase": "P1_ctx8192",
+    "phase_window": {
+     "min_free_mib": 8459,
+     "n_samples": 9,
+     "peak_used_mib": 6453
+    },
+    "resident": {
+     "qwen3.5:9b": {
+      "gpu_fraction": 1.0,
+      "size_mib": 5438.9,
+      "size_vram_mib": 5438.9
+     }
+    },
+    "used_above_phase_start_mib": 6450,
+    "utc": "2026-12-27T11:52:18+00:00"
+   },
+   {
+    "co_resident": true,
+    "expected_resident": [
+     "qwen3.5:9b"
+    ],
+    "gpu_free_mib": 8627,
+    "gpu_used_mib": 6285,
+    "gpu_util_pct": 84,
+    "not_co_resident": [],
+    "phase": "P1_ctx4096",
+    "phase_window": {
+     "min_free_mib": 8627,
+     "n_samples": 10,
+     "peak_used_mib": 6285
+    },
+    "resident": {
+     "qwen3.5:9b": {
+      "gpu_fraction": 1.0,
+      "size_mib": 5270.9,
+      "size_vram_mib": 5270.9
+     }
+    },
+    "used_above_phase_start_mib": 6282,
+    "utc": "2026-12-27T11:52:28+00:00"
+   },
+   {
+    "co_resident": false,
+    "expected_resident": [
+     "qwen3.5:9b",
+     "callensxavier/gwaya-agora-p0-dpo:3b-q8_0"
+    ],
+    "gpu_free_mib": 8627,
+    "gpu_used_mib": 6285,
+    "gpu_util_pct": 81,
+    "not_co_resident": [
+     "callensxavier/gwaya-agora-p0-dpo:3b-q8_0"
+    ],
+    "phase": "P2_generator_plus_planner",
+    "phase_window": {
+     "min_free_mib": 8627,
+     "n_samples": 89,
+     "peak_used_mib": 6285
+    },
+    "resident": {
+     "qwen3.5:9b": {
+      "gpu_fraction": 1.0,
+      "size_mib": 5270.9,
+      "size_vram_mib": 5270.9
+     }
+    },
+    "used_above_phase_start_mib": 6282,
+    "utc": "2026-12-27T11:54:01+00:00"
+   },
+   {
+    "co_resident": false,
+    "expected_resident": [
+     "qwen3.5:9b",
+     "callensxavier/gwaya-agora-p0-dpo:3b-q8_0",
+     "qwen2.5-coder:1.5b"
+    ],
+    "gpu_free_mib": 8627,
+    "gpu_used_mib": 6285,
+    "gpu_util_pct": 72,
+    "not_co_resident": [
+     "callensxavier/gwaya-agora-p0-dpo:3b-q8_0",
+     "qwen2.5-coder:1.5b"
+    ],
+    "phase": "P3_three_models",
+    "phase_window": {
+     "min_free_mib": 8627,
+     "n_samples": 47,
+     "peak_used_mib": 6285
+    },
+    "resident": {
+     "qwen3.5:9b": {
+      "gpu_fraction": 1.0,
+      "size_mib": 5270.9,
+      "size_vram_mib": 5270.9
+     }
+    },
+    "used_above_phase_start_mib": 6282,
+    "utc": "2026-12-27T11:54:50+00:00"
+   }
+  ],
+  "catalogue_under_test": {
+   "ambient_vram_mib": 450,
+   "generator_vram_mib": 6465,
+   "micro_router_vram_mib": 1550,
+   "source": "PR #1303 SUB4GB_MODEL_CATALOG / HardwareProfile (catalogue estimates, merged 2026-12-27)"
+  },
+  "unloaded": {
+   "callensxavier/gwaya-agora-p0-dpo:3b-q8_0": true,
+   "qwen2.5-coder:1.5b": true,
+   "qwen3.5:9b": true
+  }
+ },
+ "min_free_vram_mib": 8459,
+ "models_loaded_by_probe": [
+  "qwen3.5:9b",
+  "callensxavier/gwaya-agora-p0-dpo:3b-q8_0",
+  "qwen2.5-coder:1.5b"
+ ],
+ "need_free_mib_at_start": 7000,
+ "notes": [
+  "Only the Claude Code micro-probe of the slot; the ASH watcher's t4-exec --job gwen is a separate receipt and must be judged on its own.",
+  "This probe loads three models and unloads only those three. It refuses to start if any other Ollama model is resident.",
+  "Before each of P2 and P3 the probe predicts the footprint and refuses to load the next model when free - 1.20 x size would fall under 4,300 MiB. A refusal scores that phase's bar false and is recorded in B_models_not_loaded: the floor is obeyed, not breached and then measured.",
+  "PR #1303's Layer-3 guard uses a 6,465 MiB generator and 450 MiB ambient as catalogue constants; G1 and G2 test exactly those two numbers against the card."
+ ],
+ "ollama_models_seen": [
+  {
+   "max_size_vram_mib": 5438.9,
+   "min_gpu_fraction": 1.0,
+   "name": "qwen3.5:9b",
+   "size_mib": 5438.9
+  }
+ ],
+ "peak_vram_above_baseline_mib": 6450,
+ "peak_vram_used_mib": 6453,
+ "pr": "xaviercallens/HiveMind#1305",
+ "pr_check": {
+  "checkout_clean": true,
+  "checkout_head": "ae64d0b66299f33de2024cc8e76d669773062749",
+  "live_head": "ae64d0b66299f33de2024cc8e76d669773062749",
+  "pinned_head": "ae64d0b66299f33de2024cc8e76d669773062749",
+  "pr": 1305,
+  "pr_state": "OPEN",
+  "remote_checked": true
+ },
+ "pr_head_sha": "ae64d0b66299f33de2024cc8e76d669773062749",
+ "pre_start": {
+  "gpu": {
+   "free_mib": 14909,
+   "name": "Tesla T4",
+   "total_mib": 15360,
+   "used_mib": 3,
+   "util_pct": 0
+  },
+  "gpu_apps": [],
+  "ollama_resident": [],
+  "shared_lease": {
+   "free": true
+  }
+ },
+ "prereg": {
+  "budget": null,
+  "config_sha256": "79d16e0c6784cfff4d4a5d427795de28383e59521c9dbe7f6e984e7c52191469",
+  "config_sha256_ok": true,
+  "config_sha256_recomputed": "79d16e0c6784cfff4d4a5d427795de28383e59521c9dbe7f6e984e7c52191469",
+  "file_sha256": "53df120f91fb947ca65da893a705d1c03c9edb90a28c8f7126454c4b168792ab",
+  "guardrails": null,
+  "hypothesis_id": null,
+  "kill_criteria": null,
+  "path": "artifacts/experiments/PREREG_T4_MICRO_SLOT5_GWEN_2026-12-26.json"
+ },
+ "public_copy": {
+  "change": "local paths replaced by <DATA>, <HOME>, <PROTECTED>; nothing else changed",
+  "original_file_sha256": "a5c5d7e97c74e83f87477ce6776276d56b05a431c6bb137f1b42e8ba34b72259",
+  "original_receipt_sha256": "7be6eb64f52d23643cf66e7fa5f03b24cc9828b80841d09e19905d78bf2ba053"
+ },
+ "python": "3.11.16",
+ "receipt_sha256": "5632ef89dfda1b349332c175afb8163b7d7b39ce58b740ec190ff8afd0fd24a0",
+ "schema": "agora.t4_micro_slot_probe_receipt/1.0",
+ "slot": 5,
+ "slot_name": "gwen",
+ "start_utc": "2026-12-27T11:52:08+00:00",
+ "status": "completed",
+ "thresholds": {
+  "ambient_vs_catalogue_tol_mib": 200,
+  "catalogue": {
+   "ambient_vram_mib": 450,
+   "generator_vram_mib": 6465,
+   "micro_router_vram_mib": 1550,
+   "source": "PR #1303 SUB4GB_MODEL_CATALOG / HardwareProfile (catalogue estimates, merged 2026-12-27)"
+  },
+  "generator_vs_catalogue_tol_pct": 10.0,
+  "gpu_fraction_min": 0.999,
+  "max_wall_s": 900,
+  "min_free_vram_mib": 4300,
+  "require_cuda_active": true,
+  "return_to_baseline_tol_mib": 300
+ },
+ "tracking_issue": "xaviercallens/HiveMind#1298",
+ "verdicts": {
+  "C1_no_cpu_offload": true,
+  "C2_every_model_answered": true,
+  "C3_returned_to_baseline": true,
+  "G1_generator_within_10pct_of_catalogue": true,
+  "G2_ambient_within_200mib_of_catalogue": true,
+  "G3_p2_free_ge_4300": false,
+  "G3_p2_free_ge_4300__models_were_co_resident": false,
+  "G4_p3_free_ge_4300": false,
+  "G4_p3_free_ge_4300__models_were_co_resident": false,
+  "contract_false_accept_rate_0pct": "NOT DECIDABLE at any n a 15-min slot can run (k = 0 of n gives a 95 % upper bound of about 3/n; micro-slot 1 measured 0/14 -> <= 0.21)",
+  "cuda_active": true,
+  "gwenlaya_verified": "NOT POSSIBLE on this host: GwenLaya exists as prose and one gate test only; no weights",
+  "kill_criteria_hit": [
+   "a model was evicted during a phase, so nothing was co-resident there"
+  ],
+  "min_free_vram_ge_4300": true,
+  "models_not_loaded_because_the_prediction_breached_the_floor": [],
+  "p0_nullspace_checkpoint_norm": "NOT MEASURED: the planner is a GGUF export; raw lora_A / lora_B are not reachable through Ollama",
+  "phases_where_a_model_was_evicted": [
+   "P2_generator_plus_planner",
+   "P3_three_models"
+  ],
+  "probe_part": "KILLED",
+  "wall_le_900s": true
+ },
+ "vram_floor_mib": 4300,
+ "wall_s": 164.9,
+ "wall_within_900s": true
+}

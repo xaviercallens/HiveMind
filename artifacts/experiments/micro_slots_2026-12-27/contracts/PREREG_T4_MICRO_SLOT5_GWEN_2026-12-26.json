@@ -1,0 +1,26 @@
+{
+  "amcp_handoff": {
+    "producer_publish_cmd": "agora-share publish --from claude-code-t4 --kind result --summary \"T4 Slot 5 gwen real CUDA verification receipt\" <receipt.json>",
+    "verifier_v2": "agy"
+  },
+  "ash_v100_pr55_cuda_preflight_required": true,
+  "config_sha256": "79d16e0c6784cfff4d4a5d427795de28383e59521c9dbe7f6e984e7c52191469",
+  "gates": {
+    "backend_must_be": "cuda_t4",
+    "false_accept_rate_pct": 0.0,
+    "min_free_vram_mib_observed_ge": 4300,
+    "peak_cuda_allocated_mib_gt": 0
+  },
+  "max_slot_minutes": 15,
+  "objective": "Verify GwenLaya / GWAYA v3-v4 sub-4GB co-residency & P0 null-space checkpoint on real Tesla T4 CUDA (peak_cuda_allocated_mib > 0, no CPU fallback).",
+  "required_free_vram_mib": 7800,
+  "schema": "hivemind.t4_micro_slot.prereg.v1",
+  "slot_id": "T4-20261226-micro-slot5-gwen",
+  "t4_free_vram_floor_mib": 4300,
+  "t4_job": "gwen",
+  "tracking_issue": "https://github.com/xaviercallens/HiveMind/issues/1298",
+  "window_utc": [
+    7,
+    16
+  ]
+}

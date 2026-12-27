@@ -1,0 +1,27 @@
+{
+  "amcp_handoff": {
+    "producer_publish_cmd": "agora-share publish --from claude-code-t4 --kind result --summary \"T4 Slot 4 biolm real CUDA verification receipt\" <receipt.json>",
+    "verifier_v2": "agy"
+  },
+  "ash_v100_pr55_cuda_preflight_required": true,
+  "config_sha256": "27a76293098751504af443e60e9113bcf1791cca705fdd58f46a5cd164dad13c",
+  "gates": {
+    "backend_must_be": "cuda_t4",
+    "min_free_vram_mib_observed_ge": 4300,
+    "p0_annihilation_norm_lt": 1e-06,
+    "peak_cuda_allocated_mib_gt": 0,
+    "rankme_h_gt": 20.0
+  },
+  "max_slot_minutes": 15,
+  "objective": "Verify BioLM DPO v4 regression anchor + JEPA-DNA deterministic VICReg & 2-stage freeze (V2) on real Tesla T4 CUDA (peak_cuda_allocated_mib > 0, no CPU fallback).",
+  "required_free_vram_mib": 7800,
+  "schema": "hivemind.t4_micro_slot.prereg.v1",
+  "slot_id": "T4-20261226-micro-slot4-biolm",
+  "t4_free_vram_floor_mib": 4300,
+  "t4_job": "biolm",
+  "tracking_issue": "https://github.com/xaviercallens/HiveMind/issues/1298",
+  "window_utc": [
+    7,
+    16
+  ]
+}

@@ -185,6 +185,41 @@ def test_guard_stops_below_the_floor_and_after_the_deadline(monkeypatch: pytest.
         late.check()
 
 
+RECEIPT = ROOT / "artifacts/experiments/E_DOGFOOD_PARITY_2026-12-27.json"
+PROTOCOL = ROOT / "docs/DOGFOOD_PARITY_PROTOCOL_2026-12-27.md"
+
+
+def test_build_receipt_seals_the_parts_and_leaves_out_every_text(tmp_path: Path) -> None:
+    prompt = {**{k: 0 for k in parity.PUBLIC_FIELDS}, "task_id": "x", "attempt": 1, "stored_text": "private stored", "user": "private prompt",
+              "stored_done_reason": "stop"}
+    texts = {"prompts": json.dumps(prompt) + "\n", "rows": json.dumps(_row("A1", "x:a1", "private answer")) + "\n", "meta": '{"note": "n"}'}
+    for name in ("summary", "params_main", "params_fix", "failures", "protocol", "system"):
+        texts[name] = "{}"
+    paths = {name: tmp_path / name for name in texts}
+    for name, text in texts.items():
+        paths[name].write_text(text)
+    out = tmp_path / "out.json"
+    argv = ["receipt", "--out", str(out), "--gpu-summary", str(paths["summary"]), "--system-file", str(paths["system"])]
+    for name in ("prompts", "rows", "meta", "protocol", "params_main", "params_fix", "failures"):
+        argv += [f"--{name.replace('_', '-')}", str(paths[name])]
+    assert parity.main(argv) == 0
+    receipt = json.loads(out.read_text())
+    assert receipt["receipt_sha256"] == parity.seal(receipt) and receipt["note"] == "n"
+    assert "private" not in json.dumps({k: v for k, v in receipt.items() if k != "inputs_sha256"})
+
+
+def test_the_published_receipt_is_sealed_and_says_what_the_page_says() -> None:
+    receipt = json.loads(RECEIPT.read_text())
+    assert receipt["receipt_sha256"] == parity.seal(receipt)
+    assert receipt["inputs_sha256"]["protocol"] == parity.hashlib.sha256(PROTOCOL.read_bytes()).hexdigest()
+    gpu = receipt["gpu"]
+    equal = {k: (v["equal"], v["n"]) for k, v in gpu.items() if isinstance(v, dict) and "equal" in v}
+    assert equal["control_A1_A2"] == equal["B_vs_C_fix"] == equal["A1_vs_D_hivemind"] == (10, 10)
+    assert equal["A1_vs_B"] == (0, 10) and equal["A_ctx4096_vs_B"] == (3, 3)
+    assert all(run["min_free_vram_mib"] >= parity.VRAM_FLOOR_MIB for run in receipt["gpu_runs"])
+    assert receipt["receipt_sha256"] in (ROOT / "docs/DOGFOOD_PARITY_RESULTS_2026-12-27.md").read_text()
+
+
 # --- the real stack ----------------------------------------------------------------------------------------------------
 
 

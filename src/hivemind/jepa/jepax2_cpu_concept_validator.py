@@ -600,6 +600,29 @@ def run_v4_intact_guarded_cbf_reachy_cpu(*, seed: int = 3072) -> dict[str, Any]:
     }
 
 
+_VOLATILE_RECEIPT_TOP_KEYS = frozenset({"receipt_sha256", "cpu_wall_seconds", "recorded_at_utc"})
+
+
+def compute_concept_validation_receipt_sha256(report: dict[str, Any]) -> str:
+    """Compute the deterministic SHA-256 seal of a CPU concept validation receipt (excluding wall timings)."""
+    v4 = report["v4_intact_guarded_cbf_reachy"]
+    v4_det = {
+        **v4,
+        "modes": {
+            mode_k: {k: val for k, val in mode_v.items() if k != "median_step_latency_ms"}
+            for mode_k, mode_v in v4["modes"].items()
+        },
+    }
+    det_payload = {
+        k: v
+        for k, v in report.items()
+        if k not in _VOLATILE_RECEIPT_TOP_KEYS
+    }
+    det_payload["v4_intact_guarded_cbf_reachy"] = v4_det
+    blob = json.dumps(det_payload, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("utf-8")
+    return hashlib.sha256(blob).hexdigest()
+
+
 def run_all_jepax2_cpu_concept_validations() -> dict[str, Any]:
     """Execute all 4 CPU concept validations and return a SHA-256 self-sealed receipt (`0 MiB` GPU)."""
     if len(JEPA_X_SPECIALIST_REGISTRY) != EXPECTED_SPECIALIST_COUNT:
@@ -625,16 +648,6 @@ def run_all_jepax2_cpu_concept_validations() -> dict[str, Any]:
         "v3_sgdm_vs_adamw_ema": v3,
         "v4_intact_guarded_cbf_reachy": v4,
     }
-    # Seal deterministic numerical outcomes (excluding wall-clock timings) for reproducible SHA-256 verification.
-    v4_det = {
-        **v4,
-        "modes": {
-            mode_k: {k: val for k, val in mode_v.items() if k != "median_step_latency_ms"}
-            for mode_k, mode_v in v4["modes"].items()
-        },
-    }
-    det_payload = {**report, "v4_intact_guarded_cbf_reachy": v4_det}
-    blob = json.dumps(det_payload, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("utf-8")
-    report["receipt_sha256"] = hashlib.sha256(blob).hexdigest()
+    report["receipt_sha256"] = compute_concept_validation_receipt_sha256(report)
     report["cpu_wall_seconds"] = wall_s
     return report

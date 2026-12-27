@@ -3,7 +3,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 import subprocess
 import sys
@@ -17,6 +16,7 @@ from hivemind.jepa.jepa_x_specialist_router import JEPA_X_SPECIALIST_REGISTRY
 from hivemind.jepa.jepax2_cpu_concept_validator import (
     CONCEPT_VALIDATOR_SCHEMA,
     EXPECTED_SPECIALIST_COUNT,
+    compute_concept_validation_receipt_sha256,
     compute_dead_dims_pct,
     compute_deterministic_vicreg_loss,
     compute_rankme_effective_rank,
@@ -126,25 +126,8 @@ def test_sealed_receipt_matches_deterministic_reexecution_and_cli(tmp_path: Path
     assert sealed["cuda_active"] is False
     assert sealed["specialist_registry_count"] == 11
 
-    # 1. Verify internal SHA-256 tamper integrity of the committed sealed receipt
-    sealed_v4 = sealed["v4_intact_guarded_cbf_reachy"]
-    sealed_v4_det = {
-        **sealed_v4,
-        "modes": {
-            mk: {k: v for k, v in mv.items() if k != "median_step_latency_ms"}
-            for mk, mv in sealed_v4["modes"].items()
-        },
-    }
-    sealed_payload = {
-        k: v
-        for k, v in sealed.items()
-        if k not in {"receipt_sha256", "cpu_wall_seconds", "recorded_at_utc"}
-    }
-    sealed_payload["v4_intact_guarded_cbf_reachy"] = sealed_v4_det
-    expected_sealed_sha = hashlib.sha256(
-        json.dumps(sealed_payload, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("utf-8")
-    ).hexdigest()
-    assert sealed["receipt_sha256"] == expected_sealed_sha
+    # 1. Verify internal SHA-256 tamper integrity via production sealer (single source of truth)
+    assert sealed["receipt_sha256"] == compute_concept_validation_receipt_sha256(sealed)
 
     # 2. Re-run full suite via Python API and CLI subprocess; verify bit-exact determinism on same CPU
     fresh = run_all_jepax2_cpu_concept_validations()
@@ -160,10 +143,10 @@ def test_sealed_receipt_matches_deterministic_reexecution_and_cli(tmp_path: Path
     assert cli_data["receipt_sha256"] == fresh["receipt_sha256"]
     assert "recorded_at_utc" in cli_data
 
-    # 3. Verify cross-CPU BLAS scientific parity on EVERY numeric field with explicit tolerances
+    # 3. Verify cross-CPU BLAS scientific parity on EVERY numeric field with per-field scaled tolerances
     _assert_receipt_numeric_parity(fresh, sealed)
 
-    # Verify the parity check itself accepts CI's exact float32 round-off and rejects a 0.1 RankMe perturbation
+    # Verify the parity check accepts CI's exact float32 round-off
     ci_variant = json.loads(json.dumps(sealed))
     ci_variant["v2_jepa_dna_2stage_freeze_ker_v0"]["arms"]["joint_from_step0"]["max_p0_annihilation_norm"] = 1.903e-10
     ci_variant["v2_jepa_dna_2stage_freeze_ker_v0"]["arms"]["two_stage_freeze_predictor_warmup"][
@@ -171,30 +154,95 @@ def test_sealed_receipt_matches_deterministic_reexecution_and_cli(tmp_path: Path
     ] = 9.511e-11
     _assert_receipt_numeric_parity(ci_variant, sealed)
 
-    perturbed = json.loads(json.dumps(sealed))
-    perturbed["v1_sadl_vs_sigreg"]["regimes"]["nominal_lr_1e3"]["post_norm_sigreg_only"]["mean_rankme_h"] += 0.1
-    with pytest.raises(AssertionError):
-        _assert_receipt_numeric_parity(perturbed, sealed)
+    # Verify the parity check REJECTS meaningful perturbations on every pillar (including all 6 review cases)
+    def _clone() -> dict:
+        return json.loads(json.dumps(sealed))
+
+    bad_cases = []
+    # V1 RankMe drift
+    c = _clone()
+    c["v1_sadl_vs_sigreg"]["regimes"]["nominal_lr_1e3"]["post_norm_sigreg_only"]["mean_rankme_h"] += 0.1
+    bad_cases.append(("v1_rankme", c))
+    # V1 mean_encoder_supply_k zeroed out
+    c = _clone()
+    for reg in c["v1_sadl_vs_sigreg"]["regimes"].values():
+        for arm in reg.values():
+            arm["mean_encoder_supply_k"] = 0.0
+    bad_cases.append(("v1_supply_k_zero", c))
+    # V1 pre_norm_sigreg_plus_sadl k inflated 3.4x (0.0074 -> 0.0254)
+    c = _clone()
+    c["v1_sadl_vs_sigreg"]["regimes"]["nominal_lr_1e3"]["pre_norm_sigreg_plus_sadl"]["mean_encoder_supply_k"] = 0.0254
+    bad_cases.append(("v1_supply_k_3p4x", c))
+    # V1 dead dims inflated (0.0 -> 1.9%)
+    c = _clone()
+    c["v1_sadl_vs_sigreg"]["regimes"]["nominal_lr_1e3"]["pre_norm_sigreg_plus_sadl"]["mean_dead_dims_h_pct"] = 1.9
+    bad_cases.append(("v1_dead_dims", c))
+    # V2 P0 leak (9.9e-7 > 1e-8)
+    c = _clone()
+    c["v2_jepa_dna_2stage_freeze_ker_v0"]["arms"]["joint_from_step0"]["max_p0_annihilation_norm"] = 9.9e-7
+    bad_cases.append(("v2_p0_leak", c))
+    # V2 frozen arm early drift non-zero (0.0 -> 9e-6)
+    c = _clone()
+    c["v2_jepa_dna_2stage_freeze_ker_v0"]["arms"]["two_stage_freeze_predictor_warmup"][
+        "mean_early_encoder_drift"
+    ] = 9e-6
+    bad_cases.append(("v2_frozen_drift", c))
+    # V3 std_val_ema_cosine zeroed out
+    c = _clone()
+    for arm in c["v3_sgdm_vs_adamw_ema"]["arms"].values():
+        arm["std_val_ema_cosine"] = 0.0
+    bad_cases.append(("v3_std_zero", c))
+    # V4 CBF margin shifted
+    c = _clone()
+    c["v4_intact_guarded_cbf_reachy"]["modes"]["intact_guarded_a_cbf"]["min_observed_cbf_margin"] -= 0.02
+    bad_cases.append(("v4_cbf_margin", c))
+
+    for label, bad_receipt in bad_cases:
+        with pytest.raises(AssertionError, match="."):
+            _assert_receipt_numeric_parity(bad_receipt, sealed)
+
+
+_V1_FIELD_TOLERANCES: dict[str, dict[str, float]] = {
+    "mean_encoder_supply_k": {"rel": 5e-2, "abs": 1e-5},
+    "mean_dead_dims_h_pct": {"abs": 1e-3},
+    "std_rankme_h": {"rel": 5e-2, "abs": 1e-4},
+    "mean_rankme_h": {"abs": 5e-2},
+    "mean_rankme_z": {"abs": 5e-2},
+}
+
+_V3_FIELD_TOLERANCES: dict[str, dict[str, float]] = {
+    "mean_ema_rankme": {"abs": 5e-2},
+    "mean_val_ema_cosine": {"abs": 5e-3},
+    "std_val_ema_cosine": {"rel": 5e-2, "abs": 1e-4},
+}
 
 
 def _assert_receipt_numeric_parity(actual: dict, expected: dict) -> None:
-    """Compare every numeric metric across V1-V4 with portable cross-CPU tolerances."""
+    """Compare every numeric metric across V1-V4 with per-field scaled cross-CPU tolerances."""
     for reg, arms in expected["v1_sadl_vs_sigreg"]["regimes"].items():
         for arm, metrics in arms.items():
             act_m = actual["v1_sadl_vs_sigreg"]["regimes"][reg][arm]
+            assert set(metrics.keys()) == set(_V1_FIELD_TOLERANCES.keys())
             for k, val in metrics.items():
-                assert act_m[k] == pytest.approx(val, abs=2e-2), f"V1 {reg}/{arm}/{k}: {act_m[k]} != {val}"
+                tol = _V1_FIELD_TOLERANCES[k]
+                assert act_m[k] == pytest.approx(val, **tol), f"V1 {reg}/{arm}/{k}: {act_m[k]} != {val}"
     for arm, metrics in expected["v2_jepa_dna_2stage_freeze_ker_v0"]["arms"].items():
         act_m = actual["v2_jepa_dna_2stage_freeze_ker_v0"]["arms"][arm]
-        assert act_m["max_p0_annihilation_norm"] < 1e-6
-        assert act_m["mean_early_encoder_drift"] == pytest.approx(metrics["mean_early_encoder_drift"], abs=1e-5)
+        assert act_m["max_p0_annihilation_norm"] < 1e-8, f"V2 {arm} P0 leak: {act_m['max_p0_annihilation_norm']}"
+        exp_drift = metrics["mean_early_encoder_drift"]
+        if exp_drift == 0.0:
+            assert act_m["mean_early_encoder_drift"] == 0.0, f"V2 {arm} frozen drift != 0.0"
+        else:
+            assert act_m["mean_early_encoder_drift"] == pytest.approx(exp_drift, rel=5e-2, abs=1e-6)
         assert act_m["mean_final_ema_cosine"] == pytest.approx(metrics["mean_final_ema_cosine"], abs=5e-3)
-        assert act_m["std_final_ema_cosine"] == pytest.approx(metrics["std_final_ema_cosine"], abs=5e-3)
+        assert act_m["std_final_ema_cosine"] == pytest.approx(metrics["std_final_ema_cosine"], rel=5e-2, abs=1e-4)
         assert act_m["mean_rankme_h"] == pytest.approx(metrics["mean_rankme_h"], abs=5e-2)
     for arm, metrics in expected["v3_sgdm_vs_adamw_ema"]["arms"].items():
         act_m = actual["v3_sgdm_vs_adamw_ema"]["arms"][arm]
+        assert set(metrics.keys()) == set(_V3_FIELD_TOLERANCES.keys())
         for k, val in metrics.items():
-            assert act_m[k] == pytest.approx(val, abs=2e-2), f"V3 {arm}/{k}: {act_m[k]} != {val}"
+            tol = _V3_FIELD_TOLERANCES[k]
+            assert act_m[k] == pytest.approx(val, **tol), f"V3 {arm}/{k}: {act_m[k]} != {val}"
     for mode, metrics in expected["v4_intact_guarded_cbf_reachy"]["modes"].items():
         act_m = actual["v4_intact_guarded_cbf_reachy"]["modes"][mode]
         assert act_m["safe_episodes"] == metrics["safe_episodes"]

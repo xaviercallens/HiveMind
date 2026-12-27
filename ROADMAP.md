@@ -29,6 +29,41 @@ Corrected figures are in [`docs/roadmap/JEPA_X_MULTI_DOMAIN_ROADMAP_2026.md` §0
 
 ---
 
+## 🔁 Looped Models Audit & E7b (`HiveMind #66`) — Part I / Part II (`arXiv:2610.23036`, `arXiv:2610.06833`, pre-registered 2026-12-20, **not run**)
+
+Pre-registration: [`docs/E7B_LOOPED_BACKBONE_TERMINAL_KV_PREREGISTRATION.md`](docs/E7B_LOOPED_BACKBONE_TERMINAL_KV_PREREGISTRATION.md), SHA-256 `3fb541fe98214693734c1a28a64d957c698199c5d353a91350ada281d26f0359` at the time of writing; later changes are dated amendments at the end of that file. Lean 4 formalization: `HiveMindSpec.Season36_LoopedFixedPointAndOrthoInjMath` (Theorems 169–175, zero `sorry`).
+
+**Honest audit (aligned vs unverified):**
+- *Aligned with Part I & II (to reproduce at our scale)*: Huginn sandwich (`Prelude → Core × T → Coda`, ~75% fewer resident MoE parameters at matched FLOPs, single-run MoE ablations) and ~3× smaller decode KV cache (`12 → 4` banks at `R=5`) **only with a learned entropy-regularized depth prior + `OrthoInj`** (fixed-depth training breaks terminal KV sharing; GSM8K drops `50.6% → 21.2%` at 1.6B). Input injection helps code (`HumanEval+ +5.49`, `MBPP+ +4.23`) but hurts math (`MATH500 -3.60`, `GSM8K -2.51`), so it must stay toggleable per domain in GWAYA.
+- *Unverified / downgraded*: distilled prefill `1.79×` (loses `1.0–4.5` pts, costs 25% teacher pretraining tokens), rollout-state RL gradients `2×` (scoring+backward only vs full BPTT; unverified in `GWAYA #20`, and E15 showed RFT on vanilla non-looped `Qwen2.5-Coder-1.5B` was inconclusive `+0.8 pt`, `p = 0.85`), and `95%` token stability by loop 8 (must be measured on real activations).
+- *Codebase reality*: [`LoopedExpertBackbone`](src/hivemind/core/btm_upcycle.py) currently runs without a KV cache and `evaluate_terminal_kv_sharing` is a penultimate-vs-terminal cosine proxy.
+
+| Phase | Content | Gate / dependency | State |
+|---|---|---|---|
+| **E7b-0** | Real full-cache & terminal-KV cached decoding + `OrthoInj` in `LoopedExpertBackbone` | G0 unit test (exact match vs uncached, real KV allocation ratio `<= 4/12 + 0.05`) | open (when loop resumes) |
+| **E7b-1** | 3 arms (`learned prior + OrthoInj`, `fixed depth`, `Untied-4`) × 3 seeds on T4 Spot / RTX 2070 + real-activation residual & latency curves | Owner "go"; G1–G5 (`>= 2.5×` real KV VRAM cut, `>= 4,300 MiB` free T4 VRAM) | pre-registered, not run |
+| **Downstream (`GWAYA #20`, `runux-ai-runtime #14`, `JEPA-X⁴`)** | Looped serving KV, PolarQuant 3-bit + terminal KV, or coupling with JEPA-X³ good views (`E17`) | Strictly gated on `E7b = MET` (and `E17 = MET` for `JEPA-X⁴`); separate pre-registration | blocked / deferred |
+
+---
+
+## 🧭 JEPA-X³ plan: good views and a shared latent space (proposed 2026-12-19, pre-registered, **not run**)
+
+Source: Balestriero & LeCun, arXiv:2610.39302 (read through the abstract and secondary analyses). Pre-registration: [`docs/E_JEPAX3_GOOD_VIEWS_PREREGISTRATION.md`](docs/E_JEPAX3_GOOD_VIEWS_PREREGISTRATION.md), SHA-256 `883e848282498967db6d73157b978fdc318f652fce4e052c4e0286c0f8fef25a` at the time of writing; later changes are amendments at the end of that file.
+
+Honest framing: the paper proves alignment for good views under idealized assumptions and shows it on text/image. It says nothing about code quality or Pass@8. The Quantum "lag" (51.41) includes 15 file-presence points, and the Security 81.80 is Pass@8 6/8 on n = 8, so neither is evidence of a representation gap. JEPA-X³ is therefore a hypothesis to test, not a result.
+
+| Phase | Content | Needs | State |
+|---|---|---|---|
+| X3-0 | Real Qiskit/Stim/QuTiP checks replace the 15 file-presence points; re-baseline, N >= 48 | CPU | open |
+| X3-1 | Oracle-verified views, weighted positive graph, spectral-gap check (delta >= 0.05) | CPU | open |
+| X3-2 (E17) | 3 arms (good views, bad views, surface-matched) x 3 seeds, <= 125M encoder, gates G0 to G4 | owner "go", T4 Spot <= 3 h | pre-registered, not run |
+| X3-3 | Pass@8 with the 2-turn loop, one specialist | only if E17 is MET | needs its own pre-registration |
+| X3-4 | INT8 router replacing the :8096 embedder; orthogonal Q among specialists (routing and critique, not weight fusion) | only after X3-3 | needs its own pre-registration |
+
+JEPA-X³ is a representation, critic and router core coupled to the existing generators; it does not generate code by itself. SecLM joins only once a deduplicated N >= 48 patch benchmark exists. A NOT_MET is published like a MET.
+
+---
+
 ## 🧭 0. Operating Model (from 2026-10-23): Scientific Lead & Engineering Coordinator
 
 | Role | Who | Owns | Does not own |

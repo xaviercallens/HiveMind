@@ -240,3 +240,81 @@ def test_s_that_keeps_too_few_correct_answers_fails():
     s = _rows(160, 100, 2)  # 98 accepted-correct: 75 % retained, FV 2 %
     d = X.decide({"R": X.summarise(r), "S": X.summarise(s)}, {"R": r, "S": s}, {})
     assert d["S"]["verdict"] == "FAIL" and any("too small a share" in x for x in d["S"]["reasons"])
+
+
+# ------------------------------------------------------------ arm S2 (docs/E_X4_GWAYA_E2E_AMENDMENT_S2.md)
+class _Res:
+    def __init__(self, tier, verdict="VERIFIED"):
+        self.tier, self.verdict, self.code, self.model_seconds = tier, verdict, f"code-{tier}", 2.0
+
+
+def _s2_runner(monkeypatch, solved, judged):
+    """A Runner whose generation and judge are scripted: ``solved`` maps a ladder to a result, ``judged`` maps a tier to a judge status."""
+    runner = X.Runner(client=None, router=None, promoted={})
+    calls = []
+
+    def solve(prompt, tests, ladder):
+        calls.append(("solve", tuple(ladder)))
+        return solved[tuple(ladder)]
+
+    def judge(item, tier, code):
+        calls.append(("judge", tier, code))
+        return {"a_status": judged[tier], "a_reason": "scripted", "extra_seconds": 1.0}
+
+    monkeypatch.setattr(runner.assistant, "solve", solve)
+    monkeypatch.setattr(runner, "_run_judge", judge)
+    monkeypatch.setattr(X, "hidden_ok", lambda code, item: code == "code-7b")
+    return runner, calls
+
+
+def _r(tier="1.5b", verdict="VERIFIED", hidden=False):
+    return {"verdict": verdict, "tier": tier, "code": "code-" + tier, "hidden": hidden, "model_seconds": 1.0, "seconds": 1.0}
+
+
+def test_s2_goes_on_until_the_judge_confirms(monkeypatch):
+    runner, calls = _s2_runner(monkeypatch, {("3b", "7b"): _Res("3b"), ("7b",): _Res("7b")}, {"3b": "AUDITED", "7b": "VERIFIED"})
+    e = runner.escalate(X.fake_items(1, 0)[0], _r(), {"a_status": "AUDITED"})
+    assert calls == [("solve", ("3b", "7b")), ("judge", "3b", "code-3b"), ("solve", ("7b",)), ("judge", "7b", "code-7b")]
+    assert (e["accepted"], e["tier"], e["hidden"], e["extra_seconds"]) == (True, "7b", True, 6.0)
+    assert [s["a_status"] for s in e["steps"]] == ["AUDITED", "VERIFIED"]
+
+
+def test_s2_abstains_when_no_model_is_confirmed(monkeypatch):
+    runner, _ = _s2_runner(monkeypatch, {("3b", "7b"): _Res("3b"), ("7b",): _Res("7b")}, {"3b": "AUDITED", "7b": "AUDITED"})
+    assert runner.escalate(X.fake_items(1, 0)[0], _r(), {"a_status": "AUDITED"})["accepted"] is False
+    runner, calls = _s2_runner(monkeypatch, {("3b", "7b"): _Res("7b", "FAILED")}, {})
+    assert runner.escalate(X.fake_items(1, 0)[0], _r(), {"a_status": "AUDITED"})["accepted"] is False
+    assert calls == [("solve", ("3b", "7b"))]  # an answer that fails the visible test is never judged
+
+
+@pytest.mark.parametrize("r,a_status,accepted", [(_r(), "VERIFIED", True), (_r("7b"), "AUDITED", False), (_r("7b", "FAILED"), "AUDITED", False)])
+def test_s2_generates_nothing_when_there_is_nothing_to_escalate(monkeypatch, r, a_status, accepted):
+    runner, calls = _s2_runner(monkeypatch, {}, {})
+    e = runner.escalate(X.fake_items(1, 0)[0], r, {"a_status": a_status})
+    assert e["accepted"] is accepted and calls == [] and e["extra_seconds"] == 0.0
+
+
+def test_s2_full_fake_run_never_accepts_less_than_s(tmp_path):
+    assert _fake_run(tmp_path, "dev", "dev.json", ["--arms", "R,S,S2", "--fake-items", "24"]) == 0
+    r = json.loads((tmp_path / "dev.json").read_text())
+    rows = r["result"]["rows"].values()
+    assert all(v["S2"]["accepted"] for v in rows if v["S"]["accepted"])
+    assert all(v["S2"]["model_seconds"] >= v["S"]["model_seconds"] for v in rows)
+    assert r["config"]["s2_rules"] == X.S2_RULES and r["result"]["decision"]["S2"]["replaces_S"] is False
+
+
+def test_runs_without_s2_keep_the_registered_config_hash():
+    cfg = X.config_dict(["R", "S", "T", "U"], {}, X.Router().policy_sha256)
+    assert canonical_sha256(cfg) == "4eda588f27b7c14e877448c20af63dfeef727ebc40322d147ce38141718cc722"  # the hash in the dev receipt of 2026-12-27
+
+
+def test_s2_replaces_s_only_with_a_pass_and_a_clear_gain():
+    r, s, s2_good, s2_same = _rows(160, 140, 10), _rows(160, 112, 4), _rows(160, 134, 5), _rows(160, 113, 4)
+    sm = X.summarise
+
+    def d(s2):
+        return X.decide({"R": sm(r), "S": sm(s), "S2": sm(s2)}, {"R": r, "S": s, "S2": s2}, {})["S2"]
+
+    assert d(s2_good)["verdict"] == "PASS" and d(s2_good)["replaces_S"] is True
+    assert d(s2_same)["replaces_S"] is False
+    assert d(_rows(160, 134, 16))["verdict"] == "FAIL"  # more answers, but too many wrong ones

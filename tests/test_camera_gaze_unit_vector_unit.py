@@ -61,11 +61,12 @@ def test_camera_gaze_combined_angles():
 
 def test_camera_gaze_unit_length():
     """Result vector has unit length for several poses."""
-    q = np.zeros(9, dtype=np.float64)
-    q[5] = math.pi / 3
-    vec = camera_gaze_unit_vector(q)
-    norm = np.linalg.norm(vec)
-    assert pytest.approx(norm, 1e-9) == 1.0
+    for pitch, yaw in [(0.0, math.pi / 3), (math.pi / 6, -math.pi / 4), (-0.4, 2.0), (1.2, 3.0)]:
+        q = np.zeros(9, dtype=np.float64)
+        q[4] = pitch
+        q[5] = yaw
+        norm = np.linalg.norm(camera_gaze_unit_vector(q))
+        assert pytest.approx(norm, 1e-9) == 1.0
 
 
 def test_camera_gaze_unused_indices():
@@ -80,8 +81,8 @@ def test_camera_gaze_unused_indices():
     q[2] = 3.0   # head z
     q[3] = 4.0   # roll
     q[6] = 5.0   # body yaw
-    q[7] = 6.0   # antenna left
-    q[8] = 7.0   # antenna right
+    q[7] = 6.0   # right antenna
+    q[8] = 7.0   # left antenna
 
     vec2 = camera_gaze_unit_vector(q)
 

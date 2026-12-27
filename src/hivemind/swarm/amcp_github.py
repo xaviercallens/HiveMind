@@ -30,7 +30,7 @@ Fetch = Callable[[str], list[dict[str, Any]]]
 
 
 def clean_title(value: Any) -> str:
-    text = _CTRL.sub(" ", str(value or "")).strip()
+    text = _CTRL.sub(" ", str(value)).strip() if value is not None else ""
     return text[:200]
 
 

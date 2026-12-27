@@ -1,0 +1,25 @@
+{
+  "amcp_handoff": {
+    "producer_publish_cmd": "agora-share publish --from claude-code-t4 --kind result --summary \"T4 Slot 6 egm_quantum_w25 independent EGM receipt\" <receipt.json>",
+    "verifier_v2": "agy"
+  },
+  "ash_v100_pr55_cuda_preflight_required": true,
+  "config_sha256": "4ead37b3b5a0df5987457c5a3dd9a144037f11cfc5e61e575f3d62f965a606c0",
+  "gates": {
+    "min_free_vram_mib_observed_ge": 4300,
+    "ollama_answered_every_stage": true,
+    "producer_not_equal_verifier": true
+  },
+  "max_slot_minutes": 15,
+  "objective": "Run independent Elephant-Goldfish Model (EGM) verification (Producer != Verifier, qwen2.5-coder:7b via Ollama on Tesla T4) via ASH t4_pr_watcher allow-listed egm_quantum_w25 job.",
+  "required_free_vram_mib": 7800,
+  "schema": "hivemind.t4_micro_slot.prereg.v1",
+  "slot_id": "T4-20261226-micro-slot6-egm-quantum-w25",
+  "t4_free_vram_floor_mib": 4300,
+  "t4_job": "egm_quantum_w25",
+  "tracking_issue": "https://github.com/xaviercallens/HiveMind/issues/1298",
+  "window_utc": [
+    7,
+    16
+  ]
+}

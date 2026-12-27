@@ -1,0 +1,34 @@
+{
+  "budget": {
+    "allowed_window_utc": "07:00-16:00 UTC",
+    "estimated_spot_cost_usd": 0.048,
+    "max_wall_minutes": 15,
+    "max_wall_seconds": 900
+  },
+  "config_sha256": "5d75c0ccd279adc2d74533eaec5839dbaf7668ae909691560fbda05e17a4232b",
+  "goal_id": "G1",
+  "guardrails": {
+    "forbid_silent_cpu_fallback_ll42e": true,
+    "min_free_vram_mib": 4300,
+    "producer": "claude-t4-ash",
+    "protected_dir_forbidden": "/opt/hivemind/t4",
+    "require_cuda_active": true,
+    "verifier": "agy-cpu-v2"
+  },
+  "hypothesis": {
+    "id": "GW_H1_H2_DROP_1P5B_DEV20",
+    "kill_criteria": [
+      "Any silent CPU fallback (cuda_active=false or peak_vram_mib=0).",
+      "Free T4 VRAM drops below 4,300 MiB.",
+      "Wall-clock exceeds 900 seconds."
+    ],
+    "statement": "Dropping 1.5b tier in GWAYA 3b->7b differential verifier saves >=10% GPU-s while keeping false-VERIFIED <= 7.5% on 20 disjoint dev items, paired with passing ASH t4-exec --job gwaya."
+  },
+  "recorded_at_utc": "2026-12-26T16:16:00Z",
+  "schema": "hivemind.t4_micro_slot_prereg.v1",
+  "slot_id": "T4_MICRO_SLOT1_GWAYA_2026_12_26",
+  "status": "queued_for_ash_t4_watcher",
+  "t4_gpu_used_mib_at_registration": 0,
+  "t4_job": "gwaya",
+  "tracking_issue": "xaviercallens/HiveMind#1298"
+}

@@ -120,8 +120,19 @@ class AmcpDeltaIngestor:
                 embed_backend="none",
             )
 
+        def _fmt_files(raw_files: Any) -> str:
+            if not isinstance(raw_files, list):
+                return ""
+            names: list[str] = []
+            for item in raw_files:
+                if isinstance(item, dict):
+                    names.append(str(item.get("name") or item.get("path") or item.get("uri") or ""))
+                else:
+                    names.append(str(item))
+            return ",".join(n for n in names if n)
+
         texts = [
-            f"[{kind}] sender={ev.get('sender_id', 'unknown')} | {summary} | files={','.join((ev.get('payload') or {}).get('files') or [])}"
+            f"[{kind}] sender={ev.get('sender_id', 'unknown')} | {summary} | files={_fmt_files((ev.get('payload') or {}).get('files'))}"
             for ev, kind, summary in to_index
         ]
         vectors, backend = self.gpu_bridge.embed_texts(texts, domain="general", allow_t4_gpu=allow_t4_gpu)

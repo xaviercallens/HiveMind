@@ -294,7 +294,11 @@ def test_amcp_delta_ingestor_filters_heartbeats_and_gcs_fetch(monkeypatch: pytes
             "event_id": "amcp-res1",
             "sender_id": "claude-code-hermes",
             "issued_at": 1798370700,
-            "payload": {"kind": "result", "summary": "T4 micro-slots 4-6 single model residency", "files": ["slot6.json"]},
+            "payload": {
+                "kind": "result",
+                "summary": "T4 micro-slots 4-6 single model residency",
+                "files": [{"name": "slot6.json", "sha256": "abc123"}, "README.md"],
+            },
         },
         {
             "event_id": "amcp-noise",

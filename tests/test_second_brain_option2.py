@@ -587,3 +587,42 @@ def test_fastapi_server_auth_rest_explorer_and_all_mcp_tools(tmp_path: Path) -> 
     assert client.post("/mcp", headers=hdr, json={"jsonrpc": "2.0", "id": 99, "method": "tools/call", "params": {"name": "no_such_tool", "arguments": {}}}).json()["error"]["code"] == -32000
     assert client.post("/mcp", headers=hdr, json={"jsonrpc": "2.0", "id": 100, "method": "unknown/method"}).json()["error"]["code"] == -32601
 
+
+def test_second_brain_client_cli_and_mcp_stdio(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    import io
+    import sys
+
+    from scripts import second_brain_client as cli
+
+    class FakeClient:
+        def __init__(self, *a: Any, **kw: Any) -> None:
+            pass
+
+        def __enter__(self) -> FakeClient:
+            return self
+
+        def __exit__(self, *a: Any) -> None:
+            return None
+
+        def get(self, url: str, *a: Any, **kw: Any) -> httpx.Response:
+            return httpx.Response(200, json={"status": "ok", "url": url}, request=httpx.Request("GET", url))
+
+        def post(self, url: str, *a: Any, **kw: Any) -> httpx.Response:
+            if url.endswith("/mcp"):
+                req_id = kw["json"]["id"]
+                return httpx.Response(200, json={"jsonrpc": "2.0", "id": req_id, "result": {"ok": True}}, request=httpx.Request("POST", url))
+            return httpx.Response(200, json={"hits": []}, request=httpx.Request("POST", url))
+
+    monkeypatch.setattr(httpx, "Client", FakeClient)
+    assert cli.main(["--url", "https://example.sslip.io", "health"]) == 0
+    assert cli.main(["--url", "https://example.sslip.io", "--token", "t", "t4-status"]) == 0
+    assert cli.main(["--url", "https://example.sslip.io", "--token", "t", "search", "Neo4j"]) == 0
+    assert cli.main(["--url", "https://example.sslip.io", "--token", "t", "as-of", "--entity", "JEPA"]) == 0
+    capsys.readouterr()
+
+    monkeypatch.setattr(sys, "stdin", io.StringIO('{"jsonrpc":"2.0","id":7,"method":"initialize"}\n\n{"jsonrpc":"2.0","method":"notify"}\n'))
+    assert cli.main(["--url", "https://example.sslip.io", "--token", "t", "mcp-stdio"]) == 0
+    out_line = capsys.readouterr().out.strip()
+    assert json.loads(out_line)["id"] == 7
+
+

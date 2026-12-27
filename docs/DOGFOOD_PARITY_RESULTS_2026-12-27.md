@@ -8,8 +8,8 @@ Tool: `scripts/hivemind_dogfood_parity.py`. File and line numbers below are thos
 
 ## In short
 
-- **The gateway and the shield do not change answers or token counts.** With the same body, 10 of 10 answers were identical with and without them, and
-  each request took 22 to 41 ms longer.
+- **The gateway and the shield do not change answers or token counts.** With the same body, 10 of 10 answers were identical with and without them. They
+  added at most 22 to 41 ms per request.
 - **The route through HiveMind does change answers, in 10 of 10 cases**, because Ollama's OpenAI endpoint ignores the context size we ask for. It used 4,096
   tokens, not 8,192. Two of the ten answers were cut, and a 6,285-token test prompt was cut to 2,050 tokens, with HTTP 200 and no warning.
 - **On `main`, thinking cannot be turned off through the gateway.** The setting is dropped without a word, and the consumer pays for the thinking. One-line fix:
@@ -62,7 +62,8 @@ The control came first: two direct runs with the same seed gave the same text fo
 - **Thinking on `main`**, three prompts: 2,616 completion tokens where 1,144 were needed, 104 s where 50 s were needed, 3.57 HMT where 2.84 were due.
 - **Token counts.** The gateway's counts equal Ollama's own in 24 of 25 requests, and every charge is price x count. The exception is a four-byte answer: Ollama
   counted 5 tokens, the gateway billed 4, because it never bills more tokens than bytes.
-- **Time added by gateway and shield:** 22 to 41 ms, median 28 ms, on requests of 3 to 69 s, all on one machine.
+- **Time added by gateway and shield:** at most 22 to 41 ms, median 28 ms, on requests of 3 to 69 s, all on one machine. This is the client's time minus the
+  model server's time, so it includes our test client's own set-up, about 7 ms (measured separately).
 - **The stored loop-1 answers were not reproduced:** 0 of 10, with the same prompts, seeds and settings and the same prompt token counts. A seed therefore repeats an
   answer only under equal conditions. We controlled those between our runs (model freshly loaded, same order of prompts) and did not search for the cause.
 
@@ -81,7 +82,7 @@ After every case, all entries of the ledger add up to the minted amount, no hold
 | an answer that takes 135 s | **504 after 120 s**; the model server works on to the end, its slot stays taken, and the retry gets 502 | nothing |
 | the model server answers 400 | 502 `upstream_failure` | nothing |
 | a 1.2 MB request | 502 `upstream_failure` (the shield's 413 is hidden) | nothing |
-| no heartbeat for 130 s | **404** `model_not_found` | nothing |
+| no heartbeat for 130 s (gateway clock moved forward) | **404** `model_not_found` | nothing |
 | the model is not loaded | 503 `model_loading`, `Retry-After: 60` | nothing |
 | two producers, one public name, two local models | answers alternate between the two; only `hivemind.local_model` tells | normal |
 
@@ -89,7 +90,8 @@ After every case, all entries of the ledger add up to the minted amount, no hold
 
 1. **The context size is lost and nobody is told.** The gateway forwards `options` (`gateway.py:404`) although Ollama's OpenAI endpoint ignores it, and the producer
    agent reads `/api/ps` but does not report the context length it contains (`hivemind_producer_agent.py:71`). So the gateway cannot refuse a request that
-   does not fit. It needs a design decision: producers report their context, the gateway checks it.
+   does not fit. The guide mentions the 4,096-token default in one line (`docs/HIVEMIND_OPENROUTER.md:431`), but its sample client configuration declares
+   8,192 (`:108`). It needs a design decision: producers report their context, the gateway checks it.
 2. **`reasoning_effort: "none"` is dropped** (`gateway.py:410` and `1785`). Fixed in PR #1316.
 3. **One public name can mean two models.** The catalogue maps `qwen35-core` to `qwen3:8b` (`catalog.py:83`), while the self-dogfooding page mounts `qwen3.5:9b` under the
    same name. The answer carries the producer's own label, and no digest.

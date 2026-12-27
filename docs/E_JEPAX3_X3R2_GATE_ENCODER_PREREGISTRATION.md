@@ -99,15 +99,15 @@ Differences are paired by class and averaged over the three seeds. The 95 % inte
 | INCONCLUSIVE | P and S hold, K fails |
 | NOT RUN | the data gate fails |
 
-The result is published whatever the verdict. The test split is opened once: a second call stops. A MET does not promote anything to the shipped models.
+The result is published whatever the verdict. The test split is opened once (section 7). A MET does not promote anything to the shipped models.
 
 ## 6. Order and cost
 
 1. Merge this file. 2. `prepare` (CPU). 3. `select`, then `train`, on the T4 in the day window (07:00–17:00 UTC), under the shared lease, with at least 4,300 MiB
 kept free. 4. `score` (CPU).
 
-The cost on the T4 has not been measured. The estimate is under 2 hours for the 12 trainings, on a machine that is already running. A finished training is never
-repeated; if the window closes, the remaining ones wait for the next day. Every step refuses to run if this file, the code or the data have changed since `prepare`.
+The cost on the T4 has not been measured: nobody knows yet how long one training takes. The first `select` run gives the figure, and the day windows are used as far as they
+go. A finished training is never repeated; if the window closes, the remaining ones wait for the next day. Every step refuses to run if this file, the code or the data have changed since `prepare`.
 
 ```bash
 python scripts/jepax3_x3r2_data.py --out DATA --earlier X3R1/views.jsonl
@@ -117,13 +117,25 @@ python scripts/jepax3_x3r2.py train   --out RUN --lease gpu_lease.py --until 202
 python scripts/jepax3_x3r2.py score   --out RUN
 ```
 
-## 7. Known limits
+## 7. The score step (owner's rules, 27 December 2026)
+
+1. `score` runs **once**, only after the 12 trainings are finished and `freeze.json` lists all of them. A partial freeze is refused.
+2. It opens the test split only if the SHA-256 of every weight file and the receipt hash of the freeze are unchanged. Before that, it loads the 12 weight files and runs the
+   simple methods on one validation block; if that fails, the test split stays closed.
+3. The test claim is a file created exclusively (`test_claim.json`). A second call stops with a message and scores nothing. If the first call fails after the claim, the claim
+   stays, `score_error.json` records the error, and nothing is re-run: the owner decides what that run is worth.
+4. The result is published whatever the verdict (MET, NOT_MET or INCONCLUSIVE): receipt, per-class scores, a results page. There is **no second draw and no tuning aimed at the
+   3-point bar**: no other seed, step count, configuration or data after seeing a test number.
+5. If the day window closes before the 12 trainings are finished, the test waits. A training stopped by the window or by the 40-minute lease limit saves its state every 500 steps
+   and resumes at the next call; a finished training is never repeated. The test is not opened on an incomplete freeze.
+
+## 8. Known limits
 
 - The designated pairs are chosen to defeat gate counting. A simple method that nobody has thought of could still do better than B1–B7.
 - Train and test circuits come from one generator with four kinds of core. Nothing is said about real programs or about more than 5 qubits.
 - Arms A and C differ from X3R-1 in input, loss, amount of data and size at the same time. Arm J separates the loss only.
 - The interval treats families as independent. Families of one core variant share a gallery, so it may be slightly too narrow.
 
-## 8. Amendments
+## 9. Amendments
 
 None.

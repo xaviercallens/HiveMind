@@ -202,7 +202,7 @@ def test_select_train_score(folder: Path) -> None:
     r = json.loads((folder / "result.json").read_text())
     assert r["verdict"] in ("MET", "NOT_MET", "INCONCLUSIVE") and r["A_minus_C"]["classes"] == 24 and r["A_minus_C"]["families"] == 6
     assert set(r["per_class"]["simple"]) == {*m.SIMPLE, "B3_nuisance_only"}
-    with pytest.raises(FileExistsError):  # once
+    with pytest.raises(m.Abort, match="already opened.*result.json"):  # once
         _step("score", folder)
 
 
@@ -243,3 +243,60 @@ def test_a_failed_data_gate_stops_the_trial(folder: Path) -> None:
 def test_a_gpu_step_needs_the_lease_and_a_time_limit(tmp_path: Path) -> None:
     with pytest.raises(SystemExit):
         m.main(["select", "--out", str(tmp_path)])
+
+
+# ------------------------------------------------------------------------------------------- the score step is run once, and only on a complete freeze
+def test_a_crash_after_the_claim_is_not_followed_by_a_second_try(folder: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _step("select", folder, 4)
+    _step("train", folder, 4)
+    real = m.decide
+    monkeypatch.setattr(m, "decide", lambda *_: (_ for _ in ()).throw(RuntimeError("boom")))
+    with pytest.raises(RuntimeError):
+        _step("score", folder)
+    assert json.loads((folder / "score_error.json").read_text())["error"] == "RuntimeError: boom" and not (folder / "result.json").exists()
+    monkeypatch.setattr(m, "decide", real)
+    with pytest.raises(m.Abort, match="no result.json"):
+        _step("score", folder)
+
+
+def test_a_failure_before_the_claim_leaves_the_test_unopened(folder: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _step("select", folder, 4)
+    _step("train", folder, 4)
+    monkeypatch.setattr(m, "simple_methods", lambda *_: (_ for _ in ()).throw(RuntimeError("preflight")))
+    with pytest.raises(RuntimeError):
+        _step("score", folder)
+    assert not (folder / "test_claim.json").exists() and not (folder / "score_error.json").exists()
+
+
+def test_a_partial_freeze_is_not_enough(folder: Path) -> None:
+    _step("select", folder, 4)
+    _step("train", folder, 4)
+    frozen = json.loads((folder / "freeze.json").read_text())
+    del frozen["runs"]["J3"]
+    (folder / "freeze.json").write_text(json.dumps(frozen))
+    with pytest.raises(m.Abort, match="freeze"):
+        _step("score", folder)
+    assert not (folder / "test_claim.json").exists()
+
+
+def test_the_lease_ceiling_ends_a_part_before_the_deadline_asked_for(folder: Path) -> None:
+    assert m.tr.LEASE_MAX_S - m.tr.LEASE_MARGIN_S < 2400  # on_gpu stops at the earlier of --until and this
+
+
+def test_a_stopped_run_resumes_to_the_same_weights(folder: Path) -> None:
+    train, val = m.load(folder, "train")[0], m.load(folder, "val")
+    codec, cfg, cpu = m.Codec.fit(train, train + val[0]), {"dim": 32, "layers": 1, "relabel": True}, torch.device("cpu")
+    whole, _ = m.train_one("A", 1, cfg, codec, train, cpu, 120, lambda: None, lambda s: None)
+    ck, calls = folder / "x.ck.pt", []
+
+    def stop_once() -> None:
+        calls.append(1)
+        if len(calls) == 2:  # at step 50
+            raise m.Abort("window closed")
+    with pytest.raises(m.Abort):
+        m.train_one("A", 1, cfg, codec, train, cpu, 120, stop_once, lambda s: None, ck)
+    assert ck.exists() and torch.load(ck, weights_only=True)["step"] == 50
+    resumed, _ = m.train_one("A", 1, cfg, codec, train, cpu, 120, lambda: None, lambda s: None, ck)
+    assert all(torch.allclose(x, y, atol=1e-6) for x, y in zip(whole.state_dict().values(), resumed.state_dict().values(), strict=True))
+    with pytest.raises(m.Abort, match="other settings"):
+        m.train_one("A", 2, cfg, codec, train, cpu, 120, lambda: None, lambda s: None, ck)

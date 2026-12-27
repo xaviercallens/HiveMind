@@ -36,6 +36,7 @@ CONFIGS = {  # selection grid, in order of size: a tie goes to the first
     "plain": {"dim": 256, "layers": 4, "relabel": False},
     "relabel": {"dim": 256, "layers": 4, "relabel": True},
     "relabel_large": {"dim": 384, "layers": 6, "relabel": True}}
+CHECK_EVERY = 500
 STEPS, FAMILIES, PER_FAMILY, LR, LR_J, TEMPERATURE, WARMUP, STREAM = 6000, 16, 16, 1e-3, 5e-4, 0.07, 200, 45
 MARGIN, SAME_WORLD_MIN = 0.03, 0.01  # owner, 27 December 2026: 3 points above the best simple method
 MIN_CLASSES, MIN_FAMILIES = 600, 90
@@ -290,7 +291,8 @@ def contrastive(za, zb, ca, cb):
     return (F.cross_entropy(logits.masked_fill(own, -1e4), y) + F.cross_entropy(logits.T.masked_fill(other, -1e4), y)) / 2
 
 
-def train_one(arm: str, seed: int, cfg: dict, codec: Codec, train: list[dict], device, steps: int, guard, log) -> tuple[object, dict]:
+def train_one(arm: str, seed: int, cfg: dict, codec: Codec, train: list[dict], device, steps: int, guard, log, ck: Path | None = None) -> tuple[object, dict]:
+    """Trains one encoder. With `ck`, the state is saved every CHECK_EVERY steps and when the guard stops the run; a later call resumes there."""
     import torch
     model = build(cfg, codec, seed).to(device)
     d, a = (torch.from_numpy(x).to(device) for x in codec.encode(train))
@@ -298,8 +300,24 @@ def train_one(arm: str, seed: int, cfg: dict, codec: Codec, train: list[dict], d
     cls = torch.from_numpy(batches.p.cls).to(device)
     opt = torch.optim.AdamW(model.parameters(), LR_J if arm == "J" else LR, weight_decay=0.01)
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1, (s + 1) / WARMUP) * 0.5 * (1 + math.cos(math.pi * min(1, s / steps))))
-    amp, start, last, bad = device.type == "cuda", time.time(), math.nan, 0
+    amp, last, bad, first, spent = device.type == "cuda", math.nan, 0, 0, 0.0
     scaler = torch.amp.GradScaler("cuda", enabled=amp)
+    meta = {"arm": arm, "seed": seed, "config": cfg, "steps": steps}
+
+    def save(step: int) -> None:
+        tmp = ck.with_suffix(".tmp")
+        torch.save({"meta": meta, "step": step, "spent": spent + time.time() - start, "model": model.state_dict(), "opt": opt.state_dict(),
+                    "sched": sched.state_dict(), "scaler": scaler.state_dict()}, tmp)
+        tmp.replace(ck)
+    if ck is not None and ck.exists():
+        state = torch.load(ck, map_location=device, weights_only=True)
+        if state["meta"] != meta:
+            raise Abort(f"{ck.name} was made for other settings")
+        for obj, key in ((model, "model"), (opt, "opt"), (sched, "sched"), (scaler, "scaler")):
+            obj.load_state_dict(state[key])
+        first, spent = state["step"], state["spent"]
+        log(f"[{arm}{seed}] resumed at step {first}")
+    start = time.time()
 
     def embed(rows, tables):
         x = d[torch.from_numpy(rows).to(device)]
@@ -308,9 +326,16 @@ def train_one(arm: str, seed: int, cfg: dict, codec: Codec, train: list[dict], d
         x = torch.cat([x[..., :1], q], -1)
         length = int((x[..., 0] > 0).sum(1).max())
         return model(x[:, :length], a[torch.from_numpy(rows).to(device)][:, :length])
-    for s in range(steps):
+    for s in range(first, steps):
         if s % 50 == 0:
-            guard()
+            try:
+                guard()
+            except Abort:
+                if ck is not None and s > first:
+                    save(s)
+                raise
+        if ck is not None and s % CHECK_EVERY == 0 and s > first:
+            save(s)
         ia, ib, ic, tables = batches(s)
         second = ic if arm == "C" else ib
         with torch.autocast("cuda", torch.float16, enabled=amp):
@@ -330,10 +355,10 @@ def train_one(arm: str, seed: int, cfg: dict, codec: Codec, train: list[dict], d
             last = float(loss.detach())
             bad += not math.isfinite(last)
         if s % 1000 == 999:
-            log(f"[{arm}{seed}] {s + 1}/{steps} loss {last:.4f} {time.time() - start:.0f} s")
+            log(f"[{arm}{seed}] {s + 1}/{steps} loss {last:.4f} {spent + time.time() - start:.0f} s")
     if bad:
         raise Abort(f"{arm}{seed}: non-finite loss")
-    return model, {"arm": arm, "seed": seed, "steps": steps, "last_loss": last, "wall_s": round(time.time() - start, 1)}
+    return model, {"arm": arm, "seed": seed, "steps": steps, "last_loss": last, "wall_s": round(spent + time.time() - start, 1)}
 
 
 def encode(model, codec: Codec, views: list[dict], device) -> np.ndarray:
@@ -462,7 +487,7 @@ def on_gpu(a, work) -> dict:
     device = torch.device(a.device)
     with tr.gpu_lease(a.lease, a.wait_s, torch.cuda.empty_cache) as holds:
         x32.cap_allocator(device)
-        guard = tr.Guard(device, holds, a.deadline)
+        guard = tr.Guard(device, holds, min(a.deadline, time.time() + tr.LEASE_MAX_S - tr.LEASE_MARGIN_S))  # the lease is never renewed
         out = work(device, guard)
         return out | {"gpu": torch.cuda.get_device_name(device), "min_free_mib": guard.min_free_mib}
 
@@ -476,8 +501,10 @@ def run(a, name: str, arm: str, seed: int, cfg: dict, codec: Codec, train: list[
         if tr.sha256_file(weights) != r["weights_sha256"] or r["config"] != cfg or r["steps"] != a.steps:
             raise Abort(f"{name}: weights or settings changed")
         return r
-    model, r = train_one(arm, seed, cfg, codec, train, device, a.steps, guard, lambda s: print(s, flush=True))
+    ck = a.out / f"{name}.ck.pt"
+    model, r = train_one(arm, seed, cfg, codec, train, device, a.steps, guard, lambda s: print(s, flush=True), ck)
     torch.save(model.state_dict(), weights)
+    ck.unlink(missing_ok=True)
     z = encode(model, codec, val[0][:2000], device)
     r |= {"config": cfg, "weights_sha256": tr.sha256_file(weights), "val_r1": mean(encoder_scores(model, codec, *val, device)), "rankme_val": x32.rankme(z)}
     x32.write_json(done, r)
@@ -519,22 +546,41 @@ def score(a) -> dict:
         raise Abort("the freeze is incomplete or was changed")
     if any(tr.sha256_file(a.out / f"{k}.pt") != r["weights_sha256"] for k, r in frozen["runs"].items()):
         raise Abort("a weight file changed after the freeze")
-    codec, data, _ = _codec(a)
-    with (a.out / "test_claim.json").open("x") as f:  # a second call stops here: the test split is scored once
-        json.dump({"freeze": frozen["receipt_sha256"], "claimed": tr.now()}, f)
-    views, pairs = load(a.out, "test")
-    ref, device = tr.surface_ref(data), torch.device("cpu")
-    simple = over_blocks(views, pairs, lambda block, _, p: simple_methods(block, p, ref))
-    cfg, arms, untrained = CONFIGS[frozen["chosen"]], defaultdict(dict), {}
-    for arm in ARMS:
-        for s in SEEDS:
-            model = build(cfg, codec, s)
-            untrained[s] = encoder_scores(model, codec, views, pairs, device) if s not in untrained else untrained[s]
-            model.load_state_dict(torch.load(a.out / f"{arm}{s}.pt", map_location="cpu", weights_only=True))
-            arms[arm][s] = encoder_scores(model, codec, views, pairs, device)
-    return write_once(a.out / "result.json", {
-        "step": "score", "bound": hashes, "freeze_sha256": frozen["receipt_sha256"], **decide(arms, simple),
-        "r1_untrained": {str(s): mean(x) for s, x in untrained.items()}, "per_class": {"arms": arms, "simple": simple}})
+    codec, data, val = _codec(a)
+    cfg, ref, device = CONFIGS[frozen["chosen"]], tr.surface_ref(data), torch.device("cpu")
+    # Before the test split is opened, everything that can fail is tried on one validation block: the 12 weight files load and give finite
+    # vectors, and the simple methods run. A failure here leaves the test unopened.
+    x = next(iter(blocks(val[0])))
+    block, sample = [val[0][i] for i in blocks(val[0])[x]], val[0][:64]
+    simple_methods(block, val[1][x], ref)
+    for key in frozen["runs"]:
+        model = build(cfg, codec, 1)
+        model.load_state_dict(torch.load(a.out / f"{key}.pt", map_location="cpu", weights_only=True))
+        if not np.isfinite(encode(model, codec, sample, device)).all():
+            raise Abort(f"{key}: non-finite vectors on validation")
+    claim = a.out / "test_claim.json"
+    try:
+        with claim.open("x") as f:  # exclusive creation: a second call stops here
+            json.dump({"freeze": frozen["receipt_sha256"], "claimed": tr.now()}, f)
+    except FileExistsError:
+        raise Abort("the test split was already opened for this run: " + ("see result.json" if (a.out / "result.json").exists()
+                    else "there is no result.json, so the owner decides; nothing is scored again")) from None
+    try:
+        views, pairs = load(a.out, "test")
+        simple = over_blocks(views, pairs, lambda block, _, p: simple_methods(block, p, ref))
+        arms, untrained = defaultdict(dict), {}
+        for arm in ARMS:
+            for s in SEEDS:
+                model = build(cfg, codec, s)
+                untrained[s] = encoder_scores(model, codec, views, pairs, device) if s not in untrained else untrained[s]
+                model.load_state_dict(torch.load(a.out / f"{arm}{s}.pt", map_location="cpu", weights_only=True))
+                arms[arm][s] = encoder_scores(model, codec, views, pairs, device)
+        return write_once(a.out / "result.json", {
+            "step": "score", "bound": hashes, "freeze_sha256": frozen["receipt_sha256"], **decide(arms, simple),
+            "r1_untrained": {str(s): mean(x) for s, x in untrained.items()}, "per_class": {"arms": arms, "simple": simple}})
+    except BaseException as error:  # the claim stays: the test is not run a second time, whatever happened
+        (a.out / "score_error.json").write_text(json.dumps({"error": f"{type(error).__name__}: {error}", "at": tr.now()}))
+        raise
 
 
 def main(argv: list[str] | None = None) -> int:

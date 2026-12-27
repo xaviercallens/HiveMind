@@ -45,7 +45,7 @@ is not read below the floor.
 - **It does not refute the "same world" idea.** The encoder is small (4 layers, 512 wide), trained for 1,500 steps on synthetic circuits of 2 to 5 qubits.
 
 On the easier protocol of X3-2, reported but not gating, R@1 is 0.161 for A', 0.095 for C' and 0.072 for the untrained encoder. That order is the one hoped for, but
-gate counting alone does better there, which is why this harder protocol was registered.
+counting gates without any training reached 0.68 on that protocol (validation split), which is why this harder one was registered.
 
 ## What follows
 

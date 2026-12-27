@@ -1,0 +1,4815 @@
+{
+ "schema": "hivemind.x4_gwaya.e2e_eval/1",
+ "mode": "t4-real",
+ "evidence": true,
+ "split": "dev",
+ "config": {
+  "arms": [
+   "R",
+   "S",
+   "T",
+   "U"
+  ],
+  "ladder": [
+   "1.5b",
+   "3b",
+   "7b"
+  ],
+  "ctx": 4096,
+  "num_predict": 512,
+  "max_rounds": 3,
+  "extra_draws": 3,
+  "extra_idx": 200,
+  "layer_sha256": "a92145968a826cbec1e38638bc387d2c8bca4a01f79cb16df6b23a1f71c5fcd6",
+  "split_seed": 20261222,
+  "dev_fraction": 0.3333333333333333,
+  "boot_seed": 20261223,
+  "boot_resamples": 10000,
+  "rules": {
+   "S_false_verified_max": 0.075,
+   "S_false_verified_kill_wilson_lo": 0.075,
+   "S_min_verified": 100,
+   "S_retained_lo_min": 0.8,
+   "S_fv_must_drop_vs_R": true,
+   "T_routing_acc_min": 0.8,
+   "T_overroute_code_max": 0.05,
+   "T_acc_delta_lo_min": -0.01,
+   "U_acc_delta_lo_min": 0.0,
+   "U_fv_max_increase": 0.0
+  },
+  "router_policy_sha256": "5afeb32ee47e1400868c1967c35d0a69e34643a113dd004338fc72b25a03a90f",
+  "promoted_adapters": {}
+ },
+ "config_sha256": "4eda588f27b7c14e877448c20af63dfeef727ebc40322d147ce38141718cc722",
+ "ids_sha256": "73f2adf36a6cc12ce44e1d5518702ee87030d168945d7a332f65749cf573e091",
+ "n_ids": 81,
+ "frontier_fallback": false,
+ "interlock_mode": "STAGE0_SAFE_INTERLOCK",
+ "commit": "9bdd684d570b86a45f3eff8ac52ffdce53c31b6d",
+ "dirty": false,
+ "started_utc": "2026-12-27T13:10:49.962755+00:00",
+ "train_twin_keys": [
+  "mbpp-216",
+  "mbpp-217"
+ ],
+ "free_vram_before_mib": 14909,
+ "result": {
+  "split": "dev",
+  "n_items": 81,
+  "code": {
+   "R": {
+    "n": 81,
+    "accepted": 74,
+    "accepted_correct": 66,
+    "accepted_correct_rate": 0.8148,
+    "accepted_correct_wilson95": [
+     0.7167,
+     0.8844
+    ],
+    "false_verified": 8,
+    "false_verified_rate": 0.1081,
+    "false_verified_wilson95": [
+     0.0558,
+     0.1991
+    ],
+    "abstain_rate": 0.0864,
+    "model_seconds": 642.83,
+    "latency_s_median": 6.909
+   },
+   "S": {
+    "n": 81,
+    "accepted": 56,
+    "accepted_correct": 52,
+    "accepted_correct_rate": 0.642,
+    "accepted_correct_wilson95": [
+     0.5333,
+     0.7378
+    ],
+    "false_verified": 4,
+    "false_verified_rate": 0.0714,
+    "false_verified_wilson95": [
+     0.0281,
+     0.1698
+    ],
+    "abstain_rate": 0.3086,
+    "model_seconds": 792.76,
+    "latency_s_median": 8.06
+   },
+   "T": {
+    "n": 81,
+    "accepted": 56,
+    "accepted_correct": 52,
+    "accepted_correct_rate": 0.642,
+    "accepted_correct_wilson95": [
+     0.5333,
+     0.7378
+    ],
+    "false_verified": 4,
+    "false_verified_rate": 0.0714,
+    "false_verified_wilson95": [
+     0.0281,
+     0.1698
+    ],
+    "abstain_rate": 0.3086,
+    "model_seconds": 792.76,
+    "latency_s_median": 8.06
+   },
+   "U": {
+    "n": 81,
+    "accepted": 56,
+    "accepted_correct": 52,
+    "accepted_correct_rate": 0.642,
+    "accepted_correct_wilson95": [
+     0.5333,
+     0.7378
+    ],
+    "false_verified": 4,
+    "false_verified_rate": 0.0714,
+    "false_verified_wilson95": [
+     0.0281,
+     0.1698
+    ],
+    "abstain_rate": 0.3086,
+    "model_seconds": 792.76,
+    "latency_s_median": 8.06
+   }
+  },
+  "domains": {},
+  "routing": {
+   "n_domain": 0,
+   "accuracy": null,
+   "n_code": 81,
+   "overroute_code": 0.0
+  },
+  "decision": {
+   "S": {
+    "verdict": "INCONCLUSIVE",
+    "reasons": [
+     "only 56 VERIFIED < 100"
+    ],
+    "acc_delta_vs_R": {
+     "delta": -0.1728,
+     "ci95": [
+      -0.2593,
+      -0.0988
+     ]
+    },
+    "accepted_correct_retained_vs_R": {
+     "ratio": 0.7879,
+     "ci95": [
+      0.6866,
+      0.8806
+     ]
+    },
+    "fv_delta_vs_R": {
+     "delta": -0.0367,
+     "ci95": [
+      -0.0931,
+      0.0081
+     ]
+    }
+   },
+   "T": {
+    "verdict": "INCONCLUSIVE",
+    "reasons": [
+     "routing accuracy not decidable: 0 domain items < 20"
+    ],
+    "acc_delta_vs_S": {
+     "delta": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ]
+    }
+   },
+   "U": {
+    "verdict": "NOT_RUN",
+    "reasons": [
+     "no promoted adapter was used: U equals T; the base component ships"
+    ]
+   }
+  },
+  "rows": {
+   "mbpp-121": {
+    "R": {
+     "accepted": true,
+     "correct": false,
+     "false_verified": true,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.289,
+     "seconds": 24.913
+    },
+    "S": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "AUDITED",
+     "tier": "1.5b",
+     "model_seconds": 5.432,
+     "seconds": 29.056,
+     "a_status": "AUDITED",
+     "a_reason": "no second accepted candidate"
+    },
+    "T": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "AUDITED",
+     "tier": "1.5b",
+     "model_seconds": 5.432,
+     "seconds": 29.056,
+     "a_status": "AUDITED",
+     "a_reason": "no second accepted candidate",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1205,
+      "margin": 0.0018,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "AUDITED",
+     "tier": "1.5b",
+     "model_seconds": 5.432,
+     "seconds": 29.056,
+     "a_status": "AUDITED",
+     "a_reason": "no second accepted candidate",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1205,
+      "margin": 0.0018,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-13": {
+    "R": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "FAILED",
+     "tier": "7b",
+     "model_seconds": 40.141,
+     "seconds": 97.622
+    },
+    "S": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "FAILED",
+     "tier": "7b",
+     "model_seconds": 40.141,
+     "seconds": 97.622,
+     "a_status": "AUDITED",
+     "a_reason": "not accepted by R"
+    },
+    "T": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "FAILED",
+     "tier": "7b",
+     "model_seconds": 40.141,
+     "seconds": 97.622,
+     "a_status": "AUDITED",
+     "a_reason": "not accepted by R",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1175,
+      "margin": 0.0057,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "FAILED",
+     "tier": "7b",
+     "model_seconds": 40.141,
+     "seconds": 97.622,
+     "a_status": "AUDITED",
+     "a_reason": "not accepted by R",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1175,
+      "margin": 0.0057,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-149": {
+    "R": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.548,
+     "seconds": 6.909
+    },
+    "S": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 5.198,
+     "seconds": 10.56,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree"
+    },
+    "T": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 5.198,
+     "seconds": 10.56,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1199,
+      "margin": 0.0196,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 5.198,
+     "seconds": 10.56,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1199,
+      "margin": 0.0196,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-15": {
+    "R": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 0.926,
+     "seconds": 1.091
+    },
+    "S": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "AUDITED",
+     "tier": "1.5b",
+     "model_seconds": 2.307,
+     "seconds": 2.472,
+     "a_status": "AUDITED",
+     "a_reason": "no second accepted candidate"
+    },
+    "T": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "AUDITED",
+     "tier": "1.5b",
+     "model_seconds": 2.307,
+     "seconds": 2.472,
+     "a_status": "AUDITED",
+     "a_reason": "no second accepted candidate",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1321,
+      "margin": 0.0208,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "AUDITED",
+     "tier": "1.5b",
+     "model_seconds": 2.307,
+     "seconds": 2.472,
+     "a_status": "AUDITED",
+     "a_reason": "no second accepted candidate",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1321,
+      "margin": 0.0208,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-150": {
+    "R": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 0.433,
+     "seconds": 0.524
+    },
+    "S": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "AUDITED",
+     "tier": "1.5b",
+     "model_seconds": 3.357,
+     "seconds": 3.449,
+     "a_status": "AUDITED",
+     "a_reason": "disagree:output"
+    },
+    "T": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "AUDITED",
+     "tier": "1.5b",
+     "model_seconds": 3.357,
+     "seconds": 3.449,
+     "a_status": "AUDITED",
+     "a_reason": "disagree:output",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1287,
+      "margin": 0.0022,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "AUDITED",
+     "tier": "1.5b",
+     "model_seconds": 3.357,
+     "seconds": 3.449,
+     "a_status": "AUDITED",
+     "a_reason": "disagree:output",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1287,
+      "margin": 0.0022,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-156": {
+    "R": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "7b",
+     "model_seconds": 13.207,
+     "seconds": 34.068
+    },
+    "S": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "7b",
+     "model_seconds": 16.202,
+     "seconds": 37.064,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree"
+    },
+    "T": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "7b",
+     "model_seconds": 16.202,
+     "seconds": 37.064,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1206,
+      "margin": 0.0102,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "7b",
+     "model_seconds": 16.202,
+     "seconds": 37.064,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1206,
+      "margin": 0.0102,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-174": {
+    "R": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 0.81,
+     "seconds": 24.154
+    },
+    "S": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.938,
+     "seconds": 25.282,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree"
+    },
+    "T": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.938,
+     "seconds": 25.282,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1171,
+      "margin": 0.0026,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.938,
+     "seconds": 25.282,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1171,
+      "margin": 0.0026,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-176": {
+    "R": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 0.53,
+     "seconds": 0.615
+    },
+    "S": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 0.795,
+     "seconds": 0.88,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree"
+    },
+    "T": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 0.795,
+     "seconds": 0.88,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1189,
+      "margin": 0.0024,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 0.795,
+     "seconds": 0.88,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1189,
+      "margin": 0.0024,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-179": {
+    "R": {
+     "accepted": true,
+     "correct": false,
+     "false_verified": true,
+     "verdict": "VERIFIED",
+     "tier": "3b",
+     "model_seconds": 9.54,
+     "seconds": 16.593
+    },
+    "S": {
+     "accepted": true,
+     "correct": false,
+     "false_verified": true,
+     "verdict": "VERIFIED",
+     "tier": "3b",
+     "model_seconds": 12.058,
+     "seconds": 19.11,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree"
+    },
+    "T": {
+     "accepted": true,
+     "correct": false,
+     "false_verified": true,
+     "verdict": "VERIFIED",
+     "tier": "3b",
+     "model_seconds": 12.058,
+     "seconds": 19.11,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.174,
+      "margin": 0.0644,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": true,
+     "correct": false,
+     "false_verified": true,
+     "verdict": "VERIFIED",
+     "tier": "3b",
+     "model_seconds": 12.058,
+     "seconds": 19.11,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.174,
+      "margin": 0.0644,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-184": {
+    "R": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 0.623,
+     "seconds": 6.575
+    },
+    "S": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.045,
+     "seconds": 6.997,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree"
+    },
+    "T": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.045,
+     "seconds": 6.997,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1359,
+      "margin": 0.0182,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.045,
+     "seconds": 6.997,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1359,
+      "margin": 0.0182,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-186": {
+    "R": {
+     "accepted": true,
+     "correct": false,
+     "false_verified": true,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 0.848,
+     "seconds": 0.963
+    },
+    "S": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "AUDITED",
+     "tier": "1.5b",
+     "model_seconds": 1.243,
+     "seconds": 1.357,
+     "a_status": "AUDITED",
+     "a_reason": "disagree:output"
+    },
+    "T": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "AUDITED",
+     "tier": "1.5b",
+     "model_seconds": 1.243,
+     "seconds": 1.357,
+     "a_status": "AUDITED",
+     "a_reason": "disagree:output",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1318,
+      "margin": 0.0207,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "AUDITED",
+     "tier": "1.5b",
+     "model_seconds": 1.243,
+     "seconds": 1.357,
+     "a_status": "AUDITED",
+     "a_reason": "disagree:output",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1318,
+      "margin": 0.0207,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-196": {
+    "R": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 0.479,
+     "seconds": 0.589
+    },
+    "S": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 0.977,
+     "seconds": 1.087,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree"
+    },
+    "T": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 0.977,
+     "seconds": 1.087,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1416,
+      "margin": 0.0156,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 0.977,
+     "seconds": 1.087,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1416,
+      "margin": 0.0156,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-200": {
+    "R": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 0.658,
+     "seconds": 0.783
+    },
+    "S": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.247,
+     "seconds": 1.372,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree"
+    },
+    "T": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.247,
+     "seconds": 1.372,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1254,
+      "margin": 0.0027,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.247,
+     "seconds": 1.372,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1254,
+      "margin": 0.0027,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-204": {
+    "R": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 0.184,
+     "seconds": 0.296
+    },
+    "S": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 0.338,
+     "seconds": 0.45,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree"
+    },
+    "T": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 0.338,
+     "seconds": 0.45,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1148,
+      "margin": 0.0054,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 0.338,
+     "seconds": 0.45,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1148,
+      "margin": 0.0054,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-208": {
+    "R": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 0.55,
+     "seconds": 0.668
+    },
+    "S": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.491,
+     "seconds": 1.609,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree"
+    },
+    "T": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.491,
+     "seconds": 1.609,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1479,
+      "margin": 0.0221,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.491,
+     "seconds": 1.609,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1479,
+      "margin": 0.0221,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-209": {
+    "R": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "FAILED",
+     "tier": "7b",
+     "model_seconds": 23.839,
+     "seconds": 39.307
+    },
+    "S": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "FAILED",
+     "tier": "7b",
+     "model_seconds": 23.839,
+     "seconds": 39.307,
+     "a_status": "AUDITED",
+     "a_reason": "not accepted by R"
+    },
+    "T": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "FAILED",
+     "tier": "7b",
+     "model_seconds": 23.839,
+     "seconds": 39.307,
+     "a_status": "AUDITED",
+     "a_reason": "not accepted by R",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1381,
+      "margin": 0.0348,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "FAILED",
+     "tier": "7b",
+     "model_seconds": 23.839,
+     "seconds": 39.307,
+     "a_status": "AUDITED",
+     "a_reason": "not accepted by R",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1381,
+      "margin": 0.0348,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-21": {
+    "R": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "7b",
+     "model_seconds": 13.369,
+     "seconds": 35.237
+    },
+    "S": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "7b",
+     "model_seconds": 14.544,
+     "seconds": 36.412,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree"
+    },
+    "T": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "7b",
+     "model_seconds": 14.544,
+     "seconds": 36.412,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1283,
+      "margin": 0.009,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "7b",
+     "model_seconds": 14.544,
+     "seconds": 36.412,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1283,
+      "margin": 0.009,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-210": {
+    "R": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 2.09,
+     "seconds": 8.726
+    },
+    "S": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 2.838,
+     "seconds": 9.475,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree"
+    },
+    "T": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 2.838,
+     "seconds": 9.475,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1376,
+      "margin": 0.03,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 2.838,
+     "seconds": 9.475,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1376,
+      "margin": 0.03,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-212": {
+    "R": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 0.436,
+     "seconds": 0.579
+    },
+    "S": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.044,
+     "seconds": 1.187,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree"
+    },
+    "T": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.044,
+     "seconds": 1.187,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1823,
+      "margin": 0.0651,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.044,
+     "seconds": 1.187,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1823,
+      "margin": 0.0651,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-213": {
+    "R": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "7b",
+     "model_seconds": 16.143,
+     "seconds": 31.591
+    },
+    "S": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "7b",
+     "model_seconds": 19.927,
+     "seconds": 35.375,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree"
+    },
+    "T": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "7b",
+     "model_seconds": 19.927,
+     "seconds": 35.375,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.125,
+      "margin": 0.018,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "7b",
+     "model_seconds": 19.927,
+     "seconds": 35.375,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.125,
+      "margin": 0.018,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-217": {
+    "R": {
+     "accepted": true,
+     "correct": false,
+     "false_verified": true,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 0.567,
+     "seconds": 6.413
+    },
+    "S": {
+     "accepted": true,
+     "correct": false,
+     "false_verified": true,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.538,
+     "seconds": 7.384,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree"
+    },
+    "T": {
+     "accepted": true,
+     "correct": false,
+     "false_verified": true,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.538,
+     "seconds": 7.384,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1188,
+      "margin": 0.0083,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": true,
+     "correct": false,
+     "false_verified": true,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.538,
+     "seconds": 7.384,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1188,
+      "margin": 0.0083,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-219": {
+    "R": {
+     "accepted": true,
+     "correct": false,
+     "false_verified": true,
+     "verdict": "VERIFIED",
+     "tier": "3b",
+     "model_seconds": 7.765,
+     "seconds": 15.491
+    },
+    "S": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "AUDITED",
+     "tier": "3b",
+     "model_seconds": 12.875,
+     "seconds": 20.6,
+     "a_status": "AUDITED",
+     "a_reason": "no second accepted candidate"
+    },
+    "T": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "AUDITED",
+     "tier": "3b",
+     "model_seconds": 12.875,
+     "seconds": 20.6,
+     "a_status": "AUDITED",
+     "a_reason": "no second accepted candidate",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1207,
+      "margin": 0.0112,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "AUDITED",
+     "tier": "3b",
+     "model_seconds": 12.875,
+     "seconds": 20.6,
+     "a_status": "AUDITED",
+     "a_reason": "no second accepted candidate",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1207,
+      "margin": 0.0112,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-22": {
+    "R": {
+     "accepted": true,
+     "correct": false,
+     "false_verified": true,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 0.596,
+     "seconds": 7.19
+    },
+    "S": {
+     "accepted": true,
+     "correct": false,
+     "false_verified": true,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.022,
+     "seconds": 7.616,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree"
+    },
+    "T": {
+     "accepted": true,
+     "correct": false,
+     "false_verified": true,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.022,
+     "seconds": 7.616,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.118,
+      "margin": 0.0015,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": true,
+     "correct": false,
+     "false_verified": true,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.022,
+     "seconds": 7.616,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.118,
+      "margin": 0.0015,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-220": {
+    "R": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.959,
+     "seconds": 2.225
+    },
+    "S": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "AUDITED",
+     "tier": "1.5b",
+     "model_seconds": 5.567,
+     "seconds": 5.834,
+     "a_status": "AUDITED",
+     "a_reason": "no second accepted candidate"
+    },
+    "T": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "AUDITED",
+     "tier": "1.5b",
+     "model_seconds": 5.567,
+     "seconds": 5.834,
+     "a_status": "AUDITED",
+     "a_reason": "no second accepted candidate",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1206,
+      "margin": 0.0082,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "AUDITED",
+     "tier": "1.5b",
+     "model_seconds": 5.567,
+     "seconds": 5.834,
+     "a_status": "AUDITED",
+     "a_reason": "no second accepted candidate",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1206,
+      "margin": 0.0082,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-225": {
+    "R": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.43,
+     "seconds": 1.541
+    },
+    "S": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "AUDITED",
+     "tier": "1.5b",
+     "model_seconds": 3.479,
+     "seconds": 3.59,
+     "a_status": "AUDITED",
+     "a_reason": "disagree:one_raises"
+    },
+    "T": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "AUDITED",
+     "tier": "1.5b",
+     "model_seconds": 3.479,
+     "seconds": 3.59,
+     "a_status": "AUDITED",
+     "a_reason": "disagree:one_raises",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1156,
+      "margin": 0.0125,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "AUDITED",
+     "tier": "1.5b",
+     "model_seconds": 3.479,
+     "seconds": 3.59,
+     "a_status": "AUDITED",
+     "a_reason": "disagree:one_raises",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1156,
+      "margin": 0.0125,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-23": {
+    "R": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.189,
+     "seconds": 1.33
+    },
+    "S": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 2.672,
+     "seconds": 2.813,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree"
+    },
+    "T": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 2.672,
+     "seconds": 2.813,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1132,
+      "margin": 0.0039,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 2.672,
+     "seconds": 2.813,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1132,
+      "margin": 0.0039,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-236": {
+    "R": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "FAILED",
+     "tier": "7b",
+     "model_seconds": 29.115,
+     "seconds": 45.5
+    },
+    "S": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "FAILED",
+     "tier": "7b",
+     "model_seconds": 29.115,
+     "seconds": 45.5,
+     "a_status": "AUDITED",
+     "a_reason": "not accepted by R"
+    },
+    "T": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "FAILED",
+     "tier": "7b",
+     "model_seconds": 29.115,
+     "seconds": 45.5,
+     "a_status": "AUDITED",
+     "a_reason": "not accepted by R",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1177,
+      "margin": 0.0157,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "FAILED",
+     "tier": "7b",
+     "model_seconds": 29.115,
+     "seconds": 45.5,
+     "a_status": "AUDITED",
+     "a_reason": "not accepted by R",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1177,
+      "margin": 0.0157,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-241": {
+    "R": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.486,
+     "seconds": 7.126
+    },
+    "S": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "AUDITED",
+     "tier": "1.5b",
+     "model_seconds": 4.689,
+     "seconds": 10.329,
+     "a_status": "AUDITED",
+     "a_reason": "no second accepted candidate"
+    },
+    "T": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "AUDITED",
+     "tier": "1.5b",
+     "model_seconds": 4.689,
+     "seconds": 10.329,
+     "a_status": "AUDITED",
+     "a_reason": "no second accepted candidate",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1179,
+      "margin": 0.0169,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "AUDITED",
+     "tier": "1.5b",
+     "model_seconds": 4.689,
+     "seconds": 10.329,
+     "a_status": "AUDITED",
+     "a_reason": "no second accepted candidate",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1179,
+      "margin": 0.0169,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-243": {
+    "R": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "7b",
+     "model_seconds": 40.032,
+     "seconds": 107.957
+    },
+    "S": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "AUDITED",
+     "tier": "7b",
+     "model_seconds": 43.585,
+     "seconds": 111.51,
+     "a_status": "AUDITED",
+     "a_reason": "disagree:output"
+    },
+    "T": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "AUDITED",
+     "tier": "7b",
+     "model_seconds": 43.585,
+     "seconds": 111.51,
+     "a_status": "AUDITED",
+     "a_reason": "disagree:output",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1163,
+      "margin": 0.008,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "AUDITED",
+     "tier": "7b",
+     "model_seconds": 43.585,
+     "seconds": 111.51,
+     "a_status": "AUDITED",
+     "a_reason": "disagree:output",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1163,
+      "margin": 0.008,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-25": {
+    "R": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.316,
+     "seconds": 25.856
+    },
+    "S": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 3.117,
+     "seconds": 27.657,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree"
+    },
+    "T": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 3.117,
+     "seconds": 27.657,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1181,
+      "margin": 0.0147,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 3.117,
+     "seconds": 27.657,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1181,
+      "margin": 0.0147,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-254": {
+    "R": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "7b",
+     "model_seconds": 11.004,
+     "seconds": 34.362
+    },
+    "S": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "7b",
+     "model_seconds": 12.353,
+     "seconds": 35.712,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree"
+    },
+    "T": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "7b",
+     "model_seconds": 12.353,
+     "seconds": 35.712,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1277,
+      "margin": 0.0184,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "7b",
+     "model_seconds": 12.353,
+     "seconds": 35.712,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1277,
+      "margin": 0.0184,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-258": {
+    "R": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 0.617,
+     "seconds": 6.574
+    },
+    "S": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.49,
+     "seconds": 7.448,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree"
+    },
+    "T": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.49,
+     "seconds": 7.448,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1331,
+      "margin": 0.0005,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.49,
+     "seconds": 7.448,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1331,
+      "margin": 0.0005,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-27": {
+    "R": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "7b",
+     "model_seconds": 9.507,
+     "seconds": 23.478
+    },
+    "S": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "7b",
+     "model_seconds": 12.654,
+     "seconds": 26.625,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree"
+    },
+    "T": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "7b",
+     "model_seconds": 12.654,
+     "seconds": 26.625,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1308,
+      "margin": 0.0191,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "7b",
+     "model_seconds": 12.654,
+     "seconds": 26.625,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1308,
+      "margin": 0.0191,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-28": {
+    "R": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 0.827,
+     "seconds": 6.604
+    },
+    "S": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 2.132,
+     "seconds": 7.908,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree"
+    },
+    "T": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 2.132,
+     "seconds": 7.908,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1093,
+      "margin": 0.0026,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 2.132,
+     "seconds": 7.908,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1093,
+      "margin": 0.0026,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-289": {
+    "R": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "7b",
+     "model_seconds": 22.469,
+     "seconds": 36.761
+    },
+    "S": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "7b",
+     "model_seconds": 35.678,
+     "seconds": 49.97,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree"
+    },
+    "T": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "7b",
+     "model_seconds": 35.678,
+     "seconds": 49.97,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1177,
+      "margin": 0.0035,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "7b",
+     "model_seconds": 35.678,
+     "seconds": 49.97,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1177,
+      "margin": 0.0035,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-29": {
+    "R": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.485,
+     "seconds": 7.971
+    },
+    "S": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 2.866,
+     "seconds": 9.352,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree"
+    },
+    "T": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 2.866,
+     "seconds": 9.352,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1279,
+      "margin": 0.0107,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 2.866,
+     "seconds": 9.352,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1279,
+      "margin": 0.0107,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-298": {
+    "R": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "3b",
+     "model_seconds": 8.958,
+     "seconds": 16.614
+    },
+    "S": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "3b",
+     "model_seconds": 12.655,
+     "seconds": 20.311,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree"
+    },
+    "T": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "3b",
+     "model_seconds": 12.655,
+     "seconds": 20.311,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1116,
+      "margin": 0.0015,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "3b",
+     "model_seconds": 12.655,
+     "seconds": 20.311,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1116,
+      "margin": 0.0015,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-316": {
+    "R": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.261,
+     "seconds": 7.745
+    },
+    "S": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 2.333,
+     "seconds": 8.817,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree"
+    },
+    "T": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 2.333,
+     "seconds": 8.817,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1295,
+      "margin": 0.0025,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 2.333,
+     "seconds": 8.817,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1295,
+      "margin": 0.0025,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-317": {
+    "R": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "3b",
+     "model_seconds": 8.966,
+     "seconds": 16.524
+    },
+    "S": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "3b",
+     "model_seconds": 10.918,
+     "seconds": 18.476,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree"
+    },
+    "T": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "3b",
+     "model_seconds": 10.918,
+     "seconds": 18.476,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1182,
+      "margin": 0.0165,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "3b",
+     "model_seconds": 10.918,
+     "seconds": 18.476,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1182,
+      "margin": 0.0165,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-323": {
+    "R": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "FAILED",
+     "tier": "7b",
+     "model_seconds": 60.88,
+     "seconds": 82.723
+    },
+    "S": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "FAILED",
+     "tier": "7b",
+     "model_seconds": 60.88,
+     "seconds": 82.723,
+     "a_status": "AUDITED",
+     "a_reason": "not accepted by R"
+    },
+    "T": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "FAILED",
+     "tier": "7b",
+     "model_seconds": 60.88,
+     "seconds": 82.723,
+     "a_status": "AUDITED",
+     "a_reason": "not accepted by R",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1212,
+      "margin": 0.0093,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "FAILED",
+     "tier": "7b",
+     "model_seconds": 60.88,
+     "seconds": 82.723,
+     "a_status": "AUDITED",
+     "a_reason": "not accepted by R",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1212,
+      "margin": 0.0093,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-324": {
+    "R": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "FAILED",
+     "tier": "7b",
+     "model_seconds": 44.612,
+     "seconds": 65.695
+    },
+    "S": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "FAILED",
+     "tier": "7b",
+     "model_seconds": 44.612,
+     "seconds": 65.695,
+     "a_status": "AUDITED",
+     "a_reason": "not accepted by R"
+    },
+    "T": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "FAILED",
+     "tier": "7b",
+     "model_seconds": 44.612,
+     "seconds": 65.695,
+     "a_status": "AUDITED",
+     "a_reason": "not accepted by R",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1255,
+      "margin": 0.0085,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "FAILED",
+     "tier": "7b",
+     "model_seconds": 44.612,
+     "seconds": 65.695,
+     "a_status": "AUDITED",
+     "a_reason": "not accepted by R",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1255,
+      "margin": 0.0085,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-325": {
+    "R": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.532,
+     "seconds": 7.221
+    },
+    "S": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 4.837,
+     "seconds": 10.525,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree"
+    },
+    "T": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 4.837,
+     "seconds": 10.525,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1447,
+      "margin": 0.038,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 4.837,
+     "seconds": 10.525,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1447,
+      "margin": 0.038,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-328": {
+    "R": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "FAILED",
+     "tier": "7b",
+     "model_seconds": 37.177,
+     "seconds": 53.326
+    },
+    "S": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "FAILED",
+     "tier": "7b",
+     "model_seconds": 37.177,
+     "seconds": 53.326,
+     "a_status": "AUDITED",
+     "a_reason": "not accepted by R"
+    },
+    "T": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "FAILED",
+     "tier": "7b",
+     "model_seconds": 37.177,
+     "seconds": 53.326,
+     "a_status": "AUDITED",
+     "a_reason": "not accepted by R",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1391,
+      "margin": 0.0252,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "FAILED",
+     "tier": "7b",
+     "model_seconds": 37.177,
+     "seconds": 53.326,
+     "a_status": "AUDITED",
+     "a_reason": "not accepted by R",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1391,
+      "margin": 0.0252,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-334": {
+    "R": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 0.801,
+     "seconds": 6.482
+    },
+    "S": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.426,
+     "seconds": 7.107,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree"
+    },
+    "T": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.426,
+     "seconds": 7.107,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1154,
+      "margin": 0.0019,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.426,
+     "seconds": 7.107,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1154,
+      "margin": 0.0019,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-335": {
+    "R": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 0.424,
+     "seconds": 0.526
+    },
+    "S": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.546,
+     "seconds": 1.648,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree"
+    },
+    "T": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.546,
+     "seconds": 1.648,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1581,
+      "margin": 0.0513,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.546,
+     "seconds": 1.648,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1581,
+      "margin": 0.0513,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-336": {
+    "R": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 0.788,
+     "seconds": 0.945
+    },
+    "S": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.559,
+     "seconds": 1.717,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree"
+    },
+    "T": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.559,
+     "seconds": 1.717,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1296,
+      "margin": 0.0157,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.559,
+     "seconds": 1.717,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1296,
+      "margin": 0.0157,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-338": {
+    "R": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 0.63,
+     "seconds": 0.765
+    },
+    "S": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.189,
+     "seconds": 1.324,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree"
+    },
+    "T": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.189,
+     "seconds": 1.324,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1264,
+      "margin": 0.0119,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.189,
+     "seconds": 1.324,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1264,
+      "margin": 0.0119,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-344": {
+    "R": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 2.523,
+     "seconds": 2.886
+    },
+    "S": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 2.988,
+     "seconds": 3.351,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree"
+    },
+    "T": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 2.988,
+     "seconds": 3.351,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1209,
+      "margin": 0.0142,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 2.988,
+     "seconds": 3.351,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1209,
+      "margin": 0.0142,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-345": {
+    "R": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.008,
+     "seconds": 1.115
+    },
+    "S": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 2.098,
+     "seconds": 2.205,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree"
+    },
+    "T": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 2.098,
+     "seconds": 2.205,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1221,
+      "margin": 0.0054,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 2.098,
+     "seconds": 2.205,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1221,
+      "margin": 0.0054,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-347": {
+    "R": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "7b",
+     "model_seconds": 18.119,
+     "seconds": 32.602
+    },
+    "S": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "AUDITED",
+     "tier": "7b",
+     "model_seconds": 21.555,
+     "seconds": 36.037,
+     "a_status": "AUDITED",
+     "a_reason": "disagree:output"
+    },
+    "T": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "AUDITED",
+     "tier": "7b",
+     "model_seconds": 21.555,
+     "seconds": 36.037,
+     "a_status": "AUDITED",
+     "a_reason": "disagree:output",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1194,
+      "margin": 0.0044,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "AUDITED",
+     "tier": "7b",
+     "model_seconds": 21.555,
+     "seconds": 36.037,
+     "a_status": "AUDITED",
+     "a_reason": "disagree:output",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1194,
+      "margin": 0.0044,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-357": {
+    "R": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.165,
+     "seconds": 7.326
+    },
+    "S": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "AUDITED",
+     "tier": "1.5b",
+     "model_seconds": 2.069,
+     "seconds": 8.229,
+     "a_status": "AUDITED",
+     "a_reason": "disagree:output"
+    },
+    "T": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "AUDITED",
+     "tier": "1.5b",
+     "model_seconds": 2.069,
+     "seconds": 8.229,
+     "a_status": "AUDITED",
+     "a_reason": "disagree:output",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1361,
+      "margin": 0.0131,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "AUDITED",
+     "tier": "1.5b",
+     "model_seconds": 2.069,
+     "seconds": 8.229,
+     "a_status": "AUDITED",
+     "a_reason": "disagree:output",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1361,
+      "margin": 0.0131,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-359": {
+    "R": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.071,
+     "seconds": 1.19
+    },
+    "S": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 2.196,
+     "seconds": 2.315,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree"
+    },
+    "T": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 2.196,
+     "seconds": 2.315,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1112,
+      "margin": 0.0005,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 2.196,
+     "seconds": 2.315,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1112,
+      "margin": 0.0005,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-360": {
+    "R": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "3b",
+     "model_seconds": 3.457,
+     "seconds": 10.269
+    },
+    "S": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "3b",
+     "model_seconds": 5.374,
+     "seconds": 12.187,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree"
+    },
+    "T": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "3b",
+     "model_seconds": 5.374,
+     "seconds": 12.187,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1465,
+      "margin": 0.0304,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "3b",
+     "model_seconds": 5.374,
+     "seconds": 12.187,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1465,
+      "margin": 0.0304,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-362": {
+    "R": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 0.992,
+     "seconds": 6.725
+    },
+    "S": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 2.334,
+     "seconds": 8.068,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree"
+    },
+    "T": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 2.334,
+     "seconds": 8.068,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.129,
+      "margin": 0.0111,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 2.334,
+     "seconds": 8.068,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.129,
+      "margin": 0.0111,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-367": {
+    "R": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "FAILED",
+     "tier": "7b",
+     "model_seconds": 61.559,
+     "seconds": 74.598
+    },
+    "S": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "FAILED",
+     "tier": "7b",
+     "model_seconds": 61.559,
+     "seconds": 74.598,
+     "a_status": "AUDITED",
+     "a_reason": "not accepted by R"
+    },
+    "T": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "FAILED",
+     "tier": "7b",
+     "model_seconds": 61.559,
+     "seconds": 74.598,
+     "a_status": "AUDITED",
+     "a_reason": "not accepted by R",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1222,
+      "margin": 0.0079,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "FAILED",
+     "tier": "7b",
+     "model_seconds": 61.559,
+     "seconds": 74.598,
+     "a_status": "AUDITED",
+     "a_reason": "not accepted by R",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1222,
+      "margin": 0.0079,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-377": {
+    "R": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 0.474,
+     "seconds": 5.932
+    },
+    "S": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 0.633,
+     "seconds": 6.091,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree"
+    },
+    "T": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 0.633,
+     "seconds": 6.091,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1238,
+      "margin": 0.0147,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 0.633,
+     "seconds": 6.091,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1238,
+      "margin": 0.0147,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-378": {
+    "R": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "3b",
+     "model_seconds": 3.905,
+     "seconds": 10.685
+    },
+    "S": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "3b",
+     "model_seconds": 4.784,
+     "seconds": 11.564,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree"
+    },
+    "T": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "3b",
+     "model_seconds": 4.784,
+     "seconds": 11.564,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1164,
+      "margin": 0.0007,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "3b",
+     "model_seconds": 4.784,
+     "seconds": 11.564,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1164,
+      "margin": 0.0007,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-381": {
+    "R": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 0.652,
+     "seconds": 6.772
+    },
+    "S": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.107,
+     "seconds": 7.226,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree"
+    },
+    "T": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.107,
+     "seconds": 7.226,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1259,
+      "margin": 0.0036,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.107,
+     "seconds": 7.226,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1259,
+      "margin": 0.0036,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-382": {
+    "R": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 0.745,
+     "seconds": 0.948
+    },
+    "S": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "AUDITED",
+     "tier": "1.5b",
+     "model_seconds": 3.214,
+     "seconds": 3.416,
+     "a_status": "AUDITED",
+     "a_reason": "disagree:output"
+    },
+    "T": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "AUDITED",
+     "tier": "1.5b",
+     "model_seconds": 3.214,
+     "seconds": 3.416,
+     "a_status": "AUDITED",
+     "a_reason": "disagree:output",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1193,
+      "margin": 0.0062,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "AUDITED",
+     "tier": "1.5b",
+     "model_seconds": 3.214,
+     "seconds": 3.416,
+     "a_status": "AUDITED",
+     "a_reason": "disagree:output",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1193,
+      "margin": 0.0062,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-383": {
+    "R": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "7b",
+     "model_seconds": 23.342,
+     "seconds": 37.546
+    },
+    "S": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "7b",
+     "model_seconds": 27.839,
+     "seconds": 42.044,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree"
+    },
+    "T": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "7b",
+     "model_seconds": 27.839,
+     "seconds": 42.044,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1403,
+      "margin": 0.0364,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "7b",
+     "model_seconds": 27.839,
+     "seconds": 42.044,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1403,
+      "margin": 0.0364,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-40": {
+    "R": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 0.968,
+     "seconds": 7.435
+    },
+    "S": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.7,
+     "seconds": 8.167,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree"
+    },
+    "T": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.7,
+     "seconds": 8.167,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1182,
+      "margin": 0.0045,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.7,
+     "seconds": 8.167,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1182,
+      "margin": 0.0045,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-402": {
+    "R": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 6.679,
+     "seconds": 6.976
+    },
+    "S": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "AUDITED",
+     "tier": "1.5b",
+     "model_seconds": 7.763,
+     "seconds": 8.06,
+     "a_status": "AUDITED",
+     "a_reason": "disagree:one_raises"
+    },
+    "T": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "AUDITED",
+     "tier": "1.5b",
+     "model_seconds": 7.763,
+     "seconds": 8.06,
+     "a_status": "AUDITED",
+     "a_reason": "disagree:one_raises",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1102,
+      "margin": 0.0044,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "AUDITED",
+     "tier": "1.5b",
+     "model_seconds": 7.763,
+     "seconds": 8.06,
+     "a_status": "AUDITED",
+     "a_reason": "disagree:one_raises",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1102,
+      "margin": 0.0044,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-403": {
+    "R": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 0.815,
+     "seconds": 0.964
+    },
+    "S": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.746,
+     "seconds": 1.894,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree"
+    },
+    "T": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.746,
+     "seconds": 1.894,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1442,
+      "margin": 0.0276,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.746,
+     "seconds": 1.894,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1442,
+      "margin": 0.0276,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-41": {
+    "R": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 0.498,
+     "seconds": 0.635
+    },
+    "S": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 0.768,
+     "seconds": 0.905,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree"
+    },
+    "T": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 0.768,
+     "seconds": 0.905,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1493,
+      "margin": 0.0204,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 0.768,
+     "seconds": 0.905,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1493,
+      "margin": 0.0204,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-42": {
+    "R": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.147,
+     "seconds": 1.314
+    },
+    "S": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "AUDITED",
+     "tier": "1.5b",
+     "model_seconds": 5.05,
+     "seconds": 5.218,
+     "a_status": "AUDITED",
+     "a_reason": "disagree:output"
+    },
+    "T": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "AUDITED",
+     "tier": "1.5b",
+     "model_seconds": 5.05,
+     "seconds": 5.218,
+     "a_status": "AUDITED",
+     "a_reason": "disagree:output",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.118,
+      "margin": 0.0092,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "AUDITED",
+     "tier": "1.5b",
+     "model_seconds": 5.05,
+     "seconds": 5.218,
+     "a_status": "AUDITED",
+     "a_reason": "disagree:output",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.118,
+      "margin": 0.0092,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-449": {
+    "R": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.692,
+     "seconds": 1.842
+    },
+    "S": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "AUDITED",
+     "tier": "1.5b",
+     "model_seconds": 3.037,
+     "seconds": 3.187,
+     "a_status": "AUDITED",
+     "a_reason": "disagree:output"
+    },
+    "T": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "AUDITED",
+     "tier": "1.5b",
+     "model_seconds": 3.037,
+     "seconds": 3.187,
+     "a_status": "AUDITED",
+     "a_reason": "disagree:output",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1137,
+      "margin": 0.0037,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "AUDITED",
+     "tier": "1.5b",
+     "model_seconds": 3.037,
+     "seconds": 3.187,
+     "a_status": "AUDITED",
+     "a_reason": "disagree:output",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1137,
+      "margin": 0.0037,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-467": {
+    "R": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "3b",
+     "model_seconds": 11.815,
+     "seconds": 19.167
+    },
+    "S": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "AUDITED",
+     "tier": "3b",
+     "model_seconds": 16.088,
+     "seconds": 23.44,
+     "a_status": "AUDITED",
+     "a_reason": "no second accepted candidate"
+    },
+    "T": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "AUDITED",
+     "tier": "3b",
+     "model_seconds": 16.088,
+     "seconds": 23.44,
+     "a_status": "AUDITED",
+     "a_reason": "no second accepted candidate",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1524,
+      "margin": 0.053,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "AUDITED",
+     "tier": "3b",
+     "model_seconds": 16.088,
+     "seconds": 23.44,
+     "a_status": "AUDITED",
+     "a_reason": "no second accepted candidate",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1524,
+      "margin": 0.053,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-48": {
+    "R": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "7b",
+     "model_seconds": 19.97,
+     "seconds": 36.319
+    },
+    "S": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "7b",
+     "model_seconds": 24.115,
+     "seconds": 40.464,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree"
+    },
+    "T": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "7b",
+     "model_seconds": 24.115,
+     "seconds": 40.464,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1374,
+      "margin": 0.0221,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "7b",
+     "model_seconds": 24.115,
+     "seconds": 40.464,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1374,
+      "margin": 0.0221,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-484": {
+    "R": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 0.959,
+     "seconds": 5.811
+    },
+    "S": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.786,
+     "seconds": 6.638,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree"
+    },
+    "T": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.786,
+     "seconds": 6.638,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.141,
+      "margin": 0.0023,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.786,
+     "seconds": 6.638,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.141,
+      "margin": 0.0023,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-489": {
+    "R": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 0.477,
+     "seconds": 0.557
+    },
+    "S": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 0.841,
+     "seconds": 0.92,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree"
+    },
+    "T": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 0.841,
+     "seconds": 0.92,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1156,
+      "margin": 0.0011,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 0.841,
+     "seconds": 0.92,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1156,
+      "margin": 0.0011,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-491": {
+    "R": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 0.357,
+     "seconds": 0.437
+    },
+    "S": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.3,
+     "seconds": 1.38,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree"
+    },
+    "T": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.3,
+     "seconds": 1.38,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1177,
+      "margin": 0.0112,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.3,
+     "seconds": 1.38,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1177,
+      "margin": 0.0112,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-492": {
+    "R": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 0.731,
+     "seconds": 0.811
+    },
+    "S": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.457,
+     "seconds": 1.537,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree"
+    },
+    "T": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.457,
+     "seconds": 1.537,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.134,
+      "margin": 0.0177,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.457,
+     "seconds": 1.537,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.134,
+      "margin": 0.0177,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-499": {
+    "R": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 0.277,
+     "seconds": 0.356
+    },
+    "S": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 0.683,
+     "seconds": 0.762,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree"
+    },
+    "T": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 0.683,
+     "seconds": 0.762,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1223,
+      "margin": 0.0018,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 0.683,
+     "seconds": 0.762,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1223,
+      "margin": 0.0018,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-500": {
+    "R": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "7b",
+     "model_seconds": 9.632,
+     "seconds": 21.147
+    },
+    "S": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "7b",
+     "model_seconds": 11.512,
+     "seconds": 23.027,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree"
+    },
+    "T": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "7b",
+     "model_seconds": 11.512,
+     "seconds": 23.027,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1132,
+      "margin": 0.0031,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "7b",
+     "model_seconds": 11.512,
+     "seconds": 23.027,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1132,
+      "margin": 0.0031,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-502": {
+    "R": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 0.314,
+     "seconds": 5.071
+    },
+    "S": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 0.593,
+     "seconds": 5.349,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree"
+    },
+    "T": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 0.593,
+     "seconds": 5.349,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1681,
+      "margin": 0.0606,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 0.593,
+     "seconds": 5.349,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1681,
+      "margin": 0.0606,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-503": {
+    "R": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "3b",
+     "model_seconds": 6.638,
+     "seconds": 12.117
+    },
+    "S": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "3b",
+     "model_seconds": 7.988,
+     "seconds": 13.467,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree"
+    },
+    "T": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "3b",
+     "model_seconds": 7.988,
+     "seconds": 13.467,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1338,
+      "margin": 0.0254,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "3b",
+     "model_seconds": 7.988,
+     "seconds": 13.467,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1338,
+      "margin": 0.0254,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-508": {
+    "R": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "3b",
+     "model_seconds": 4.831,
+     "seconds": 15.325
+    },
+    "S": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "AUDITED",
+     "tier": "3b",
+     "model_seconds": 9.001,
+     "seconds": 19.496,
+     "a_status": "AUDITED",
+     "a_reason": "no second accepted candidate"
+    },
+    "T": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "AUDITED",
+     "tier": "3b",
+     "model_seconds": 9.001,
+     "seconds": 19.496,
+     "a_status": "AUDITED",
+     "a_reason": "no second accepted candidate",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1291,
+      "margin": 0.0242,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "AUDITED",
+     "tier": "3b",
+     "model_seconds": 9.001,
+     "seconds": 19.496,
+     "a_status": "AUDITED",
+     "a_reason": "no second accepted candidate",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1291,
+      "margin": 0.0242,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-51": {
+    "R": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 0.523,
+     "seconds": 5.167
+    },
+    "S": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 0.711,
+     "seconds": 5.356,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree"
+    },
+    "T": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 0.711,
+     "seconds": 5.356,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1257,
+      "margin": 0.0167,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 0.711,
+     "seconds": 5.356,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1257,
+      "margin": 0.0167,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-510": {
+    "R": {
+     "accepted": true,
+     "correct": false,
+     "false_verified": true,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.628,
+     "seconds": 1.816
+    },
+    "S": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "AUDITED",
+     "tier": "1.5b",
+     "model_seconds": 2.776,
+     "seconds": 2.964,
+     "a_status": "AUDITED",
+     "a_reason": "disagree:output"
+    },
+    "T": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "AUDITED",
+     "tier": "1.5b",
+     "model_seconds": 2.776,
+     "seconds": 2.964,
+     "a_status": "AUDITED",
+     "a_reason": "disagree:output",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1488,
+      "margin": 0.0359,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": false,
+     "correct": false,
+     "false_verified": false,
+     "verdict": "AUDITED",
+     "tier": "1.5b",
+     "model_seconds": 2.776,
+     "seconds": 2.964,
+     "a_status": "AUDITED",
+     "a_reason": "disagree:output",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1488,
+      "margin": 0.0359,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-60": {
+    "R": {
+     "accepted": true,
+     "correct": false,
+     "false_verified": true,
+     "verdict": "VERIFIED",
+     "tier": "7b",
+     "model_seconds": 27.406,
+     "seconds": 39.296
+    },
+    "S": {
+     "accepted": true,
+     "correct": false,
+     "false_verified": true,
+     "verdict": "VERIFIED",
+     "tier": "7b",
+     "model_seconds": 43.804,
+     "seconds": 55.694,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree"
+    },
+    "T": {
+     "accepted": true,
+     "correct": false,
+     "false_verified": true,
+     "verdict": "VERIFIED",
+     "tier": "7b",
+     "model_seconds": 43.804,
+     "seconds": 55.694,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1115,
+      "margin": 0.0003,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": true,
+     "correct": false,
+     "false_verified": true,
+     "verdict": "VERIFIED",
+     "tier": "7b",
+     "model_seconds": 43.804,
+     "seconds": 55.694,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1115,
+      "margin": 0.0003,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   },
+   "mbpp-78": {
+    "R": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 1.423,
+     "seconds": 6.614
+    },
+    "S": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 2.371,
+     "seconds": 7.562,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree"
+    },
+    "T": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 2.371,
+     "seconds": 7.562,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1434,
+      "margin": 0.0274,
+      "specialist": false
+     }
+    },
+    "U": {
+     "accepted": true,
+     "correct": true,
+     "false_verified": false,
+     "verdict": "VERIFIED",
+     "tier": "1.5b",
+     "model_seconds": 2.371,
+     "seconds": 7.562,
+     "a_status": "VERIFIED",
+     "a_reason": "candidates agree",
+     "route": {
+      "adapter_id": "jepa_x_6way_swarm_fused_p0",
+      "confidence": 0.1434,
+      "margin": 0.0274,
+      "specialist": false
+     },
+     "adapter_used": false
+    }
+   }
+  }
+ },
+ "free_vram_after_mib": 14909,
+ "finished_utc": "2026-12-27T13:36:00.213678+00:00",
+ "receipt_sha256": "20206e2986ac6bc0901b36fb850a9c6d778cbfe40fb04c7865431f8e07d8b45d"
+}

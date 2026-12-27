@@ -1,0 +1,98 @@
+{
+  "schema": "agora.second_brain.validation_receipt/1.0",
+  "validated_at_utc": "2026-12-27T22:40:37+00:00",
+  "goal_id": "G3",
+  "repo": "xaviercallens/HiveMind",
+  "branch": "agora/agy/second-brain-option2-phase1",
+  "validated_commit": "e6fc87b7af9e3d5adc00c699de53e71b9353c685",
+  "amcp_events": {
+    "handoff_doc_event_id": "amcp-a3cd85a07ec04fea",
+    "validation_result_event_id": "amcp-2912c20274b34379"
+  },
+  "vm": {
+    "name": "agora-second-brain-opt2",
+    "machine_type": "e2-standard-2",
+    "provisioning_model": "SPOT",
+    "zone": "us-east4-b",
+    "internal_vpc_ip": "10.150.0.17",
+    "ephemeral_restart_tested": true,
+    "auto_stop_at_1900_utc_verified": true,
+    "post_validation_status": "TERMINATED",
+    "auto_start_policy_removed": true
+  },
+  "verdict": "PASS_WITH_NOTE_COLD_FIRST_QUERY_933MS",
+  "measured_footprint_mib": {
+    "host_ram_total_mib": 7934,
+    "host_ram_used_mib": 1541,
+    "host_ram_available_mib": 6392,
+    "swap_used_mib": 0,
+    "docker_neo4j_mib": 890.0,
+    "docker_qdrant_mib": 155.2,
+    "docker_api_mib": 63.95,
+    "docker_total_mib": 1109.15
+  },
+  "external_security": {
+    "public_db_ports_blocked": [6333, 6334, 7474, 7687, 8088],
+    "https_tls_auto_reprovisioned_on_new_ephemeral_ip": true,
+    "https_401_no_auth": true,
+    "https_403_bad_auth": true,
+    "https_mcp_401_no_auth": true
+  },
+  "gates": {
+    "M0_vm_security_finops": {
+      "passed": true,
+      "qdrant_points": 96,
+      "neo4j_facts": 97,
+      "exposed_db_ports": 0
+    },
+    "M1_hybrid_ppr_anticontam": {
+      "passed_functional": true,
+      "passed_warm_latency": true,
+      "passed_cold_latency": false,
+      "normal_doc_found": true,
+      "anchor_holdout_leaked": false,
+      "theorem_3_3_rejected_400": true,
+      "hipporag_ppr_converged": true,
+      "ppr_graph_nodes": 16,
+      "cold_first_query_ms": 933.63,
+      "warm_queries_ms": [124.12, 111.72, 119.48, 105.33],
+      "p50_ms": 119.48,
+      "note": "Cold Neo4j JVM Cypher plan compilation on 1st query was 933.63ms (>400ms gate); all 4 warm queries ran in 105-124ms (<=400ms)."
+    },
+    "M2_compaction_cliff_reversibility": {
+      "passed": true,
+      "rounds": 5,
+      "invariant_retention_pct": 100.0,
+      "secret_escaped": false,
+      "expanded_turn_count": 3
+    },
+    "M3_bitemporal_neo4j_as_of": {
+      "passed": true,
+      "as_of_2026_12_25": "RANKING_ONLY_BENCHMARK_NEAR_MISSES",
+      "current_active": "NOT_MET_INVERTED_AUROC_0.271_LENGTH_BIASED",
+      "full_lineage_count": 2
+    },
+    "M4_lesson_i4_distillation": {
+      "passed": true,
+      "sft_exported": 1,
+      "dpo_exported": 1,
+      "dropped_holdout_or_reserve": 2,
+      "dropped_length_biased_dpo": 1
+    },
+    "MCP_and_AMCP_T4": {
+      "passed": true,
+      "mcp_tool_count": 8,
+      "t4_outbox_manifests": 1,
+      "vpc_to_t4_node1_10_150_0_6_reachable": true
+    }
+  },
+  "finops_cost_estimate_usd": {
+    "pinned_rates_source": "scripts/d1_cost_estimate.py",
+    "temporary_poc_10min_actual": 0.01,
+    "temporary_poc_2h_then_delete": 0.07,
+    "stopped_vm_disk_only_month_100gb": 4.0,
+    "steady_e2_std2_10h_day_50gb_month": 11.67,
+    "steady_e2_medium_12h_day_50gb_month": 8.7,
+    "option1_colocated_on_node1_disk2_incremental_month": 0.0
+  }
+}

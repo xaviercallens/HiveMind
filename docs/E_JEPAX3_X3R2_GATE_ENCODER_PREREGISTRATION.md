@@ -138,4 +138,8 @@ python scripts/jepax3_x3r2.py score   --out RUN
 
 ## 9. Amendments
 
-None.
+### Amendment 1 (27 December 2026, written before any selection or counted training had finished): the number of trainings
+
+Sections 6 and 7 speak of "the 12 trainings" and "the 12 weight files". The count the code applies is: **3 selection runs** (seed 11, one per configuration, never counted)
+and **9 counted trainings** (arms A, C and J, seeds 1, 2 and 3), 12 in all. `freeze.json` lists the 9 counted ones, and `score` checks the 9 weight files and their hashes.
+Wherever section 7 says 12, read 9. The rules of section 7 are unchanged. Nothing else changes: not the data, the gates, the arms, the settings or the code.

@@ -302,10 +302,15 @@ def release(holder): open(__file__ + ".released", "w").write(holder)
 def test_lease_is_bounded_and_released_on_error(tmp_path):
     h = tmp_path / "lease.py"
     h.write_text(HELPER)
-    with pytest.raises(t.Abort), t.gpu_lease(h, 5) as holds:
+    released = tmp_path / "lease.py.released"
+
+    def free_memory():
+        assert not released.exists()                          # memory goes back before the lease does
+        raise RuntimeError("even a failing clean-up releases the lease")
+    with pytest.raises(RuntimeError), t.gpu_lease(h, 5, free_memory) as holds:
         assert holds()
         raise t.Abort("stop")
-    assert (tmp_path / "lease.py.released").read_text().endswith(str(os.getpid()))
+    assert released.read_text().endswith(str(os.getpid()))
     with pytest.raises(t.Abort), t.gpu_lease(h, 0):
         pytest.fail("ran without the lease")
 
@@ -467,6 +472,18 @@ def test_interrupted_run_resumes_bit_exactly(world, tmp_path, train, pairs):
     assert resumed["resumed_at"] == [2] and resumed["tokens"] == straight["tokens"] and resumed["final"] == straight["final"]
     a, b = (torch.load(tmp_path / d / "cand_00004.pt") for d in "sc")
     assert all(torch.equal(a[k], b[k]) for k in a)
+
+
+def test_the_timing_probe_is_guarded(world, tmp_path):
+    torch = pytest.importorskip("torch")
+    run = t.Run(fake_args(world, tmp_path), TINY, fake=True)
+    run.load(fake_tokenize)
+
+    def stop():
+        raise t.Abort("VRAM")
+    with pytest.raises(t.Abort, match="VRAM"):
+        run.probe(torch.device("cpu"), stop)
+    assert not (tmp_path / "probe.json").exists()
 
 
 def test_failed_precondition_is_not_run_before_any_data_or_training(world, tmp_path):

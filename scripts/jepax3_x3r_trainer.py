@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import gc
 import hashlib
 import importlib.util
 import json
@@ -269,8 +270,8 @@ def check_x3r0(path: Path, views: Path, tokenizer: Path) -> dict:
 
 # =========================================================================== lease, VRAM and time guards
 @contextlib.contextmanager
-def gpu_lease(helper: Path, wait_s: float):
-    """The shared T4 lease, taken once for at most LEASE_MAX_S (never renewed) and always released."""
+def gpu_lease(helper: Path, wait_s: float, free_memory=lambda: None):
+    """The shared T4 lease, taken once for at most LEASE_MAX_S (never renewed) and always released, after giving the memory back."""
     spec = importlib.util.spec_from_file_location("gpu_lease", helper)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
@@ -280,7 +281,10 @@ def gpu_lease(helper: Path, wait_s: float):
     try:
         yield lambda: mod.status().get("holder") == holder
     finally:
-        mod.release(holder)
+        try:
+            free_memory()
+        finally:
+            mod.release(holder)
 
 
 class Guard:
@@ -459,7 +463,7 @@ class Run:
     def sampler(self, arm: str, seed: int) -> Sampler:
         return Sampler(arm, self.pairs, self.train.ids, seed, self.cfg.pairs_per_batch)
 
-    def probe(self, device) -> dict:
+    def probe(self, device, guard) -> dict:
         """A2 rule for 6 runs: 50 steps of arm A' seed 1 (not scored, nothing kept), measured once in the first part."""
         import torch
         path, cfg = self.out / "probe.json", self.cfg
@@ -469,9 +473,10 @@ class Run:
         opt, sched = x32.make_optimizer(model, cfg.steps_nominal)
         t0 = time.time()
         x32.train_steps(model, opt, sched, torch.amp.GradScaler("cuda", enabled=device.type == "cuda"), self.sampler("A", 1), device,
-                        0, cfg.probe_steps, cfg.steps_nominal, 1)
+                        0, cfg.probe_steps, cfg.steps_nominal, 1, on_step=lambda *_: guard())
         per_step = (time.time() - t0) / cfg.probe_steps  # train_steps reads the loss every step, so the GPU is synchronised
         sample = self.val.ids[:4 * cfg.eval_batch]
+        guard()
         t0 = time.time()
         x32.encode(model, sample, device, cfg.eval_batch)
         per_seq = (time.time() - t0) / len(sample)
@@ -547,11 +552,13 @@ class Run:
             return guard.fits(seconds)
         try:
             wait = min(self.a.lease_wait, not_after - time.time())
-            with gpu_lease(Path(self.a.lease), wait) if cuda else contextlib.nullcontext(lambda: True) as holds_lease:
+            lease = (gpu_lease(Path(self.a.lease), wait, lambda: (gc.collect(), torch.cuda.empty_cache())) if cuda
+                     else contextlib.nullcontext(lambda: True))
+            with lease as holds_lease:
                 guard = Guard(device, holds_lease, min(time.time() + LEASE_MAX_S - LEASE_MARGIN_S, not_after))
                 if cuda:
                     rec["vram_at_start"] = x32.cap_allocator(device)
-                probe = self.probe(device)
+                probe = self.probe(device, guard)
                 steps = probe["chosen_steps"]
                 if steps is None:
                     return "NOT_RUN"

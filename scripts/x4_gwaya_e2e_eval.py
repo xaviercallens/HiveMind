@@ -7,6 +7,7 @@ Pre-registration: ``docs/E_X4_GWAYA_E2E_PREREGISTRATION.md``.  Spec: ``docs/X4_G
 Arms (all share one generation cache per item, so a later arm never regenerates what an earlier arm already produced):
   R  base ladder (Qwen2.5-Coder 1.5b -> 3b -> 7b) + E16 loop, verdict = visible test (``gwaya_lite.Assistant``)
   S  R + GWAYA judge A (differential testing, ``gwaya_property_layer``): an accepted candidate that A does not confirm becomes AUDITED (abstain)
+  S2 S, but when judge A refuses an accepted answer the ladder goes on to the next larger model (optional arm; docs/E_X4_GWAYA_E2E_AMENDMENT_S2.md)
   T  S + JX-H4 router (CPU).  With no promoted adapter the generation is IDENTICAL to S by construction; T adds routing metrics only
   U  T + promoted adapters (only adapters with a MET receipt, ``heldout_adapter_gate.load_promotable_adapter``); skipped when there are none
 
@@ -54,7 +55,7 @@ from hivemind.jepa.autoresearch_verify import (  # noqa: E402
 )
 
 SCHEMA = "hivemind.x4_gwaya.e2e_eval/1"
-ARMS = ("R", "S", "T", "U")
+ARMS = ("R", "S", "S2", "T", "U")
 LADDER = ("1.5b", "3b", "7b")
 CTX, NUM_PREDICT, MAX_ROUNDS = 4096, 512, 3
 SPLIT_SEED, DEV_FRACTION = 20261222, 1 / 3
@@ -80,6 +81,12 @@ RULES: Dict[str, Any] = {
     "T_acc_delta_lo_min": -0.01,             # PROPOSAL: ACC(T) - ACC(S) lower bound
     "U_acc_delta_lo_min": 0.0,               # PROPOSAL: ACC(U) - ACC(T) lower bound must be > 0 on the code+domain dev-frozen config (domain items report-only)
     "U_fv_max_increase": 0.0,                # PROPOSAL: FV(U) must not exceed FV(T)
+}
+
+# Arm S2 only (amendment of 2026-12-27).  Kept out of RULES so that the config_sha256 of runs without S2 does not change.
+S2_RULES: Dict[str, Any] = {
+    "S2_same_limits_as_S": True,             # PROPOSAL: S2 against R is judged by the four S_* rules above
+    "S2_acc_delta_vs_S_lo_min": 0.0,         # PROPOSAL: S2 replaces S only if the lower bound of ACC(S2) - ACC(S) is above this
 }
 
 
@@ -283,9 +290,44 @@ class Runner:
             return self._cache[ck]
         out = {"a_status": layer.AUDITED, "a_reason": "not accepted by R", "extra_seconds": 0.0}
         if r["verdict"] == gl.VERIFIED:
-            out = run_judge_a(self.client.chat, gl.TIER_MODELS[r["tier"]], item.messages, item.user_text, item.visible_tests[0], item.setup, r["code"], ctx=CTX,
-                              num_predict=NUM_PREDICT, temperature=gl.SAMPLE_T, top_p=gl.SAMPLE_TOP_P, keep_alive=gl.KEEP_ALIVE, seed_fn=gl._seed,
-                              gate_timeout_s=gl.GATE_TIMEOUT_S, gate_mem_mb=gl.GATE_MEM_MB)
+            out = self._run_judge(item, r["tier"], r["code"])
+        self._cache[ck] = out
+        return out
+
+    def _run_judge(self, item: Item, tier: str, code: str) -> Dict[str, Any]:
+        return run_judge_a(self.client.chat, gl.TIER_MODELS[tier], item.messages, item.user_text, item.visible_tests[0], item.setup, code, ctx=CTX,
+                           num_predict=NUM_PREDICT, temperature=gl.SAMPLE_T, top_p=gl.SAMPLE_TOP_P, keep_alive=gl.KEEP_ALIVE, seed_fn=gl._seed,
+                           gate_timeout_s=gl.GATE_TIMEOUT_S, gate_mem_mb=gl.GATE_MEM_MB)
+
+    def escalate(self, item: Item, r: Dict[str, Any], a: Dict[str, Any]) -> Dict[str, Any]:
+        """Arm S2 (cached): after a refusal by judge A, solve again with the larger models only, and judge each accepted answer.
+
+        Every tier of the ladder starts from the prompt alone, so solving on the remaining tiers is the same as letting the ladder go on.
+        Stops at the first answer judge A confirms; no confirmed answer = abstain.
+        """
+        ck = ("S2", item.key)
+        if ck in self._cache:
+            return self._cache[ck]
+        out: Dict[str, Any] = {"accepted": a["a_status"] == layer.VERIFIED, "tier": r["tier"], "hidden": r["hidden"], "extra_seconds": 0.0, "wall_seconds": 0.0, "steps": []}
+        above = LADDER[LADDER.index(r["tier"]) + 1:] if r["verdict"] == gl.VERIFIED and not out["accepted"] else ()
+        t0 = time.monotonic()
+        while above:
+            self._guard()
+            self.assistant.current_setup = item.setup
+            res = self.assistant.solve(item.user_text, item.visible_tests[:1], above)
+            out["extra_seconds"] += res.model_seconds
+            step = {"tier": res.tier, "verdict": res.verdict}
+            out["steps"].append(step)
+            if res.verdict != gl.VERIFIED:
+                break
+            j = self._run_judge(item, res.tier, res.code)
+            out["extra_seconds"] += j["extra_seconds"]
+            step.update(a_status=j["a_status"], a_reason=j["a_reason"])
+            if j["a_status"] == layer.VERIFIED:
+                out.update(accepted=True, tier=res.tier, hidden=hidden_ok(res.code, item))
+                break
+            above = LADDER[LADDER.index(res.tier) + 1:]
+        out["wall_seconds"] = time.monotonic() - t0
         self._cache[ck] = out
         return out
 
@@ -318,12 +360,18 @@ class Runner:
                     "tier": base["tier"], "model_seconds": round(base["model_seconds"] + extra_s, 3), "seconds": round(base["seconds"] + extra_s, 3), **kw}
 
         rows["R"] = row_from(r, r["verdict"] == gl.VERIFIED)
-        if "S" in arms or "T" in arms or "U" in arms:
+        if any(x in arms for x in ("S", "S2", "T", "U")):
             a = self.judge_a(item, r)
             s_acc = r["verdict"] == gl.VERIFIED and a["a_status"] == layer.VERIFIED
             rows["S"] = row_from(r, s_acc, a["extra_seconds"], a_status=a["a_status"], a_reason=a["a_reason"])
             if not s_acc and r["verdict"] == gl.VERIFIED:
                 rows["S"]["verdict"] = gl.AUDITED
+            if "S2" in arms:
+                e = self.escalate(item, r, a)
+                rows["S2"] = {"accepted": e["accepted"], "correct": bool(e["accepted"] and e["hidden"]), "false_verified": bool(e["accepted"] and not e["hidden"]),
+                              "verdict": gl.VERIFIED if e["accepted"] else rows["S"]["verdict"], "tier": e["tier"],
+                              "model_seconds": round(rows["S"]["model_seconds"] + e["extra_seconds"], 3), "seconds": round(rows["S"]["seconds"] + e["wall_seconds"], 3),
+                              "steps": e["steps"]}
         if "T" in arms or "U" in arms:
             route = self.router.decide(item.user_text) if self.router else {"adapter_id": OOD_FALLBACK_ADAPTER_ID, "confidence": 0.0, "margin": 0.0, "specialist": False}
             rows["T"] = dict(rows["S"], route=route)  # no promoted adapter in T: same generation as S by construction
@@ -399,31 +447,41 @@ def paired_fv_delta(a_rows: Sequence[Dict[str, Any]], b_rows: Sequence[Dict[str,
     return {"delta": round(float(point_a - point_b), 4), "ci95": [round(float(np.percentile(diff, 2.5)), 4), round(float(np.percentile(diff, 97.5)), 4)]}
 
 
+def judge_verdict(arm: str, per_arm: Dict[str, Dict[str, Any]], code_rows: Dict[str, List[Dict[str, Any]]], rules: Dict[str, Any]) -> Dict[str, Any]:
+    """Verdict of an arm that adds judge A (S or S2) against arm R, by the four ``S_*`` rules."""
+    s = per_arm[arm]
+    reasons: List[str] = []
+    fv, ver = s["false_verified_rate"], s["accepted"]
+    d_acc = paired_acc_delta(code_rows[arm], code_rows["R"])
+    kept = paired_ratio(code_rows[arm], code_rows["R"])
+    d_fv = paired_fv_delta(code_rows[arm], code_rows["R"])
+    if ver < rules["S_min_verified"]:
+        verdict = "INCONCLUSIVE"
+        reasons.append(f"only {ver} VERIFIED < {rules['S_min_verified']}")
+    else:
+        ok_fv = fv is not None and fv <= rules["S_false_verified_max"]
+        killed = bool(s["false_verified_wilson95"]) and s["false_verified_wilson95"][0] > rules["S_false_verified_kill_wilson_lo"]
+        ok_acc = kept["ci95"] is not None and kept["ci95"][0] >= rules["S_retained_lo_min"]
+        ok_drop = (not rules["S_fv_must_drop_vs_R"]) or (per_arm["R"]["false_verified_rate"] is not None and fv is not None and fv < per_arm["R"]["false_verified_rate"])
+        for ok, why in ((ok_fv, "false-VERIFIED above the limit"), (ok_acc, f"{arm} keeps too small a share of the accepted-correct answers of R"), (ok_drop, "false-VERIFIED did not drop vs R")):
+            if not ok:
+                reasons.append(why)
+        verdict = "FAIL" if (killed or reasons) else "PASS"
+        if killed:
+            reasons.append("Wilson lower bound above the limit (decisive)")
+    return {"verdict": verdict, "reasons": reasons, "acc_delta_vs_R": d_acc, "accepted_correct_retained_vs_R": kept, "fv_delta_vs_R": d_fv}
+
+
 def decide(per_arm: Dict[str, Dict[str, Any]], code_rows: Dict[str, List[Dict[str, Any]]], routing: Dict[str, Any], rules: Dict[str, Any] = RULES) -> Dict[str, Any]:
     """Per-component verdicts on the code split.  Only meaningful for the test split of a real run; on dev it is a preview."""
     out: Dict[str, Any] = {}
-    s = per_arm.get("S")
-    if s and "R" in per_arm:
-        reasons: List[str] = []
-        fv, ver = s["false_verified_rate"], s["accepted"]
-        d_acc = paired_acc_delta(code_rows["S"], code_rows["R"])
-        kept = paired_ratio(code_rows["S"], code_rows["R"])
-        d_fv = paired_fv_delta(code_rows["S"], code_rows["R"])
-        if ver < rules["S_min_verified"]:
-            verdict = "INCONCLUSIVE"
-            reasons.append(f"only {ver} VERIFIED < {rules['S_min_verified']}")
-        else:
-            ok_fv = fv is not None and fv <= rules["S_false_verified_max"]
-            killed = bool(s["false_verified_wilson95"]) and s["false_verified_wilson95"][0] > rules["S_false_verified_kill_wilson_lo"]
-            ok_acc = kept["ci95"] is not None and kept["ci95"][0] >= rules["S_retained_lo_min"]
-            ok_drop = (not rules["S_fv_must_drop_vs_R"]) or (per_arm["R"]["false_verified_rate"] is not None and fv is not None and fv < per_arm["R"]["false_verified_rate"])
-            for ok, why in ((ok_fv, "false-VERIFIED above the limit"), (ok_acc, "S keeps too small a share of the accepted-correct answers of R"), (ok_drop, "false-VERIFIED did not drop vs R")):
-                if not ok:
-                    reasons.append(why)
-            verdict = "FAIL" if (killed or reasons) else "PASS"
-            if killed:
-                reasons.append("Wilson lower bound above the limit (decisive)")
-        out["S"] = {"verdict": verdict, "reasons": reasons, "acc_delta_vs_R": d_acc, "accepted_correct_retained_vs_R": kept, "fv_delta_vs_R": d_fv}
+    for arm in ("S", "S2"):
+        if per_arm.get(arm) and "R" in per_arm:
+            out[arm] = judge_verdict(arm, per_arm, code_rows, rules)
+    if "S2" in out and "S" in per_arm:
+        gain = paired_acc_delta(code_rows["S2"], code_rows["S"])
+        out["S2"].update(acc_delta_vs_S=gain, fv_delta_vs_S=paired_fv_delta(code_rows["S2"], code_rows["S"]),
+                         replaces_S=out["S2"]["verdict"] == "PASS" and gain["ci95"][0] > S2_RULES["S2_acc_delta_vs_S_lo_min"])
     t = per_arm.get("T")
     if t:
         reasons = []
@@ -457,7 +515,8 @@ def decide(per_arm: Dict[str, Dict[str, Any]], code_rows: Dict[str, List[Dict[st
 
 # ============================================================ driver
 def config_dict(arms: Sequence[str], promoted: Dict[str, Dict[str, Any]], router_sha: str) -> Dict[str, Any]:
-    return {"arms": list(arms), "ladder": list(LADDER), "ctx": CTX, "num_predict": NUM_PREDICT, "max_rounds": MAX_ROUNDS, "extra_draws": EXTRA_DRAWS, "extra_idx": EXTRA_IDX,
+    s2 = {"s2_rules": S2_RULES} if "S2" in arms else {}
+    return {**s2, "arms": list(arms), "ladder": list(LADDER), "ctx": CTX, "num_predict": NUM_PREDICT, "max_rounds": MAX_ROUNDS, "extra_draws": EXTRA_DRAWS, "extra_idx": EXTRA_IDX,
             "layer_sha256": LAYER_SHA256, "split_seed": SPLIT_SEED, "dev_fraction": DEV_FRACTION, "boot_seed": BOOT_SEED, "boot_resamples": BOOT_RESAMPLES, "rules": RULES,
             "router_policy_sha256": router_sha, "promoted_adapters": {k: {"tier": v["tier"], "ollama_tag": v["ollama_tag"], "receipt_sha256": v.get("receipt_sha256", "")} for k, v in sorted(promoted.items())}}
 

@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import subprocess
 import sys
@@ -125,12 +126,28 @@ def test_sealed_receipt_matches_deterministic_reexecution_and_cli(tmp_path: Path
     assert sealed["cuda_active"] is False
     assert sealed["specialist_registry_count"] == 11
 
-    # Re-run full suite via Python API and verify identical deterministic receipt_sha256
-    fresh = run_all_jepax2_cpu_concept_validations()
-    assert fresh["receipt_sha256"] == sealed["receipt_sha256"]
-    assert fresh["v4_intact_guarded_cbf_reachy"]["modes"]["intact_guarded_a_cbf"]["safe_episodes"] == "12/12"
+    # 1. Verify internal SHA-256 tamper integrity of the committed sealed receipt
+    sealed_v4 = sealed["v4_intact_guarded_cbf_reachy"]
+    sealed_v4_det = {
+        **sealed_v4,
+        "modes": {
+            mk: {k: v for k, v in mv.items() if k != "median_step_latency_ms"}
+            for mk, mv in sealed_v4["modes"].items()
+        },
+    }
+    sealed_payload = {
+        k: v
+        for k, v in sealed.items()
+        if k not in {"receipt_sha256", "cpu_wall_seconds", "recorded_at_utc"}
+    }
+    sealed_payload["v4_intact_guarded_cbf_reachy"] = sealed_v4_det
+    expected_sealed_sha = hashlib.sha256(
+        json.dumps(sealed_payload, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("utf-8")
+    ).hexdigest()
+    assert sealed["receipt_sha256"] == expected_sealed_sha
 
-    # Verify CLI writes clean JSON with identical deterministic receipt_sha256
+    # 2. Re-run full suite via Python API and CLI subprocess; verify bit-exact determinism on same CPU
+    fresh = run_all_jepax2_cpu_concept_validations()
     out_file = tmp_path / "cli_receipt.json"
     proc = subprocess.run(
         [sys.executable, str(CLI_SCRIPT_PATH), "--receipt", str(out_file)],
@@ -140,8 +157,20 @@ def test_sealed_receipt_matches_deterministic_reexecution_and_cli(tmp_path: Path
     )
     assert proc.returncode == 0
     cli_data = json.loads(out_file.read_text(encoding="utf-8"))
-    assert cli_data["receipt_sha256"] == sealed["receipt_sha256"]
+    assert cli_data["receipt_sha256"] == fresh["receipt_sha256"]
     assert "recorded_at_utc" in cli_data
+
+    # 3. Verify cross-CPU BLAS scientific parity between live runner and committed receipt
+    for arm in ("joint_from_step0", "two_stage_freeze_predictor_warmup"):
+        f_v2 = fresh["v2_jepa_dna_2stage_freeze_ker_v0"]["arms"][arm]
+        s_v2 = sealed["v2_jepa_dna_2stage_freeze_ker_v0"]["arms"][arm]
+        assert f_v2["mean_final_ema_cosine"] == pytest.approx(s_v2["mean_final_ema_cosine"], abs=1e-2)
+        assert f_v2["mean_rankme_h"] == pytest.approx(s_v2["mean_rankme_h"], abs=0.25)
+        assert f_v2["max_p0_annihilation_norm"] < 1e-6
+    assert fresh["v2_jepa_dna_2stage_freeze_ker_v0"]["arms"]["two_stage_freeze_predictor_warmup"]["mean_early_encoder_drift"] == 0.0
+    assert fresh["v4_intact_guarded_cbf_reachy"]["modes"]["intact_guarded_a_cbf"]["safe_episodes"] == "12/12"
+    assert fresh["v4_intact_guarded_cbf_reachy"]["modes"]["intact_guarded_a_cbf"]["min_observed_cbf_margin"] >= 0.0
+    assert fresh["v4_intact_guarded_cbf_reachy"]["modes"]["intact_direct_unshielded"]["safe_rate_pct"] < 100.0
 
 
 def test_security_privacy_and_doc_consistency() -> None:

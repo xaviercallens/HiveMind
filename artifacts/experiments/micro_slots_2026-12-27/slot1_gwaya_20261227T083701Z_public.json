@@ -1,0 +1,1368 @@
+{
+ "abort_reason": null,
+ "command": "<HOME>/venv/bin/python <DATA>/agora_control/micro_slots_20261227/slot1_gwaya/probe.py",
+ "design": {
+  "candidate_arm": {
+   "1.5b": {
+    "k": 4,
+    "need": 2,
+    "repairs": 0,
+    "wrapper_audit": true
+   },
+   "3b": {
+    "k": 3,
+    "need": 1,
+    "repairs": 1,
+    "wrapper_audit": true
+   },
+   "7b": {
+    "k": 3,
+    "need": 1,
+    "repairs": 3,
+    "wrapper_audit": false
+   }
+  },
+  "ctx": 4096,
+  "gpu_seconds": "sum over Ollama calls of total_duration - load_duration (as v2)",
+  "items": {
+   "file": "<DATA>/agora_control/micro_slots_20261227/slot1_gwaya/items.json",
+   "ids_sha256": "86490598a58c85fd8c99ad57f61fd08ab5c4cb081b313491401a00ebe20a7827",
+   "n": 20,
+   "pool": "MBPP full/train + full/validation, decontaminated against sanitized/test, minus Stage-A dev_ids (= the v1 confirmation set)",
+   "previously_used_in": "GW-H1/H2 v1 confirmation (2026-12-20; judge A on 1.5b/3b/7b): every item. Not fresh; the per-tier policy of v2 was chosen after v1.",
+   "unused_dev_items_left": []
+  },
+  "layer_sha256": "a92145968a826cbec1e38638bc387d2c8bca4a01f79cb16df6b23a1f71c5fcd6",
+  "num_predict": 512,
+  "order": [
+   "3b on all",
+   "7b where 3b not VERIFIED",
+   "1.5b on all (comparison arm)"
+  ],
+  "policy": {
+   "allow_math_input_injection": false,
+   "ast_prefilter_before_exec": true,
+   "escalate_on_ast_fail": true,
+   "escalate_on_visible_fail": true,
+   "k_initial_samples_15b": 4,
+   "k_initial_samples_3b": 3,
+   "k_initial_samples_7b": 2,
+   "max_false_verified_rate_15b": 0.075,
+   "max_false_verified_rate_3b": 0.075,
+   "max_false_verified_rate_7b": 0.055,
+   "max_repair_rounds_15b": 0,
+   "max_repair_rounds_3b": 1,
+   "max_repair_rounds_7b": 0,
+   "policy_name": "gw_h1_h2_cut_wasted_repairs_v1",
+   "timeout_penalty_seconds": 15.0,
+   "uncertainty_escalation_threshold": 0.35
+  },
+  "tier_models": {
+   "1.5b": "qwen2.5-coder:1.5b",
+   "3b": "qwen2.5-coder:3b",
+   "7b": "qwen2.5-coder:7b-instruct"
+  }
+ },
+ "device": {
+  "cuda_active": true,
+  "device_really_used": "cuda (Tesla T4)",
+  "evidence": {
+   "nvidia_smi_max_util_pct": 98,
+   "nvidia_smi_peak_above_baseline_mib": 5050,
+   "nvidia_smi_samples_util_ge_10pct": 261,
+   "ollama": [
+    {
+     "max_size_vram_mib": 1303.8,
+     "min_gpu_fraction": 1.0,
+     "name": "qwen2.5-coder:1.5b",
+     "size_mib": 1303.8
+    },
+    {
+     "max_size_vram_mib": 2302.0,
+     "min_gpu_fraction": 1.0,
+     "name": "qwen2.5-coder:3b",
+     "size_mib": 2302.0
+    },
+    {
+     "max_size_vram_mib": 4916.2,
+     "min_gpu_fraction": 1.0,
+     "name": "qwen2.5-coder:7b-instruct",
+     "size_mib": 4916.2
+    }
+   ]
+  }
+ },
+ "dry_run": false,
+ "end_utc": "2026-12-27T08:46:19+00:00",
+ "exit_code": 0,
+ "floor_ok": true,
+ "gpu_baseline": {
+  "free_mib": 14909,
+  "name": "Tesla T4",
+  "total_mib": 15360,
+  "used_mib": 3,
+  "util_pct": 0
+ },
+ "gpu_sampling": {
+  "baseline_used_mib": 3,
+  "compute_apps_seen": [
+   {
+    "max_used_mib": 2436,
+    "name": "/usr/local/lib/ollama/llama-server",
+    "pid": 555084
+   },
+   {
+    "max_used_mib": 12,
+    "name": "/usr/local/lib/ollama/llama-server",
+    "pid": 559679
+   },
+   {
+    "max_used_mib": 10,
+    "name": "/usr/local/lib/ollama/llama-server",
+    "pid": 559712
+   },
+   {
+    "max_used_mib": 5050,
+    "name": "/usr/local/lib/ollama/llama-server",
+    "pid": 559721
+   },
+   {
+    "max_used_mib": 102,
+    "name": "[No data]",
+    "pid": 564886
+   },
+   {
+    "max_used_mib": 102,
+    "name": "/usr/local/bin/ollama",
+    "pid": 564916
+   },
+   {
+    "max_used_mib": 1434,
+    "name": "/usr/local/lib/ollama/llama-server",
+    "pid": 564939
+   }
+  ],
+  "errors": 0,
+  "floor_violation": null,
+  "max_util_pct": 98,
+  "mean_util_pct": 46.6,
+  "min_free_mib": 9859,
+  "n_samples": 485,
+  "peak_used_above_baseline_mib": 5050,
+  "peak_used_mib": 5053,
+  "period_s": 1.0,
+  "samples_util_ge_10pct": 261
+ },
+ "hard_stop_s": 900,
+ "host": "socreateai-agora-hermes-node1",
+ "internal_budget_s": 840,
+ "leases": {
+  "dry_run": false,
+  "hm_lock_acquired_utc": "2026-12-27T08:37:45+00:00",
+  "hm_lock_released_utc": "2026-12-27T08:46:19+00:00",
+  "holder": "micro-slot-1",
+  "shared_acquired_utc": "2026-12-27T08:37:45+00:00",
+  "shared_cmd": "-I <DATA>/gpu_lease/gpu_lease.py acquire --holder micro-slot-1 --purpose 'HiveMind #1298 micro-slot 1 (gwaya) PR #1299' --ttl 1200 --pid 554712",
+  "shared_release_rc": 0,
+  "shared_released_utc": "2026-12-27T08:46:19+00:00"
+ },
+ "metrics": {
+  "gpu_seconds_saving_vs_1p5b_ladder": 0.1546,
+  "ladder_1p5b_3b_7b": {
+   "coverage": 0.7,
+   "false_verified": 0,
+   "false_verified_rate": 0.0,
+   "false_verified_wilson95": [
+    -2.1779500275404528e-17,
+    0.21531080540298045
+   ],
+   "gpu_seconds": 219.9,
+   "n": 20,
+   "problems_reaching_tier": {
+    "1.5b": 20,
+    "3b": 12,
+    "7b": 9
+   },
+   "tiers": [
+    "1.5b",
+    "3b",
+    "7b"
+   ],
+   "true_verified": 14,
+   "verified": 14
+  },
+  "ladder_3b_7b": {
+   "coverage": 0.7,
+   "false_verified": 0,
+   "false_verified_rate": 0.0,
+   "false_verified_wilson95": [
+    0.0,
+    0.2153
+   ],
+   "gpu_seconds": 185.9,
+   "n": 20,
+   "problems_reaching_tier": {
+    "3b": 20,
+    "7b": 9
+   },
+   "tiers": [
+    "3b",
+    "7b"
+   ],
+   "true_verified": 14,
+   "verified": 14
+  },
+  "per_problem": [
+   {
+    "1.5b": {
+     "candidate": {
+      "a": [
+       "VERIFIED",
+       "candidates agree"
+      ],
+      "accepted": true,
+      "calls": 1,
+      "code": "def series_sum(n):\n    # Initialize the sum to 0\n    total_sum = 0\n    # Loop through each number from 1 to n\n    for i in range(1, n+1):\n        # Add the square of the current number to the total sum\n        total_sum += i**2\n    # Return the total sum of the series\n    return total_sum",
+      "extra_calls": 2,
+      "extra_seconds": 0.598675382,
+      "hidden": true,
+      "identical_skipped": 0,
+      "others": [
+       "def series_sum(n):\n    # Formula to calculate the sum of squares of first n natural numbers\n    return n * (n + 1) * (2 * n + 1) // 6",
+       "def series_sum(n):\n    return sum([i**2 for i in range(1, n+1)])"
+      ],
+      "seconds": 0.853884743,
+      "wall_s": 33.94
+     }
+    },
+    "3b": {
+     "candidate": {
+      "a": [
+       "VERIFIED",
+       "candidates agree"
+      ],
+      "accepted": true,
+      "calls": 1,
+      "code": "def series_sum(n):\n    # Calculate the sum of squares using the formula n*(n+1)*(2*n+1)/6\n    return n * (n + 1) * (2 * n + 1) // 6\n\n# Test the function with the provided test case\nassert series_sum(6) == 91",
+      "extra_calls": 3,
+      "extra_seconds": 2.164582524,
+      "hidden": true,
+      "identical_skipped": 2,
+      "others": [
+       "def series_sum(n):\n    return n * (n + 1) * (2 * n + 1) // 6"
+      ],
+      "seconds": 1.272211448,
+      "wall_s": 62.73
+     }
+    },
+    "key": "mbpp-935"
+   },
+   {
+    "1.5b": {
+     "candidate": {
+      "a": [
+       "AUDITED",
+       "disagree:output"
+      ],
+      "accepted": true,
+      "calls": 1,
+      "code": "def perfect_squares(start, end):\n    # Initialize an empty list to store perfect squares\n    squares = []\n    # Loop through the range from start to end\n    for num in range(start, end + 1):\n        # Check if the number is a perfect square\n        if int(num**0.5)**2 == num:\n            # If it is, add it to the list\n            squares.append(num)\n    # Return the list of perfect squares\n    return squares",
+      "extra_calls": 2,
+      "extra_seconds": 1.773798567,
+      "hidden": true,
+      "identical_skipped": 0,
+      "others": [
+       "import math\n\ndef perfect_squares(start, end):\n    # Find the smallest integer greater than or equal to the square root of start\n    min_root = math.ceil(math.sqrt(start))\n    # Find the largest integer less than or equal to the square root of end\n    max_root = math.floor(math.sqrt(end))\n    # Generate a list of perfect squares within the specified range\n    return [x**2 for x in range(min_root, max_root + 1)]",
+       "def perfect_squares(lower, upper):\n    # Initialize an empty list to store perfect squares\n    perfect_squares_list = []\n    # Loop through the range from lower to upper (inclusive)\n    for num in range(lower, upper + 1):\n        # Check if the square of the number is within the specified range\n        if num * num >= lower and num * num <= upper:\n            # If so, append the square to the list\n            perfect_squares_list.append(num * num)\n    # Return the list of perfect squares\n    return perfect_squares_list"
+      ],
+      "seconds": 0.841185987,
+      "wall_s": 3.49
+     }
+    },
+    "3b": {
+     "candidate": {
+      "a": [
+       "AUDITED",
+       "disagree:output"
+      ],
+      "accepted": true,
+      "calls": 1,
+      "code": "def perfect_squares(start, end):\n    # Initialize an empty list to store perfect squares\n    squares = []\n    # Iterate through the range from start to end\n    for num in range(start, end + 1):\n        # Check if the square of the number is within the range\n        if num * num >= start and num * num <= end:\n            squares.append(num * num)\n    return squares",
+      "extra_calls": 1,
+      "extra_seconds": 1.312189625,
+      "hidden": false,
+      "identical_skipped": 0,
+      "others": [
+       "import math\ndef perfect_squares(start, end):\n    # Initialize an empty list to store perfect squares\n    perfect_squares = []\n    # Iterate through numbers from start to end\n    for num in range(start, end + 1):\n        # Check if the square root of the number is an integer\n        if math.isqrt(num)**2 == num:\n            # If it is, add the number to the list\n            perfect_squares.append(num)\n    return perfect_squares"
+      ],
+      "seconds": 1.142015372,
+      "wall_s": 2.94
+     }
+    },
+    "7b": {
+     "candidate": {
+      "a": [
+       "AUDITED",
+       "disagree:output"
+      ],
+      "accepted": true,
+      "calls": 2,
+      "code": "def perfect_squares(start, end): \r\n    # List to store perfect squares\r\n    perfect_squares = [] \r\n    # Iterate from start to end\r\n    for num in range(start, end + 1): \r\n        # Check if the number is a perfect square\r\n        if num ** 0.5 == int(num ** 0.5): \r\n            perfect_squares.append(num) \r\n    return perfect_squares",
+      "extra_calls": 1,
+      "extra_seconds": 1.831489809,
+      "hidden": true,
+      "identical_skipped": 0,
+      "others": [
+       "def perfect_squares(start, end): \n    # Generate squares from start to end\n    squares = [i * i for i in range(start, end + 1)] \n    # Filter out squares that are greater than end\n    squares = [square for square in squares if square <= end] \n    return squares"
+      ],
+      "seconds": 3.9086689669999997,
+      "wall_s": 149.38
+     }
+    },
+    "key": "mbpp-589"
+   },
+   {
+    "1.5b": {
+     "candidate": {
+      "a": [
+       "VERIFIED",
+       "candidates agree"
+      ],
+      "accepted": true,
+      "calls": 1,
+      "code": "def difference(n):\n    # Calculate the sum of cubes of first n natural numbers\n    sum_of_cubes = sum([i**3 for i in range(1, n+1)])\n    # Calculate the sum of first n natural numbers\n    sum_of_natural_numbers = sum(range(1, n+1))\n    # Return the difference\n    return sum_of_cubes - sum_of_natural_numbers",
+      "extra_calls": 3,
+      "extra_seconds": 2.0723577399999997,
+      "hidden": true,
+      "identical_skipped": 0,
+      "others": [
+       "def difference(n):\n    # Sum of first n natural numbers\n    sum_n = n * (n + 1) // 2\n    # Sum of cubes of first n natural numbers\n    sum_cubes_n = sum([i**3 for i in range(1, n + 1)])\n    # Difference between sum of cubes and sum of numbers\n    return sum_cubes_n - sum_n",
+       "def difference(n):\n    # Sum of cubes of first n natural numbers\n    sum_cubes = sum([i**3 for i in range(1, n+1)])\n    # Sum of first n natural numbers\n    sum_natural = sum(range(1, n+1))\n    # Difference\n    return sum_cubes - sum_natural"
+      ],
+      "seconds": 0.734681572,
+      "wall_s": 3.7
+     }
+    },
+    "3b": {
+     "candidate": {
+      "a": [
+       "VERIFIED",
+       "candidates agree"
+      ],
+      "accepted": true,
+      "calls": 1,
+      "code": "def difference(n):\n    # Calculate the sum of cubes of first n natural numbers\n    sum_of_cubes = sum(i**3 for i in range(1, n+1))\n    # Calculate the sum of first n natural numbers\n    sum_of_numbers = sum(range(1, n+1))\n    # Return the difference\n    return sum_of_cubes - sum_of_numbers\n\n# Test the function with the provided test case\nassert difference(3) == 30",
+      "extra_calls": 2,
+      "extra_seconds": 2.550298389,
+      "hidden": true,
+      "identical_skipped": 0,
+      "others": [
+       "def difference(n):\n    # Calculate the sum of cubes of first n natural numbers\n    sum_cubes = (n * (n + 1) // 2) ** 2\n    # Calculate the sum of first n natural numbers\n    sum_numbers = n * (n + 1) // 2\n    # Return the difference between the two sums\n    return sum_cubes - sum_numbers\n\n# Test the function with the provided test case\nassert difference(3) == 30"
+      ],
+      "seconds": 1.324838935,
+      "wall_s": 4.54
+     }
+    },
+    "key": "mbpp-555"
+   },
+   {
+    "1.5b": {
+     "candidate": {
+      "a": [
+       "AUDITED",
+       "disagree:output"
+      ],
+      "accepted": true,
+      "calls": 1,
+      "code": "import re\n\ndef check_alphanumeric(s):\n    # Define a regex pattern that matches only alphanumeric characters at the end of the string\n    pattern = r'\\w+$'\n    # Use re.search to find the pattern in the string\n    if re.search(pattern, s):\n        return 'Accept'\n    else:\n        return 'Discard'\n\n# Test the function\nassert check_alphanumeric(\"dawood@\") == 'Discard'",
+      "extra_calls": 2,
+      "extra_seconds": 1.52544848,
+      "hidden": true,
+      "identical_skipped": 0,
+      "others": [
+       "import re\n\ndef check_alphanumeric(string):\n    # Define the regex pattern to match only alphanumeric characters at the end of the string\n    pattern = r'^.*[a-zA-Z0-9]+$'\n    # Use re.search to find the pattern in the string\n    match = re.search(pattern, string)\n    # If a match is found, the string is alphanumeric\n    if match:\n        return 'Accept'\n    # Otherwise, the string is not alphanumeric\n    else:\n        return 'Discard'",
+       "import re\n\ndef check_alphanumeric(s):\n    # Define the regex pattern to match only alphanumeric characters at the end of the string\n    pattern = r'\\b\\w+$'\n    \n    # Use the re.match function to check if the string matches the pattern\n    if re.match(pattern, s):\n        return 'Accept'\n    else:\n        return 'Discard'"
+      ],
+      "seconds": 0.76803503,
+      "wall_s": 3.14
+     }
+    },
+    "3b": {
+     "candidate": {
+      "a": [
+       "VERIFIED",
+       "candidates agree"
+      ],
+      "accepted": true,
+      "calls": 1,
+      "code": "import re\n\ndef check_alphanumeric(str1):\n    # Check if the string ends with alphanumeric characters\n    if re.search(r'\\b\\w*\\b$', str1):\n        return 'Accept'\n    else:\n        return 'Discard'\n\n# Test the function with the provided test case\nassert check_alphanumeric(\"dawood@\") == 'Discard'",
+      "extra_calls": 1,
+      "extra_seconds": 0.755502399,
+      "hidden": true,
+      "identical_skipped": 0,
+      "others": [
+       "import re\n\ndef check_alphanumeric(text):\n    # Use regex to check if the string ends with alphanumeric characters\n    if re.search(r'[^a-zA-Z0-9\\s]$', text):\n        return 'Discard'\n    else:\n        return 'Accept'"
+      ],
+      "seconds": 1.021160497,
+      "wall_s": 2.34
+     }
+    },
+    "key": "mbpp-860"
+   },
+   {
+    "1.5b": {
+     "candidate": {
+      "a": [
+       "VERIFIED",
+       "candidates agree"
+      ],
+      "accepted": true,
+      "calls": 1,
+      "code": "import re\n\ndef check_str(s):\n    # Define the regex pattern to match a string starting with a vowel\n    pattern = '^[aeiouAEIOU]'\n    # Use re.match to check if the string matches the pattern\n    if re.match(pattern, s):\n        return 'Valid'\n    else:\n        return 'Invalid'",
+      "extra_calls": 3,
+      "extra_seconds": 1.159262934,
+      "hidden": true,
+      "identical_skipped": 1,
+      "others": [
+       "import re\ndef check_str(str1):\n    pattern = '^[aeiouAEIOU]'\n    if re.match(pattern, str1):\n        return 'Valid'\n    else:\n        return 'Invalid'",
+       "import re\n\ndef check_str(s):\n    return 'Valid' if re.match(r'^[aeiouAEIOU]', s) else 'Invalid'"
+      ],
+      "seconds": 0.625915604,
+      "wall_s": 2.84
+     }
+    },
+    "3b": {
+     "candidate": {
+      "a": [
+       "VERIFIED",
+       "candidates agree"
+      ],
+      "accepted": true,
+      "calls": 1,
+      "code": "import re\n\ndef check_str(str1):\n    # Define the regex pattern to match strings starting with a vowel\n    pattern = '^[aeiouAEIOU]'\n    # Use re.match to check if the string starts with a vowel\n    if re.match(pattern, str1):\n        return 'Valid'\n    else:\n        return 'Invalid'\n\n# Test the function with the provided test case\nassert check_str(\"annie\") == 'Valid'",
+      "extra_calls": 1,
+      "extra_seconds": 0.940868479,
+      "hidden": true,
+      "identical_skipped": 0,
+      "others": [
+       "import re\ndef check_str(string):\n    # Using regular expression to check if the string starts with a vowel\n    if re.match(r'[aeiouAEIOU]', string):\n        return 'Valid'\n    else:\n        return 'Invalid'\n\n# Test the function with the provided test case\nassert check_str(\"annie\") == 'Valid'"
+      ],
+      "seconds": 1.219658435,
+      "wall_s": 2.7
+     }
+    },
+    "key": "mbpp-737"
+   },
+   {
+    "1.5b": {
+     "candidate": {
+      "a": [
+       "VERIFIED",
+       "candidates agree"
+      ],
+      "accepted": true,
+      "calls": 1,
+      "code": "def list_tuple(lst):\n    return tuple(lst)",
+      "extra_calls": 4,
+      "extra_seconds": 0.710932297,
+      "hidden": true,
+      "identical_skipped": 2,
+      "others": [
+       "def list_tuple(input_list):\n    # Convert the list to a tuple using the tuple() function\n    return tuple(input_list)",
+       "def list_tuple(lst):\n    # Convert the list to a tuple\n    result = tuple(lst)\n    return result"
+      ],
+      "seconds": 0.144094894,
+      "wall_s": 2.06
+     }
+    },
+    "3b": {
+     "candidate": {
+      "a": [
+       "VERIFIED",
+       "candidates agree"
+      ],
+      "accepted": true,
+      "calls": 1,
+      "code": "def list_tuple(lst):\n    # Convert the list to a tuple\n    return tuple(lst)",
+      "extra_calls": 1,
+      "extra_seconds": 1.058844459,
+      "hidden": true,
+      "identical_skipped": 0,
+      "others": [
+       "def list_tuple(lst):\n    # Use the built-in tuple function to convert the list to a tuple\n    return tuple(lst)\n\n# Test the function with the provided test case\nassert list_tuple([5, 10, 7, 4, 15, 3]) == (5, 10, 7, 4, 15, 3)"
+      ],
+      "seconds": 0.332704729,
+      "wall_s": 1.91
+     }
+    },
+    "key": "mbpp-587"
+   },
+   {
+    "1.5b": {
+     "candidate": {
+      "a": [
+       "AUDITED",
+       "disagree:output"
+      ],
+      "accepted": true,
+      "calls": 1,
+      "code": "def find_Min_Sum(arr1, arr2, n):\n    arr1.sort()\n    arr2.sort()\n    min_sum = 0\n    for i in range(n):\n        min_sum += abs(arr1[i] - arr2[i])\n    return min_sum",
+      "extra_calls": 3,
+      "extra_seconds": 1.904616581,
+      "hidden": true,
+      "identical_skipped": 1,
+      "others": [
+       "def find_Min_Sum(arr1, arr2, n):\n    # Calculate the sum of both arrays\n    sum1, sum2 = sum(arr1), sum(arr2)\n    # Calculate the minimum sum of absolute differences\n    return abs(sum1 - sum2)",
+       "def find_Min_Sum(a, b, n):\n    # Sort both arrays\n    a.sort()\n    b.sort()\n    # Initialize the minimum sum of absolute differences\n    min_sum = 0\n    # Iterate through both arrays\n    for i in range(n):\n        # Calculate the absolute difference between the current elements of the sorted arrays\n        diff = abs(a[i] - b[i])\n        # Add the difference to the minimum sum\n        min_sum += diff\n    # Return the minimum sum\n    return min_sum"
+      ],
+      "seconds": 0.5091313,
+      "wall_s": 3.41
+     }
+    },
+    "3b": {
+     "candidate": {
+      "a": [
+       "AUDITED",
+       "disagree:output"
+      ],
+      "accepted": true,
+      "calls": 1,
+      "code": "def find_Min_Sum(arr1, arr2, n):\n    # Sort both arrays\n    arr1.sort()\n    arr2.sort()\n    \n    # Initialize the minimum sum to a large number\n    min_sum = float('inf')\n    \n    # Iterate through the arrays\n    for i in range(n):\n        # Calculate the sum of absolute differences\n        min_sum = min(min_sum, abs(arr1[i] - arr2[i]))\n    \n    return min_sum\n\n# Test the function with the provided test case\nassert find_Min_Sum([3, 2, 1], [2, 1, 3], 3) == 0",
+      "extra_calls": 1,
+      "extra_seconds": 1.590169564,
+      "hidden": false,
+      "identical_skipped": 0,
+      "others": [
+       "def find_Min_Sum(arr1, arr2, n):\n    # Sort both arrays to find the minimum sum of absolute differences\n    arr1.sort()\n    arr2.sort()\n    res = 0\n    \n    # Iterate through both arrays to calculate the sum of absolute differences\n    for i in range(n):\n        res += abs(arr1[i] - arr2[i])\n    \n    return res\n\n# Test the function with the provided test case\nassert find_Min_Sum([3, 2, 1], [2, 1, 3], 3) == 0"
+      ],
+      "seconds": 1.80201473,
+      "wall_s": 3.89
+     }
+    },
+    "7b": {
+     "candidate": {
+      "a": [
+       "VERIFIED",
+       "candidates agree"
+      ],
+      "accepted": true,
+      "calls": 1,
+      "code": "def find_Min_Sum(arr1, arr2, n): \n    arr1.sort() \n    arr2.sort() \n    sum = 0\n    for i in range(n): \n        sum += abs(arr1[i] - arr2[i]) \n    return sum",
+      "extra_calls": 1,
+      "extra_seconds": 1.655457155,
+      "hidden": true,
+      "identical_skipped": 0,
+      "others": [
+       "def find_Min_Sum(arr1, arr2, n): \n    arr1.sort() \n    arr2.sort() \n    sum = 0\n    for i in range(n): \n        sum = sum + abs(arr1[i] - arr2[i]) \n    return sum"
+      ],
+      "seconds": 1.671614789,
+      "wall_s": 3.82
+     }
+    },
+    "key": "mbpp-656"
+   },
+   {
+    "1.5b": {
+     "candidate": {
+      "a": [
+       "AUDITED",
+       "disagree:output"
+      ],
+      "accepted": true,
+      "calls": 1,
+      "code": "def min_jumps(arr, n):\n    # Initialize the dp array to store the minimum jumps required to reach each index\n    dp = [float('inf')] * n\n    dp[0] = 0  # Base case: 0 jumps required to reach the first index\n\n    # Iterate through the array starting from the second index\n    for i in range(1, n):\n        # Update the dp array for each index\n        for j in range(i):\n            # If the current index can be reached from the previous index\n            if j + arr[j] >= i:\n                # Update the dp array for the current index\n                dp[i] = min(dp[i], dp[j] + 1)\n\n    # Return the minimum jumps required to reach the end of the array\n    return dp[n-1]",
+      "extra_calls": 3,
+      "extra_seconds": 5.963167559,
+      "hidden": true,
+      "identical_skipped": 0,
+      "others": [
+       "def min_jumps(arr, n):\n    # Initialize the min_jumps array to store the minimum jumps required to reach each position\n    min_jumps = [float('inf')] * n\n    min_jumps[0] = 0  # Base case: no jumps needed to reach the first position\n    \n    # Iterate through the array to calculate the minimum jumps required to reach each position\n    for i in range(1, n):\n        for j in range(i):\n            if j + arr[j] >= i:\n                min_jumps[i] = min(min_jumps[i], min_jumps[j] + 1)\n    \n    return min_jumps[n-1]  # Return the minimum jumps required to reach the end of the array",
+       "from typing import List\n\ndef min_jumps(arr: List[int], n: int) -> int:\n    # Initialize the array to store the minimum number of jumps required to reach each index\n    dp = [float('inf')] * n\n    dp[0] = 0  # Base case: we need 0 jumps to reach the first element\n    \n    # Iterate through the array starting from the second element\n    for i in range(1, n):\n        # Check all previous elements to find the minimum number of jumps required to reach the current element\n        for j in range(i):\n            if arr[j] >= i - j and dp[j] + 1 < dp[i]:\n                dp[i] = dp[j] + 1\n    \n    return dp[n - 1] if dp[n - 1] != float('inf') else -1"
+      ],
+      "seconds": 1.460241746,
+      "wall_s": 8.34
+     }
+    },
+    "3b": {
+     "candidate": {
+      "a": [
+       "AUDITED",
+       "disagree:output"
+      ],
+      "accepted": true,
+      "calls": 1,
+      "code": "def min_jumps(arr, n):\n    # Initialize the minimum jumps required to reach the end\n    jumps = [float('inf')] * n\n    jumps[0] = 0  # Base case: no jumps needed to reach the first element\n\n    # Iterate through the array starting from the second element\n    for i in range(1, n):\n        # Check all possible jumps from the current position\n        for j in range(i):\n            # If the current position can be reached from the previous position\n            if i <= j + arr[j]:\n                # Update the minimum jumps required to reach the current position\n                jumps[i] = min(jumps[i], jumps[j] + 1)\n                break\n\n    # Return the minimum jumps required to reach the end of the array\n    return jumps[n - 1]\n\n# Test the function with the provided test case\nassert min_jumps([1, 3, 6, 1, 0, 9], 6) == 3",
+      "extra_calls": 1,
+      "extra_seconds": 3.248565814,
+      "hidden": true,
+      "identical_skipped": 0,
+      "others": [
+       "def min_jumps(arr, n):\n    if n == 0 or arr[0] == 0:\n        return -1\n    \n    jumps = 1  # Initialize jumps to 1 because we always start with one jump\n    current = 0  # Current index\n    farthest = 0  # Farthest index that can be reached\n    \n    # Iterate through the array\n    for i in range(n):\n        if i > current:\n            return -1  # If we can't reach the current index, return -1\n        \n        # Update the farthest index that can be reached\n        farthest = max(farthest, i + arr[i])\n        \n        # If the farthest index is the last index, return the number of jumps\n        if farthest >= n - 1:\n            return jumps\n        \n        # If we reach the current index, we need to take another jump\n        if i == current:\n            jumps += 1\n            current = farthest\n    return -1\n\n# Test the function with the provided test case\nassert min_jumps([1, 3, 6, 1, 0, 9], 6) == 3"
+      ],
+      "seconds": 2.767408109,
+      "wall_s": 6.52
+     }
+    },
+    "7b": {
+     "candidate": {
+      "a": [
+       "AUDITED",
+       "disagree:output"
+      ],
+      "accepted": true,
+      "calls": 1,
+      "code": "def min_jumps(arr, n):\n    # Base case: if the array has only one element, no jumps are needed\n    if n <= 1:\n        return 0\n    # If the first element is 0, it's impossible to move anywhere\n    if arr[0] == 0:\n        return -1\n    \n    # Initialize the number of jumps needed\n    jumps = 1\n    # The maximum reach from the start\n    max_reach = arr[0]\n    # Steps we can still take\n    step = arr[0]\n    \n    # Iterate through the array starting from the second element\n    for i in range(1, n):\n        # If we have reached the end of the array, return the number of jumps\n        if i == n - 1:\n            return jumps\n        # Update the maximum reach\n        max_reach = max(max_reach, i + arr[i])\n        # Use a step to move forward\n        step -= 1\n        # If no more steps are left, we need another jump\n        if step == 0:\n            jumps += 1\n            # If the current position's value is 0, we can't proceed\n            if i >= max_reach:\n                return -1\n            # Reset steps to the number of steps we can take from the current position\n            step = max_reach - i\n    \n    # If we exit the loop without reaching the end, return -1\n    return -1\n\n# Test the function with the provided test case\nassert min_jumps([1, 3, 6, 1, 0, 9], 6) == 3",
+      "extra_calls": 1,
+      "extra_seconds": 4.441824876,
+      "hidden": true,
+      "identical_skipped": 0,
+      "others": [
+       "def min_jumps(arr, n):\n    jumps = [0 for i in range(n)]\n    if arr[0] == 0 or n == 1:\n        return -1\n    jumps[0] = 0\n    for i in range(1, n):\n        jumps[i] = float('inf')\n        for j in range(i):\n            if i <= j + arr[j] and jumps[j] != float('inf'):\n                jumps[i] = min(jumps[i], jumps[j] + 1)\n                break\n    return jumps[n-1]\n\n# Test the function with the provided test case\nassert min_jumps([1, 3, 6, 1, 0, 9], 6) == 3"
+      ],
+      "seconds": 9.566418506,
+      "wall_s": 14.49
+     }
+    },
+    "key": "mbpp-689"
+   },
+   {
+    "1.5b": {
+     "candidate": {
+      "accepted": false,
+      "calls": 4,
+      "extra_calls": 0,
+      "extra_seconds": 0.0,
+      "seconds": 4.038201858,
+      "wall_s": 4.37
+     }
+    },
+    "3b": {
+     "candidate": {
+      "a": [
+       "AUDITED",
+       "only 0 of 1 further distinct accepted candidates"
+      ],
+      "accepted": true,
+      "calls": 4,
+      "code": "def find_Min_Diff(arr, n):\n    # Convert the tuple to a list to allow sorting\n    arr = list(arr)\n    # Sort the list to make it easier to find the minimum difference\n    arr.sort()\n    # Initialize the minimum difference to a large number\n    min_diff = float('inf')\n    # Iterate through the sorted list to find the minimum difference\n    for i in range(n - 1):\n        # Update the minimum difference if the current difference is smaller\n        min_diff = min(min_diff, arr[i + 1] - arr[i])\n    return min_diff\n\n# Test the function with the provided test case\nassert find_Min_Diff((1, 5, 3, 19, 18, 25), 6) == 1",
+      "extra_calls": 3,
+      "extra_seconds": 6.072621649,
+      "hidden": true,
+      "identical_skipped": 0,
+      "others": [],
+      "seconds": 9.886027780000001,
+      "wall_s": 16.57
+     }
+    },
+    "7b": {
+     "candidate": {
+      "a": [
+       "VERIFIED",
+       "candidates agree"
+      ],
+      "accepted": true,
+      "calls": 1,
+      "code": "def find_Min_Diff(arr, n):\n    # Sort the array to make it easier to find the minimum difference\n    arr = sorted(arr)\n    # Initialize the minimum difference with a large number\n    min_diff = float('inf')\n    # Iterate through the array to find the minimum difference between consecutive elements\n    for i in range(1, n):\n        min_diff = min(min_diff, arr[i] - arr[i - 1])\n    return min_diff",
+      "extra_calls": 1,
+      "extra_seconds": 4.49777401,
+      "hidden": true,
+      "identical_skipped": 0,
+      "others": [
+       "def find_Min_Diff(arr, n):\n    arr = sorted(arr)  # Sort the array to make it easier to find the minimum difference\n    min_diff = float('inf')  # Initialize the minimum difference to infinity\n    \n    # Iterate through the array to find the minimum difference between consecutive elements\n    for i in range(n - 1):\n        diff = arr[i + 1] - arr[i]\n        if diff < min_diff:\n            min_diff = diff  # Update the minimum difference if a smaller one is found\n    \n    return min_diff\n\n# Test the function with the provided test case\nassert find_Min_Diff((1, 5, 3, 19, 18, 25), 6) == 1"
+      ],
+      "seconds": 2.844945416,
+      "wall_s": 7.84
+     }
+    },
+    "key": "mbpp-763"
+   },
+   {
+    "1.5b": {
+     "candidate": {
+      "a": [
+       "VERIFIED",
+       "candidates agree"
+      ],
+      "accepted": true,
+      "calls": 1,
+      "code": "def convert(int_list):\n    # Initialize the result variable to 0\n    result = 0\n    # Iterate through each integer in the list\n    for num in int_list:\n        # Multiply the result by 10 and add the current integer to it\n        result = result * 10 + num\n    # Return the final result\n    return result",
+      "extra_calls": 2,
+      "extra_seconds": 0.673864283,
+      "hidden": true,
+      "identical_skipped": 0,
+      "others": [
+       "def convert(int_list):\n    # Join the list of integers into a single string\n    combined_string = ''.join(str(i) for i in int_list)\n    # Convert the combined string back into an integer\n    result = int(combined_string)\n    return result",
+       "def convert(int_list):\n    return int(''.join(map(str, int_list)))"
+      ],
+      "seconds": 0.686608182,
+      "wall_s": 2.16
+     }
+    },
+    "3b": {
+     "candidate": {
+      "a": [
+       "VERIFIED",
+       "candidates agree"
+      ],
+      "accepted": true,
+      "calls": 1,
+      "code": "def convert(lst):\n    # Convert each integer in the list to a string, join them together, and then convert the result back to an integer\n    return int(''.join(map(str, lst)))",
+      "extra_calls": 1,
+      "extra_seconds": 0.679565204,
+      "hidden": true,
+      "identical_skipped": 0,
+      "others": [
+       "def convert(lst):\n    # Convert each integer in the list to a string and join them\n    result = ''.join(str(x) for x in lst)\n    # Convert the joined string back to an integer\n    return int(result)"
+      ],
+      "seconds": 0.607799981,
+      "wall_s": 1.86
+     }
+    },
+    "key": "mbpp-673"
+   },
+   {
+    "1.5b": {
+     "candidate": {
+      "accepted": false,
+      "calls": 4,
+      "extra_calls": 0,
+      "extra_seconds": 0.0,
+      "seconds": 4.377142171,
+      "wall_s": 4.67
+     }
+    },
+    "3b": {
+     "candidate": {
+      "accepted": false,
+      "calls": 4,
+      "extra_calls": 0,
+      "extra_seconds": 0.0,
+      "seconds": 9.517454992,
+      "wall_s": 9.83
+     }
+    },
+    "7b": {
+     "candidate": {
+      "accepted": false,
+      "calls": 6,
+      "extra_calls": 0,
+      "extra_seconds": 0.0,
+      "seconds": 28.951994151,
+      "wall_s": 29.49
+     }
+    },
+    "key": "mbpp-571"
+   },
+   {
+    "1.5b": {
+     "candidate": {
+      "accepted": false,
+      "calls": 4,
+      "extra_calls": 0,
+      "extra_seconds": 0.0,
+      "seconds": 4.1116614479999996,
+      "wall_s": 4.43
+     }
+    },
+    "3b": {
+     "candidate": {
+      "a": [
+       "VERIFIED",
+       "candidates agree"
+      ],
+      "accepted": true,
+      "calls": 1,
+      "code": "def find_fixed_point(arr, n):\n    for i in range(n):\n        if arr[i] == i:\n            return i\n    return -1",
+      "extra_calls": 1,
+      "extra_seconds": 1.110519765,
+      "hidden": true,
+      "identical_skipped": 0,
+      "others": [
+       "def find_fixed_point(arr, n):\n    # Iterate through the array to find the fixed point\n    for i in range(n):\n        # Check if the current index is equal to the value at that index\n        if i == arr[i]:\n            return i  # Return the index if it is a fixed point\n    return -1  # Return -1 if no fixed point is found"
+      ],
+      "seconds": 0.512958789,
+      "wall_s": 2.12
+     }
+    },
+    "key": "mbpp-908"
+   },
+   {
+    "1.5b": {
+     "candidate": {
+      "a": [
+       "AUDITED",
+       "disagree:output"
+      ],
+      "accepted": true,
+      "calls": 1,
+      "code": "def average_Even(n):\n    # Initialize sum and count of even numbers\n    sum_even = 0\n    count_even = 0\n    \n    # Loop through numbers from 2 to n (inclusive)\n    for i in range(2, n+1, 2):\n        sum_even += i  # Add even number to sum\n        count_even += 1  # Increment count of even numbers\n    \n    # Calculate average\n    average = sum_even / count_even\n    \n    return average",
+      "extra_calls": 3,
+      "extra_seconds": 3.049263329,
+      "hidden": true,
+      "identical_skipped": 0,
+      "others": [
+       "def average_Even(num):\n    sum_of_evens = 0\n    count_of_evens = 0\n    for i in range(2, num + 2, 2):\n        sum_of_evens += i\n        count_of_evens += 1\n    return sum_of_evens // count_of_evens",
+       "def average_Even(n):\n    # Initialize sum and count of even numbers\n    total_sum = 0\n    count = 0\n    \n    # Loop through numbers from 2 to n\n    for i in range(2, n+1, 2):\n        total_sum += i\n        count += 1\n    \n    # Calculate average\n    average = total_sum / count\n    \n    return average"
+      ],
+      "seconds": 0.918568534,
+      "wall_s": 4.92
+     }
+    },
+    "3b": {
+     "candidate": {
+      "a": [
+       "AUDITED",
+       "disagree:one_raises"
+      ],
+      "accepted": true,
+      "calls": 1,
+      "code": "def average_Even(n):\n    # Initialize sum and count variables\n    sum_even = 0\n    count = 0\n    # Loop through numbers from 2 to n (inclusive)\n    for i in range(2, n + 1, 2):\n        sum_even += i  # Add even number to sum\n        count += 1  # Increment count of even numbers\n    # Calculate and return the average\n    return sum_even / count",
+      "extra_calls": 1,
+      "extra_seconds": 1.486620658,
+      "hidden": true,
+      "identical_skipped": 0,
+      "others": [
+       "def average_Even(n):\n    # Initialize sum and count variables\n    sum_even = 0\n    count = 0\n    \n    # Loop through numbers from 2 to n (inclusive)\n    for i in range(2, n + 1, 2):\n        sum_even += i  # Add even numbers to sum_even\n        count += 1      # Increment count for each even number\n    \n    # Calculate and return the average of even numbers\n    return sum_even / count if count > 0 else 0"
+      ],
+      "seconds": 1.343617465,
+      "wall_s": 3.36
+     }
+    },
+    "7b": {
+     "candidate": {
+      "a": [
+       "VERIFIED",
+       "candidates agree"
+      ],
+      "accepted": true,
+      "calls": 1,
+      "code": "def average_Even(n):\n    # Initialize sum and count variables\n    sum = 0\n    count = 0\n    # Loop through numbers from 2 to n (inclusive) with a step of 2\n    for i in range(2, n + 1, 2):\n        sum += i  # Add the current number to the sum\n        count += 1  # Increment the count of numbers\n    # Calculate the average of the even numbers\n    avg = sum / count\n    return avg",
+      "extra_calls": 1,
+      "extra_seconds": 4.008229295,
+      "hidden": true,
+      "identical_skipped": 0,
+      "others": [
+       "def average_Even(n): \n    # Initialize sum and count variables\n    sum = 0\n    count = 0\n    # Loop through numbers from 2 to n (inclusive) with a step of 2 (to ensure even numbers)\n    for i in range(2, n + 1, 2): \n        # Add the current even number to the sum\n        sum += i \n        # Increment the count of even numbers\n        count += 1\n    # Calculate the average of the even numbers\n    average = sum // count\n    # Return the calculated average\n    return average"
+      ],
+      "seconds": 3.495239229,
+      "wall_s": 8.03
+     }
+    },
+    "key": "mbpp-664"
+   },
+   {
+    "1.5b": {
+     "candidate": {
+      "accepted": false,
+      "calls": 4,
+      "extra_calls": 0,
+      "extra_seconds": 0.0,
+      "seconds": 2.151188125,
+      "wall_s": 2.46
+     }
+    },
+    "3b": {
+     "candidate": {
+      "accepted": false,
+      "calls": 4,
+      "extra_calls": 0,
+      "extra_seconds": 0.0,
+      "seconds": 3.217948531,
+      "wall_s": 3.6
+     }
+    },
+    "7b": {
+     "candidate": {
+      "a": [
+       "AUDITED",
+       "only 0 of 1 further distinct accepted candidates"
+      ],
+      "accepted": true,
+      "calls": 2,
+      "code": "from math import comb\n\ndef sum_of_square(n):\n    # Initialize result\n    sum = 0\n    \n    # Iterate through all values of i from 0 to n\n    for i in range(n + 1):\n        # Add square of binomial coefficient to the result\n        sum += comb(n, i) ** 2\n    \n    # Return the computed sum\n    return sum\n\n# Test the function with the provided test case\nassert sum_of_square(4) == 70",
+      "extra_calls": 3,
+      "extra_seconds": 13.096084951999998,
+      "hidden": true,
+      "identical_skipped": 0,
+      "others": [],
+      "seconds": 7.207408287,
+      "wall_s": 20.84
+     }
+    },
+    "key": "mbpp-905"
+   },
+   {
+    "1.5b": {
+     "candidate": {
+      "a": [
+       "AUDITED",
+       "disagree:output"
+      ],
+      "accepted": true,
+      "calls": 2,
+      "code": "def is_subset(arr1, m, arr2, n):\n    # Iterate through each element in arr2\n    for i in range(n):\n        # If any element in arr2 is not found in arr1, return False\n        if arr2[i] not in arr1:\n            return False\n    # If all elements in arr2 are found in arr1, return True\n    return True",
+      "extra_calls": 2,
+      "extra_seconds": 1.672495826,
+      "hidden": true,
+      "identical_skipped": 0,
+      "others": [
+       "def is_subset(arr1, m, arr2, n):\n    # Initialize a counter for the elements in arr2\n    count = 0\n    # Iterate through each element in arr1\n    for i in arr1:\n        # If the current element is found in arr2, increment the counter\n        if i in arr2:\n            count += 1\n    # If the counter equals the length of arr2, return True, else return False\n    return count == n",
+       "def is_subset(main_array, main_length, subset_array, subset_length):\n    # Iterate through each element in the subset array\n    for i in subset_array:\n        # Check if the element is present in the main array\n        if i not in main_array:\n            # If the element is not found, return False\n            return False\n    # If all elements in the subset array are found in the main array, return True\n    return True"
+      ],
+      "seconds": 2.254780036,
+      "wall_s": 4.83
+     }
+    },
+    "3b": {
+     "candidate": {
+      "a": [
+       "AUDITED",
+       "disagree:output"
+      ],
+      "accepted": true,
+      "calls": 1,
+      "code": "def is_subset(arr1, n1, arr2, n2):\n    # Sort both arrays\n    arr1.sort()\n    arr2.sort()\n    \n    # Initialize pointers for both arrays\n    i = j = 0\n    \n    # Traverse both arrays\n    while i < n1 and j < n2:\n        # If elements match, move both pointers\n        if arr1[i] == arr2[j]:\n            i += 1\n            j += 1\n        # If element in arr1 is smaller, move arr1 pointer\n        elif arr1[i] < arr2[j]:\n            i += 1\n        # If element in arr2 is smaller, move arr2 pointer\n        else:\n            j += 1\n    \n    # If all elements of arr2 are found in arr1, return True\n    return j == n2",
+      "extra_calls": 1,
+      "extra_seconds": 2.039576611,
+      "hidden": false,
+      "identical_skipped": 0,
+      "others": [
+       "def is_subset(arr1, n1, arr2, n2):\n    # Sort both arrays\n    arr1.sort()\n    arr2.sort()\n    \n    # Initialize pointers for both arrays\n    i, j = 0, 0\n    \n    # Traverse both arrays\n    while i < n1 and j < n2:\n        # If element of arr2 matches with element of arr1\n        if arr1[i] == arr2[j]:\n            # Move to the next element in arr2\n            j += 1\n        # Move to the next element in arr1\n        i += 1\n    \n    # If all elements of arr2 are found in arr1, return True\n    return j == n2"
+      ],
+      "seconds": 2.430694871,
+      "wall_s": 4.98
+     }
+    },
+    "7b": {
+     "candidate": {
+      "a": [
+       "AUDITED",
+       "disagree:output"
+      ],
+      "accepted": true,
+      "calls": 1,
+      "code": "def is_subset(arr1, m, arr2, n):\n    # Create a boolean array to mark the presence of elements in arr1\n    hash_set = [False] * 1000\n    \n    # Mark the presence of each element in arr1\n    for i in range(m):\n        hash_set[arr1[i]] = True\n    \n    # Check if all elements of arr2 are present in arr1\n    for i in range(n):\n        if not hash_set[arr2[i]]:\n            return False\n    \n    return True\n\n# Test the function with the provided test case\nassert is_subset([11, 1, 13, 21, 3, 7], 6, [11, 3, 7, 1], 4) == True",
+      "extra_calls": 1,
+      "extra_seconds": 2.477323143,
+      "hidden": true,
+      "identical_skipped": 0,
+      "others": [
+       "def is_subset(arr1, m, arr2, n): \n    i = 0\n    j = 0\n    for i in range(n): \n        for j in range(m): \n            if (arr2[i] == arr1[j]): \n                break\n        if (j == m): \n            return False\n    return True"
+      ],
+      "seconds": 5.612350201,
+      "wall_s": 8.59
+     }
+    },
+    "key": "mbpp-706"
+   },
+   {
+    "1.5b": {
+     "candidate": {
+      "a": [
+       "AUDITED",
+       "disagree:output"
+      ],
+      "accepted": true,
+      "calls": 1,
+      "code": "import re\n\ndef text_match_zero_one(text):\n    # Define the pattern to match an 'a' followed by zero or one 'b'\n    pattern = 'ab?'\n    # Search for the pattern in the given text\n    if re.search(pattern, text):\n        return 'Found a match!'\n    else:\n        return 'No match found.'",
+      "extra_calls": 2,
+      "extra_seconds": 1.417261563,
+      "hidden": false,
+      "identical_skipped": 0,
+      "others": [
+       "import re\n\ndef text_match_zero_one(text):\n    # Define the regex pattern to match 'a' followed by zero or one 'b'\n    pattern = 'ab*'\n    # Search for the pattern in the text\n    if re.search(pattern, text):\n        return 'Found a match!'\n    else:\n        return 'No match found.'",
+       "import re\n\ndef text_match_zero_one(text):\n    # Define the pattern to match 'a' followed by zero or one 'b'\n    pattern = 'ab*'\n    # Search for the pattern in the given text\n    if re.search(pattern, text):\n        return 'Found a match!'\n    else:\n        return 'Not matched!'\n\n# Test the function with the provided data points\nassert text_match_zero_one(\"ac\") == 'Found a match!'"
+      ],
+      "seconds": 0.646926852,
+      "wall_s": 2.9
+     }
+    },
+    "3b": {
+     "candidate": {
+      "a": [
+       "VERIFIED",
+       "candidates agree"
+      ],
+      "accepted": true,
+      "calls": 1,
+      "code": "import re\n\ndef text_match_zero_one(text):\n    # Use regular expression to match 'a' followed by zero or one 'b'\n    pattern = 'ab?'\n    if re.search(pattern, text):\n        return 'Found a match!'\n    else:\n        return 'Not matched!'\n\n# Test the function with the provided test case\nassert text_match_zero_one(\"ac\") == 'Found a match!'",
+      "extra_calls": 1,
+      "extra_seconds": 0.733809886,
+      "hidden": true,
+      "identical_skipped": 0,
+      "others": [
+       "import re\ndef text_match_zero_one(text):\n    # Use regular expression to find a match\n    pattern = 'ab?'\n    if re.search(pattern, text):\n        return 'Found a match!'\n    else:\n        return 'Not matched!'"
+      ],
+      "seconds": 1.188088677,
+      "wall_s": 2.49
+     }
+    },
+    "key": "mbpp-756"
+   },
+   {
+    "1.5b": {
+     "candidate": {
+      "a": [
+       "VERIFIED",
+       "candidates agree"
+      ],
+      "accepted": true,
+      "calls": 1,
+      "code": "def max_occurrences(lst):\n    # Create a dictionary to count occurrences of each item\n    occurrences = {}\n    for item in lst:\n        if item in occurrences:\n            occurrences[item] += 1\n        else:\n            occurrences[item] = 1\n    \n    # Find the item with the maximum occurrences\n    max_occurrence = max(occurrences, key=occurrences.get)\n    \n    return max_occurrence",
+      "extra_calls": 4,
+      "extra_seconds": 3.403541915,
+      "hidden": true,
+      "identical_skipped": 1,
+      "others": [
+       "def max_occurrences(lst):\n    # Create a dictionary to store the count of each item\n    count_dict = {}\n    for item in lst:\n        if item in count_dict:\n            count_dict[item] += 1\n        else:\n            count_dict[item] = 1\n    \n    # Find the item with the maximum occurrences\n    max_occurrence = max(count_dict.values())\n    max_item = [item for item, count in count_dict.items() if count == max_occurrence][0]\n    \n    return max_item",
+       "def max_occurrences(lst):\n    # Create a dictionary to store the count of each element\n    count_dict = {}\n    \n    # Iterate through the list to populate the count dictionary\n    for item in lst:\n        if item in count_dict:\n            count_dict[item] += 1\n        else:\n            count_dict[item] = 1\n    \n    # Find the item with the maximum occurrences\n    max_occurrence = max(count_dict, key=count_dict.get)\n    \n    return max_occurrence"
+      ],
+      "seconds": 0.757779941,
+      "wall_s": 5.24
+     }
+    },
+    "3b": {
+     "candidate": {
+      "a": [
+       "VERIFIED",
+       "candidates agree"
+      ],
+      "accepted": true,
+      "calls": 1,
+      "code": "def max_occurrences(lst):\n    # Initialize a dictionary to count occurrences of each item\n    count_dict = {}\n    for item in lst:\n        if item in count_dict:\n            count_dict[item] += 1\n        else:\n            count_dict[item] = 1\n    # Find the item with the maximum occurrences\n    max_item = max(count_dict, key=count_dict.get)\n    return max_item",
+      "extra_calls": 1,
+      "extra_seconds": 2.371543241,
+      "hidden": true,
+      "identical_skipped": 0,
+      "others": [
+       "def max_occurrences(lst):\n    # Initialize a dictionary to store the count of each item\n    count_dict = {}\n    # Iterate over the list to populate the dictionary\n    for item in lst:\n        if item in count_dict:\n            count_dict[item] += 1\n        else:\n            count_dict[item] = 1\n    # Find the item with the maximum count\n    max_count_item = max(count_dict, key=count_dict.get)\n    return max_count_item\n\n# Test the function with the provided test case\nassert max_occurrences([2, 3, 8, 4, 7, 9, 8, 2, 6, 5, 1, 6, 1, 2, 3, 4, 6, 9, 1, 2]) == 2"
+      ],
+      "seconds": 1.204752622,
+      "wall_s": 4.06
+     }
+    },
+    "key": "mbpp-658"
+   },
+   {
+    "1.5b": {
+     "candidate": {
+      "a": [
+       "AUDITED",
+       "disagree:output"
+      ],
+      "accepted": true,
+      "calls": 1,
+      "code": "def Check_Solution(a, b, c):\n    # Calculate the discriminant\n    discriminant = b**2 - 4*a*c\n    \n    # Check the number of solutions based on the discriminant\n    if discriminant > 0:\n        return \"2 solutions\"\n    elif discriminant == 0:\n        return \"1 solution\"\n    else:\n        return \"No solutions\"",
+      "extra_calls": 5,
+      "extra_seconds": 3.226665615,
+      "hidden": true,
+      "identical_skipped": 3,
+      "others": [
+       "import math\n\ndef Check_Solution(a, b, c):\n    # Calculate the discriminant\n    discriminant = b**2 - 4*a*c\n    \n    # Check the number of solutions based on the discriminant\n    if discriminant > 0:\n        return \"2 solutions\"\n    elif discriminant == 0:\n        return \"1 solution\"\n    else:\n        return \"No solutions\"",
+       "def Check_Solution(a,b,c):\r\n    discriminant = b**2 - 4*a*c\r\n    if discriminant == 0:\r\n        return \"1 solution\"\r\n    elif discriminant > 0:\r\n        return \"2 solutions\"\r\n    else:\r\n        return \"No real solutions\""
+      ],
+      "seconds": 0.701939579,
+      "wall_s": 5.18
+     }
+    },
+    "3b": {
+     "candidate": {
+      "a": [
+       "AUDITED",
+       "disagree:output"
+      ],
+      "accepted": true,
+      "calls": 1,
+      "code": "def Check_Solution(a, b, c):\n    # Calculate the discriminant\n    d = b**2 - 4*a*c\n    # Check the discriminant to determine the number of solutions\n    if d > 0:\n        return \"2 solutions\"\n    elif d == 0:\n        return \"1 solution\"\n    else:\n        return \"No solutions\"\n\n# Test the function with the provided test case\nassert Check_Solution(2, 5, 2) == \"2 solutions\"",
+      "extra_calls": 1,
+      "extra_seconds": 1.393755714,
+      "hidden": true,
+      "identical_skipped": 0,
+      "others": [
+       "def Check_Solution(a, b, c):\n    # Calculate the discriminant of the quadratic equation\n    d = (b ** 2) - (4 * a * c)\n    if d > 0:\n        return \"2 solutions\"\n    elif d == 0:\n        return \"1 solution\"\n    else:\n        return \"No solution\"\n\n# Test the function with the provided test case\nassert Check_Solution(2, 5, 2) == \"2 solutions\""
+      ],
+      "seconds": 1.462586067,
+      "wall_s": 3.38
+     }
+    },
+    "7b": {
+     "candidate": {
+      "a": [
+       "AUDITED",
+       "disagree:output"
+      ],
+      "accepted": true,
+      "calls": 1,
+      "code": "def Check_Solution(a, b, c): \r\n    # Calculate the discriminant \r\n    dis = (b * b) - (4 * a * c) \r\n    # Check the nature of the roots \r\n    if dis > 0: \r\n        return \"2 solutions\" \r\n    elif dis == 0: \r\n        return \"1 solution\" \r\n    else: \r\n        return \"No solution\"",
+      "extra_calls": 1,
+      "extra_seconds": 2.836534633,
+      "hidden": false,
+      "identical_skipped": 0,
+      "others": [
+       "def Check_Solution(a, b, c): \r\n    if (b*b > 4*a*c): \r\n        return \"2 solutions\" \r\n    elif (b*b == 4*a*c): \r\n        return \"1 solution\" \r\n    else: \r\n        return \"No real solutions\"\n\n# Test the function with the provided test case\nassert Check_Solution(2, 5, 2) == \"2 solutions\""
+      ],
+      "seconds": 2.765585782,
+      "wall_s": 6.08
+     }
+    },
+    "key": "mbpp-880"
+   },
+   {
+    "1.5b": {
+     "candidate": {
+      "a": [
+       "VERIFIED",
+       "candidates agree"
+      ],
+      "accepted": true,
+      "calls": 1,
+      "code": "def sort_tuple(tuples_list):\n    # Sort the list of tuples based on the first item of each tuple\n    sorted_list = sorted(tuples_list, key=lambda x: x[0])\n    return sorted_list",
+      "extra_calls": 2,
+      "extra_seconds": 0.771335552,
+      "hidden": true,
+      "identical_skipped": 0,
+      "others": [
+       "def sort_tuple(tuples_list):\n    # Sorting the tuples based on the first item of each tuple\n    sorted_tuples = sorted(tuples_list, key=lambda x: x[0])\n    return sorted_tuples",
+       "def sort_tuple(tuple_list):\n    # Sort the list of tuples using the first item as the key for comparison\n    sorted_list = sorted(tuple_list, key=lambda x: x[0])\n    return sorted_list"
+      ],
+      "seconds": 0.434564525,
+      "wall_s": 2.03
+     }
+    },
+    "3b": {
+     "candidate": {
+      "a": [
+       "VERIFIED",
+       "candidates agree"
+      ],
+      "accepted": true,
+      "calls": 1,
+      "code": "def sort_tuple(test_list):\n    # Sort the list of tuples based on the first element of each tuple\n    test_list.sort(key=lambda x: x[0])\n    return test_list\n\n# Test the function with the provided test case\nassert sort_tuple([(\"Amana\", 28), (\"Zenat\", 30), (\"Abhishek\", 29), (\"Nikhil\", 21), (\"B\", \"C\")]) == [('Abhishek', 29), ('Amana', 28), ('B', 'C'), ('Nikhil', 21), ('Zenat', 30)]",
+      "extra_calls": 2,
+      "extra_seconds": 3.717702144,
+      "hidden": true,
+      "identical_skipped": 1,
+      "others": [
+       "def sort_tuple(tup):\n    # Sort the tuples based on the first element of each tuple using a custom sorting key\n    return sorted(tup, key=lambda x: x[0])\n\n# Test the function with the provided test case\nassert sort_tuple([(\"Amana\", 28), (\"Zenat\", 30), (\"Abhishek\", 29), (\"Nikhil\", 21), (\"B\", \"C\")]) == [('Abhishek', 29), ('Amana', 28), ('B', 'C'), ('Nikhil', 21), ('Zenat', 30)]"
+      ],
+      "seconds": 1.920665908,
+      "wall_s": 6.26
+     }
+    },
+    "key": "mbpp-839"
+   },
+   {
+    "1.5b": {
+     "candidate": {
+      "a": [
+       "VERIFIED",
+       "candidates agree"
+      ],
+      "accepted": true,
+      "calls": 1,
+      "code": "def lcs_of_three(s1, s2, s3, m, n, o):\n    # Create a 3D DP table to store lengths of LCS of substrings\n    dp = [[[0 for _ in range(o+1)] for _ in range(n+1)] for _ in range(m+1)]\n    \n    # Fill the DP table\n    for i in range(1, m+1):\n        for j in range(1, n+1):\n            for k in range(1, o+1):\n                if s1[i-1] == s2[j-1] == s3[k-1]:\n                    dp[i][j][k] = dp[i-1][j-1][k-1] + 1\n                else:\n                    dp[i][j][k] = max(dp[i-1][j][k], dp[i][j-1][k], dp[i][j][k-1])\n    \n    # The length of the longest common subsequence is in dp[m][n][o]\n    return dp[m][n][o]",
+      "extra_calls": 2,
+      "extra_seconds": 4.212771548,
+      "hidden": true,
+      "identical_skipped": 0,
+      "others": [
+       "def lcs_of_three(a, b, c, n, m, p):\n    # Create a 3D DP table to store lengths of LCS\n    dp = [[[0 for _ in range(p+1)] for _ in range(m+1)] for _ in range(n+1)]\n    \n    # Build the DP table\n    for i in range(1, n+1):\n        for j in range(1, m+1):\n            for k in range(1, p+1):\n                if a[i-1] == b[j-1] == c[k-1]:\n                    dp[i][j][k] = 1 + dp[i-1][j-1][k-1]\n                else:\n                    dp[i][j][k] = max(dp[i-1][j][k], dp[i][j-1][k], dp[i][j][k-1])\n    \n    # The length of the longest common subsequence is in dp[n][m][p]\n    return dp[n][m][p]",
+       "def lcs_of_three(s1, s2, s3, n1, n2, n3):\n    # Initialize a 3D DP array to store the lengths of LCS for different prefixes\n    dp = [[[0 for _ in range(n3 + 1)] for _ in range(n2 + 1)] for _ in range(n1 + 1)]\n    \n    # Fill the DP array\n    for i in range(1, n1 + 1):\n        for j in range(1, n2 + 1):\n            for k in range(1, n3 + 1):\n                if s1[i - 1] == s2[j - 1] == s3[k - 1]:\n                    dp[i][j][k] = dp[i - 1][j - 1][k - 1] + 1\n                else:\n                    dp[i][j][k] = max(dp[i - 1][j][k], dp[i][j - 1][k], dp[i][j][k - 1])\n    \n    # The length of the LCS for the entire sequences\n    return dp[n1][n2][n3]\n\n# Test the function\nassert lcs_of_three('AGGT12', '12TXAYB', '12XBA', 6, 7, 5) == 2"
+      ],
+      "seconds": 1.887412633,
+      "wall_s": 6.98
+     }
+    },
+    "3b": {
+     "candidate": {
+      "a": [
+       "VERIFIED",
+       "candidates agree"
+      ],
+      "accepted": true,
+      "calls": 1,
+      "code": "def lcs_of_three(X, Y, Z, m, n, o):\n    # Create a 3D array to store lengths of longest common subsequence\n    dp = [[[0] * (o + 1) for _ in range(n + 1)] for _ in range(m + 1)]\n    \n    # Build the dp array from bottom up\n    for i in range(1, m + 1):\n        for j in range(1, n + 1):\n            for k in range(1, o + 1):\n                if X[i - 1] == Y[j - 1] == Z[k - 1]:\n                    dp[i][j][k] = dp[i - 1][j - 1][k - 1] + 1\n                else:\n                    dp[i][j][k] = max(dp[i - 1][j][k], dp[i][j - 1][k], dp[i][j][k - 1])\n    \n    # The length of the longest common subsequence of the three strings\n    return dp[m][n][o]\n\n# Test the function with the provided test case\nassert lcs_of_three('AGGT12', '12TXAYB', '12XBA', 6, 7, 5) == 2",
+      "extra_calls": 1,
+      "extra_seconds": 3.782943378,
+      "hidden": true,
+      "identical_skipped": 0,
+      "others": [
+       "def lcs_of_three(a, b, c, m, n, o):\n    # Create a 3D array to store lengths of longest common subsequences\n    dp = [[[0] * (o + 1) for _ in range(n + 1)] for _ in range(m + 1)]\n    \n    # Fill the dp array\n    for i in range(1, m + 1):\n        for j in range(1, n + 1):\n            for k in range(1, o + 1):\n                if a[i - 1] == b[j - 1] == c[k - 1]:\n                    dp[i][j][k] = dp[i - 1][j - 1][k - 1] + 1\n                else:\n                    dp[i][j][k] = max(dp[i - 1][j][k], dp[i][j - 1][k], dp[i][j][k - 1])\n    \n    # The length of the longest common subsequence of the three strings\n    return dp[m][n][o]\n\n# Test the function with the provided test case\nassert lcs_of_three('AGGT12', '12TXAYB', '12XBA', 6, 7, 5) == 2"
+      ],
+      "seconds": 3.870763847,
+      "wall_s": 8.17
+     }
+    },
+    "key": "mbpp-747"
+   }
+  ],
+  "per_tier": {
+   "1.5b": {
+    "calls": 77,
+    "false_verified": 0,
+    "gpu_seconds": 63.0,
+    "gpu_seconds_per_problem": 3.15,
+    "identical_skipped": 8,
+    "n_run": 20,
+    "verified": 8,
+    "wall_seconds": 111.1
+   },
+   "3b": {
+    "calls": 53,
+    "false_verified": 0,
+    "gpu_seconds": 85.1,
+    "gpu_seconds_per_problem": 4.25,
+    "identical_skipped": 3,
+    "n_run": 20,
+    "verified": 11,
+    "wall_seconds": 154.2
+   },
+   "7b": {
+    "calls": 26,
+    "false_verified": 0,
+    "gpu_seconds": 100.9,
+    "gpu_seconds_per_problem": 11.21,
+    "identical_skipped": 0,
+    "n_run": 9,
+    "verified": 3,
+    "wall_seconds": 248.6
+   }
+  },
+  "phase_complete": {
+   "1.5b": true,
+   "3b": true,
+   "7b": true
+  },
+  "reference_v2_241_mbpp_test": {
+   "ladder_1p5b_gpu_s": 3308.6,
+   "ladder_3b_7b_fv": "9/181",
+   "ladder_3b_7b_gpu_s": 2841.4,
+   "saving": 0.1412,
+   "source": "E_AUTORESEARCH_GWH12_VERIFIER_CONFIRMATION_V2_T4_2026-12-21.json"
+  },
+  "unloaded": {
+   "qwen2.5-coder:1.5b": true,
+   "qwen2.5-coder:3b": true,
+   "qwen2.5-coder:7b-instruct": true
+  }
+ },
+ "min_free_vram_mib": 9859,
+ "models_loaded_by_probe": [
+  "qwen2.5-coder:3b",
+  "qwen2.5-coder:7b-instruct",
+  "qwen2.5-coder:1.5b"
+ ],
+ "need_free_mib_at_start": 6000,
+ "notes": [
+  "Only the Claude Code micro-probe of the slot; the ASH watcher's t4-exec --job gwaya is a separate receipt and must be judged on its own (its CPU fallback is labelled cuda_t4 there).",
+  "n = 20 previously used dev items (v1 confirmation): a sanity and cost check, not a confirmation. One false-VERIFIED passes the guard only with >= 14 VERIFIED; two fail at any n <= 26.",
+  "The GPU-s saving compares two ladders on the same 20 items; 1.5b needs three-candidate agreement as in v2."
+ ],
+ "ollama_models_seen": [
+  {
+   "max_size_vram_mib": 1303.8,
+   "min_gpu_fraction": 1.0,
+   "name": "qwen2.5-coder:1.5b",
+   "size_mib": 1303.8
+  },
+  {
+   "max_size_vram_mib": 2302.0,
+   "min_gpu_fraction": 1.0,
+   "name": "qwen2.5-coder:3b",
+   "size_mib": 2302.0
+  },
+  {
+   "max_size_vram_mib": 4916.2,
+   "min_gpu_fraction": 1.0,
+   "name": "qwen2.5-coder:7b-instruct",
+   "size_mib": 4916.2
+  }
+ ],
+ "peak_vram_above_baseline_mib": 5050,
+ "peak_vram_used_mib": 5053,
+ "pr": "xaviercallens/HiveMind#1299",
+ "pr_check": {
+  "checkout_clean": true,
+  "checkout_head": "c42d3982137bbad656fbec2e7144d6eb46f38213",
+  "live_head": "c42d3982137bbad656fbec2e7144d6eb46f38213",
+  "pinned_head": "c42d3982137bbad656fbec2e7144d6eb46f38213",
+  "pr": 1299,
+  "pr_state": "OPEN",
+  "remote_checked": true
+ },
+ "pr_head_sha": "c42d3982137bbad656fbec2e7144d6eb46f38213",
+ "pre_start": {
+  "gpu": {
+   "free_mib": 14909,
+   "name": "Tesla T4",
+   "total_mib": 15360,
+   "used_mib": 3,
+   "util_pct": 0
+  },
+  "gpu_apps": [],
+  "ollama_resident": [],
+  "shared_lease": {
+   "free": true
+  }
+ },
+ "prereg": {
+  "budget": {
+   "allowed_window_utc": "07:00-16:00 UTC",
+   "estimated_spot_cost_usd": 0.048,
+   "max_wall_minutes": 15,
+   "max_wall_seconds": 900
+  },
+  "config_sha256": "5d75c0ccd279adc2d74533eaec5839dbaf7668ae909691560fbda05e17a4232b",
+  "config_sha256_ok": true,
+  "config_sha256_recomputed": "5d75c0ccd279adc2d74533eaec5839dbaf7668ae909691560fbda05e17a4232b",
+  "file_sha256": "e919d096ee452a29db4c32283b4e04805dfeb9323699d86ef4212b5b0129cccc",
+  "guardrails": {
+   "forbid_silent_cpu_fallback_ll42e": true,
+   "min_free_vram_mib": 4300,
+   "producer": "claude-t4-ash",
+   "protected_dir_forbidden": "<PROTECTED>",
+   "require_cuda_active": true,
+   "verifier": "agy-cpu-v2"
+  },
+  "hypothesis_id": "GW_H1_H2_DROP_1P5B_DEV20",
+  "kill_criteria": [
+   "Any silent CPU fallback (cuda_active=false or peak_vram_mib=0).",
+   "Free T4 VRAM drops below 4,300 MiB.",
+   "Wall-clock exceeds 900 seconds."
+  ],
+  "path": "artifacts/experiments/PREREG_T4_MICRO_SLOT1_GWAYA_2026-12-26.json"
+ },
+ "public_copy": {
+  "change": "local paths replaced by <DATA>, <HOME>, <PROTECTED>; nothing else changed",
+  "original_file_sha256": "d5fd33c93f41f43f2343f86d4e2e5949788f330deebb4751fa2702e9f88db5c4",
+  "original_receipt_sha256": "9b3a1fba64c5ba05e004d0b18df064c2985de1aea64c8dfa30f0524e9dbd86d8"
+ },
+ "python": "3.10.12",
+ "receipt_sha256": "d228fc5aac99f47927d8055cdc06c0f85443dcd7a1805e1341662a6cc21aaea7",
+ "schema": "agora.t4_micro_slot_probe_receipt/1.0",
+ "slot": 1,
+ "slot_name": "gwaya",
+ "start_utc": "2026-12-27T08:37:01+00:00",
+ "status": "completed",
+ "thresholds": {
+  "false_verified_max": "7.5 % (integer guard 1000*false <= 75*VERIFIED)",
+  "gpu_seconds_saving_min": 0.1,
+  "max_wall_s": 900,
+  "min_free_vram_mib": 4300,
+  "require_cuda_active": true
+ },
+ "tracking_issue": "xaviercallens/HiveMind#1298",
+ "verdicts": {
+  "cuda_active": true,
+  "false_verified_guard": "PASS",
+  "false_verified_guard_expr": "1000*0 <= 75*14",
+  "gpu_saving_ge_10pct": "PASS",
+  "kill_criteria_hit": [],
+  "min_free_vram_ge_4300": true,
+  "probe_part": "PASS",
+  "wall_le_900s": true
+ },
+ "vram_floor_mib": 4300,
+ "wall_s": 558.1,
+ "wall_within_900s": true
+}

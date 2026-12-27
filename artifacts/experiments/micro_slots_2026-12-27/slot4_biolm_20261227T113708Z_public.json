@@ -1,0 +1,507 @@
+{
+ "abort_reason": null,
+ "command": "<DATA>/offload_from_boot/autoevolve-venv/bin/python3.11 <DATA>/agora_control/micro_slots_20261227b/slot4_biolm/probe.py",
+ "design": {
+  "adapt_layers": [
+   16,
+   17,
+   18,
+   19,
+   20,
+   21,
+   22,
+   23,
+   24,
+   25,
+   26,
+   27
+  ],
+  "adapter": "jepa_biolm_15b_p0.pt",
+  "adapter_sha256": "33e05a99d86f51abfa6f8ecf9af76c20943c5764fd2f2a063e7544c93a0dab79",
+  "arms": [
+   "adapter (modules active)",
+   "base (modules inactive, untrained-adapter control)"
+  ],
+  "backbone": "Qwen/Qwen2.5-Coder-1.5B-Instruct fp16 (local snapshot QWEN25_CODER_15B_LOCAL_DIR)",
+  "bars": {
+   "contract_rankme_gt": 20.0,
+   "dead_dims_max_pct_adapter": 15.0,
+   "rankme_contrast_min": 5.0
+  },
+  "expected_modules": 36,
+  "lora_alpha": 64.0,
+  "lora_rank": 32,
+  "not_measured": [
+   "JEPA-DNA deterministic VICReg (training-time)",
+   "2-stage freeze_encoder_steps (training-time)",
+   "||scale*B(A V_0^T)|| (no V_0 and no calibration recipe in the checkpoint, so a fresh V_0 could not be shown to be the one this adapter was projected against)",
+   "the 7B NF4 variant (load alone 496.5 s in micro-slot 3)"
+  ],
+  "rankme_inputs": {
+   "enc_bs": 4,
+   "n": 128,
+   "source": "first 128 sorted train-split codes",
+   "view_seq_len": 256
+  },
+  "scorer": "completion_mean_logp(max_len=512, refuse_truncation=True)",
+  "shuffle_seed": 20261227,
+  "splits": {
+   "band": [
+    0.4,
+    0.6
+   ],
+   "items_sha256": {
+    "inner_val": "a9e45f1f426b4f87d4287654b0c15b7e3e3131e4052b09fe184423acaf1cbeb7",
+    "train": "e422aab32b034c168e27c1c544ecf7559bfee18167b82a872669c53bc668ad4a"
+   },
+   "manifest": "candidates_v3/manifest.json",
+   "manifest_sha256": "381fd9da086d9214cdcad0fad08ac02422692366dc5b3c77f23056707c3f9837",
+   "neutral": true,
+   "spent_file_never_opened": "bio_heldout_candidates.json",
+   "splits": {
+    "inner_val": {
+     "clusters": 12,
+     "direction": "longer_is_valid",
+     "file": "bio_val_candidates.jsonl",
+     "in_band": true,
+     "items": 88,
+     "length_only_raw_auroc": 0.502066,
+     "manifest_raw_auroc": 0.502066,
+     "mixed_clusters": 12,
+     "negatives": 44,
+     "positives": 44,
+     "reproduces_manifest": true,
+     "sha256": "2572765355dedbfeb1fc5d7ca15533da963622096f6f7ec0a3fdcf1d629cf311",
+     "trainer_pairs_in_manifest": 168
+    },
+    "train": {
+     "clusters": 20,
+     "direction": "longer_is_valid",
+     "file": "bio_train_candidates.jsonl",
+     "in_band": true,
+     "items": 156,
+     "length_only_raw_auroc": 0.501561,
+     "manifest_raw_auroc": 0.501561,
+     "mixed_clusters": 20,
+     "negatives": 78,
+     "positives": 78,
+     "reproduces_manifest": true,
+     "sha256": "b796b951170e80e3dc521f4494a8e614dcce13b1cf89205387132072dcd99460",
+     "trainer_pairs_in_manifest": 306
+    }
+   }
+  },
+  "v0": "not set (not stored in the checkpoint); the saved lora_A is used as saved"
+ },
+ "device": {
+  "cuda_active": true,
+  "device_really_used": "cuda (Tesla T4)",
+  "evidence": {
+   "nvidia_smi_max_util_pct": 98,
+   "nvidia_smi_peak_above_baseline_mib": 5160,
+   "nvidia_smi_samples_util_ge_10pct": 29,
+   "torch": {
+    "cuda_device_name": "Tesla T4",
+    "dtype": "torch.float16",
+    "load_s": 12.8,
+    "max_memory_allocated_mib": 3356.3,
+    "max_memory_reserved_mib": 5006.0,
+    "modules_loaded": 36,
+    "param_device": "cuda:0"
+   }
+  }
+ },
+ "dry_run": false,
+ "end_utc": "2026-12-27T11:38:44+00:00",
+ "exit_code": 0,
+ "floor_ok": true,
+ "gpu_baseline": {
+  "free_mib": 14909,
+  "name": "Tesla T4",
+  "total_mib": 15360,
+  "used_mib": 3,
+  "util_pct": 0
+ },
+ "gpu_sampling": {
+  "baseline_used_mib": 3,
+  "compute_apps_seen": [
+   {
+    "max_used_mib": 5160,
+    "name": "<DATA>/offload_from_boot/autoevolve-venv/bin/python3.11",
+    "pid": 813391
+   }
+  ],
+  "errors": 0,
+  "floor_violation": null,
+  "max_util_pct": 98,
+  "mean_util_pct": 44.2,
+  "min_free_mib": 9749,
+  "n_samples": 53,
+  "peak_used_above_baseline_mib": 5160,
+  "peak_used_mib": 5163,
+  "period_s": 1.0,
+  "samples_util_ge_10pct": 29
+ },
+ "hard_stop_s": 900,
+ "host": "socreateai-agora-hermes-node1",
+ "internal_budget_s": 840,
+ "leases": {
+  "dry_run": false,
+  "hm_lock_acquired_utc": "2026-12-27T11:37:47+00:00",
+  "hm_lock_released_utc": "2026-12-27T11:38:44+00:00",
+  "holder": "micro-slot-4",
+  "shared_acquired_utc": "2026-12-27T11:37:47+00:00",
+  "shared_cmd": "-I <DATA>/gpu_lease/gpu_lease.py acquire --holder micro-slot-4 --purpose 'HiveMind #1298 micro-slot 4 (biolm) PR #1304' --ttl 1200 --pid 813391",
+  "shared_release_rc": 0,
+  "shared_released_utc": "2026-12-27T11:38:44+00:00"
+ },
+ "local_prereg": {
+  "file": "PREREG.md",
+  "sha256": "cf0332ccf8d532fd4a4b30423c7c1b1f3b29949748c7069b6b3b9c2dfa82e503"
+ },
+ "metrics": {
+  "A_length_only_health": {
+   "band": [
+    0.4,
+    0.6
+   ],
+   "items_sha256": {
+    "inner_val": "a9e45f1f426b4f87d4287654b0c15b7e3e3131e4052b09fe184423acaf1cbeb7",
+    "train": "e422aab32b034c168e27c1c544ecf7559bfee18167b82a872669c53bc668ad4a"
+   },
+   "manifest": "candidates_v3/manifest.json",
+   "manifest_sha256": "381fd9da086d9214cdcad0fad08ac02422692366dc5b3c77f23056707c3f9837",
+   "neutral": true,
+   "spent_file_never_opened": "bio_heldout_candidates.json",
+   "splits": {
+    "inner_val": {
+     "clusters": 12,
+     "direction": "longer_is_valid",
+     "file": "bio_val_candidates.jsonl",
+     "in_band": true,
+     "items": 88,
+     "length_only_raw_auroc": 0.502066,
+     "manifest_raw_auroc": 0.502066,
+     "mixed_clusters": 12,
+     "negatives": 44,
+     "positives": 44,
+     "reproduces_manifest": true,
+     "sha256": "2572765355dedbfeb1fc5d7ca15533da963622096f6f7ec0a3fdcf1d629cf311",
+     "trainer_pairs_in_manifest": 168
+    },
+    "train": {
+     "clusters": 20,
+     "direction": "longer_is_valid",
+     "file": "bio_train_candidates.jsonl",
+     "in_band": true,
+     "items": 156,
+     "length_only_raw_auroc": 0.501561,
+     "manifest_raw_auroc": 0.501561,
+     "mixed_clusters": 20,
+     "negatives": 78,
+     "positives": 78,
+     "reproduces_manifest": true,
+     "sha256": "b796b951170e80e3dc521f4494a8e614dcce13b1cf89205387132072dcd99460",
+     "trainer_pairs_in_manifest": 306
+    }
+   }
+  },
+  "B_per_split": {
+   "inner_val": {
+    "auroc_adapter": 0.53719,
+    "auroc_adapter_hanley95": [
+     0.4163,
+     0.6581
+    ],
+    "auroc_base": 0.525826,
+    "auroc_base_hanley95": [
+     0.4047,
+     0.6469
+    ],
+    "auroc_length_only": 0.502066,
+    "delta_vs_base": {
+     "baseline_auroc": 0.525826,
+     "bootstrap_unit": "cluster",
+     "ci_high": 0.080062,
+     "ci_low": -0.032025,
+     "delta_auroc": 0.011364,
+     "n_boot": 10000,
+     "n_clusters": 12,
+     "n_neg": 44,
+     "n_pos": 44,
+     "power_adequate": true,
+     "power_min_required": 12,
+     "power_note": "Power rule met: 12 independent clusters >= 12.",
+     "power_unit": "cluster",
+     "significant_positive": false,
+     "skipped_degenerate_draws": 0,
+     "treatment_auroc": 0.53719,
+     "valid_boot_draws": 10000
+    },
+    "delta_vs_length_only": {
+     "baseline_auroc": 0.502066,
+     "bootstrap_unit": "cluster",
+     "ci_high": 0.150837,
+     "ci_low": -0.070862,
+     "delta_auroc": 0.035124,
+     "n_boot": 10000,
+     "n_clusters": 12,
+     "n_neg": 44,
+     "n_pos": 44,
+     "power_adequate": true,
+     "power_min_required": 12,
+     "power_note": "Power rule met: 12 independent clusters >= 12.",
+     "power_unit": "cluster",
+     "significant_positive": false,
+     "skipped_degenerate_draws": 0,
+     "treatment_auroc": 0.53719,
+     "valid_boot_draws": 10000
+    },
+    "length_matched": {
+     "delta": {
+      "baseline_auroc": 0.525826,
+      "bootstrap_unit": "cluster",
+      "ci_high": 0.080062,
+      "ci_low": -0.032025,
+      "delta_auroc": 0.011364,
+      "n_boot": 10000,
+      "n_clusters": 12,
+      "n_neg": 44,
+      "n_pos": 44,
+      "power_adequate": true,
+      "power_min_required": 12,
+      "power_note": "Power rule met: 12 independent clusters >= 12.",
+      "power_unit": "cluster",
+      "significant_positive": false,
+      "skipped_degenerate_draws": 0,
+      "treatment_auroc": 0.53719,
+      "valid_boot_draws": 10000
+     },
+     "n": 88,
+     "tolerance": 0.1
+    },
+    "n": 88,
+    "n_neg": 44,
+    "n_pos": 44,
+    "shuffled_label_control": {
+     "auroc_adapter_shuffled": 0.550103,
+     "band": [
+      0.35,
+      0.65
+     ],
+     "in_band": true,
+     "seed": 20261227
+    }
+   },
+   "train": {
+    "auroc_adapter": 0.574622,
+    "auroc_adapter_hanley95": [
+     0.485,
+     0.6643
+    ],
+    "auroc_base": 0.569855,
+    "auroc_base_hanley95": [
+     0.48,
+     0.6597
+    ],
+    "auroc_length_only": 0.501561,
+    "delta_vs_base": {
+     "baseline_auroc": 0.569855,
+     "bootstrap_unit": "cluster",
+     "ci_high": 0.033281,
+     "ci_low": -0.026563,
+     "delta_auroc": 0.004767,
+     "n_boot": 10000,
+     "n_clusters": 20,
+     "n_neg": 78,
+     "n_pos": 78,
+     "power_adequate": true,
+     "power_min_required": 12,
+     "power_note": "Power rule met: 20 independent clusters >= 12.",
+     "power_unit": "cluster",
+     "significant_positive": false,
+     "skipped_degenerate_draws": 0,
+     "treatment_auroc": 0.574622,
+     "valid_boot_draws": 10000
+    },
+    "delta_vs_length_only": {
+     "baseline_auroc": 0.501561,
+     "bootstrap_unit": "cluster",
+     "ci_high": 0.147272,
+     "ci_low": 0.010847,
+     "delta_auroc": 0.07306,
+     "n_boot": 10000,
+     "n_clusters": 20,
+     "n_neg": 78,
+     "n_pos": 78,
+     "power_adequate": true,
+     "power_min_required": 12,
+     "power_note": "Power rule met: 20 independent clusters >= 12.",
+     "power_unit": "cluster",
+     "significant_positive": true,
+     "skipped_degenerate_draws": 0,
+     "treatment_auroc": 0.574622,
+     "valid_boot_draws": 10000
+    },
+    "length_matched": {
+     "delta": {
+      "baseline_auroc": 0.569855,
+      "bootstrap_unit": "cluster",
+      "ci_high": 0.033281,
+      "ci_low": -0.026563,
+      "delta_auroc": 0.004767,
+      "n_boot": 10000,
+      "n_clusters": 20,
+      "n_neg": 78,
+      "n_pos": 78,
+      "power_adequate": true,
+      "power_min_required": 12,
+      "power_note": "Power rule met: 20 independent clusters >= 12.",
+      "power_unit": "cluster",
+      "significant_positive": false,
+      "skipped_degenerate_draws": 0,
+      "treatment_auroc": 0.574622,
+      "valid_boot_draws": 10000
+     },
+     "n": 156,
+     "tolerance": 0.1
+    },
+    "n": 156,
+    "n_neg": 78,
+    "n_pos": 78,
+    "shuffled_label_control": {
+     "auroc_adapter_shuffled": 0.526463,
+     "band": [
+      0.35,
+      0.65
+     ],
+     "in_band": true,
+     "seed": 20261227
+    }
+   }
+  },
+  "B_rankme": {
+   "adapter": {
+    "m42_dead_dims_pct": 0.065,
+    "n_inputs": 128,
+    "rankme_evaluator_formula": 29.07,
+    "rankme_evaluator_normalized": 0.2271,
+    "rankme_m42_formula": 15.301
+   },
+   "base": {
+    "m42_dead_dims_pct": 0.065,
+    "n_inputs": 128,
+    "rankme_evaluator_formula": 23.689,
+    "rankme_evaluator_normalized": 0.1851,
+    "rankme_m42_formula": 12.818
+   }
+  }
+ },
+ "min_free_vram_mib": 9749,
+ "models_loaded_by_probe": [],
+ "need_free_mib_at_start": 4500,
+ "notes": [
+  "Only the Claude Code micro-probe of the slot; the ASH watcher's t4-exec --job biolm is a separate receipt and must be judged on its own.",
+  "The contract's objective names 'BioLM DPO v4', which is the 7B PEFT run in dpo_v4_20261223/bio (2026-12-23). This slot measures jepa_biolm_15b_p0.pt (1.5B, 2026-12-03) instead, because a 7B NF4 load alone cost 496.5 s in micro-slot 3. A result here is NOT a result about DPO v4.",
+  "The adapter predates these splits by 19 days, so the 244 items are unseen BY THIS ADAPTER; they are not fresh for the programme, because the manifest's trainer_pairs (306 / 168) fed later DPO runs and the inner-val split selected the DPO v4 checkpoint (final.json: base_auroc 0.5517 -> selected 0.6777 at step 400, seed1). The spent held-out split (heldout_accessed: true in that same file) is never opened.",
+  "DPO v4's own numbers are not a comparison value here: different scale, different items_sha256 (933f1696... vs a9e45f1f...).",
+  "The contract's rankme_h > 20 bar is reported but is not a pass bar here: on a real backbone the untrained base scored 84.5 (evaluator) / 63.4 (M4.2) in micro-slot 2, so the bar cannot fail. M5 and M6 are the contrast bars that can.",
+  "Two RankMe formulas are reported: evaluator (uncentred, p ~ s) and M4.2 (centred, p ~ s^2). They are not comparable with each other or with the synthetic M4.2 receipts."
+ ],
+ "ollama_models_seen": [],
+ "peak_vram_above_baseline_mib": 5160,
+ "peak_vram_used_mib": 5163,
+ "pr": "xaviercallens/HiveMind#1304",
+ "pr_check": {
+  "checkout_clean": true,
+  "checkout_head": "79158fd03b157af6034888d5d0355bd9bfa30e2d",
+  "live_head": "79158fd03b157af6034888d5d0355bd9bfa30e2d",
+  "pinned_head": "79158fd03b157af6034888d5d0355bd9bfa30e2d",
+  "pr": 1304,
+  "pr_state": "OPEN",
+  "remote_checked": true
+ },
+ "pr_head_sha": "79158fd03b157af6034888d5d0355bd9bfa30e2d",
+ "pre_start": {
+  "gpu": {
+   "free_mib": 14909,
+   "name": "Tesla T4",
+   "total_mib": 15360,
+   "used_mib": 3,
+   "util_pct": 0
+  },
+  "gpu_apps": [],
+  "ollama_resident": [],
+  "shared_lease": {
+   "free": true
+  }
+ },
+ "prereg": {
+  "budget": null,
+  "config_sha256": "27a76293098751504af443e60e9113bcf1791cca705fdd58f46a5cd164dad13c",
+  "config_sha256_ok": true,
+  "config_sha256_recomputed": "27a76293098751504af443e60e9113bcf1791cca705fdd58f46a5cd164dad13c",
+  "file_sha256": "b7886466a83bf2eb711240a7e5403fcd8b18e9665f0cf13881ca4819c7dda6ee",
+  "guardrails": null,
+  "hypothesis_id": null,
+  "kill_criteria": null,
+  "path": "artifacts/experiments/PREREG_T4_MICRO_SLOT4_BIOLM_2026-12-26.json"
+ },
+ "public_copy": {
+  "change": "local paths replaced by <DATA>, <HOME>, <PROTECTED>; nothing else changed",
+  "original_file_sha256": "5ee9adb77c5f66c0219ea6b977257f9031ab936b51097089ad9d90382cbdb1c8",
+  "original_receipt_sha256": "f9d74d8f7ced8d72b5239ead7d17d75516d85d827ba7a1b6dc5dc59cb1da64ed"
+ },
+ "python": "3.11.16",
+ "receipt_sha256": "bf5dc373c397e732743411f416fca9de14a8ae6cfbc9fa63ebc1ee8b6c6dc0bb",
+ "schema": "agora.t4_micro_slot_probe_receipt/1.0",
+ "slot": 4,
+ "slot_name": "biolm",
+ "spent_split_present_not_opened": "bio_heldout_candidates.json",
+ "start_utc": "2026-12-27T11:37:08+00:00",
+ "status": "completed",
+ "thresholds": {
+  "contract_rankme_gt": 20.0,
+  "dead_dims_max_pct_adapter": 15.0,
+  "length_only_band": [
+   0.4,
+   0.6
+  ],
+  "max_wall_s": 900,
+  "min_free_vram_mib": 4300,
+  "paired_bootstrap": "cluster-aware paired_delta_auroc_ci, 10,000 resamples, min_clusters_power 12",
+  "rankme_contrast_min": 5.0,
+  "require_cuda_active": true,
+  "shuffled_label_band": [
+   0.35,
+   0.65
+  ]
+ },
+ "tracking_issue": "xaviercallens/HiveMind#1298",
+ "verdicts": {
+  "M1_adapter_beats_base_ci_low_gt_0_train": false,
+  "M2_adapter_beats_length_only_ci_low_gt_0_train": true,
+  "M3_length_matched_delta_gt_0_train": true,
+  "M4_shuffled_label_control_in_band_train": true,
+  "M5_dead_dims_adapter_le_15pct": true,
+  "M5_dead_dims_base_gt_15pct": false,
+  "M5_dead_dims_contrast": false,
+  "M6_rankme_contrast_evaluator_ge_5": true,
+  "M6_rankme_contrast_m42_ge_5": false,
+  "contract_rankme_h_gt_20_adapter": true,
+  "contract_rankme_h_gt_20_base": true,
+  "contract_rankme_h_gt_20_discriminates": false,
+  "cuda_active": true,
+  "jepa_dna_vicreg_and_2stage_freeze": "NOT MEASURED (training-time changes; no training fits in 15 min)",
+  "kill_criteria_hit": [],
+  "length_only_neutral_in_band": true,
+  "min_free_vram_ge_4300": true,
+  "p0_annihilation_norm_lt_1e-6": "NOT MEASURED: the checkpoint stores no V_0 and no calibration recipe, so a freshly calibrated V_0 could not be shown to be the one this adapter was projected against",
+  "probe_part": "FAIL",
+  "spent_heldout_split_used": false,
+  "wall_le_900s": true
+ },
+ "vram_floor_mib": 4300,
+ "wall_s": 96.4,
+ "wall_within_900s": true
+}

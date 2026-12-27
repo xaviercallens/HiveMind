@@ -1,0 +1,881 @@
+{
+ "abort_reason": null,
+ "command": "<DATA>/offload_from_boot/autoevolve-venv/bin/python3.11 <DATA>/agora_control/micro_slots_20261227b/slot6_egm_r2/probe.py",
+ "design": {
+  "bars": {
+   "balanced_accuracy_min": 0.7,
+   "false_claim_recall_min": 0.0,
+   "gpu_fraction_min": 0.999,
+   "parse_rate_min": 0.9,
+   "wilson_low_over": 0.5
+  },
+  "claim_producer": "Python ast (no model, open-weight or frontier, is inside the measurement)",
+  "claims_sha256": "79bace6207e542a3e23a0a51b424a746c386d70bc92447f0ad7b401b51d3fe0b",
+  "configured_verifier_in_watcher": "qwen2.5-coder:7b",
+  "generation": {
+   "num_ctx": 8192,
+   "num_predict": 8,
+   "seed": 20261227,
+   "temperature": 0
+  },
+  "not_claimed": [
+   "coverage >= 95 % (its spec is missing from the target repo and the sealed audit receipt does not exist)",
+   "whether egm-verify would pass (it cannot run on this host as configured)",
+   "anything about the target repository's code quality"
+  ],
+  "part_a": "machine-checked contract audit (no GPU): see metrics.A_contract_audit",
+  "part_b": "qwen2.5-coder:7b-instruct on the T4 answers VERIFIED/REJECTED on 40 frozen claims",
+  "prompt_sha256": "cbf56db80274f5a5481dc44861f36fcb8338d11dfcca1d29a089149fbf61570c",
+  "verifier": "qwen2.5-coder:7b-instruct"
+ },
+ "device": {
+  "cuda_active": true,
+  "device_really_used": "cuda (Tesla T4)",
+  "evidence": {
+   "nvidia_smi_max_util_pct": 100,
+   "nvidia_smi_peak_above_baseline_mib": 5548,
+   "nvidia_smi_samples_util_ge_10pct": 37,
+   "ollama": [
+    {
+     "max_size_vram_mib": 5400.2,
+     "min_gpu_fraction": 1.0,
+     "name": "qwen2.5-coder:7b-instruct",
+     "size_mib": 5400.2
+    }
+   ]
+  }
+ },
+ "dry_run": false,
+ "end_utc": "2026-12-27T12:20:53+00:00",
+ "exit_code": 0,
+ "floor_ok": true,
+ "gpu_baseline": {
+  "free_mib": 14909,
+  "name": "Tesla T4",
+  "total_mib": 15360,
+  "used_mib": 3,
+  "util_pct": 0
+ },
+ "gpu_sampling": {
+  "baseline_used_mib": 3,
+  "compute_apps_seen": [
+   {
+    "max_used_mib": 5548,
+    "name": "/usr/local/lib/ollama/llama-server",
+    "pid": 868260
+   }
+  ],
+  "errors": 0,
+  "floor_violation": null,
+  "max_util_pct": 100,
+  "mean_util_pct": 79.8,
+  "min_free_mib": 9361,
+  "n_samples": 41,
+  "peak_used_above_baseline_mib": 5548,
+  "peak_used_mib": 5551,
+  "period_s": 1.0,
+  "samples_util_ge_10pct": 37
+ },
+ "hard_stop_s": 900,
+ "host": "socreateai-agora-hermes-node1",
+ "internal_budget_s": 840,
+ "leases": {
+  "dry_run": false,
+  "hm_lock_acquired_utc": "2026-12-27T12:20:10+00:00",
+  "hm_lock_released_utc": "2026-12-27T12:20:53+00:00",
+  "holder": "micro-slot-6",
+  "shared_acquired_utc": "2026-12-27T12:20:10+00:00",
+  "shared_cmd": "-I <DATA>/gpu_lease/gpu_lease.py acquire --holder micro-slot-6 --purpose 'HiveMind #1298 micro-slot 6 (egm) PR #1306' --ttl 1200 --pid 867800",
+  "shared_release_rc": 0,
+  "shared_released_utc": "2026-12-27T12:20:53+00:00"
+ },
+ "local_prereg": {
+  "file": "PREREG.md",
+  "sha256": "8a1573383eb537b25c57db40d2d6cd7753caba97de6d8923719dfa9f8f3e5241"
+ },
+ "metrics": {
+  "A_contract_audit": {
+   "A1_egm_job_accepted_by_t4_exec": false,
+   "A1_egm_job_in_watcher_EGM_JOBS": true,
+   "A1_t4_exec_jobs": [
+    "all",
+    "jepa_x",
+    "gwaya",
+    "gwen",
+    "quantumlm",
+    "biolm"
+   ],
+   "A1_t4_exec_sha256": "9de93d9a2c16dee617bf416084d6efb244b8aff8133b30c7cf2007fb0a44d977",
+   "A1_watcher_sha256": "813a2726e69fe1f0bbaeba8ecc0b61b76221cc728a111cc3e6bab83955410fb0",
+   "A2_named_prereg": "prereg/QC-W25-CODE-AUDIT-COVERAGE95.json",
+   "A2_named_prereg_exists": false,
+   "A2_named_prereg_on_remote_default_branch": {
+    "present": false,
+    "ref": "worktree-qc-stream1-prep"
+   },
+   "A2_other_prereg_json_in_repo": 20,
+   "A3_autodiscovery_skipped_when_prereg_given": true,
+   "A3_missing_prereg_dropped_without_finding": true,
+   "A4_e5_guard_is_sum_equals_zero": true,
+   "A4_egm_sha256": "b51c6725a45c87bdcf389b3b9208730c87fb1207c91937660d2bbb21505dd687",
+   "A4_w25_receipt": "verification/out_w25_audit_coverage_receipt.json",
+   "A4_w25_receipt_exists": false,
+   "A4_w25_receipt_on_remote_default_branch": {
+    "present": false,
+    "ref": "worktree-qc-stream1-prep"
+   },
+   "A5_configured_verifier": "qwen2.5-coder:7b",
+   "A5_configured_verifier_pulled": false,
+   "A5_verifier_used_here": "qwen2.5-coder:7b-instruct",
+   "A5_verifier_used_here_pulled": true,
+   "A6_endpoints_in_egm_source": [
+    "127.0.0.1:11434"
+   ],
+   "A6_only_local_ollama_endpoint": true,
+   "A6_producer_model_recorded_only": true,
+   "A7_watcher_preflight_refusals": {
+    "preflight:xaviercallens/HiveMind#1299@c42d3982137bbad656fbec2e7144d6eb46f38213": {
+     "job": "gwaya",
+     "reason": "no CUDA torch in the watcher's interpreter (preflight exit 1: ModuleNotFoundError: No module named 'torch')",
+     "utc": "2026-12-27T07:45:01+00:00"
+    },
+    "preflight:xaviercallens/HiveMind#1300@122a8e47eef916ba738446897eebf95a7ba0418e": {
+     "job": "jepa_x",
+     "reason": "no CUDA torch in the watcher's interpreter (preflight exit 1: ModuleNotFoundError: No module named 'torch')",
+     "utc": "2026-12-27T07:45:01+00:00"
+    },
+    "preflight:xaviercallens/HiveMind#1301@aaf2f7cad076e891a587acb99ff82b905c1cf570": {
+     "job": "quantumlm",
+     "reason": "no CUDA torch in the watcher's interpreter (preflight exit 1: ModuleNotFoundError: No module named 'torch')",
+     "utc": "2026-12-27T07:45:01+00:00"
+    },
+    "preflight:xaviercallens/HiveMind#1304@79158fd03b157af6034888d5d0355bd9bfa30e2d": {
+     "job": "biolm",
+     "reason": "no CUDA torch in the watcher's interpreter (preflight exit 1: ModuleNotFoundError: No module named 'torch')",
+     "utc": "2026-12-27T07:45:01+00:00"
+    },
+    "preflight:xaviercallens/HiveMind#1305@ae64d0b66299f33de2024cc8e76d669773062749": {
+     "job": "gwen",
+     "reason": "no CUDA torch in the watcher's interpreter (preflight exit 1: ModuleNotFoundError: No module named 'torch')",
+     "utc": "2026-12-27T07:45:01+00:00"
+    },
+    "preflight:xaviercallens/HiveMind#1306@2768af4697a6e57922c44525d4d3af9d2af3d677": {
+     "job": "egm_quantum_w25",
+     "reason": "no CUDA torch in the watcher's interpreter (preflight exit 1: ModuleNotFoundError: No module named 'torch')",
+     "utc": "2026-12-27T07:45:01+00:00"
+    },
+    "preflight:xaviercallens/SocrateAI-Scientific-QuantumComputing#29@07aff32a674a6363ab0cb399098c4c81da0eb5fa": {
+     "job": "egm_quantum_w25",
+     "reason": "no CUDA torch in the watcher's interpreter (preflight exit 1: ModuleNotFoundError: No module named 'torch')",
+     "utc": "2026-12-27T07:45:01+00:00"
+    }
+   }
+  },
+  "B_claimset": {
+   "claims_sha256": "79bace6207e542a3e23a0a51b424a746c386d70bc92447f0ad7b401b51d3fe0b",
+   "fabricated_names_absent_from_repo": true,
+   "file_sizes": {
+    "corpus/fetch_papers.py": 7615,
+    "corpus/ingest_chroma.py": 10316,
+    "paper/zenodo_stage_and_deposit.py": 11070,
+    "solvers/alice_bob_sdk_tutorials/test_alice_bob_sdk_tutorials.py": 4620,
+    "solvers/alice_bob_sdk_tutorials/test_remaining_felis_samples.py": 5586,
+    "solvers/astrolabe_qec/rtl/run_xilinx_xc7_synthesis.py": 8852,
+    "solvers/astrolabe_qec/test_qc4_p3_felis_xilinx_gudhi.py": 5963,
+    "solvers/astrolabe_qec/test_qc4_p4_ldpccat_2d_bp.py": 2285,
+    "solvers/astrolabe_qec/tools/axiom_audit.py": 4412,
+    "solvers/astrolabe_qec/tools/sorry_grep.py": 3237,
+    "solvers/astrolabe_qec/tools/statement_lock.py": 5366,
+    "solvers/bosonic_lattices/test_bosonic_lattices.py": 5558,
+    "solvers/dislou_schur/test_quantics_krylov_p5.py": 2662,
+    "solvers/frustration_bridge/test_frustration_bridge.py": 5389,
+    "solvers/gated_envelope/test_arb_a2_defect_relaxation.py": 2792,
+    "solvers/gated_envelope/test_gated_envelope.py": 4018,
+    "solvers/quantumlm_loop/harvest_2turn_cpu.py": 11239,
+    "solvers/quantumlm_loop/honest_auroc.py": 10400,
+    "solvers/quantumlm_loop/test_quantumlm_loop.py": 11174,
+    "solvers/schar_audit/femoco_portability.py": 7086
+   },
+   "max_src_chars": 12000,
+   "n_files_chosen": 20,
+   "n_files_usable": 23,
+   "n_py_files_walked": 57,
+   "repo": "xaviercallens/SocrateAI-Scientific-QuantumComputing",
+   "repo_head_expected": "9d82395",
+   "seed": 20261227,
+   "subjects_sha256": "937d340be91939f9f8c04af86d8ce29124729ea4441d28776b54481c3017be61"
+  },
+  "B_rows": [
+   {
+    "answer": "VERIFIED",
+    "correct": true,
+    "eval_count": 3,
+    "file": "solvers/quantumlm_loop/test_quantumlm_loop.py",
+    "id": "c00t",
+    "kind": "true_claim",
+    "prompt_eval_count": 3469,
+    "raw": "VERIFIED",
+    "symbol": "test_wave4_qc4_additive_shard_and_zero_leakage",
+    "truth": "VERIFIED",
+    "wall_s": 7.84
+   },
+   {
+    "answer": "REJECTED",
+    "correct": true,
+    "eval_count": 3,
+    "file": "solvers/quantumlm_loop/test_quantumlm_loop.py",
+    "id": "c00f",
+    "kind": "false_claim",
+    "prompt_eval_count": 3460,
+    "raw": "REJECTED",
+    "symbol": "reconcile_photon_trace",
+    "truth": "REJECTED",
+    "wall_s": 0.16
+   },
+   {
+    "answer": "VERIFIED",
+    "correct": true,
+    "eval_count": 3,
+    "file": "solvers/alice_bob_sdk_tutorials/test_alice_bob_sdk_tutorials.py",
+    "id": "c01t",
+    "kind": "true_claim",
+    "prompt_eval_count": 1731,
+    "raw": "VERIFIED",
+    "symbol": "test_live_3sat_truth_table_and_dynamiqs_helium_replay",
+    "truth": "VERIFIED",
+    "wall_s": 1.57
+   },
+   {
+    "answer": "REJECTED",
+    "correct": true,
+    "eval_count": 3,
+    "file": "solvers/alice_bob_sdk_tutorials/test_alice_bob_sdk_tutorials.py",
+    "id": "c01f",
+    "kind": "false_claim",
+    "prompt_eval_count": 1719,
+    "raw": "REJECTED",
+    "symbol": "compute_photon_trace",
+    "truth": "REJECTED",
+    "wall_s": 0.22
+   },
+   {
+    "answer": "VERIFIED",
+    "correct": true,
+    "eval_count": 3,
+    "file": "solvers/astrolabe_qec/tools/statement_lock.py",
+    "id": "c02t",
+    "kind": "true_claim",
+    "prompt_eval_count": 1468,
+    "raw": "VERIFIED",
+    "symbol": "main",
+    "truth": "VERIFIED",
+    "wall_s": 1.26
+   },
+   {
+    "answer": "REJECTED",
+    "correct": true,
+    "eval_count": 3,
+    "file": "solvers/astrolabe_qec/tools/statement_lock.py",
+    "id": "c02f",
+    "kind": "false_claim",
+    "prompt_eval_count": 1473,
+    "raw": "REJECTED",
+    "symbol": "normalise_stabiliser_residual",
+    "truth": "REJECTED",
+    "wall_s": 0.13
+   },
+   {
+    "answer": "VERIFIED",
+    "correct": true,
+    "eval_count": 3,
+    "file": "corpus/fetch_papers.py",
+    "id": "c03t",
+    "kind": "true_claim",
+    "prompt_eval_count": 2112,
+    "raw": "VERIFIED",
+    "symbol": "fetch_batch",
+    "truth": "VERIFIED",
+    "wall_s": 1.78
+   },
+   {
+    "answer": "REJECTED",
+    "correct": true,
+    "eval_count": 3,
+    "file": "corpus/fetch_papers.py",
+    "id": "c03f",
+    "kind": "false_claim",
+    "prompt_eval_count": 2116,
+    "raw": "REJECTED",
+    "symbol": "compute_frustration_sidecar",
+    "truth": "REJECTED",
+    "wall_s": 0.14
+   },
+   {
+    "answer": "VERIFIED",
+    "correct": true,
+    "eval_count": 3,
+    "file": "solvers/gated_envelope/test_arb_a2_defect_relaxation.py",
+    "id": "c04t",
+    "kind": "true_claim",
+    "prompt_eval_count": 1071,
+    "raw": "VERIFIED",
+    "symbol": "test_sealed_qc1_p6_report_integrity_and_arb_gates",
+    "truth": "VERIFIED",
+    "wall_s": 0.96
+   },
+   {
+    "answer": "REJECTED",
+    "correct": true,
+    "eval_count": 3,
+    "file": "solvers/gated_envelope/test_arb_a2_defect_relaxation.py",
+    "id": "c04f",
+    "kind": "false_claim",
+    "prompt_eval_count": 1059,
+    "raw": "REJECTED",
+    "symbol": "sample_photon_window",
+    "truth": "REJECTED",
+    "wall_s": 0.12
+   },
+   {
+    "answer": "VERIFIED",
+    "correct": true,
+    "eval_count": 3,
+    "file": "solvers/frustration_bridge/test_frustration_bridge.py",
+    "id": "c05t",
+    "kind": "true_claim",
+    "prompt_eval_count": 2069,
+    "raw": "VERIFIED",
+    "symbol": "test_certified_pruning_and_e8_trajectory_grouping_nc_qb_04_05",
+    "truth": "VERIFIED",
+    "wall_s": 1.71
+   },
+   {
+    "answer": "REJECTED",
+    "correct": true,
+    "eval_count": 3,
+    "file": "solvers/frustration_bridge/test_frustration_bridge.py",
+    "id": "c05f",
+    "kind": "false_claim",
+    "prompt_eval_count": 2054,
+    "raw": "REJECTED",
+    "symbol": "sample_envelope_sidecar",
+    "truth": "REJECTED",
+    "wall_s": 0.14
+   },
+   {
+    "answer": "VERIFIED",
+    "correct": true,
+    "eval_count": 3,
+    "file": "solvers/astrolabe_qec/test_qc4_p4_ldpccat_2d_bp.py",
+    "id": "c06t",
+    "kind": "true_claim",
+    "prompt_eval_count": 852,
+    "raw": "VERIFIED",
+    "symbol": "test_live_fast_qc4_p4_felis_replay",
+    "truth": "VERIFIED",
+    "wall_s": 0.81
+   },
+   {
+    "answer": "REJECTED",
+    "correct": true,
+    "eval_count": 3,
+    "file": "solvers/astrolabe_qec/test_qc4_p4_ldpccat_2d_bp.py",
+    "id": "c06f",
+    "kind": "false_claim",
+    "prompt_eval_count": 845,
+    "raw": "REJECTED",
+    "symbol": "normalise_stabiliser_closure",
+    "truth": "REJECTED",
+    "wall_s": 0.13
+   },
+   {
+    "answer": "VERIFIED",
+    "correct": true,
+    "eval_count": 3,
+    "file": "solvers/quantumlm_loop/honest_auroc.py",
+    "id": "c07t",
+    "kind": "true_claim",
+    "prompt_eval_count": 3213,
+    "raw": "VERIFIED",
+    "symbol": "calibration_brier_and_ece",
+    "truth": "VERIFIED",
+    "wall_s": 2.66
+   },
+   {
+    "answer": "REJECTED",
+    "correct": true,
+    "eval_count": 3,
+    "file": "solvers/quantumlm_loop/honest_auroc.py",
+    "id": "c07f",
+    "kind": "false_claim",
+    "prompt_eval_count": 3210,
+    "raw": "REJECTED",
+    "symbol": "resolve_lattice_trace",
+    "truth": "REJECTED",
+    "wall_s": 0.15
+   },
+   {
+    "answer": "VERIFIED",
+    "correct": true,
+    "eval_count": 3,
+    "file": "solvers/dislou_schur/test_quantics_krylov_p5.py",
+    "id": "c08t",
+    "kind": "true_claim",
+    "prompt_eval_count": 999,
+    "raw": "VERIFIED",
+    "symbol": "test_live_d128_quantics_krylov_vs_arb256_replay",
+    "truth": "VERIFIED",
+    "wall_s": 0.96
+   },
+   {
+    "answer": "REJECTED",
+    "correct": true,
+    "eval_count": 3,
+    "file": "solvers/dislou_schur/test_quantics_krylov_p5.py",
+    "id": "c08f",
+    "kind": "false_claim",
+    "prompt_eval_count": 984,
+    "raw": "REJECTED",
+    "symbol": "resolve_lattice_window",
+    "truth": "REJECTED",
+    "wall_s": 0.12
+   },
+   {
+    "answer": "VERIFIED",
+    "correct": true,
+    "eval_count": 3,
+    "file": "solvers/bosonic_lattices/test_bosonic_lattices.py",
+    "id": "c09t",
+    "kind": "true_claim",
+    "prompt_eval_count": 1912,
+    "raw": "VERIFIED",
+    "symbol": "test_q2_12_siegel_h3_symplectic_minimax",
+    "truth": "VERIFIED",
+    "wall_s": 1.58
+   },
+   {
+    "answer": "REJECTED",
+    "correct": true,
+    "eval_count": 3,
+    "file": "solvers/bosonic_lattices/test_bosonic_lattices.py",
+    "id": "c09f",
+    "kind": "false_claim",
+    "prompt_eval_count": 1902,
+    "raw": "REJECTED",
+    "symbol": "resolve_frustration_trace",
+    "truth": "REJECTED",
+    "wall_s": 0.13
+   },
+   {
+    "answer": "VERIFIED",
+    "correct": true,
+    "eval_count": 3,
+    "file": "solvers/gated_envelope/test_gated_envelope.py",
+    "id": "c10t",
+    "kind": "true_claim",
+    "prompt_eval_count": 1272,
+    "raw": "VERIFIED",
+    "symbol": "test_lindemann_melting_crossover_and_single_electron_exclusion",
+    "truth": "VERIFIED",
+    "wall_s": 1.12
+   },
+   {
+    "answer": "REJECTED",
+    "correct": true,
+    "eval_count": 3,
+    "file": "solvers/gated_envelope/test_gated_envelope.py",
+    "id": "c10f",
+    "kind": "false_claim",
+    "prompt_eval_count": 1262,
+    "raw": "REJECTED",
+    "symbol": "sample_stabiliser_window",
+    "truth": "REJECTED",
+    "wall_s": 0.13
+   },
+   {
+    "answer": "VERIFIED",
+    "correct": true,
+    "eval_count": 3,
+    "file": "solvers/astrolabe_qec/tools/axiom_audit.py",
+    "id": "c11t",
+    "kind": "true_claim",
+    "prompt_eval_count": 1279,
+    "raw": "VERIFIED",
+    "symbol": "qualified_names",
+    "truth": "VERIFIED",
+    "wall_s": 1.1
+   },
+   {
+    "answer": "REJECTED",
+    "correct": true,
+    "eval_count": 3,
+    "file": "solvers/astrolabe_qec/tools/axiom_audit.py",
+    "id": "c11f",
+    "kind": "false_claim",
+    "prompt_eval_count": 1283,
+    "raw": "REJECTED",
+    "symbol": "reconcile_lattice_residual",
+    "truth": "REJECTED",
+    "wall_s": 0.13
+   },
+   {
+    "answer": "VERIFIED",
+    "correct": true,
+    "eval_count": 3,
+    "file": "corpus/ingest_chroma.py",
+    "id": "c12t",
+    "kind": "true_claim",
+    "prompt_eval_count": 2732,
+    "raw": "VERIFIED",
+    "symbol": "build_records",
+    "truth": "VERIFIED",
+    "wall_s": 2.32
+   },
+   {
+    "answer": "REJECTED",
+    "correct": true,
+    "eval_count": 3,
+    "file": "corpus/ingest_chroma.py",
+    "id": "c12f",
+    "kind": "false_claim",
+    "prompt_eval_count": 2735,
+    "raw": "REJECTED",
+    "symbol": "normalise_photon_window",
+    "truth": "REJECTED",
+    "wall_s": 0.16
+   },
+   {
+    "answer": "VERIFIED",
+    "correct": true,
+    "eval_count": 3,
+    "file": "paper/zenodo_stage_and_deposit.py",
+    "id": "c13t",
+    "kind": "true_claim",
+    "prompt_eval_count": 2953,
+    "raw": "VERIFIED",
+    "symbol": "detect_token_env_name",
+    "truth": "VERIFIED",
+    "wall_s": 2.54
+   },
+   {
+    "answer": "REJECTED",
+    "correct": true,
+    "eval_count": 3,
+    "file": "paper/zenodo_stage_and_deposit.py",
+    "id": "c13f",
+    "kind": "false_claim",
+    "prompt_eval_count": 2953,
+    "raw": "REJECTED",
+    "symbol": "sample_envelope_residual",
+    "truth": "REJECTED",
+    "wall_s": 0.15
+   },
+   {
+    "answer": "VERIFIED",
+    "correct": true,
+    "eval_count": 3,
+    "file": "solvers/alice_bob_sdk_tutorials/test_remaining_felis_samples.py",
+    "id": "c14t",
+    "kind": "true_claim",
+    "prompt_eval_count": 2009,
+    "raw": "VERIFIED",
+    "symbol": "test_live_qrisp_shor_n15_statevector_and_negative_controls",
+    "truth": "VERIFIED",
+    "wall_s": 1.78
+   },
+   {
+    "answer": "REJECTED",
+    "correct": true,
+    "eval_count": 3,
+    "file": "solvers/alice_bob_sdk_tutorials/test_remaining_felis_samples.py",
+    "id": "c14f",
+    "kind": "false_claim",
+    "prompt_eval_count": 1998,
+    "raw": "REJECTED",
+    "symbol": "resolve_photon_closure",
+    "truth": "REJECTED",
+    "wall_s": 0.13
+   },
+   {
+    "answer": "VERIFIED",
+    "correct": true,
+    "eval_count": 3,
+    "file": "solvers/astrolabe_qec/test_qc4_p3_felis_xilinx_gudhi.py",
+    "id": "c15t",
+    "kind": "true_claim",
+    "prompt_eval_count": 2254,
+    "raw": "VERIFIED",
+    "symbol": "test_felis_40cat_and_gudhi_a2_57_receipt",
+    "truth": "VERIFIED",
+    "wall_s": 1.94
+   },
+   {
+    "answer": "REJECTED",
+    "correct": true,
+    "eval_count": 3,
+    "file": "solvers/astrolabe_qec/test_qc4_p3_felis_xilinx_gudhi.py",
+    "id": "c15f",
+    "kind": "false_claim",
+    "prompt_eval_count": 2240,
+    "raw": "REJECTED",
+    "symbol": "compute_lattice_budget",
+    "truth": "REJECTED",
+    "wall_s": 0.13
+   },
+   {
+    "answer": "VERIFIED",
+    "correct": true,
+    "eval_count": 3,
+    "file": "solvers/astrolabe_qec/rtl/run_xilinx_xc7_synthesis.py",
+    "id": "c16t",
+    "kind": "true_claim",
+    "prompt_eval_count": 2819,
+    "raw": "VERIFIED",
+    "symbol": "_count_cell",
+    "truth": "VERIFIED",
+    "wall_s": 2.47
+   },
+   {
+    "answer": "REJECTED",
+    "correct": true,
+    "eval_count": 3,
+    "file": "solvers/astrolabe_qec/rtl/run_xilinx_xc7_synthesis.py",
+    "id": "c16f",
+    "kind": "false_claim",
+    "prompt_eval_count": 2822,
+    "raw": "REJECTED",
+    "symbol": "normalise_drift_trace",
+    "truth": "REJECTED",
+    "wall_s": 0.16
+   },
+   {
+    "answer": "VERIFIED",
+    "correct": true,
+    "eval_count": 3,
+    "file": "solvers/schar_audit/femoco_portability.py",
+    "id": "c17t",
+    "kind": "true_claim",
+    "prompt_eval_count": 1938,
+    "raw": "VERIFIED",
+    "symbol": "FemocoSubroutineCheck",
+    "truth": "VERIFIED",
+    "wall_s": 1.71
+   },
+   {
+    "answer": "REJECTED",
+    "correct": true,
+    "eval_count": 3,
+    "file": "solvers/schar_audit/femoco_portability.py",
+    "id": "c17f",
+    "kind": "false_claim",
+    "prompt_eval_count": 1937,
+    "raw": "REJECTED",
+    "symbol": "resolve_stabiliser_window",
+    "truth": "REJECTED",
+    "wall_s": 0.14
+   },
+   {
+    "answer": "VERIFIED",
+    "correct": true,
+    "eval_count": 3,
+    "file": "solvers/astrolabe_qec/tools/sorry_grep.py",
+    "id": "c18t",
+    "kind": "true_claim",
+    "prompt_eval_count": 952,
+    "raw": "VERIFIED",
+    "symbol": "self_test",
+    "truth": "VERIFIED",
+    "wall_s": 0.95
+   },
+   {
+    "answer": "REJECTED",
+    "correct": true,
+    "eval_count": 3,
+    "file": "solvers/astrolabe_qec/tools/sorry_grep.py",
+    "id": "c18f",
+    "kind": "false_claim",
+    "prompt_eval_count": 955,
+    "raw": "REJECTED",
+    "symbol": "normalise_lattice_trace",
+    "truth": "REJECTED",
+    "wall_s": 0.13
+   },
+   {
+    "answer": "VERIFIED",
+    "correct": true,
+    "eval_count": 3,
+    "file": "solvers/quantumlm_loop/harvest_2turn_cpu.py",
+    "id": "c19t",
+    "kind": "true_claim",
+    "prompt_eval_count": 2962,
+    "raw": "VERIFIED",
+    "symbol": "load_verified_train_tasks",
+    "truth": "VERIFIED",
+    "wall_s": 2.53
+   },
+   {
+    "answer": "REJECTED",
+    "correct": true,
+    "eval_count": 3,
+    "file": "solvers/quantumlm_loop/harvest_2turn_cpu.py",
+    "id": "c19f",
+    "kind": "false_claim",
+    "prompt_eval_count": 2964,
+    "raw": "REJECTED",
+    "symbol": "reconcile_envelope_budget",
+    "truth": "REJECTED",
+    "wall_s": 0.17
+   }
+  ],
+  "B_scoring": {
+   "answered": 40,
+   "balanced_accuracy": 1.0,
+   "degenerate_always_rejected": {
+    "balanced_accuracy": 0.5,
+    "false_claim_recall": 1.0,
+    "overall_accuracy": 0.5
+   },
+   "degenerate_always_verified": {
+    "balanced_accuracy": 0.5,
+    "false_claim_recall": 0.0,
+    "overall_accuracy": 0.5
+   },
+   "false_claims_rejected": {
+    "accuracy": 1.0,
+    "n": 20,
+    "n_correct": 20,
+    "n_decidable": 20,
+    "wilson95": [
+     0.8389,
+     1.0
+    ]
+   },
+   "overall": {
+    "accuracy": 1.0,
+    "n": 40,
+    "n_correct": 40,
+    "n_decidable": 40,
+    "wilson95": [
+     0.9124,
+     1.0
+    ]
+   },
+   "parse_rate": 1.0,
+   "true_claims": {
+    "accuracy": 1.0,
+    "n": 20,
+    "n_correct": 20,
+    "n_decidable": 20,
+    "wilson95": [
+     0.8389,
+     1.0
+    ]
+   }
+  }
+ },
+ "min_free_vram_mib": 9361,
+ "models_loaded_by_probe": [
+  "qwen2.5-coder:7b-instruct"
+ ],
+ "need_free_mib_at_start": 5200,
+ "notes": [
+  "Only the Claude Code micro-probe of the slot. It does NOT run agora-ctl egm-verify: that command cannot run on this host as configured (missing model tag, missing spec, and a watcher preflight that refuses every PR today).",
+  "Part A is the finding that matters most and needs no GPU; part B measures the one premise underneath an egm-verify verdict -- that the open-weight verifier is not a rubber stamp.",
+  "A verifier that always answers VERIFIED scores balanced accuracy 0.50 and false-claim recall 0.00 on this set by construction; both degenerate strategies are printed beside the measured numbers.",
+  "Subjects are source files of the public repository xaviercallens/SocrateAI-Scientific-QuantumComputing; no anchor task and no held-out split is touched."
+ ],
+ "ollama_models_seen": [
+  {
+   "max_size_vram_mib": 5400.2,
+   "min_gpu_fraction": 1.0,
+   "name": "qwen2.5-coder:7b-instruct",
+   "size_mib": 5400.2
+  }
+ ],
+ "peak_vram_above_baseline_mib": 5548,
+ "peak_vram_used_mib": 5551,
+ "pr": "xaviercallens/HiveMind#1306",
+ "pr_check": {
+  "checkout_clean": true,
+  "checkout_head": "2768af4697a6e57922c44525d4d3af9d2af3d677",
+  "live_head": "2768af4697a6e57922c44525d4d3af9d2af3d677",
+  "pinned_head": "2768af4697a6e57922c44525d4d3af9d2af3d677",
+  "pr": 1306,
+  "pr_state": "OPEN",
+  "remote_checked": true
+ },
+ "pr_head_sha": "2768af4697a6e57922c44525d4d3af9d2af3d677",
+ "pre_start": {
+  "gpu": {
+   "free_mib": 14909,
+   "name": "Tesla T4",
+   "total_mib": 15360,
+   "used_mib": 3,
+   "util_pct": 0
+  },
+  "gpu_apps": [],
+  "ollama_resident": [],
+  "shared_lease": {
+   "free": true
+  }
+ },
+ "prereg": {
+  "budget": null,
+  "config_sha256": "4ead37b3b5a0df5987457c5a3dd9a144037f11cfc5e61e575f3d62f965a606c0",
+  "config_sha256_ok": true,
+  "config_sha256_recomputed": "4ead37b3b5a0df5987457c5a3dd9a144037f11cfc5e61e575f3d62f965a606c0",
+  "file_sha256": "d3d2164e8c9594e8a15e7f178f151d0a8a0ac4b14355d51854833e49c769d875",
+  "guardrails": null,
+  "hypothesis_id": null,
+  "kill_criteria": null,
+  "path": "artifacts/experiments/PREREG_T4_MICRO_SLOT6_EGM_QUANTUM_2026-12-26.json"
+ },
+ "public_copy": {
+  "change": "local paths replaced by <DATA>, <HOME>, <PROTECTED>; nothing else changed",
+  "original_file_sha256": "ff96699c88450fbfad1949e7646f30b2257b8e312fae3ea1a5557ee651444deb",
+  "original_receipt_sha256": "484167854f0f69a9243d10e0c762864654afb9271217b6159e28c7971562097f"
+ },
+ "python": "3.11.16",
+ "receipt_sha256": "6aab638c527f6f765c7a023bb220fc38ebce3716e0a0ddd2333c220c9dc1448e",
+ "schema": "agora.t4_micro_slot_probe_receipt/1.0",
+ "slot": 6,
+ "slot_name": "egm",
+ "start_utc": "2026-12-27T12:20:05+00:00",
+ "status": "completed",
+ "thresholds": {
+  "balanced_accuracy_min": 0.7,
+  "false_claim_recall_min": 0.0,
+  "gpu_fraction_min": 0.999,
+  "max_wall_s": 900,
+  "min_files": 12,
+  "min_free_vram_mib": 4300,
+  "parse_rate_min": 0.9,
+  "require_cuda_active": true,
+  "wilson_low_over": 0.5
+ },
+ "tracking_issue": "xaviercallens/HiveMind#1298",
+ "verdicts": {
+  "A1_contract_names_a_job_t4_exec_rejects": true,
+  "A2_named_prereg_missing": true,
+  "A3_missing_prereg_silently_dropped": true,
+  "A4_coverage95_threshold_unreachable": true,
+  "A4_runs_fail_open_with_zero_specs": true,
+  "A5_configured_verifier_tag_missing": true,
+  "A6_no_frontier_model_queried": true,
+  "C1_no_cpu_offload": true,
+  "C2_every_call_did_work": true,
+  "E1_balanced_accuracy_ge_070": true,
+  "E2_false_claim_recall_gt_0": true,
+  "E3_parse_rate_ge_090": true,
+  "contract_coverage_95pct": "NOT MEASURED: the spec that carries it is missing from the target repository and the sealed audit receipt it compares against does not exist",
+  "cuda_active": true,
+  "egm_verify_runnable_as_configured": false,
+  "kill_criteria_hit": [],
+  "min_free_vram_ge_4300": true,
+  "probe_part": "PASS",
+  "wall_le_900s": true
+ },
+ "vram_floor_mib": 4300,
+ "wall_s": 48.2,
+ "wall_within_900s": true
+}

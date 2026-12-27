@@ -1,0 +1,276 @@
+{
+ "abort_reason": null,
+ "command": "<DATA>/offload_from_boot/autoevolve-venv/bin/python3.11 <DATA>/agora_control/micro_slots_20261227/slot3_quantumlm/probe.py",
+ "design": {
+  "adapter": "<DATA>/hivemind_lean4_jepa/jepa_quantumlm_7b_nf4_p0.pt",
+  "adapter_layers": "STAGE7C_LAYERS (22-27), o/gate/up",
+  "adapter_sha256": "e7325958b378fefcd2986c886625e287e777053dbf0965ec17aa20815c24bca0",
+  "backbone": "Qwen/Qwen2.5-Coder-7B-Instruct NF4 (QWEN25_CODER_7B_LOCAL_DIR, load_run7_backbone(load_in_4bit=True, enable_grad_ckpt=True) as the rescore)",
+  "num_samples": 8,
+  "oracle_python": "<DATA>/hivemind_work/tools/jepa_x_sci_venv/bin/python",
+  "reference_seed1_2026_12_13": {
+   "receipt": "artifacts/experiments/E_JEPAX_BQ_RESCORE_QUANTUM_2026-12-13.json",
+   "solved_turn1": [
+    "q_test_bell_psi_minus",
+    "q_test_triangular_lattice_density"
+   ],
+   "solved_turn2": [
+    "q_test_bell_psi_minus",
+    "q_test_grover_2q_11",
+    "q_test_qutip_cptp_depolarizing",
+    "q_test_triangular_lattice_density"
+   ],
+   "turn1_pass_at_k": 0.25,
+   "turn2_repair_pass_at_k": 0.5
+  },
+  "repair_samples": 4,
+  "seed": 1,
+  "task_need_s": 170.0,
+  "tasks": [
+   "q_test_bell_psi_minus",
+   "q_test_grover_2q_11",
+   "q_test_phase_kickback_bernstein_vazirani",
+   "q_test_rx_from_h_rz_h",
+   "q_test_stim_rep3_syndrome",
+   "q_test_qutip_cptp_depolarizing",
+   "q_test_qutip_heisenberg_triplet_singlet",
+   "q_test_triangular_lattice_density"
+  ],
+  "v0": "not set (not stored in the checkpoint); the saved lora_A is used as saved. The rescore instead recalibrates V0 and re-projects A."
+ },
+ "device": {
+  "cuda_active": true,
+  "device_really_used": "cuda (Tesla T4)",
+  "evidence": {
+   "nvidia_smi_max_util_pct": 99,
+   "nvidia_smi_peak_above_baseline_mib": 5910,
+   "nvidia_smi_samples_util_ge_10pct": 107,
+   "torch": {
+    "cuda_device_name": "Tesla T4",
+    "load_s": 496.5,
+    "max_memory_allocated_mib": 5637.5,
+    "modules_loaded": 18,
+    "param_device": "cuda:0"
+   }
+  }
+ },
+ "dry_run": false,
+ "end_utc": "2026-12-27T09:18:37+00:00",
+ "exit_code": 0,
+ "floor_ok": true,
+ "gpu_baseline": {
+  "free_mib": 14909,
+  "name": "Tesla T4",
+  "total_mib": 15360,
+  "used_mib": 3,
+  "util_pct": 0
+ },
+ "gpu_sampling": {
+  "baseline_used_mib": 3,
+  "compute_apps_seen": [
+   {
+    "max_used_mib": 5910,
+    "name": "<DATA>/offload_from_boot/autoevolve-venv/bin/python3.11",
+    "pid": 595423
+   }
+  ],
+  "errors": 0,
+  "floor_violation": null,
+  "max_util_pct": 99,
+  "mean_util_pct": 14.3,
+  "min_free_mib": 8999,
+  "n_samples": 617,
+  "peak_used_above_baseline_mib": 5910,
+  "peak_used_mib": 5913,
+  "period_s": 1.0,
+  "samples_util_ge_10pct": 107
+ },
+ "hard_stop_s": 900,
+ "host": "socreateai-agora-hermes-node1",
+ "internal_budget_s": 840,
+ "leases": {
+  "dry_run": false,
+  "hm_lock_acquired_utc": "2026-12-27T09:07:42+00:00",
+  "hm_lock_released_utc": "2026-12-27T09:18:36+00:00",
+  "holder": "micro-slot-3",
+  "shared_acquired_utc": "2026-12-27T09:07:42+00:00",
+  "shared_cmd": "-I <DATA>/gpu_lease/gpu_lease.py acquire --holder micro-slot-3 --purpose 'HiveMind #1298 micro-slot 3 (quantumlm) PR #1301' --ttl 1200 --pid 595423",
+  "shared_release_rc": 0,
+  "shared_released_utc": "2026-12-27T09:18:37+00:00"
+ },
+ "metrics": {
+  "A_length_only_health": {
+   "band": [
+    0.4,
+    0.6
+   ],
+   "manifest": "<DATA>/hivemind_lean4_jepa/candidates_v3/manifest.json",
+   "neutral": true,
+   "spent_file_never_opened": "<DATA>/hivemind_lean4_jepa/candidates_v3/quantum_heldout_candidates.json",
+   "splits": {
+    "inner_val": {
+     "clusters": 16,
+     "direction": "longer_is_valid",
+     "file": "quantum_val_candidates.jsonl",
+     "in_band": true,
+     "items": 126,
+     "length_only_oriented_auroc": 0.504283,
+     "length_only_raw_auroc": 0.504283,
+     "manifest_raw_auroc": 0.504283,
+     "negatives": 63,
+     "positives": 63,
+     "reproduces_manifest": true,
+     "sha256": "93d21ff9cdf446256bc3dc7dfa9c314e537f56add24721b9cd3a9c1677d639ca"
+    },
+    "train": {
+     "clusters": 23,
+     "direction": "longer_is_valid",
+     "file": "quantum_train_candidates.jsonl",
+     "in_band": true,
+     "items": 184,
+     "length_only_oriented_auroc": 0.502068,
+     "length_only_raw_auroc": 0.502068,
+     "manifest_raw_auroc": 0.502068,
+     "negatives": 92,
+     "positives": 92,
+     "reproduces_manifest": true,
+     "sha256": "ca91fc4cb5849d53a5ac431c3724709173bf88ae2a58173586147699115825e4"
+    }
+   }
+  },
+  "B_quantum_legacy_tasks": {
+   "file_presence_15_points": "EXCLUDED",
+   "per_task": [
+    {
+     "seconds": 97.1,
+     "task_id": "q_test_bell_psi_minus",
+     "turn1_n_passed": 1,
+     "turn1_passed": true,
+     "turn2_repair_passed": true
+    },
+    {
+     "seconds": 60.1,
+     "task_id": "q_test_grover_2q_11",
+     "turn1_n_passed": 3,
+     "turn1_passed": true,
+     "turn2_repair_passed": true
+    }
+   ],
+   "points_40T1_30T2_of_70": 70.0,
+   "reference_seed1_same_tasks": {
+    "of": 2,
+    "turn1": 1,
+    "turn2": 2
+   },
+   "symr5_15_points": "NOT MEASURED",
+   "tasks_completed": 2,
+   "tasks_total": 8,
+   "turn1_pass_at_8": 1.0,
+   "turn2_repair_pass": 1.0
+  },
+  "p0_leakage": "NOT MEASURED (V0 not stored; 7B recalibration does not fit the slot)"
+ },
+ "min_free_vram_mib": 8999,
+ "models_loaded_by_probe": [],
+ "need_free_mib_at_start": 7500,
+ "notes": [
+  "stopped before all 8 tasks for time: 153 s left < 170 s needed for the next item",
+  "Only the Claude Code micro-probe of the slot; the ASH watcher's t4-exec --job quantumlm trains a 64-dim toy on the jepa_x dream data (the quantum shard it looks for is missing) and is judged on its own.",
+  "Part A reproduces manifest numbers already known (train 184 / inner-val 126 items): a health check, not new evidence. The spent held-out is not opened.",
+  "Part B is one seed on <= 8 tasks: compare only with the same tasks of the 13 Dec seed-1 run; never with the >= 45 target."
+ ],
+ "ollama_models_seen": [],
+ "peak_vram_above_baseline_mib": 5910,
+ "peak_vram_used_mib": 5913,
+ "pr": "xaviercallens/HiveMind#1301",
+ "pr_check": {
+  "checkout_clean": true,
+  "checkout_head": "aaf2f7cad076e891a587acb99ff82b905c1cf570",
+  "live_head": "aaf2f7cad076e891a587acb99ff82b905c1cf570",
+  "pinned_head": "aaf2f7cad076e891a587acb99ff82b905c1cf570",
+  "pr": 1301,
+  "pr_state": "OPEN",
+  "remote_checked": true
+ },
+ "pr_head_sha": "aaf2f7cad076e891a587acb99ff82b905c1cf570",
+ "pre_start": {
+  "gpu": {
+   "free_mib": 14909,
+   "name": "Tesla T4",
+   "total_mib": 15360,
+   "used_mib": 3,
+   "util_pct": 0
+  },
+  "gpu_apps": [],
+  "ollama_resident": [],
+  "shared_lease": {
+   "free": true
+  }
+ },
+ "prereg": {
+  "budget": {
+   "allowed_window_utc": "07:00-16:00 UTC",
+   "estimated_spot_cost_usd": 0.048,
+   "max_wall_minutes": 15,
+   "max_wall_seconds": 900
+  },
+  "config_sha256": "a6f010691cab52e99d74f16849efdf6bd04dc02c2f3b948973f94e4882f707ac",
+  "config_sha256_ok": true,
+  "config_sha256_recomputed": "a6f010691cab52e99d74f16849efdf6bd04dc02c2f3b948973f94e4882f707ac",
+  "file_sha256": "e25d41af1d5638add1970b58e5b9d7f5816ae7d2eb885d3da4b08c4364c1367a",
+  "guardrails": {
+   "forbid_silent_cpu_fallback_ll42e": true,
+   "forbid_tuning_on_spent_dpo_v4_heldout": true,
+   "min_free_vram_mib": 4300,
+   "producer": "claude-t4-ash",
+   "protected_dir_forbidden": "<PROTECTED>",
+   "require_cuda_active": true,
+   "verifier": "agy-cpu-v2"
+  },
+  "hypothesis_id": "CHRISTMAS_QUANTUMLM_REAL_TESTS_AND_KER_V0_RATCHET",
+  "kill_criteria": [
+   "Any silent CPU fallback (cuda_active=false or peak_vram_mib=0).",
+   "Free T4 VRAM drops below 4,300 MiB or P_0 leakage >= 1e-5.",
+   "Wall-clock exceeds 900 seconds."
+  ],
+  "path": "artifacts/experiments/PREREG_T4_MICRO_SLOT3_QUANTUM_2026-12-26.json"
+ },
+ "public_copy": {
+  "change": "local paths replaced by <DATA>, <HOME>, <PROTECTED>; nothing else changed",
+  "original_file_sha256": "cdeddb547ce0826f906c1f254b528376ade8b4d99080552e959677d2f53db13c",
+  "original_receipt_sha256": "7de03aa6ad5de531c7c9983d433e560236321d0ee6b82a9c8cb5c8cdab930ad4"
+ },
+ "python": "3.11.16",
+ "receipt_sha256": "12ace09ea8dda773eb1125cd378489897a569d04d211ce82cd77f76b1b17dfee",
+ "schema": "agora.t4_micro_slot_probe_receipt/1.0",
+ "slot": 3,
+ "slot_name": "quantumlm",
+ "start_utc": "2026-12-27T09:07:09+00:00",
+ "status": "completed",
+ "thresholds": {
+  "christmas_target": ">= 45 (5-seed composite, real tests instead of file presence)",
+  "length_only_band": [
+   0.4,
+   0.6
+  ],
+  "max_wall_s": 900,
+  "min_free_vram_mib": 4300,
+  "p0_leakage_lt": 1e-05,
+  "require_cuda_active": true
+ },
+ "tracking_issue": "xaviercallens/HiveMind#1298",
+ "verdicts": {
+  "christmas_target_ge_45": "NOT EVALUABLE in a 15-min slot (5-seed composite with SymR@5)",
+  "cuda_active": true,
+  "kill_criteria_hit": [],
+  "length_only_neutral_in_band": true,
+  "min_free_vram_ge_4300": true,
+  "p0_leakage_lt_1e-5": "NOT MEASURED",
+  "probe_part": "REPORTED (partial; target not evaluable)",
+  "spent_split_used": false,
+  "wall_le_900s": true
+ },
+ "vram_floor_mib": 4300,
+ "wall_s": 687.5,
+ "wall_within_900s": true
+}

@@ -1,12 +1,52 @@
 {
-  "cpu_wall_seconds": 0.1362,
+  "cpu_wall_seconds": 0.0518,
   "cuda_active": false,
-  "mode": "cpu_only_executable_prototype_benchmark",
+  "gpu_fields_note": "script_constants_cpu_only_no_cuda_tensors",
+  "mode": "cpu_only_prototype_unit_benchmark",
   "pillar_a_hybrid_sub4gb_router": {
-    "all_vram_floors_respected": true,
-    "phi4_gated_strictly_to_vllm_en_math": true,
+    "fitting_tasks_respected_floor": true,
+    "hardware_profiles_covered": 4,
+    "oversized_laptop_rejected_fail_closed": true,
+    "phi4_gated_strictly_to_verified_vllm_en_math": true,
     "plans": {
-      "en_lean_formal": {
+      "en_lean_vllm_unverified": {
+        "layer1_e8_certified": {
+          "adapter_weights": {
+            "lean4_prover_p0": 1.0
+          },
+          "certified_directly_from_e8": true,
+          "domain": "lean4",
+          "margin_lower_bound": 0.576884,
+          "mode": "single_specialist",
+          "primary_adapter_id": "lean4_prover_p0"
+        },
+        "layer2_sub4gb_orchestration": {
+          "beam_width": 3,
+          "cross_family_judge": "smollm3_3b",
+          "max_leaf_loc": 80,
+          "max_tree_depth": 3,
+          "micro_router": "qwen3_1p7b",
+          "planner_model": "qwen3_4b",
+          "thinking_mode": "/think",
+          "use_deeptree_pr_decomposer": true
+        },
+        "layer3_vram_guard": {
+          "ambient_vram_mib": 450,
+          "floor_respected": true,
+          "free_floor_mib": 4300,
+          "gen_plus_micro_router_co_resident_ok": true,
+          "generator_vram_mib": 6465,
+          "hardware_profile": "t4_15gb_floor4300",
+          "peak_phase_vram_mib": 8465,
+          "planner_plus_judge_co_resident_ok": true,
+          "projected_free_vram_mib": 6895,
+          "total_vram_mib": 15360,
+          "usable_vram_mib": 10610,
+          "vram_source": "catalog_estimate_plus_measured_loop1_6465_and_450_ambient"
+        },
+        "plan_sha256": "eba5409b12930060d423d09af0a76bceabd03f24fe4ce62acc9787b543dd60ef"
+      },
+      "en_lean_vllm_verified": {
         "layer1_e8_certified": {
           "adapter_weights": {
             "lean4_prover_p0": 1.0
@@ -28,17 +68,20 @@
           "use_deeptree_pr_decomposer": true
         },
         "layer3_vram_guard": {
+          "ambient_vram_mib": 450,
           "floor_respected": true,
           "free_floor_mib": 4300,
           "gen_plus_micro_router_co_resident_ok": true,
+          "generator_vram_mib": 6465,
           "hardware_profile": "t4_15gb_floor4300",
-          "peak_phase_vram_mib": 7750,
+          "peak_phase_vram_mib": 8465,
           "planner_plus_judge_co_resident_ok": true,
-          "projected_free_vram_mib": 7610,
+          "projected_free_vram_mib": 6895,
           "total_vram_mib": 15360,
-          "usable_vram_mib": 11060
+          "usable_vram_mib": 10610,
+          "vram_source": "catalog_estimate_plus_measured_loop1_6465_and_450_ambient"
         },
-        "plan_sha256": "e0ba6a19732d05f2aeb674418ce60db770f316b0a3d87758c4651bb0a5677741"
+        "plan_sha256": "7aad4ebb938004640e21f450de595d43cfa1b8b81cac1f7756fa4af03283c4bd"
       },
       "fr_multi_pr": {
         "layer1_e8_certified": {
@@ -62,19 +105,22 @@
           "use_deeptree_pr_decomposer": true
         },
         "layer3_vram_guard": {
+          "ambient_vram_mib": 450,
           "floor_respected": true,
           "free_floor_mib": 4300,
           "gen_plus_micro_router_co_resident_ok": true,
+          "generator_vram_mib": 6465,
           "hardware_profile": "t4_15gb_floor4300",
-          "peak_phase_vram_mib": 7750,
+          "peak_phase_vram_mib": 8465,
           "planner_plus_judge_co_resident_ok": true,
-          "projected_free_vram_mib": 7610,
+          "projected_free_vram_mib": 6895,
           "total_vram_mib": 15360,
-          "usable_vram_mib": 11060
+          "usable_vram_mib": 10610,
+          "vram_source": "catalog_estimate_plus_measured_loop1_6465_and_450_ambient"
         },
-        "plan_sha256": "0537e7d8f7b90f91df536871c873753248630d1ddc66353f4d1f0e8599d92384"
+        "plan_sha256": "385afd2f6a630dc7a9d1bbb142c6155e88281285eb4e33d485bcb8e88bafa5d4"
       },
-      "laptop_4gb_bio": {
+      "laptop_4gb_oversized_reject": {
         "layer1_e8_certified": {
           "adapter_weights": {
             "biolm_genomics_p0": 1.0
@@ -87,7 +133,7 @@
         },
         "layer2_sub4gb_orchestration": {
           "beam_width": 3,
-          "cross_family_judge": "smollm3_3b",
+          "cross_family_judge": "qwen3_1p7b",
           "max_leaf_loc": 80,
           "max_tree_depth": 3,
           "micro_router": "qwen3_1p7b",
@@ -96,17 +142,57 @@
           "use_deeptree_pr_decomposer": true
         },
         "layer3_vram_guard": {
+          "ambient_vram_mib": 450,
+          "floor_respected": false,
+          "free_floor_mib": 1024,
+          "gen_plus_micro_router_co_resident_ok": false,
+          "generator_vram_mib": 6465,
+          "hardware_profile": "laptop_4gb_strict",
+          "peak_phase_vram_mib": 6915,
+          "planner_plus_judge_co_resident_ok": false,
+          "projected_free_vram_mib": -2819,
+          "total_vram_mib": 4096,
+          "usable_vram_mib": 2622,
+          "vram_source": "catalog_estimate_plus_measured_loop1_6465_and_450_ambient"
+        },
+        "plan_sha256": "52ccf8255cb115dd08ca31fee411549085dde5eee58e96faf848eaddbce1c082"
+      },
+      "laptop_4gb_tiny_fit": {
+        "layer1_e8_certified": {
+          "adapter_weights": {
+            "biolm_genomics_p0": 1.0
+          },
+          "certified_directly_from_e8": true,
+          "domain": "biology",
+          "margin_lower_bound": 0.048974,
+          "mode": "single_specialist",
+          "primary_adapter_id": "biolm_genomics_p0"
+        },
+        "layer2_sub4gb_orchestration": {
+          "beam_width": 3,
+          "cross_family_judge": "qwen3_1p7b",
+          "max_leaf_loc": 80,
+          "max_tree_depth": 3,
+          "micro_router": "qwen3_1p7b",
+          "planner_model": "qwen3_1p7b",
+          "thinking_mode": "/think",
+          "use_deeptree_pr_decomposer": true
+        },
+        "layer3_vram_guard": {
+          "ambient_vram_mib": 450,
           "floor_respected": true,
           "free_floor_mib": 1024,
           "gen_plus_micro_router_co_resident_ok": false,
+          "generator_vram_mib": 1550,
           "hardware_profile": "laptop_4gb_strict",
-          "peak_phase_vram_mib": 3072,
+          "peak_phase_vram_mib": 2000,
           "planner_plus_judge_co_resident_ok": false,
-          "projected_free_vram_mib": 1024,
+          "projected_free_vram_mib": 2096,
           "total_vram_mib": 4096,
-          "usable_vram_mib": 3072
+          "usable_vram_mib": 2622,
+          "vram_source": "catalog_estimate_plus_measured_loop1_6465_and_450_ambient"
         },
-        "plan_sha256": "e08f1e2ee23635ee53b502b919bdc734cc8da8865c5285e4bb18fab25c067925"
+        "plan_sha256": "37429107bc4261b99fe10afb56317cd921d5f2abce28ae85857f8a6f9efc9c45"
       },
       "mac_32gb_sec": {
         "layer1_e8_certified": {
@@ -130,51 +216,20 @@
           "use_deeptree_pr_decomposer": true
         },
         "layer3_vram_guard": {
+          "ambient_vram_mib": 1024,
           "floor_respected": true,
           "free_floor_mib": 6144,
           "gen_plus_micro_router_co_resident_ok": true,
+          "generator_vram_mib": 6465,
           "hardware_profile": "mac_32gb_unified",
-          "peak_phase_vram_mib": 7750,
+          "peak_phase_vram_mib": 9039,
           "planner_plus_judge_co_resident_ok": true,
-          "projected_free_vram_mib": 25018,
+          "projected_free_vram_mib": 23729,
           "total_vram_mib": 32768,
-          "usable_vram_mib": 26624
+          "usable_vram_mib": 25600,
+          "vram_source": "catalog_estimate_plus_measured_loop1_6465_and_450_ambient"
         },
-        "plan_sha256": "1e668aebdc688fd3869800fbaf1be0f4e47816d0ed94f4cbc32bfb531da80b6a"
-      },
-      "quantum_pr": {
-        "layer1_e8_certified": {
-          "adapter_weights": {
-            "quantum_p0": 1.0
-          },
-          "certified_directly_from_e8": true,
-          "domain": "quantum",
-          "margin_lower_bound": 0.13756,
-          "mode": "single_specialist",
-          "primary_adapter_id": "quantum_p0"
-        },
-        "layer2_sub4gb_orchestration": {
-          "beam_width": 3,
-          "cross_family_judge": "smollm3_3b",
-          "max_leaf_loc": 80,
-          "max_tree_depth": 3,
-          "micro_router": "qwen3_1p7b",
-          "planner_model": "phi4_mini_flash_reasoning",
-          "thinking_mode": "sambay_long_cot",
-          "use_deeptree_pr_decomposer": true
-        },
-        "layer3_vram_guard": {
-          "floor_respected": true,
-          "free_floor_mib": 1200,
-          "gen_plus_micro_router_co_resident_ok": false,
-          "hardware_profile": "rtx2070_8gb",
-          "peak_phase_vram_mib": 6450,
-          "planner_plus_judge_co_resident_ok": true,
-          "projected_free_vram_mib": 1742,
-          "total_vram_mib": 8192,
-          "usable_vram_mib": 6992
-        },
-        "plan_sha256": "9eb190b46e895cfa9a86039e63157b891936b626f0adad09ef93f40b25bf9b8f"
+        "plan_sha256": "fff839bb281cee883629e15da84d16a9ad65e859d69d09aa3e6aa2a34f855dd9"
       },
       "simple_fast_path": {
         "layer1_e8_certified": {
@@ -198,31 +253,35 @@
           "use_deeptree_pr_decomposer": false
         },
         "layer3_vram_guard": {
+          "ambient_vram_mib": 450,
           "floor_respected": true,
           "free_floor_mib": 4300,
           "gen_plus_micro_router_co_resident_ok": true,
+          "generator_vram_mib": 6465,
           "hardware_profile": "t4_15gb_floor4300",
-          "peak_phase_vram_mib": 7750,
+          "peak_phase_vram_mib": 8465,
           "planner_plus_judge_co_resident_ok": true,
-          "projected_free_vram_mib": 7610,
+          "projected_free_vram_mib": 6895,
           "total_vram_mib": 15360,
-          "usable_vram_mib": 11060
+          "usable_vram_mib": 10610,
+          "vram_source": "catalog_estimate_plus_measured_loop1_6465_and_450_ambient"
         },
-        "plan_sha256": "20b79756055ca6ce4dc725cc410f3d7201df76a67757644dafe789d4852d8f47"
+        "plan_sha256": "e3e60282f71f750d0ae25525a084dcf074411edea9e83f54085b21b4d3be6601"
       }
     },
-    "tasks_evaluated": 6
+    "tasks_evaluated": 7
   },
   "pillar_b_gwaya3_gates": {
     "claim_grounding_confusion": {
       "fn": 0,
       "fp": 0,
       "tn": 6,
-      "tp": 6
+      "tp": 8
     },
+    "evaluation_scope": "synthetic_unit_probes_not_loop1_transfer",
     "false_accept_rate_pct": 0.0,
-    "non_vacuous_lm_t01_trap_verdict": "VACUOUS_CONTROL",
-    "non_vacuous_real_test_verdict": "VERIFIED",
+    "non_vacuous_truth_table_pass": "VERIFIED",
+    "non_vacuous_truth_table_trap": "VACUOUS_CONTROL",
     "trap_detection_precision": 1.0,
     "trap_detection_recall": 1.0
   },
@@ -243,7 +302,7 @@
               "estimated_loc": 25,
               "node_id": "N1_contract",
               "stage": "contract",
-              "target_path": "src/hivemind/jepa/jepa_x2_router.py"
+              "target_path": "fixtures/frozen_router_sample.py"
             },
             {
               "action": "CREATE",
@@ -285,7 +344,7 @@
         }
       ],
       "candidates_evaluated": 4,
-      "plan_tree_sha256": "09108b4b72f12636c596c9008aa14bf75fd30eb504590ceaf488b78e04945d71",
+      "plan_tree_sha256": "2812688132c4a70ed8175b1c0925afdb06c5efdcee1bff2537f03fc64791f92d",
       "pruned_branches": [
         {
           "branch_id": "B1_monolith_over_100_loc",
@@ -306,7 +365,7 @@
           "branch_id": "B3_unanchored_hallucinated_symbol",
           "pruned": true,
           "reasons": [
-            "MISSING_AST_SYMBOL:src/hivemind/jepa/jepa_x2_router.py:ImaginaryRouterClass"
+            "MISSING_AST_SYMBOL:fixtures/frozen_router_sample.py:ImaginaryRouterClass"
           ]
         }
       ],
@@ -326,7 +385,7 @@
             "estimated_loc": 25,
             "node_id": "N1_contract",
             "stage": "contract",
-            "target_path": "src/hivemind/jepa/jepa_x2_router.py"
+            "target_path": "fixtures/frozen_router_sample.py"
           },
           {
             "action": "CREATE",
@@ -369,13 +428,14 @@
       "surviving_count": 1,
       "task_prompt_sha256": "9af5f4ffc6efbe30dc2c2b2882109f685dc9457b6608403f694804d810e47e8c"
     },
-    "parsed_classes_count": 4,
-    "parsed_file": "src/hivemind/jepa/jepa_x2_router.py",
-    "parsed_functions_count": 27,
-    "parsed_loc": 839
+    "evaluation_scope": "frozen_ast_fixture_rule_filter_prototype",
+    "parsed_classes_count": 1,
+    "parsed_file": "fixtures/frozen_router_sample.py",
+    "parsed_functions_count": 2,
+    "parsed_loc": 12
   },
-  "receipt_sha256": "0ce2a05b04f5e7385fd6a32a1a25882c8623a9c51dae8d2000cf8748878934fa",
-  "recorded_at_utc": "2026-12-26T22:45:16+00:00",
+  "receipt_sha256": "2ca369ce66804dc28b000644a23d4ea39353c1dfd538359dd09654c55998189b",
+  "recorded_at_utc": "2026-12-27T08:58:45+00:00",
   "schema": "hivemind.jepax34_gwaya34_deeptree_cpu_prototype.v1",
   "specialist_registry_count": 11,
   "t4_gpu_used_mib": 0

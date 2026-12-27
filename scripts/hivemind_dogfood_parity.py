@@ -357,6 +357,7 @@ def serve_gateway(args: argparse.Namespace) -> int:
     """Child process: the gateway app of the checkout on ``PYTHONPATH``, with its defaults unless a flag says otherwise."""
     import uvicorn
 
+    from hivemind.router import gateway as gateway_module
     from hivemind.router.accounts import RouterStore
     from hivemind.router.gateway import create_router_app
 
@@ -379,7 +380,7 @@ def serve_gateway(args: argparse.Namespace) -> int:
     app = create_router_app(store, allow_private_producers=True, warmup_unloaded=False, clock=clock, **kwargs)
     fd = os.open(args.accounts_out, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "w") as handle:
-        json.dump(accounts, handle)
+        json.dump({"accounts": accounts, "gateway_file": str(Path(gateway_module.__file__ or "").resolve())}, handle)
     uvicorn.run(app, host="127.0.0.1", port=args.port, log_level="warning")
     return 0
 
@@ -404,7 +405,7 @@ class Stack:
     def __init__(self, model_url: str, *, code_root: Path = ROOT, local_name: str = "qwen3.5:9b", max_concurrent: int | None = None,
                  producer_timeout_s: float | None = None, heartbeat_s: float = 2.0, with_agent: bool = True) -> None:
         self.model_url = model_url
-        self.code_root = code_root
+        self.code_root = code_root.resolve()  # the children run in another directory
         self.local_name = local_name
         self.max_concurrent = max_concurrent
         self.producer_timeout_s = producer_timeout_s
@@ -428,7 +429,10 @@ class Stack:
                                     *(["--producer-timeout-s", str(self.producer_timeout_s)] if self.producer_timeout_s is not None else [])],
                         {SECRET_ENV: self.secret})
             self._wait_http(self.gateway_url + "/healthz", "gateway")
-            self.accounts = json.loads((self.dir / "accounts.json").read_text())
+            started = json.loads((self.dir / "accounts.json").read_text())
+            if not Path(started["gateway_file"]).is_relative_to(self.code_root):
+                raise RuntimeError(f"the gateway runs code outside {self.code_root}")
+            self.accounts = started["accounts"]
             self.start_shield()
             if self.with_agent:
                 self.start_agent()

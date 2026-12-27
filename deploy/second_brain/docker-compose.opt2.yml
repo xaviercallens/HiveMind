@@ -1,0 +1,68 @@
+services:
+  qdrant:
+    image: qdrant/qdrant:v1.13.4
+    container_name: agora-sb-qdrant
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:6333:6333"
+      - "127.0.0.1:6334:6334"
+    volumes:
+      - /var/lib/agora-second-brain/qdrant:/qdrant/storage
+    mem_limit: 2560m
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/6333 && echo -e \"GET /healthz HTTP/1.1\\r\\nHost: localhost\\r\\n\\r\\n\" >&3 && grep -q 200 <&3'"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+
+  neo4j:
+    image: neo4j:5.26.4-community
+    container_name: agora-sb-neo4j
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:7474:7474"
+      - "127.0.0.1:7687:7687"
+    environment:
+      - NEO4J_AUTH=neo4j/${AGORA_SB_NEO4J_PASSWORD}
+      - NEO4J_PLUGINS=["apoc"]
+      - NEO4J_server_memory_heap_initial__size=1G
+      - NEO4J_server_memory_heap_max__size=2G
+      - NEO4J_server_memory_pagecache_size=2G
+      - NEO4J_dbms_security_procedures_unrestricted=apoc.*
+    volumes:
+      - /var/lib/agora-second-brain/neo4j/data:/data
+      - /var/lib/agora-second-brain/neo4j/logs:/logs
+    mem_limit: 5120m
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:7474 >/dev/null 2>&1 || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 15
+
+  second-brain-api:
+    build:
+      context: ../..
+      dockerfile: deploy/second_brain/Dockerfile
+    container_name: agora-sb-api
+    restart: unless-stopped
+    network_mode: host
+    depends_on:
+      qdrant:
+        condition: service_healthy
+      neo4j:
+        condition: service_healthy
+    environment:
+      - AGORA_SB_HOST=127.0.0.1
+      - AGORA_SB_PORT=8088
+      - AGORA_SB_DATA_DIR=/var/lib/agora-second-brain
+      - AGORA_SB_QDRANT_URL=http://127.0.0.1:6333
+      - AGORA_SB_NEO4J_HTTP_URL=http://127.0.0.1:7474
+      - AGORA_SB_NEO4J_BOLT_URL=bolt://127.0.0.1:7687
+      - AGORA_SB_NEO4J_USER=neo4j
+      - AGORA_SB_NEO4J_PASSWORD=${AGORA_SB_NEO4J_PASSWORD}
+      - AGORA_SB_API_TOKEN=${AGORA_SB_API_TOKEN}
+      - AGORA_SB_T4_VPC_HOST=${AGORA_SB_T4_VPC_HOST:-10.150.0.6}
+      - AGORA_SB_AMCP_GCS_PREFIX=${AGORA_SB_AMCP_GCS_PREFIX:-gs://gen-lang-client-0625573011-agora-checkpoints/agora_swarm}
+    volumes:
+      - /var/lib/agora-second-brain:/var/lib/agora-second-brain
+    mem_limit: 3072m

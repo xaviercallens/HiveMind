@@ -515,7 +515,7 @@ class ProducerRecord:
     # the market sees one producer) and ``endpoints`` holds one single-endpoint record per server for dispatch. Empty for a one-endpoint account.
     endpoints: tuple[ProducerRecord, ...] = field(default=(), compare=False)
     # Optional residency report of THIS endpoint (HM-S16-06): ``{"gpu_vram_mib": int | None, "capacity_note": str | None,
-    # "models": {public_id: {"loaded": bool | None, "vram_mib": int | None, "cold_start_s": float | None}}}``. ``None`` = the producer
+    # "models": {public_id: {"loaded": bool | None, "vram_mib": int | None, "cold_start_s": float | None[, "context_tokens": int]}}}``. ``None`` = the producer
     # reports nothing (old agent); such a producer is "unknown", never penalised. Always ``None`` on an account-level aggregate record.
     residency: Mapping[str, Any] | None = field(default=None, compare=False)
 
@@ -543,6 +543,12 @@ class ProducerRecord:
         entry = self._residency_entry(model_id)
         value = entry.get("cold_start_s") if entry else None
         return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else None
+
+    def context_tokens(self, model_id: str) -> int | None:
+        """The context window the producer's server uses for ``model_id`` (``None`` when not reported)."""
+        entry = self._residency_entry(model_id)
+        value = entry.get("context_tokens") if entry else None
+        return value if isinstance(value, int) and not isinstance(value, bool) and value > 0 else None
 
     def local_name(self, model_id: str) -> str | None:
         """Return the producer's local name for ``model_id`` or ``None`` if it does not serve it."""

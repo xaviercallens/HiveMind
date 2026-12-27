@@ -936,8 +936,6 @@ def run_diloco_qlora_worker_training(
         base_ffn_all = backbone.base_ffn_forward(fused_all)
 
         # Align the frozen classifier rows for this Bee's target classes with the cluster signal
-        c_idx = int(REDDIT_VISION_EXPERT_CLUSTERS[cluster_id]["cluster_index"])
-        class_offset = c_idx * 6 + bee_idx * 3
         pooled_init = (fused_all + base_ffn_all).mean(dim=1)
         logits_before = backbone.classifier_head(backbone.post_ffn_norm(pooled_init))
         loss_before = float(F.cross_entropy(logits_before, labels).item())
@@ -1248,7 +1246,7 @@ class UpcycledRedditVisionSparseMoE(nn.Module):
             raise ValueError("expert_deltas must be a non-empty mapping")
         if isinstance(top_k, bool) or not isinstance(top_k, int) or top_k < 1:
             raise ValueError("top_k must be an integer >= 1")
-        for name in expert_deltas.keys():
+        for name in expert_deltas:
             if not isinstance(name, str) or not name.strip():
                 raise ValueError("expert_deltas keys must be non-empty strings")
         self.backbone = backbone

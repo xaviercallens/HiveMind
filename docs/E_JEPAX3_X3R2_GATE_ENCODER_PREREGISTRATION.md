@@ -20,7 +20,7 @@ how the data were labelled. A success would say something about learned represen
 | The encoder read the program text, cut into word pieces | One token per gate: type, qubits, sine and cosine of the angles. The encoder never sees the text, the language or the way the circuit was made |
 | The loss had no negatives, but the evaluation is a search among very similar circuits | Each batch holds 16 families × 16 classes. The classes of a family share their core circuit, so each one is a hard negative for the others |
 | 96 core circuits in train | 416 core circuits in train |
-| 120 test classes from 15 families: standard error of B5 about 0.044 | About 820 test classes from about 100 families: about 0.018 |
+| 120 test classes from 15 families: standard error of B5 about 0.044 | About 850 test classes from about 110 families: about 0.017 |
 | Five simple methods | Seven, with two that use the order of the interactions |
 
 **This is no longer a JEPA loss.** Arm A uses a contrastive loss (InfoNCE). The earlier loss (prediction + SIGReg) is kept as arm J, for the report only, so that
@@ -53,8 +53,9 @@ These figures were looked at several times and come from one seed and 120 classe
 Rules carried over from X3R-1: at most 512 tokens; at least two renderings per class; one designated pair per class, with a gate-count cosine of at most 0.5 and
 lengths as close as possible. A validation or test family is dropped when its core circuit also exists in train (or, for test, in validation).
 
-The data were generated once before this file, and only counts were looked at: 17 of the 128 test families share a core and will be dropped, most of them with
-2 qubits. No test score was computed. In validation variant 6, some `qft-3` circuits differ from X3R-1, because a new train core gives the same circuits.
+The data were generated, and only counts were looked at: of the 128 test families, 17 share a core with train or validation and are dropped (all but four have 2
+qubits); of the 80 validation families, 9 are dropped. In variant 6, the families `ghz-2`, `grover-2` and `stabilizer-2` have other classes than in X3R-1, because
+the new train cores took some of their circuits. No test score was computed.
 
 **Score.** R@1: the partner must be ranked first. The gallery holds the partner and every rendering of the other classes **of the same core variant**, about 2,500
 candidates, as in X3R-1. Each class counts once. Every method goes through the same function.

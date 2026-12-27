@@ -50,10 +50,16 @@ def test_both_languages_give_the_same_gates() -> None:
     assert a == b == [("u", [math.pi / 2, 0.0, -math.pi], (1,)), ("cx", [], (1, 0)), ("ccx", [], (0, 1, 2))]
 
 
-@pytest.mark.parametrize("bad", ["__import__('os')", "x", "", "1;2"])
+@pytest.mark.parametrize("bad", ["__import__('os')", "x", "", "1;2", "2**3", "pi.real", "(1).real", "True", "1/0", "[1]", "-pi if 1 else 2", "a+1"])
 def test_only_numbers_are_accepted_as_angles(bad: str) -> None:
-    with pytest.raises((m.Abort, SyntaxError)):
+    with pytest.raises(m.Abort):
         m.angle(bad)
+
+
+@pytest.mark.parametrize("text, value", [("pi/2", math.pi / 2), ("-3*pi/4", -3 * math.pi / 4), ("0.5", 0.5), ("math.pi", math.pi), ("np.pi/8", math.pi / 8),
+                                         ("1.2e-3", 0.0012), ("-(pi)", -math.pi), ("pi/2 + pi/4 - 0.1", 0.75 * math.pi - 0.1), (" 7 ", 7.0)])
+def test_angles(text: str, value: float) -> None:
+    assert m.angle(text) == pytest.approx(value)
 
 
 def test_the_encoder_gets_neither_text_nor_provenance() -> None:

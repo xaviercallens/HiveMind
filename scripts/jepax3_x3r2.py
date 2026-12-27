@@ -9,6 +9,7 @@ Protocol: docs/E_JEPAX3_X3R2_GATE_ENCODER_PREREGISTRATION.md (its text decides; 
 from __future__ import annotations
 
 import argparse
+import ast
 import json
 import math
 import re
@@ -41,15 +42,31 @@ MIN_CLASSES, MIN_FAMILIES = 600, 90
 RESAMPLES, BOOT_SEED = 10_000, 20261227
 SIMPLE = ("B1_tfidf_char_3_5", "B2_gate_multiset_canonical", "B2_gate_multiset_literal", "B4_structural_counts", "B5_interaction_multiset",
           "B6_interaction_order", "B7_edit_distance")  # B3 (language, n, length) has its own bound
-_ANGLE = re.compile(r"[\d.*/+\-epi() ]+")
 
 
 # =========================================================================== circuits as gate tokens
+_BINARY = {ast.Add: lambda x, y: x + y, ast.Sub: lambda x, y: x - y, ast.Mult: lambda x, y: x * y, ast.Div: lambda x, y: x / y}
+
+
+def _value(node: ast.AST) -> float:
+    if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)) and not isinstance(node.value, bool):
+        return float(node.value)
+    if isinstance(node, ast.Name) and node.id == "pi":
+        return math.pi
+    if isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.UAdd, ast.USub)):
+        return -_value(node.operand) if isinstance(node.op, ast.USub) else _value(node.operand)
+    if isinstance(node, ast.BinOp) and type(node.op) in _BINARY:
+        return _BINARY[type(node.op)](_value(node.left), _value(node.right))
+    raise Abort("unexpected angle")
+
+
 def angle(text: str) -> float:
+    """A number, `pi`, and + - * / on them. Nothing else is evaluated."""
     s = text.strip().replace("math.pi", "pi").replace("np.pi", "pi")
-    if not _ANGLE.fullmatch(s):
-        raise Abort(f"unexpected angle {text!r}")
-    return float(eval(s, {"__builtins__": {}}, {"pi": math.pi}))  # digits, + - * / ( ) e and pi only
+    try:
+        return _value(ast.parse(s, mode="eval").body)
+    except (SyntaxError, ZeroDivisionError, RecursionError) as error:
+        raise Abort(f"unexpected angle {text!r}") from error
 
 
 def gates_with_angles(lang: str, text: str) -> list[tuple[str, list[float], tuple[int, ...]]]:

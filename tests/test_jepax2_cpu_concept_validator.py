@@ -160,17 +160,47 @@ def test_sealed_receipt_matches_deterministic_reexecution_and_cli(tmp_path: Path
     assert cli_data["receipt_sha256"] == fresh["receipt_sha256"]
     assert "recorded_at_utc" in cli_data
 
-    # 3. Verify cross-CPU BLAS scientific parity between live runner and committed receipt
-    for arm in ("joint_from_step0", "two_stage_freeze_predictor_warmup"):
-        f_v2 = fresh["v2_jepa_dna_2stage_freeze_ker_v0"]["arms"][arm]
-        s_v2 = sealed["v2_jepa_dna_2stage_freeze_ker_v0"]["arms"][arm]
-        assert f_v2["mean_final_ema_cosine"] == pytest.approx(s_v2["mean_final_ema_cosine"], abs=1e-2)
-        assert f_v2["mean_rankme_h"] == pytest.approx(s_v2["mean_rankme_h"], abs=0.25)
-        assert f_v2["max_p0_annihilation_norm"] < 1e-6
-    assert fresh["v2_jepa_dna_2stage_freeze_ker_v0"]["arms"]["two_stage_freeze_predictor_warmup"]["mean_early_encoder_drift"] == 0.0
-    assert fresh["v4_intact_guarded_cbf_reachy"]["modes"]["intact_guarded_a_cbf"]["safe_episodes"] == "12/12"
-    assert fresh["v4_intact_guarded_cbf_reachy"]["modes"]["intact_guarded_a_cbf"]["min_observed_cbf_margin"] >= 0.0
-    assert fresh["v4_intact_guarded_cbf_reachy"]["modes"]["intact_direct_unshielded"]["safe_rate_pct"] < 100.0
+    # 3. Verify cross-CPU BLAS scientific parity on EVERY numeric field with explicit tolerances
+    _assert_receipt_numeric_parity(fresh, sealed)
+
+    # Verify the parity check itself accepts CI's exact float32 round-off and rejects a 0.1 RankMe perturbation
+    ci_variant = json.loads(json.dumps(sealed))
+    ci_variant["v2_jepa_dna_2stage_freeze_ker_v0"]["arms"]["joint_from_step0"]["max_p0_annihilation_norm"] = 1.903e-10
+    ci_variant["v2_jepa_dna_2stage_freeze_ker_v0"]["arms"]["two_stage_freeze_predictor_warmup"][
+        "max_p0_annihilation_norm"
+    ] = 9.511e-11
+    _assert_receipt_numeric_parity(ci_variant, sealed)
+
+    perturbed = json.loads(json.dumps(sealed))
+    perturbed["v1_sadl_vs_sigreg"]["regimes"]["nominal_lr_1e3"]["post_norm_sigreg_only"]["mean_rankme_h"] += 0.1
+    with pytest.raises(AssertionError):
+        _assert_receipt_numeric_parity(perturbed, sealed)
+
+
+def _assert_receipt_numeric_parity(actual: dict, expected: dict) -> None:
+    """Compare every numeric metric across V1-V4 with portable cross-CPU tolerances."""
+    for reg, arms in expected["v1_sadl_vs_sigreg"]["regimes"].items():
+        for arm, metrics in arms.items():
+            act_m = actual["v1_sadl_vs_sigreg"]["regimes"][reg][arm]
+            for k, val in metrics.items():
+                assert act_m[k] == pytest.approx(val, abs=2e-2), f"V1 {reg}/{arm}/{k}: {act_m[k]} != {val}"
+    for arm, metrics in expected["v2_jepa_dna_2stage_freeze_ker_v0"]["arms"].items():
+        act_m = actual["v2_jepa_dna_2stage_freeze_ker_v0"]["arms"][arm]
+        assert act_m["max_p0_annihilation_norm"] < 1e-6
+        assert act_m["mean_early_encoder_drift"] == pytest.approx(metrics["mean_early_encoder_drift"], abs=1e-5)
+        assert act_m["mean_final_ema_cosine"] == pytest.approx(metrics["mean_final_ema_cosine"], abs=5e-3)
+        assert act_m["std_final_ema_cosine"] == pytest.approx(metrics["std_final_ema_cosine"], abs=5e-3)
+        assert act_m["mean_rankme_h"] == pytest.approx(metrics["mean_rankme_h"], abs=5e-2)
+    for arm, metrics in expected["v3_sgdm_vs_adamw_ema"]["arms"].items():
+        act_m = actual["v3_sgdm_vs_adamw_ema"]["arms"][arm]
+        for k, val in metrics.items():
+            assert act_m[k] == pytest.approx(val, abs=2e-2), f"V3 {arm}/{k}: {act_m[k]} != {val}"
+    for mode, metrics in expected["v4_intact_guarded_cbf_reachy"]["modes"].items():
+        act_m = actual["v4_intact_guarded_cbf_reachy"]["modes"][mode]
+        assert act_m["safe_episodes"] == metrics["safe_episodes"]
+        assert act_m["safe_rate_pct"] == metrics["safe_rate_pct"]
+        assert act_m["min_observed_cbf_margin"] == pytest.approx(metrics["min_observed_cbf_margin"], abs=5e-3)
+        assert act_m["mean_gaze_error_deg"] == pytest.approx(metrics["mean_gaze_error_deg"], abs=0.1)
 
 
 def test_security_privacy_and_doc_consistency() -> None:

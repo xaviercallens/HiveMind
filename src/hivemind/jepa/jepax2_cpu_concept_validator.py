@@ -444,7 +444,7 @@ class _IntactReachyHead(nn.Module):
 
 
 def _step_reachy_kinematic(state: ReachyMiniState, act_norm: np.ndarray) -> ReachyMiniState:
-    """Apply Lie-tangent incremental step (no silent clamping!) to ReachyMiniState."""
+    """Apply incremental joint step with normalized action clipped to [-1, 1] (no joint-envelope clamping)."""
     step_scale = np.array([0.008, 0.008, 0.008, 0.14, 0.14, 0.22, 0.45, 0.25, 0.25], dtype=np.float64)
     q_next = state.q + np.clip(act_norm, -1.0, 1.0) * step_scale
     dq_next = (q_next - state.q) / 0.14

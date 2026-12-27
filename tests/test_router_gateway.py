@@ -1180,7 +1180,7 @@ def test_only_allow_listed_request_fields_reach_the_producer(world: World) -> No
         assert name not in forwarded
 
 
-@pytest.mark.parametrize("effort", ["low", "medium", "high"])
+@pytest.mark.parametrize("effort", ["none", "low", "medium", "high"])
 def test_reasoning_effort_enum_reaches_the_producer(world: World, effort: str) -> None:
     _, key = world.consumer(1000.0)
     _, _, fake = world.producer("prod-a.test", {"qwen": "q"})
@@ -1191,7 +1191,7 @@ def test_reasoning_effort_enum_reaches_the_producer(world: World, effort: str) -
     assert json.loads(fake.calls[0].content)["reasoning_effort"] == effort
 
 
-@pytest.mark.parametrize("value", ["extreme", "LOW", "", None, 3, ["low"], {"x": "y" * 4000}])
+@pytest.mark.parametrize("value", ["extreme", "LOW", "NONE", "", None, 3, ["low"], {"x": "y" * 4000}])
 def test_other_reasoning_effort_values_are_dropped(world: World, value: object) -> None:
     _, key = world.consumer(1000.0)
     _, _, fake = world.producer("prod-a.test", {"qwen": "q"})

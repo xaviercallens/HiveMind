@@ -1,3 +1,4 @@
+# Copyright (c) 2024-2026 Xavier Callens / Project HiveMind. Licensed under the AGPL-3.0.
 """HippoRAG 2-style Personalized PageRank (PPR) over coupled Entity + Passage graphs.
 
 Based on Gutiérrez et al., "From RAG to Memory: Non-Parametric Continual Learning for

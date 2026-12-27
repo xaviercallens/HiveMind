@@ -1,3 +1,4 @@
+# Copyright (c) 2024-2026 Xavier Callens / Project HiveMind. Licensed under the AGPL-3.0.
 """3-Lane Knowledge Triage Reversible Compactor & Length-Debiased Lesson-I4 Distillation Exporter.
 
 Directly implements findings from 2026 compaction literature and Agora Loop-1 audits:

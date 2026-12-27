@@ -1,3 +1,4 @@
+# Copyright (c) 2024-2026 Xavier Callens / Project HiveMind. Licensed under the AGPL-3.0.
 """Option 2 Phase 1: Bi-Temporal Dual-Graph Second Brain (Cognee + Graphiti/Neo4j 5.26 + Qdrant + HippoRAG 2 PPR)."""
 
 from hivemind.second_brain.amcp_t4_coordinator import (

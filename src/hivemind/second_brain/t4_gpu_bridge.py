@@ -1,3 +1,4 @@
+# Copyright (c) 2024-2026 Xavier Callens / Project HiveMind. Licensed under the AGPL-3.0.
 """GCP Tesla T4 GPU First-Priority Bridge & Embedding Client (socreateai-agora-hermes-node1).
 
 Connects over private VPC (us-east4-b, 10.150.0.6) to:

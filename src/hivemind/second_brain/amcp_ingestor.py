@@ -1,3 +1,4 @@
+# Copyright (c) 2024-2026 Xavier Callens / Project HiveMind. Licensed under the AGPL-3.0.
 """Delta-Filtered AMCP Event Ingestor (drops noisy supervisor heartbeats, preserves decisions/results).
 
 Reads signed AMCP CloudEvents (`agora.amcp.secondbrain.v1`) from local files or private GCS,

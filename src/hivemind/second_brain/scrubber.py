@@ -1,3 +1,4 @@
+# Copyright (c) 2024-2026 Xavier Callens / Project HiveMind. Licensed under the AGPL-3.0.
 """Zero-trust secret & PII scrubber enforcing AgoraSpec.SecondBrainWiki Theorem 3.5."""
 
 from __future__ import annotations

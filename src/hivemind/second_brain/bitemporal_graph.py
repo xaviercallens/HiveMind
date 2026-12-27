@@ -1,3 +1,4 @@
+# Copyright (c) 2024-2026 Xavier Callens / Project HiveMind. Licensed under the AGPL-3.0.
 """Bi-Temporal Dual-Graph Store (Neo4j 5.26 + Graphiti-compatible 4-timestamp model).
 
 Implements strict bi-temporal validity (Rasmussen et al., arXiv:2501.13956):
@@ -15,7 +16,7 @@ import base64
 from dataclasses import asdict, dataclass
 import datetime
 import hashlib
-from typing import Any, Protocol
+from typing import Any
 
 import httpx
 
@@ -86,47 +87,6 @@ def _enforce_tier_receipt(epistemic_tier: str, receipt_sha256: str) -> None:
         raise ValueError(
             f"Elenchus Theorem 3.3 violation: Tier {epistemic_tier} fact requires non-empty receipt_sha256"
         )
-
-
-class BiTemporalGraphStore(Protocol):
-    """Protocol implemented by both InMemoryBiTemporalGraph and Neo4jBiTemporalGraph."""
-
-    def add_fact(self, fact: BiTemporalFact) -> BiTemporalFact: ...
-
-    def supersede_fact(
-        self,
-        *,
-        subject: str,
-        predicate: str,
-        new_obj: str,
-        valid_at: str,
-        epistemic_tier: str = "X",
-        repo: str = "",
-        receipt_sha256: str = "",
-        source_event_id: str = "",
-        summary: str = "",
-    ) -> tuple[BiTemporalFact, list[str]]: ...
-
-    def query_as_of(
-        self,
-        *,
-        entity: str | None = None,
-        predicate: str | None = None,
-        as_of_utc: str | None = None,
-        include_superseded: bool = False,
-        limit: int = 50,
-    ) -> list[BiTemporalFact]: ...
-
-    def get_neighborhood(
-        self,
-        seed_entities: list[str],
-        *,
-        as_of_utc: str | None = None,
-        max_hops: int = 2,
-        limit: int = 100,
-    ) -> list[BiTemporalFact]: ...
-
-    def health(self) -> dict[str, Any]: ...
 
 
 class InMemoryBiTemporalGraph:
@@ -538,3 +498,6 @@ class Neo4jBiTemporalGraph:
             }
         except Exception as exc:
             return {"backend": "neo4j_5_26", "ok": False, "error": str(exc)}
+
+
+BiTemporalGraphStore = InMemoryBiTemporalGraph | Neo4jBiTemporalGraph

@@ -1,3 +1,4 @@
+# Copyright (c) 2024-2026 Xavier Callens / Project HiveMind. Licensed under the AGPL-3.0.
 """Unified Option 2 Second Brain Server: FastAPI REST + MCP JSON-RPC 2.0 + Bi-Temporal Graph Explorer UI."""
 
 from __future__ import annotations

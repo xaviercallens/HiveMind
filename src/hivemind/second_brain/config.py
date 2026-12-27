@@ -1,3 +1,4 @@
+# Copyright (c) 2024-2026 Xavier Callens / Project HiveMind. Licensed under the AGPL-3.0.
 """Runtime configuration for the Option 2 Bi-Temporal Dual-Graph Second Brain."""
 
 from __future__ import annotations

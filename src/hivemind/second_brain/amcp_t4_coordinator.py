@@ -1,3 +1,4 @@
+# Copyright (c) 2024-2026 Xavier Callens / Project HiveMind. Licensed under the AGPL-3.0.
 """AMCP-First T4 GPU & AgoraSwarmHermes Coordination Bridge (`agora.amcp.secondbrain.v1`).
 
 Coordinates GPU-accelerated Second Brain batch jobs with `socreateai-agora-hermes-node1`

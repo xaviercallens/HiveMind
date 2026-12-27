@@ -1,3 +1,4 @@
+# Copyright (c) 2024-2026 Xavier Callens / Project HiveMind. Licensed under the AGPL-3.0.
 """Qdrant 1.x Hybrid Vector + Full-Text BM25 Store with Anti-Contamination Filters.
 
 Manages the 5 typed Second Brain collections:
@@ -18,7 +19,7 @@ from dataclasses import asdict, dataclass
 import hashlib
 import math
 import re
-from typing import Any, Protocol
+from typing import Any
 import uuid
 
 import httpx
@@ -125,28 +126,6 @@ def rrf_fuse(dense_ranked: list[dict[str, Any]], lexical_ranked: list[dict[str, 
         row["score"] = round(rrf_score, 6)
         out.append(row)
     return out
-
-
-class VectorStore(Protocol):
-    """Protocol implemented by both InMemoryQdrantStore and QdrantRestStore."""
-
-    def ensure_collections(self) -> list[str]: ...
-
-    def upsert(self, doc: VectorDocument, vector: list[float]) -> str: ...
-
-    def hybrid_search(
-        self,
-        *,
-        query_text: str,
-        query_vector: list[float],
-        collections: list[str] | None = None,
-        repo: str | None = None,
-        domain: str | None = None,
-        exclude_holdouts: bool = True,
-        top_k: int = 8,
-    ) -> list[dict[str, Any]]: ...
-
-    def health(self) -> dict[str, Any]: ...
 
 
 class InMemoryQdrantStore:
@@ -371,3 +350,6 @@ class QdrantRestStore:
             }
         except Exception as exc:
             return {"backend": "qdrant_rest", "ok": False, "error": str(exc)}
+
+
+VectorStore = InMemoryQdrantStore | QdrantRestStore

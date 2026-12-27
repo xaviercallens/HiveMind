@@ -25,6 +25,7 @@ AMCP_GCS="${AMCP_GCS:-gs://gen-lang-client-0625573011-agora-checkpoints/agora_sw
 
 mkdir -p "$BASE/qdrant" "$BASE/neo4j/data" "$BASE/neo4j/logs" "$BASE/episodes_raw" "$BASE/distillation_exports" "$BASE/amcp_outbox" "$BASE/secrets" /opt/agora-second-brain
 chmod 700 "$BASE/secrets"
+chown -R 10001:10001 "$BASE/episodes_raw" "$BASE/distillation_exports" "$BASE/amcp_outbox"
 
 put status "bootstrapping"
 

@@ -1,0 +1,55 @@
+{
+  "cpp_sm75_header_bit_parity": {
+    "compiler": "/usr/bin/g++",
+    "cpp_compiler_available": true,
+    "e8_lut16_abs_diff": 8.65e-07,
+    "e8_lut16_dot_cpp": -3.7753549,
+    "e8_lut16_dot_python": -3.775354,
+    "header_path": "src/hivemind/compress/kernels/rtx2080_leech36_e8_gemv.cuh",
+    "leech36_abs_diff": 1.66e-07,
+    "leech36_dot_cpp": -3.2930851,
+    "leech36_dot_python": -3.2930853,
+    "passed": true
+  },
+  "cpu_dryrun_wall_seconds": 1.712,
+  "dead_column_stripper_check": {
+    "alive_cols": 640,
+    "dead_fraction": 0.1667,
+    "dead_zero_cols_stripped": 128,
+    "original_cols": 768
+  },
+  "e8_lut16_fixed_rate": {
+    "all_unpacked_points_in_e8": true,
+    "effective_bpw_with_fp16_scales": 2.0694,
+    "gpu_shared_mem_lut_bytes": 4096,
+    "mse": 0.176846,
+    "payload_bpw": 2.0,
+    "snr_db": 7.524
+  },
+  "expert_pruning_check": {
+    "top_160_retained_mass": 0.9486,
+    "top_256_retained_mass": 0.9719
+  },
+  "leech36_fixed_rate": {
+    "all_unpacked_points_in_leech": true,
+    "effective_bpw_with_fp16_scales": 1.5556,
+    "golay_const_cache_bytes": 48,
+    "gpu_lut_bytes_required": 0,
+    "mse": 0.187699,
+    "payload_bpw": 1.5,
+    "snr_db": 7.265
+  },
+  "mode": "cpu_dryrun_ready_for_rtx2080_sm75",
+  "receipt_sha256": "10a5d8b6417fe91210ec4d2324c70ba8af9bd7f9763471d38c30115a71d23a1f",
+  "recorded_at_utc": "2026-12-25T10:33:08+00:00",
+  "schema": "hivemind.mistral5.rtx2080_sm75_cpu_prep.v1",
+  "t4_gpu_used_mib": 0,
+  "target_gpu": {
+    "gpu_name": "NVIDIA GeForce RTX 2080 (8 GB GDDR6)",
+    "host_ram_gib": 32.0,
+    "nano_light_31pct_placement": "4.22 GiB GPU anchor + 4.80 GiB DDR4 RAM (0 swap, 0 upgrade)",
+    "profile_id": "local-rtx2080-32gb",
+    "sm_arch": "SM 7.5 (Turing \u2014 ISA identical to Tesla T4)",
+    "usable_vram_mib": 7168
+  }
+}

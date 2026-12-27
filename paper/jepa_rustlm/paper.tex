@@ -104,6 +104,8 @@ training data. The bootstrap resamples all 26 held-out clusters; 22 of them cont
 
 \textbf{Sweep of 22 December 2026.} The pre-registered v3 sweep (\texttt{docs/E\_JEPAX2\_DPO\_V3\_PREREGISTRATION.md}) ran for Quantum and Bio and returned \texttt{NOT\_MET} in both, with a small gain at equal length ($+0.065$ [$0.028, 0.102$] and $+0.099$ [$0.051, 0.155$] AUROC). \textbf{rust\_verus was again not run}: no corrected training file (\texttt{candidates\_v2}) exists for this domain, and the sweep refuses it (\texttt{SKIPPED\_NO\_TRAIN\_DATA}). The Rust result above therefore remains a single-seed result on uncorrected data. \emph{Source:} \texttt{docs/JEPA\_X2\_DPO\_V3\_RESULTS\_2026-12-22.md} (PR~\#1250).
 
+\textbf{Rust~A verifier trial and Rust~B queue status (24 December 2026).} Under the Lean/Rust extension pre-registration (\texttt{docs/E\_LEAN\_RUST\_EXTENSION\_PREREGISTRATION.md}, $20\%$ false-\texttt{VERIFIED} guard; PR~\#1264), Rust~A (\texttt{qwen2.5-coder:7b-instruct} on $155$ \texttt{humaneval-rs} problems; PR~\#1270, V2-verified) closed \textbf{\texttt{MET}}: $148/155$ verified (coverage $95.5\%$), $22$ false ($14.9\%$ $[10.0, 21.5]$), accuracy $81.3\%$ (passes at the point estimate; Wilson upper bound $21.5\%$ exceeds $20\%$). \texttt{rust\_seed} failed on a $120$\,s Ollama cold-load timeout (fixed to $900$\,s in PR~\#1267), so \texttt{rust\_label} and Rust~B were skipped pending one relaunch.
+
 \section{Public \& Hugging Face Datasets}
 \begin{itemize}
   \item \texttt{nuprl/MultiPL-E (humaneval-rs, mbpp-rs)}

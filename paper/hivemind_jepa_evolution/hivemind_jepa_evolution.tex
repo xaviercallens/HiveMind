@@ -333,6 +333,14 @@ Between 21 and 22 December 2026 two more pre-registered items closed and one was
 
 
 
+\subsection*{Results of 23--24 December 2026: Length-Neutral DPO~v4, GWAYA~v3b, Lean/Rust~A, and First Junior Companion Runs}
+Between 23 and 24 December 2026 the 3-day stabilization campaign closed with independent V2 verification of all receipts (\texttt{docs/BILAN\_CONNAISSANCES\_2026-12-24.md}, PRs~\#1253, \#1259, \#1260, \#1262, \#1263, \#1265, \#1266, \#1267, \#1269, \#1270):
+\begin{itemize}
+  \item \textbf{JEPA-X$^2$ DPO~v4 (\texttt{candidates\_v3}, PR~\#1263): \texttt{MET} in Quantum and Bio.} Length-only AUROC is $0.505$; 3-seed held-out AUROC reaches $0.684$--$0.724$ vs.\ $0.601$ base (Quantum, $48$ clusters) and $0.740$--$0.746$ vs.\ $0.572$ base (Bio, $36$ clusters; Zenodo \texttt{10.5281/zenodo.25561187}).
+  \item \textbf{GWAYA~v3b (\texttt{qwen3.5:9b}, PR~\#1265), Lean~B (\#1266), Lean~A and Rust~A (\#1270): \texttt{MET}.} GWAYA~v3b $8/107 = 7.5\%$ false-\texttt{VERIFIED} ($\le 10\%$); Lean~B $0.592$--$0.595$ vs.\ $0.568$ (E1 $31.6\% > 20\%$ kept uncalibrated); Lean~A $1/94 = 1.1\%$ false on $244$ miniF2F-test; Rust~A $22/148 = 14.9\%$ false ($155$ humaneval-rs, Wilson upper $21.5\% > 20\%$; \texttt{rust\_seed} timed out, fixed in \#1267).
+  \item \textbf{Junior companion first real tests (\#1262, \#1269, \#1270): Bio \texttt{PASS} ($26/40$, $0$ wrong) and Quantum run~2 \texttt{PASS} ($14/40$, $0$ wrong)} at $2048$-token generation ($\ge 7{,}351$\,MiB free VRAM); Quantum run~1 ($512$ tokens) stays \texttt{FAIL}. \emph{Honest caveats:} all $3$ judge vetoes per run hit the $512$-token serving cap (zero score-based vetoes), \texttt{E17~X3-2} (\#1253) and \texttt{E7b-2} Stage~1 (\#1259) closed \texttt{NOT\_MET}, and Stage-0 interlock remains locked.
+\end{itemize}
+
 \section*{Acknowledgments and disclosure}
 This proposal, its code and the experiments it reports were produced with an AI coding assistant (Claude, Anthropic)
 under the author's direction. Repository facts were checked against the source files cited.

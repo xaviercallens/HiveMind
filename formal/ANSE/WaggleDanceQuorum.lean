@@ -18,6 +18,12 @@ theorem waggle_dance_quorum_convergence (initialRecruits step t quorumThreshold 
   simp only [decide_eq_true_eq]
   omega
 
+/-- Positive control: when recruits equal the threshold, quorumLocked is true. -/
+example : quorumLocked 5 5 = true := by decide
+
+/-- Negative control: when recruits are one less than the threshold, quorumLocked is false. -/
+example : quorumLocked 4 5 = false := by decide
+
 end HiveMind.WaggleDanceQuorum
 
 #print axioms HiveMind.WaggleDanceQuorum.waggle_dance_duration_monotone

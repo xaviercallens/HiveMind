@@ -30,7 +30,7 @@ import struct
 import threading
 import time
 from contextlib import ExitStack
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from numbers import Integral
 from typing import TYPE_CHECKING, Any, Coroutine, Dict, List, Optional, Sequence, Tuple, TypeVar, Union
 
@@ -424,7 +424,7 @@ class ContinentalSuperRingRouter:
         if not self.regional_bridges:
             self.elect_regional_bridges()
         per_continent: Dict[str, List[SuperRingPeerNode]] = {}
-        for region, peer_id in self.regional_bridges.items():
+        for peer_id in self.regional_bridges.values():
             node = self.peers.get(peer_id)
             if node is None:
                 continue

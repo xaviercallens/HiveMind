@@ -46,7 +46,7 @@ def plan_hours(cfg: H.HarnessConfig, arms: Iterable[str], seeds: Sequence[int]) 
         hours = steps * s_step / 3600
         per_run[arm] = {"s_per_step": s_step, "steps": steps, "hours_per_run": hours, "runs": len(seeds)}
         total += hours * len(seeds)
-    measured = scale == {a: 1.0 for a in H.ARMS} and cfg.tokens_per_step == 32768
+    measured = scale == dict.fromkeys(H.ARMS, 1.0) and cfg.tokens_per_step == 32768
     return {"basis": "measured E7b-1 T4 step times" if measured else "E7b-1 step times scaled by analytic FLOPs/token (not measured)",
             "tokens_per_run": cfg.tokens_per_run, "steps_per_run": steps, "per_arm": per_run,
             "flops_scale_vs_120m": scale, "train_hours": total,

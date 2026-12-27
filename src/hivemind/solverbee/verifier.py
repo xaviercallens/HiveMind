@@ -108,7 +108,6 @@ def decide(checks: dict[str, dict], *, usable: bool, has_problem: bool) -> tuple
        invariants check means none are defined and is allowed).
     4. otherwise (a required check skipped, e.g. no rerun) -> UNVERIFIED
     """
-    reasons: list[str] = []
     if not isinstance(usable, bool) or not isinstance(has_problem, bool):
         raise ValueError("usable and has_problem must be booleans")
     if not isinstance(checks, dict):

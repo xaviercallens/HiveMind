@@ -27,7 +27,12 @@ DEFAULT_BOOTSTRAP_RESAMPLES: int = 10_000
 
 
 def char_ngrams(text: str, n: int = 5) -> frozenset[str]:
-    """Return canonical whitespace-normalized character n-grams for near-duplicate checks."""
+    """Return canonical whitespace-normalized character n-grams for near-duplicate checks.
+
+    Raises `ValueError` when the n-gram size `n` is smaller than 1.
+    """
+    if n < 1:
+        raise ValueError(f"n-gram size n must be >= 1, got {n}")
     cleaned = " ".join((text or "").split()).lower()
     if not cleaned:
         return frozenset()

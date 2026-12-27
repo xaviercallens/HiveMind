@@ -209,7 +209,8 @@ card otherwise empty):
 - **Speed:** 19 to 45 tokens per second on short single requests (indicative, not a benchmark).
 - **Quality:** on six harder coding tasks with hidden tests it solved 6 of 6 on the first attempt where the 7B coder solved 3 of 6 (n = 6, direction only).
 - **It thinks first.** The thinking counts against `max_tokens`, so with a small limit the answer can come back empty. Ask for less thinking with
-  `"reasoning_effort": "low"` (the gateway forwards `low`, `medium` or `high` and drops anything else) and keep `max_tokens` generous. The gateway
+  `"reasoning_effort": "low"`, or turn it off with `"none"` on models that allow it (the gateway forwards `none`, `low`, `medium` or `high` and
+  drops anything else, without telling the caller), and keep `max_tokens` generous. The gateway
   already bills thinking text, so producers are paid for it.
 - **Start a private server for it** (so the shared service is not reconfigured), then heartbeat the tier:
 

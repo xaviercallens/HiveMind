@@ -1,0 +1,188 @@
+{
+  "cpu_bench_wall_seconds": 1.074,
+  "empirical_benchmarks": {
+    "bpd_1_5_negative_control_no_hadamard": {
+      "apply_paley_h24_hadamard": false,
+      "dead_zero_columns": 3,
+      "heavy_tail_df": 3.5,
+      "lattices": {
+        "E8": {
+          "membership_verified": true,
+          "mse": 0.14476,
+          "nonzero_code_fraction": 0.3385,
+          "scale": 1.460139,
+          "snr_db": 8.394
+        },
+        "Leech": {
+          "membership_verified": true,
+          "mse": 0.138812,
+          "nonzero_code_fraction": 0.5859,
+          "scale": 1.460139,
+          "snr_db": 8.576
+        },
+        "Z": {
+          "membership_verified": true,
+          "mse": 0.135289,
+          "nonzero_code_fraction": 0.2014,
+          "scale": 1.460139,
+          "snr_db": 8.687
+        }
+      },
+      "leech_beats_e8_and_z": false,
+      "leech_gain_db_over_e8": 0.182,
+      "leech_gain_db_over_z": -0.111,
+      "num_blocks_24d": 48,
+      "num_weights": 1152,
+      "rel_mse_e8_over_z": 1.07,
+      "rel_mse_leech_over_e8": 0.9589,
+      "rel_mse_leech_over_z": 1.026,
+      "target_bpd": 1.5
+    },
+    "bpd_1_5_with_paley_h24": {
+      "apply_paley_h24_hadamard": true,
+      "dead_zero_columns": 3,
+      "heavy_tail_df": 3.5,
+      "lattices": {
+        "E8": {
+          "membership_verified": true,
+          "mse": 0.15059,
+          "nonzero_code_fraction": 0.651,
+          "scale": 1.461076,
+          "snr_db": 8.222
+        },
+        "Leech": {
+          "membership_verified": true,
+          "mse": 0.14103,
+          "nonzero_code_fraction": 0.7812,
+          "scale": 1.461076,
+          "snr_db": 8.507
+        },
+        "Z": {
+          "membership_verified": true,
+          "mse": 0.169723,
+          "nonzero_code_fraction": 0.4219,
+          "scale": 1.461076,
+          "snr_db": 7.703
+        }
+      },
+      "leech_beats_e8_and_z": true,
+      "leech_gain_db_over_e8": 0.285,
+      "leech_gain_db_over_z": 0.804,
+      "num_blocks_24d": 48,
+      "num_weights": 1152,
+      "rel_mse_e8_over_z": 0.8873,
+      "rel_mse_leech_over_e8": 0.9365,
+      "rel_mse_leech_over_z": 0.8309,
+      "target_bpd": 1.5
+    },
+    "bpd_2_0_with_paley_h24": {
+      "apply_paley_h24_hadamard": true,
+      "dead_zero_columns": 3,
+      "heavy_tail_df": 3.5,
+      "lattices": {
+        "E8": {
+          "membership_verified": true,
+          "mse": 0.077004,
+          "nonzero_code_fraction": 0.7726,
+          "scale": 1.033137,
+          "snr_db": 11.135
+        },
+        "Leech": {
+          "membership_verified": true,
+          "mse": 0.069734,
+          "nonzero_code_fraction": 0.822,
+          "scale": 1.033137,
+          "snr_db": 11.566
+        },
+        "Z": {
+          "membership_verified": true,
+          "mse": 0.086602,
+          "nonzero_code_fraction": 0.5677,
+          "scale": 1.033137,
+          "snr_db": 10.625
+        }
+      },
+      "leech_beats_e8_and_z": true,
+      "leech_gain_db_over_e8": 0.431,
+      "leech_gain_db_over_z": 0.941,
+      "num_blocks_24d": 48,
+      "num_weights": 1152,
+      "rel_mse_e8_over_z": 0.8892,
+      "rel_mse_leech_over_e8": 0.9056,
+      "rel_mse_leech_over_z": 0.8052,
+      "target_bpd": 2.0
+    }
+  },
+  "golay_g24_verification": {
+    "codeword_count": 4096,
+    "derived_leech_kissing_number": 196560,
+    "matches_expected_enumerator": true,
+    "min_nonzero_distance": 8,
+    "self_dual": true,
+    "weight_enumerator": {
+      "0": 1,
+      "8": 759,
+      "12": 2576,
+      "16": 759,
+      "24": 1
+    }
+  },
+  "leech_voronoi_nsm_verification": {
+    "all_decoded_points_in_leech": true,
+    "empirical_nsm": 0.065519,
+    "literature_nsm_conway_sloane": 0.065771,
+    "num_samples": 96,
+    "within_monte_carlo_tolerance": true
+  },
+  "mode": "cpu_real_math_benchmark_zero_t4_used",
+  "moe_pruning_calibration_sim": {
+    "keep_160_of_512": {
+      "caveat": "Synthetic Zipf routing calibration; must be replaced by real NemoChonk-Nano router logits on M5-L1.",
+      "keep_experts": 160,
+      "keep_ratio": 0.3125,
+      "lift_over_random_control": 0.4496,
+      "random_pruning_control_retained": 0.4985,
+      "scientific_routing_mass_retained": 0.9481,
+      "total_experts": 512,
+      "zipf_alpha_assumed": 1.35
+    },
+    "keep_256_of_512": {
+      "caveat": "Synthetic Zipf routing calibration; must be replaced by real NemoChonk-Nano router logits on M5-L1.",
+      "keep_experts": 256,
+      "keep_ratio": 0.5,
+      "lift_over_random_control": 0.3457,
+      "random_pruning_control_retained": 0.6262,
+      "scientific_routing_mass_retained": 0.9719,
+      "total_experts": 512,
+      "zipf_alpha_assumed": 1.35
+    }
+  },
+  "preregistered_hardware_campaign_when_available": {
+    "phase_1_rtx2070_local_0usd": [
+      "Run real NemoChonk-Nano router-logit calibration on the 40 Bio + 40 Quantum + Lean4 GWAYA bank.",
+      "Export Top-160 and Top-256 scientific experts + strip 1.27M exact-zero w2 columns.",
+      "Apply Paley H24 + exact nearest_leech (1.5 bpw) & nearest_e8 (2.0 bpw) offline on CPU/RTX 2070.",
+      "Measure real GWAYA false-VERIFIED (kill criterion: > 10%) and Pass@1 vs full Nano."
+    ],
+    "phase_2_gcp_t4_spot_daytime_only": [
+      "Acquire both shared T4 GPU leases; enforce >= 4,300 MiB free VRAM floor via VramWatch.",
+      "Load nano-light-31pct-leech-1.5bpw (~9.21 GiB -> ~5.8 GiB free VRAM) strictly behind GWAYA.",
+      "Compare against baseline qwen3.5:9b (MET 7.5% false-VERIFIED) on held-out Quantum/CWE/Bio tasks.",
+      "Promote ONLY if Nano-Light beats qwen3.5:9b on held-out tasks with false-VERIFIED <= 10% and zero OOM."
+    ]
+  },
+  "receipt_sha256": "825efc3b52c963031473cd7a0578ce2b34b3dc05c52b119306dbd8f0458b964f",
+  "recorded_at_utc": "2026-12-25T09:26:13+00:00",
+  "schema": "hivemind.mistral5.nano_light_31pct_leech.cpu_bench.v1",
+  "t4_gpu_used_mib": 0,
+  "target_variant": {
+    "kept_experts": 160,
+    "rtx2070_32gb_placement": "4.22 GiB GPU anchor + 4.80 GiB DDR4 RAM (0 swap, 0 upgrade)",
+    "t4_floor_gib": 4.2,
+    "t4_vram_free_after_load_gib": 5.79,
+    "total_experts": 512,
+    "total_footprint_gib": 9.21,
+    "total_text_params_b": 31.06,
+    "variant_id": "nano-light-31pct-leech-1.5bpw"
+  }
+}

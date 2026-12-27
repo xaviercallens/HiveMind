@@ -406,8 +406,9 @@ FORWARDED_REQUEST_FIELDS: frozenset[str] = frozenset({
 
 
 # Reasoning models (the moe-general tier) think before they answer and the thinking counts against max_tokens, so a consumer
-# must be able to ask for less of it. Only these exact values are forwarded.
-REASONING_EFFORTS: frozenset[str] = frozenset({"low", "medium", "high"})
+# must be able to ask for less of it, or for none at all ("none" is how Ollama's OpenAI endpoint turns thinking off).
+# Only these exact values are forwarded.
+REASONING_EFFORTS: frozenset[str] = frozenset({"none", "low", "medium", "high"})
 
 
 def prompt_byte_count(body: Mapping[str, Any]) -> int:

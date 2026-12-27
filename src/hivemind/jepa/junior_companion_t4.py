@@ -89,6 +89,9 @@ def admit(free_mib: int | None, footprint: Footprint, floor_mib: int = FLOOR_MIB
 
 def can_co_reside(names: Sequence[str], free_empty_mib: int = T4_FREE_EMPTY_MIB, floor_mib: int = FLOOR_MIB) -> bool:
     """Would all ``names`` fit together above the floor, from an empty GPU? (Planning only; admission still re-checks.)"""
+    unknown_names = [n for n in names if n not in FOOTPRINTS]
+    if unknown_names:
+        raise ValueError(f"Unknown model name(s) with no entry in FOOTPRINTS: {', '.join(repr(n) for n in unknown_names)}")
     return sum(FOOTPRINTS[n].admission_mib() for n in names) <= free_empty_mib - floor_mib
 
 

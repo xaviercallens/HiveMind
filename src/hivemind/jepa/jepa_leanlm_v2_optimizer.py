@@ -24,13 +24,13 @@ Tribute Monograph (`v2.0.0`, DOI `10.5281/zenodo.24683948`, `lean4/JepaLeanMMLeC
 from __future__ import annotations
 
 import ast
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 import hashlib
 import json
 from pathlib import Path
 import re
 import time
-from typing import Any, Mapping, Sequence
+from typing import Any, Sequence
 
 import numpy as np
 import torch
@@ -374,7 +374,6 @@ def evaluate_retrieval_recall(
             pred = F.normalize(z_ctx @ predictor.w1.T + predictor.b1.unsqueeze(0), p=2.0, dim=-1)
         tgt_u = F.normalize(z_tgt, p=2.0, dim=-1)
         ctx_u = F.normalize(z_ctx, p=2.0, dim=-1)
-        sim = 0.55 * (ctx_u @ ctx_u.T) + 0.45 * (pred @ tgt_u.T)
         # For true cross-view retrieval from context -> target, evaluate `pred @ tgt_u.T` + `ctx_u @ tgt_u.T`
         cross_sim = 0.65 * (pred @ tgt_u.T) + 0.35 * (ctx_u @ tgt_u.T)
         ranks: list[int] = []

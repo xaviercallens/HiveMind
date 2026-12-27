@@ -4,7 +4,7 @@ We sent our own coding loop's requests through HiveMind's own stack and compared
 Protocol, frozen before the first GPU request: [DOGFOOD_PARITY_PROTOCOL_2026-12-27.md](DOGFOOD_PARITY_PROTOCOL_2026-12-27.md).
 Receipt: `artifacts/experiments/E_DOGFOOD_PARITY_2026-12-27.json`,
 `receipt_sha256` `4bc0ef20ccc865496f2099af56345c5c04a46d0e82901663c701675438660c7b`.
-Tool: `scripts/hivemind_dogfood_parity.py`. File and line numbers below are those of `main` at `9aae7751`.
+Tool: `scripts/hivemind_dogfood_parity.py`. In this page `main` always means commit `9aae7751`, also for file and line numbers. PR #1316 was merged afterwards (27 December), so `reasoning_effort: "none"` is no longer dropped on `main`.
 
 ## In short
 
@@ -111,7 +111,7 @@ No. With the two corrections the answers are the same, so the way is short, but 
 
 1. **A producer whose default context is 8,192 tokens.** For Ollama this is `OLLAMA_CONTEXT_LENGTH=8192` (tested) or a model file with `num_ctx` (not tested). It applies to every
    model of that server and uses more memory. Better, in addition: defect 1.
-2. **PR #1316.**
+2. **PR #1316** (merged on 27 December).
 3. **A small client in the loop.** The loop speaks Ollama's native format, refuses an answer whose model name differs from the one asked (HiveMind returns the public name), and
    removes `OPENAI_*` variables from its environment.
 4. **Proof of the model.** The loop freezes the model's digest; HiveMind has none to give.
@@ -124,7 +124,7 @@ For a first trial, a loopback gateway with a fixed producer is enough. The publi
 ## 6. The proof merged in PR #1307
 
 It uses the real gateway, ledger and OpenTrainer endpoints, but the producer is a stub with fixed sentences and token counts, without shield, agent or Ollama. That is why it could not
-see defects 1, 2, 4, 5 and 6. Its 7,345 MiB of free memory is a sum, not a measurement. Draft PR #1317 adds this to its page. We reused none of its
+see defects 1, 2, 4, 5 and 6. Its 7,345 MiB of free memory is a sum, not a measurement. PR #1317 adds this to its page. We reused none of its
 code: `scripts/router_live_e2e.py`, already in the repository, was closer to what we needed.
 
 ## 7. What this does not show

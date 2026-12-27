@@ -643,7 +643,7 @@ def _normalize_bee_deltas(
     if isinstance(forager_bee_deltas, Mapping):
         if not forager_bee_deltas:
             raise ValueError("forager_bee_deltas must not be empty")
-        bee_ids = [_require_nonempty_str(str(k), "bee_id") for k in forager_bee_deltas.keys()]
+        bee_ids = [_require_nonempty_str(str(k), "bee_id") for k in forager_bee_deltas]
         raw_bees = list(forager_bee_deltas.values())
     elif isinstance(forager_bee_deltas, Sequence) and not isinstance(forager_bee_deltas, (str, bytes)):
         if not forager_bee_deltas:
@@ -1311,7 +1311,7 @@ def _compute_loeo_expert_metrics(
     for blk in model.blocks:
         mlp = getattr(blk, "mlp", None)
         if isinstance(mlp, CrowdLoRAMoEMLP):
-            expert_ids.update(int(k) for k in mlp.experts.keys())
+            expert_ids.update(int(k) for k in mlp.experts)
 
     gains: dict[str, float] = {}
     harms: dict[str, float] = {}

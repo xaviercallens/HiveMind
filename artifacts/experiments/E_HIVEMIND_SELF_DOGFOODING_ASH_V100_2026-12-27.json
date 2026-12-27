@@ -1,0 +1,139 @@
+{
+  "ash_release_integrated": {
+    "commit": "72251eb",
+    "honest_t4_pr55_active": true,
+    "loop1_sealed": {
+      "corrected": 17,
+      "direct": 44,
+      "false_descriptions": "19/99",
+      "frontier": 39,
+      "tasks": 100
+    },
+    "loop2_pilot_status": "6/10 direct after attempt 1, 4 waiting attempt 2; 15 retry tasks queued on T4",
+    "version": "v1.0.0",
+    "wsp0_verdict": "negative (11/528 blockers < 1 pt headroom; mechanical switches retained)"
+  },
+  "cpu_wall_seconds": 5.6572,
+  "cuda_active": false,
+  "deployment_plan": {
+    "ash_release_commit": "72251eb",
+    "ash_release_version": "v1.0.0",
+    "gateway_url": "https://hivemind-openrouter.socrate-ai-lab.com",
+    "mounted_models": [
+      {
+        "capacity_1k_per_epoch": 60.0,
+        "co_resident_default": true,
+        "cost_per_1k_hmt": 0.4,
+        "host_role": "t4_producer_primary",
+        "local_runtime_tag": "qwen3.5:9b",
+        "public_model_id": "hivemind/qwen35-core",
+        "purpose": "ASH v1.0.0 Junior Loop generator (44% direct / 61% cumulative in Loop 1)",
+        "tier_id": "qwen35-core",
+        "vram_budget_mib": 6465
+      },
+      {
+        "capacity_1k_per_epoch": 80.0,
+        "co_resident_default": true,
+        "cost_per_1k_hmt": 0.15,
+        "host_role": "t4_coresident_micro_router",
+        "local_runtime_tag": "qwen3:1.7b",
+        "public_model_id": "hivemind/coder-lite",
+        "purpose": "Co-resident JSON-strict micro-router (0.960 Agent / 1.000 Restraint; leaves 7,345 MiB free on T4)",
+        "tier_id": "coder-lite",
+        "vram_budget_mib": 1550
+      },
+      {
+        "capacity_1k_per_epoch": 55.0,
+        "co_resident_default": true,
+        "cost_per_1k_hmt": 0.25,
+        "host_role": "rtx2070_planner_producer",
+        "local_runtime_tag": "qwen3:4b",
+        "public_model_id": "hivemind/gemma-core",
+        "purpose": "Bilingual FR/EN Deep-Tree AST PR Decomposer (/think vs /no_think toggle)",
+        "tier_id": "gemma-core",
+        "vram_budget_mib": 3400
+      },
+      {
+        "capacity_1k_per_epoch": 55.0,
+        "co_resident_default": true,
+        "cost_per_1k_hmt": 0.2,
+        "host_role": "rtx2070_cross_family_judge",
+        "local_runtime_tag": "smollm3:3b",
+        "public_model_id": "hivemind/granite-moe",
+        "purpose": "Cross-family (non-Qwen NoPE 3:1 64K-128K) Diff-vs-Claim judge targeting 19/99 false descriptions",
+        "tier_id": "granite-moe",
+        "vram_budget_mib": 2650
+      },
+      {
+        "capacity_1k_per_epoch": 60.0,
+        "co_resident_default": false,
+        "cost_per_1k_hmt": 0.4,
+        "host_role": "t4_timeshared_verifier",
+        "local_runtime_tag": "qwen2.5-coder:7b",
+        "public_model_id": "hivemind/coder",
+        "purpose": "Time-shared JEPA-X^2 DPO v4 judge & independent EGM verifier (loaded only after generator unload)",
+        "tier_id": "coder",
+        "vram_budget_mib": 4800
+      }
+    ],
+    "operator_commands": {
+      "ash_v100_consumer_env": "export OPENAI_BASE_URL=https://hivemind-openrouter.socrate-ai-lab.com/v1 OPENAI_API_KEY=$HIVEMIND_CONSUMER_API_KEY ASH_JUNIOR_MODEL=hivemind/qwen35-core ASH_PLANNER_MODEL=hivemind/gemma-core ASH_CROSS_JUDGE_MODEL=hivemind/granite-moe",
+      "opentrainer_outbound_relay_campaign": "byom-ash-v100-loop12-lora",
+      "rtx2070_producer_agent": "uv run python src/hivemind/router/hivemind_producer_agent.py --gateway https://hivemind-openrouter.socrate-ai-lab.com --endpoint https://<RTX2070_TUNNEL_HTTPS_URL> --model gemma-core=qwen3:4b --model granite-moe=smollm3:3b --cost-per-1k 0.25 --capacity-1k 55",
+      "t4_producer_agent": "uv run python src/hivemind/router/hivemind_producer_agent.py --gateway https://hivemind-openrouter.socrate-ai-lab.com --endpoint https://<T4_SHIELD_HTTPS_URL> --model qwen35-core=qwen3.5:9b --model coder-lite=qwen3:1.7b --model coder=qwen2.5-coder:7b --cost-per-1k 0.4 --capacity-1k 60"
+    },
+    "t4_coresident_vram_mib": 8015,
+    "t4_floor_respected": true,
+    "t4_free_floor_mib": 4300,
+    "t4_projected_free_vram_mib": 7345
+  },
+  "inference_dogfooding": {
+    "completions_routed_to_own_fleet": 3,
+    "jepa_x_route_domain": "quantum",
+    "live_models_advertised": [
+      "coder",
+      "coder-lite",
+      "gemma-core",
+      "granite-moe",
+      "qwen35-core"
+    ],
+    "live_producers_registered": 2,
+    "reciprocal_hmt_ledger": {
+      "ash_consumer_remaining_hmt": 99.953924,
+      "exact_conservation_ok": true,
+      "hash_chain_verified": true,
+      "monetary_value_eur_usd": 0.0,
+      "rtx2070_producer_earned_hmt": 0.021525,
+      "sum_balances_hmt": 100.0,
+      "sys_burn_hmt": 0.002304,
+      "sys_validators_hmt": 0.004608,
+      "t4_producer_earned_hmt": 0.01764,
+      "total_minted_hmt": 100.0
+    },
+    "served_local_models": [
+      "qwen3.5:9b",
+      "qwen3:4b",
+      "smollm3:3b"
+    ],
+    "stream_requests_verified": 1,
+    "total_requests_recorded": 3
+  },
+  "mode": "cpu_only_end_to_end_gateway_opentrainer_proof",
+  "opentrainer_dogfooding": {
+    "campaign_allowlist_ok": true,
+    "campaigns_verified": [
+      "byom-ash-v100-loop12-lora",
+      "SUBJ-01-QWEN35-CODER-POLYGLOT"
+    ],
+    "rtx2070_delta_http_status": 200,
+    "t4_delta_http_status": 200,
+    "t4_vram_floor_respected": true,
+    "t4_vram_free_reported_mib": 7610,
+    "unregistered_campaign_rejected_400": true
+  },
+  "receipt_sha256": "d4fdd85dc296c76d2c89d87bd8128842573d1258fbc394370118775bc8b89c98",
+  "recorded_at_utc": "2026-12-27T06:18:01+00:00",
+  "schema": "hivemind.self_dogfooding_ash_v100.v1",
+  "specialist_registry_count": 11,
+  "t4_gpu_used_mib": 0
+}

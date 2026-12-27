@@ -13,6 +13,7 @@ from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 
 from hivemind.second_brain.amcp_ingestor import AmcpDeltaIngestor
+from hivemind.second_brain.amcp_t4_coordinator import AmcpT4Coordinator
 from hivemind.second_brain.bitemporal_graph import (
     BiTemporalFact,
     BiTemporalGraphStore,
@@ -133,8 +134,28 @@ MCP_TOOL_SCHEMAS: list[dict[str, Any]] = [
     },
     {
         "name": "brain_t4_status",
-        "description": "Read-only probe of GCP Tesla T4 GPU endpoints (10.150.0.6: vLLM pooling, JEPA-LeanLM, Ollama).",
+        "description": "Read-only probe of GCP Tesla T4 GPU endpoints (10.150.0.6) and AgoraSwarmHermes AMCP coordination route.",
         "inputSchema": {"type": "object", "properties": {}},
+    },
+    {
+        "name": "brain_amcp_t4_dispatch",
+        "description": "Create a scrubbed AMCP T4 GPU job manifest for AgoraSwarmHermes (claude-code-hermes on node1) with VRAM/lease guards.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "job_type": {
+                    "type": "string",
+                    "enum": ["vllm_pooling_embed", "paddleocr_pdf_batch", "graph_extract_ollama", "jepa_lean_verify", "t4_worker_activate"],
+                },
+                "summary": {"type": "string"},
+                "source_uris": {"type": "array", "items": {"type": "string"}},
+                "collection": {"type": "string", "default": "agora_docs_papers"},
+                "model_id": {"type": "string"},
+                "max_batch_items": {"type": "integer", "default": 32},
+                "sender_id": {"type": "string"},
+            },
+            "required": ["job_type", "summary"],
+        },
     },
 ]
 
@@ -238,6 +259,17 @@ class AmcpIngestRequest(BaseModel):
     allow_t4_gpu: bool = True
 
 
+class AmcpT4DispatchRequest(BaseModel):
+    job_type: str
+    summary: str
+    source_uris: list[str] = Field(default_factory=list)
+    collection: str = "agora_docs_papers"
+    model_id: str | None = None
+    max_batch_items: int = Field(default=32, ge=1, le=500)
+    sender_id: str | None = None
+    repo: str = "xaviercallens/HiveMind"
+
+
 class SecondBrainService:
     """Core orchestrator wiring Qdrant, Neo4j 5.26, HippoRAG 2 PPR, Compactor, AMCP, and T4 Bridge."""
 
@@ -260,6 +292,10 @@ class SecondBrainService:
             vector_store=vector_store,
             graph_store=graph_store,
             gpu_bridge=self.gpu_bridge,
+        )
+        self.t4_amcp = AmcpT4Coordinator(
+            config=config,
+            graph_store=graph_store,
         )
 
     def sidecar_availability(self) -> dict[str, bool]:
@@ -458,7 +494,24 @@ class SecondBrainService:
             )
             return {"episode_id": arguments["episode_id"], "turns": rows, "count": len(rows)}
         if name == "brain_t4_status":
-            return self.gpu_bridge.probe().to_dict()
+            probe = self.gpu_bridge.probe()
+            return {
+                **probe.to_dict(),
+                "amcp_t4_coordination": self.t4_amcp.summarize_channel(probe),
+            }
+        if name == "brain_amcp_t4_dispatch":
+            probe = self.gpu_bridge.probe()
+            manifest = self.t4_amcp.create_t4_job_manifest(
+                job_type=str(arguments["job_type"]),
+                summary=str(arguments["summary"]),
+                probe=probe,
+                source_uris=[str(u) for u in (arguments.get("source_uris") or [])],
+                collection=str(arguments.get("collection", "agora_docs_papers")),
+                model_id=str(arguments["model_id"]) if arguments.get("model_id") else None,
+                max_batch_items=int(arguments.get("max_batch_items", 32)),
+                sender_id=str(arguments["sender_id"]) if arguments.get("sender_id") else None,
+            )
+            return manifest.to_dict()
         raise ValueError(f"Unknown MCP tool '{name}'")
 
 
@@ -528,8 +581,9 @@ function authHeaders(){ const t = sessionStorage.getItem('agora_sb_token') || ''
 async function checkHealth(){
   try {
     const r = await fetch('/health'); const j = await r.json();
+    const route = (j.amcp_t4_coordination && j.amcp_t4_coordination.recommended_route) || j.t4_gpu.active_embed_backend;
     document.getElementById('healthPill').textContent =
-      `Qdrant:${j.qdrant.ok?'OK':'ERR'}(${j.qdrant.total_points||0}) · Neo4j:${j.neo4j.ok?'OK':'ERR'}(${j.neo4j.total_facts||0}) · Embed:${j.t4_gpu.active_embed_backend}`;
+      `Profile:${j.vm_profile||'lowcost'} · Qdrant:${j.qdrant.ok?'OK':'ERR'}(${j.qdrant.total_points||0}) · Neo4j:${j.neo4j.ok?'OK':'ERR'}(${j.neo4j.total_facts||0}) · T4/AMCP:${route}`;
   } catch(e){ document.getElementById('healthPill').textContent = 'Health error'; }
 }
 async function runSearch(){
@@ -605,13 +659,16 @@ def create_second_brain_app(
 
     @app.get("/health")
     def health() -> dict[str, Any]:
+        probe = service.gpu_bridge.probe()
         return {
             "status": "ok",
             "architecture": "option2_bitemporal_dual_graph_phase1",
+            "vm_profile": cfg.vm_profile,
             "collections": list(COLLECTIONS),
             "qdrant": service.vector_store.health(),
             "neo4j": service.graph_store.health(),
-            "t4_gpu": service.gpu_bridge.probe().to_dict(),
+            "t4_gpu": probe.to_dict(),
+            "amcp_t4_coordination": service.t4_amcp.summarize_channel(probe),
             "sidecars": service.sidecar_availability(),
             "auth_enabled": bool(cfg.api_bearer_token.strip()),
         }
@@ -734,7 +791,35 @@ def create_second_brain_app(
 
     @app.get("/v1/t4/status", dependencies=[Depends(require_auth)])
     def t4_status() -> dict[str, Any]:
-        return service.gpu_bridge.probe().to_dict()
+        probe = service.gpu_bridge.probe()
+        return {
+            **probe.to_dict(),
+            "amcp_t4_coordination": service.t4_amcp.summarize_channel(probe),
+        }
+
+    @app.post("/v1/amcp/t4-dispatch", dependencies=[Depends(require_auth)])
+    def dispatch_amcp_t4(req: AmcpT4DispatchRequest) -> dict[str, Any]:
+        try:
+            probe = service.gpu_bridge.probe()
+            manifest = service.t4_amcp.create_t4_job_manifest(
+                job_type=req.job_type,
+                summary=req.summary,
+                probe=probe,
+                source_uris=req.source_uris,
+                collection=req.collection,
+                model_id=req.model_id,
+                max_batch_items=req.max_batch_items,
+                sender_id=req.sender_id,
+                repo=req.repo,
+            )
+            return manifest.to_dict()
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.get("/v1/amcp/t4-outbox", dependencies=[Depends(require_auth)])
+    def amcp_t4_outbox(limit: int = 25) -> dict[str, Any]:
+        items = service.t4_amcp.list_outbox(limit=max(1, min(limit, 100)))
+        return {"count": len(items), "manifests": items}
 
     @app.post("/mcp", dependencies=[Depends(require_auth)])
     async def mcp_jsonrpc(request: Request) -> dict[str, Any]:

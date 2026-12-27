@@ -38,9 +38,9 @@ Audited from `gs://gen-lang-client-0625573011-agora-checkpoints/agora_swarm/` (`
 | :--- | :---: | :---: | :---: |
 | **Bi-Temporal Supersession (`valid_at/invalid_at`)** | Medium (payload + Dream) | **Native / Best-in-Class** | Low (Git history only) |
 | **Multi-Hop Scientific Synthesis** | High (Cognee KG) | **Very High** (Dual KG + HippoRAG 2 PPR) | Low (explicit wikilinks) |
-| **Blast-Radius Isolation from T4 VM** | Shared VM (cgroups only) | **Full Dedicated VM Isolation** | Shared VM / `hm-fed-master` |
-| **Live T4 VRAM Overhead** | `0 MiB` live (leased batch) | `0 MiB` live (leased batch via VPC) | `0 MiB` live |
-| **Incremental GCP Cost (Spot)** | `+$5–12/mo` | `+$19/mo` (12h sched) to `+$34/mo` (24/7) | `+$2–5/mo` |
+| **Blast-Radius Isolation from T4 VM** | Shared VM (cgroups only) | **Full Dedicated Low-Cost Spot VM Isolation** | Shared VM / `hm-fed-master` |
+| **Live T4 VRAM Overhead** | `0 MiB` live (leased batch) | `0 MiB` live (T4-first VPC + AMCP leased batch) | `0 MiB` live |
+| **Incremental GCP Cost (Spot)** | `+$5–12/mo` | **`+$11.86–$13.86/mo`** (`e2-standard-2` 12h sched, `<= $15` G3 cap) to `+$23.71/mo` (24/7) | `+$2–5/mo` |
 | **License Hygiene** | 100% Apache 2.0 / MIT core | Apache 2.0 / MIT + Neo4j Community GPLv3 server | Watch AGPL-3.0 (`Basic Memory`) |
 
 ---

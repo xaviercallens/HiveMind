@@ -23,10 +23,19 @@ T4_HOST="${T4_HOST:-10.150.0.6}"
 AMCP_GCS="$(attr sb-amcp-gcs)"
 AMCP_GCS="${AMCP_GCS:-gs://gen-lang-client-0625573011-agora-checkpoints/agora_swarm}"
 
-mkdir -p "$BASE/qdrant" "$BASE/neo4j/data" "$BASE/neo4j/logs" "$BASE/episodes_raw" "$BASE/distillation_exports" "$BASE/secrets" /opt/agora-second-brain
+mkdir -p "$BASE/qdrant" "$BASE/neo4j/data" "$BASE/neo4j/logs" "$BASE/episodes_raw" "$BASE/distillation_exports" "$BASE/amcp_outbox" "$BASE/secrets" /opt/agora-second-brain
 chmod 700 "$BASE/secrets"
 
 put status "bootstrapping"
+
+# 0. Idempotent 2 GiB swapfile for low-cost e2-standard-2 (8 GiB RAM) OOM safety
+if [ ! -f /swapfile ] && [ ! -s /swapfile ]; then
+  fallocate -l 2G /swapfile 2>/dev/null || dd if=/dev/zero of=/swapfile bs=1M count=2048 status=none
+  chmod 600 /swapfile
+  mkswap /swapfile >/dev/null 2>&1 || true
+fi
+swapon /swapfile 2>/dev/null || true
+grep -q '^/swapfile ' /etc/fstab 2>/dev/null || echo '/swapfile none swap sw 0 0' >> /etc/fstab
 
 # 1. Base packages: Docker, Compose, Caddy, UFW, WireGuard tools, jq
 if [ ! -f "$BASE/.deps_ok" ]; then
@@ -72,18 +81,30 @@ else
 fi
 put commit "$(git -C "$REPO_DIR" log -1 --format=%H)"
 
-# 5. Write .env for Docker Compose (0600) and bring up Option 2 Phase 1 stack
+# 5. Select low-cost (<=10 GiB RAM) vs standard Docker Compose profile and start Option 2 stack
 put status "starting_containers"
+SB_PROFILE="$(attr sb-profile)"
+HOST_MEM_MB="$(awk '/MemTotal/{print int($2/1024)}' /proc/meminfo 2>/dev/null || echo 8192)"
+if [ "$SB_PROFILE" = "lowcost" ] || { [ "$SB_PROFILE" != "standard" ] && [ "$HOST_MEM_MB" -le 10240 ]; }; then
+  COMPOSE_FILE="$REPO_DIR/deploy/second_brain/docker-compose.opt2-lowcost.yml"
+  ACTIVE_PROFILE="lowcost"
+else
+  COMPOSE_FILE="$REPO_DIR/deploy/second_brain/docker-compose.opt2.yml"
+  ACTIVE_PROFILE="standard"
+fi
+put vm-profile "${ACTIVE_PROFILE}-${HOST_MEM_MB}MiB"
+
 umask 077
 cat > "$BASE/secrets/compose.env" <<EOF
 AGORA_SB_NEO4J_PASSWORD=${NEO4J_PW}
 AGORA_SB_API_TOKEN=${API_TOKEN}
 AGORA_SB_T4_VPC_HOST=${T4_HOST}
 AGORA_SB_AMCP_GCS_PREFIX=${AMCP_GCS}
+AGORA_SB_VM_PROFILE=${ACTIVE_PROFILE}
 EOF
 
 docker compose --env-file "$BASE/secrets/compose.env" \
-  -f "$REPO_DIR/deploy/second_brain/docker-compose.opt2.yml" \
+  -f "$COMPOSE_FILE" \
   up -d --build > "$BASE/compose.log" 2>&1
 
 # 6. Configure Caddy HTTPS reverse proxy on <external-ip>.sslip.io -> 127.0.0.1:8088

@@ -1,9 +1,9 @@
 # Second Brain Memory Architecture — Option 2 Specification (Active Phase 1 Target)
 ## Bi-Temporal Dual-Graph Research Brain: Cognee + Graphiti Sidecar on Neo4j 5.26 + Qdrant 1.20+ + HippoRAG 2 PPR on Dedicated GCP Spot VM
 
-- **Status:** **Selected for Phase 1 Implementation** (`2026-12-27`, Owner Decision)
-- **Target GCP Compute Host:** Dedicated Spot VM `agora-second-brain-opt2` (`e2-standard-4`, 4 vCPU, 16 GB RAM, `us-east4-b`, `100 GB pd-standard`, ephemeral IP, **zero static IP fee**, same zone as `socreateai-agora-hermes-node1` `10.150.0.6` for `$0.00/GB` VPC traffic and `< 0.5 ms` RTT)
-- **Primary Batch GPU Host (Phase 1):** Existing GCP Tesla T4 GPU on `socreateai-agora-hermes-node1` (`10.150.0.6`, daytime `07:00–16:59 UTC` via `gpu_lease.py`, `>= 4,300 MiB` free VRAM floor, `--dtype float16`), with automatic CPU fallback and future RTX 2070 (`10.77.0.5`) overflow via `hm-fed-master` (`10.77.0.10`).
+- **Status:** **Selected for Phase 1 Implementation — Low-Cost Spot + T4-First AMCP Active** (`2026-12-27`, Owner Decision)
+- **Target GCP Compute Host (Low-Cost Default):** Dedicated Spot VM `agora-second-brain-opt2` (**`e2-standard-2`**, 2 vCPU, 8 GB RAM + 2 GB swapfile, `us-east4-b`, `pd-standard`, ephemeral IP, **zero static IP fee**, same zone as `socreateai-agora-hermes-node1` `10.150.0.6` for `$0.00/GB` VPC traffic and `< 0.5 ms` RTT; optional `e2-standard-4` scale-up profile via `docker-compose.opt2.yml`).
+- **Primary Batch GPU & Swarm Coordination (Prefer First):** Existing GCP Tesla T4 GPU on `socreateai-agora-hermes-node1` (`10.150.0.6`, daytime `07:00–16:59 UTC` via `gpu_lease.py`, `>= 4,300 MiB` free VRAM floor, `--dtype float16 --enforce-eager`), coordinated directly over **private VPC** AND signed **AMCP events** (`agora.amcp.secondbrain.v1` / `agora.second_brain.t4_job/1.0`) with `AgoraSwarmHermes` (`claude-code-hermes` / `hermes`). Automatic 0-VRAM CPU fallback keeps queries online during T4 night training (`17:00–07:00 UTC`).
 - **Epistemic Tier:** `Tier C (PROPOSED)` -> promotes to `Tier B` after live pre-registered gates `M-0..M-4` pass.
 
 ---
@@ -15,48 +15,47 @@ Across 30+ active SocrateAI repositories, facts change continuously:
 - Experimental verdicts supersede earlier assumptions (`PR #57` `JEPA-X²` judge `NOT_MET` `AUROC=0.271`, `LL-23` unpromoted `gwaya_latest.pt`, lifted `G4` reserves 2–5 in `SYNTHESIS_G0_G5`);
 - Hardware topology shifts (`hm-fed-master` replacing T4 WireGuard hub, `amcp-561c9613de144ffd` single-model Ollama constraint).
 
-Isolating **Neo4j 5.26 Community + Qdrant + Cognee + Graphiti + HippoRAG 2 PPR** on a dedicated 16 GB Spot VM (`agora-second-brain-opt2`):
+Isolating **Neo4j 5.26 Community + Qdrant + Cognee + Graphiti + HippoRAG 2 PPR** on a dedicated low-cost `e2-standard-2` Spot VM (`agora-second-brain-opt2`, `<= $15/mo` Goal `G3` budget):
 1. **Eliminates OOM blast radius** on `socreateai-agora-hermes-node1` (critical after the Dec 24 OOM incident `incident_20261224.md`);
 2. **Provides native 4-timestamp bi-temporal truth tracking** (`valid_at`, `invalid_at`, `created_at`, `expired_at`, per `Zep/Graphiti`, `arXiv:2501.13956`) so superseded lemmas, checkpoints, and verdicts are automatically invalidated without erasing audit history;
 3. **Delivers HippoRAG 2 Personalized PageRank** (`ICML 2025`) over coupled entity + passage graphs for multi-hop cross-repo scientific synthesis;
-4. **Reuses the live GCP Tesla T4 GPU** on `10.150.0.6` over internal VPC (`default-allow-internal`, `$0` egress) before introducing local RTX 2070 synchronization.
+4. **Reuses the live GCP Tesla T4 GPU & AgoraSwarmHermes AMCP fabric first** (`10.150.0.6` intra-zone VPC + signed `agora.amcp.secondbrain.v1` events via private GCS <-> 5-min Kafka bridge on `node1`) before introducing local RTX 2070 synchronization.
 
 ---
 
 ## 2. Physical & Network Topology (Phase 1 Live Deployment)
 
 ```text
-+-------------------------------------------------------------------------+
-| GCP us-east4-b (VPC default 10.150.0.0/20, $0.00/GB intra-zone traffic) |
-|                                                                         |
-|  +---------------------------------+    +----------------------------+  |
-|  | agora-second-brain-opt2 (SPOT)  |    | socreateai-agora-hermes-   |  |
-|  | e2-standard-4 (4 vCPU, 16GB)    |    | node1 (T4 16GB SPOT)       |  |
-|  | 100GB pd-standard               |    | 10.150.0.6                 |  |
-|  |                                 |    |                            |  |
-|  | [Caddy TLS :443 -> :8088]       |<-->| Ollama (:11434)            |  |
-|  |   https://<ip>.sslip.io         |VPC | JEPA-LeanLM (:8094/:8096)  |  |
-|  |   - /health (public liveness)   |    | Leased vLLM Pooling (:8099)|  |
-|  |   - /mcp (Bearer JSON-RPC 2.0)  |    |   (--dtype float16,        |  |
-|  |   - /v1/* (Bearer REST API)     |    |    gpu_lease.py,           |  |
-|  |   - /explorer (Graph UI)        |    |    >= 4300 MiB free floor) |  |
-|  |                                 |    +----------------------------+  |
-|  | [Docker Stack - 127.0.0.1 only] |                                    |
-|  |   - Neo4j 5.26 Community (:7687)|    +----------------------------+  |
-|  |     (2G heap + 2G pagecache)    |<-->| hm-fed-master (us-east4-a) |  |
-|  |   - Qdrant 1.x (:6333/:6334)    |VPC | 10.150.0.10 / WG 10.77.0.10|  |
-|  |     (2.5G limit, TurboQuant)    |    |   -> XAVGAMSRV 10.77.0.5   |  |
-|  |   - Second Brain API (:8088)    |    +----------------------------+  |
-|  |     Cognee + Graphiti + PPR +   |                                    |
-|  |     Compactor + AMCP Ingestor   |                                    |
-|  +---------------------------------+                                    |
-+-------------------------------------------------------------------------+
++-----------------------------------------------------------------------------+
+| GCP us-east4-b (VPC default 10.150.0.0/20, $0.00/GB intra-zone traffic)     |
+|                                                                             |
+|  +----------------------------------+    +-------------------------------+  |
+|  | agora-second-brain-opt2 (SPOT)   |    | socreateai-agora-hermes-node1 |  |
+|  | e2-standard-2 (2 vCPU, 8GB+2GB)  |    | n1-standard-8 + Tesla T4 16GB |  |
+|  | 10.150.0.17 · 07:00-19:00 UTC    |    | 10.150.0.6 · AgoraSwarmHermes |  |
+|  |                                  |    |                               |  |
+|  | [Caddy TLS :443 -> :8088]        |<-->| [AMCP Kafka <-> GCS Bridge]   |  |
+|  |   https://<ip>.sslip.io          |VPC |   agora.amcp.secondbrain.v1   |  |
+|  |   - /health (public liveness)    | +  |   claude-code-hermes / hermes |  |
+|  |   - /mcp (8 Bearer JSON-RPC tools|AMCP| [T4 GPU Services (gpu_lease)] |  |
+|  |   - /v1/* (REST + AMCP T4 outbox)|    |   JEPA-LeanLM (:8096/:8094)   |  |
+|  |   - /explorer (Graph UI)         |    |   vLLM Pooling (:8099, FP16)  |  |
+|  |                                  |    |   Ollama (:11434, keep 2m)    |  |
+|  | [Docker Low-Cost Stack 5.5 GiB]  |    |   (>= 4,300 MiB free floor)   |  |
+|  |   - Neo4j 5.26 Community (:7687) |    +-------------------------------+  |
+|  |     (512M-1280M heap + 768M pc)  |                                       |
+|  |   - Qdrant 1.13+ (:6333/:6334)   |    +-------------------------------+  |
+|  |     (1.5 GiB limit, INT8 quant)  |<-->| hm-fed-master (us-east4-a)    |  |
+|  |   - Second Brain API (:8088)     |VPC | 10.150.0.10 / WG 10.77.0.10   |  |
+|  |     PPR + Compactor + AMCP + T4  |    |   -> Local Linux / RTX 2070   |  |
+|  +----------------------------------+    +-------------------------------+  |
++-----------------------------------------------------------------------------+
 ```
 
 ### Hard Security & Isolation Controls
 - **Host UFW Firewall:** Denies all public inbound traffic except `22/tcp` (SSH/IAP), `443/tcp` (Caddy TLS), `80/tcp` (ACME challenge), `51820/udp` (WireGuard); allows internal VPC `10.150.0.0/20` and WireGuard `10.77.0.0/24`.
 - **Loopback Database Binding:** Neo4j (`7474`, `7687`) and Qdrant (`6333`, `6334`) bind **exclusively to `127.0.0.1`** inside Docker host/bridge network — NEVER reachable from the public internet (even if project-wide firewall rules like `allow-xavuntu-web-remote` exist on unrelated ports).
-- **Zero-Trust Auth & Secret Scrubbing:** All mutating and query APIs (`/mcp`, `/v1/*`, `/explorer`) enforce constant-time 256-bit Bearer token auth generated on-host (`/var/lib/agora-second-brain/secrets/api_token`, `chmod 600`, never printed or committed). Every ingested payload passes `second_brain.scrubber.scrub_text()` (`remainingSecretHits == 0`, mirroring `SecondBrainWiki.lean` Thm 3.5).
+- **Zero-Trust Auth & Secret Scrubbing:** All mutating and query APIs (`/mcp`, `/v1/*`) enforce constant-time 256-bit Bearer token auth generated on-host (`/var/lib/agora-second-brain/secrets/api_token`, `chmod 600`, never printed or committed). Every ingested document, episode, and AMCP T4 manifest passes `second_brain.scrubber.scrub_text()` (`remainingSecretHits == 0`, mirroring `SecondBrainWiki.lean` Thm 3.5).
 
 ---
 
@@ -97,25 +96,29 @@ Hard server-side filter on `junior_loop` / `opentrainer` queries: `is_anchor_hol
 
 ---
 
-## 5. GCP T4 GPU Integration Protocol (Use First)
+## 5. GCP T4 GPU & AgoraSwarmHermes AMCP Integration Protocol (Prefer First)
 
-- **VPC Primary Target:** `socreateai-agora-hermes-node1` (`10.150.0.6`, same zone `us-east4-b`).
-- **Priority Order:**
-  1. `JEPA-LeanLM v2` CPU Embedder (`http://10.150.0.6:8096/v1/embeddings`, `0 MiB` VRAM, 24/7 safe for Lean 4 queries);
-  2. Leased T4 `vLLM` Pooling Worker (`http://10.150.0.6:8099/v1/embeddings` & `/v1/rerank`, started via `deploy/second_brain/t4_vllm_pooling_worker.sh` under `gpu_lease.py` during `07:00–16:59 UTC` with `--dtype float16 --enforce-eager --gpu-memory-utilization 0.45`, preserving `>= 4,300 MiB` free VRAM);
-  3. Leased T4 Ollama (`http://10.150.0.6:11434`, `keep_alive: "2m"`, `qwen3.5:9b` / `qwen3:1.7b`, only when `gpu_lease.py` is free);
-  4. Automatic CPU-local fallback on `agora-second-brain-opt2` (`0 MiB` VRAM) when T4 is in night queue (`17:00–07:00 UTC`), leased by another job, or `< 4,300 MiB` free.
+- **Primary Compute & Swarm Peer:** `socreateai-agora-hermes-node1` (`10.150.0.6`, same zone `us-east4-b`, Tesla T4 16 GB) + `AgoraSwarmHermes` (`claude-code-hermes` / `hermes`).
+- **Strict 3-Tier T4-First Execution Order:**
+  1. **Direct VPC T4 (`10.150.0.6`, `$0.00/GB`):**
+     - `JEPA-LeanLM v2` CPU Embedder (`http://10.150.0.6:8096/v1/embeddings`, `0 MiB` VRAM, 24/7 safe for Lean 4 queries);
+     - Leased T4 `vLLM` Pooling Worker (`http://10.150.0.6:8099/v1/embeddings` & `/v1/rerank`, started via `deploy/second_brain/t4_vllm_pooling_worker.sh` under `gpu_lease.py` during `07:00–16:59 UTC` with `--dtype float16 --enforce-eager --gpu-memory-utilization 0.35`, preserving `>= 4,300 MiB` free VRAM);
+     - Leased T4 Ollama (`http://10.150.0.6:11434`, `keep_alive: "2m"`, `qwen3.5:9b`, single-model residency per `amcp-561c9613de144ffd`).
+  2. **Signed AMCP Coordination (`agora.amcp.secondbrain.v1`, `POST /v1/amcp/t4-dispatch` & MCP `brain_amcp_t4_dispatch`):**
+     - When `:8099`/`:11434` is idle or a batch GPU job (`vllm_pooling_embed`, `paddleocr_pdf_batch`, `graph_extract_ollama`, `jepa_lean_verify`, `t4_worker_activate`) is needed, `AmcpT4Coordinator` generates a scrubbed `agora.second_brain.t4_job/1.0` manifest, records a bi-temporal `DISPATCHED_*` audit edge in Neo4j, and outputs the signed `bin/agora-share-remote publish` command (plus a Goal `G3` `agora_task` YAML block for Solution B PR fallback).
+     - Events travel over private GCS (`gs://gen-lang-client-0625573011-agora-checkpoints/agora_swarm/`) into `node1`'s Kafka broker within 5 minutes via `agora-share-bridge.timer`. Pulled AMCP payloads are treated strictly as untrusted data (`Producer != Verifier`, `auto_merge_eligible: false`).
+  3. **Zero-VRAM CPU Fallback on `agora-second-brain-opt2`:** Keeps live queries responsive (`< 400 ms`) whenever the T4 is outside `07:00–16:59 UTC` or leased by another job.
 
 ---
 
-## 6. GCP FinOps Estimate (Phase 1 Spot VM)
+## 6. GCP FinOps Estimate (Low-Cost Spot VM Profile — Within Goal `G3` `$15/mo` Ceiling)
 
-| Resource | Spec | Est. Monthly USD (24/7 Spot) | Est. Monthly USD (12h/day Scheduled) |
-| :--- | :--- | :---: | :---: |
-| `agora-second-brain-opt2` VM | `e2-standard-4` SPOT (`us-east4-b`, 4 vCPU, 16 GB) | `~$26.20` | `~$13.10` |
-| Persistent Boot+Data Disk | `100 GB pd-standard` | `$4.00` | `$4.00` |
-| Ephemeral External IPv4 | In-use ephemeral (`0` reserved static IP) | `$3.65` | `$1.83` |
-| Intra-zone VPC traffic to T4 (`us-east4-b`) | Internal `10.150.0.0/20` | `$0.00` | `$0.00` |
-| **Phase 1 Incremental Total** | | **`~$33.85/mo`** | **`~$18.93/mo`** |
+| Resource | Low-Cost Spot Profile (Default: `e2-standard-2`, 2 vCPU / 8 GB + 2 GB swap) | 12h/day Daytime Schedule (`07:00–19:00 UTC`) | 24/7 Spot | Optional Scale-Up (`e2-standard-4`, 12h/day) |
+| :--- | :--- | :---: | :---: | :---: |
+| `agora-second-brain-opt2` VM | `e2-standard-2` SPOT (`us-east4-b`, `--instance-termination-action=STOP`) | **`~$8.03`** | `~$16.06` | `~$13.10` |
+| Persistent Boot+Data Disk | `50 GB` (`provision_gcp_vm.sh` default) / `100 GB` (`pd-standard`) | **`$2.00 – $4.00`** | `$2.00 – $4.00` | `$4.00` |
+| Ephemeral External IPv4 | In-use ephemeral only (`0` reserved static IP fee) | **`$1.83`** | `$3.65` | `$1.83` |
+| Intra-zone VPC traffic to T4 (`us-east4-b`) | Internal `10.150.0.0/20` + AMCP GCS | **`$0.00`** | `$0.00` | `$0.00` |
+| **Phase 1 Incremental Total** | | **`~$11.86 – $13.86/mo`** | **`~$21.71 – $23.71/mo`** | `~$18.93/mo` |
 
-*(With existing audited fleet `~$118.50/mo`, running `agora-second-brain-opt2` on a 12h/day schedule keeps total spend at `~$137.43/mo <= $150.00/mo`; running 24/7 puts total spend at `~$152.35/mo`, so a Cloud Scheduler off-hours stop/start or snapshot pruning keeps the `$150/mo` FinOps theorem green!)*
+*(With existing audited fleet `~$118.50/mo`, the default **low-cost `e2-standard-2` Spot VM on a 12h/day daytime schedule (`07:00–19:00 UTC`)** stays **strictly below Goal `G3`'s `$15.00/mo` budget ceiling** (`~$11.86–$13.86/mo`) and keeps the entire GCP project at **`~$130–$132/mo <= $150.00/mo`**!)*

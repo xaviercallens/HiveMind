@@ -34,6 +34,9 @@ class SecondBrainConfig:
     embedding_dim: int = 384
     reranker_model: str = "BAAI/bge-reranker-v2-m3"
     amcp_gcs_prefix: str = "gs://gen-lang-client-0625573011-agora-checkpoints/agora_swarm"
+    amcp_topic: str = "agora.amcp.secondbrain.v1"
+    amcp_sender_id: str = "agy-hivemind"
+    vm_profile: str = "lowcost"
     api_bearer_token: str = ""
     enable_graphiti_sidecar: bool = True
     enable_cognee_sidecar: bool = True
@@ -66,6 +69,9 @@ class SecondBrainConfig:
                 "AGORA_SB_AMCP_GCS_PREFIX",
                 "gs://gen-lang-client-0625573011-agora-checkpoints/agora_swarm",
             ).rstrip("/"),
+            amcp_topic=os.environ.get("AGORA_SB_AMCP_TOPIC", "agora.amcp.secondbrain.v1"),
+            amcp_sender_id=os.environ.get("AGORA_SB_AMCP_SENDER", "agy-hivemind"),
+            vm_profile=os.environ.get("AGORA_SB_VM_PROFILE", "lowcost"),
             api_bearer_token=os.environ.get("AGORA_SB_API_TOKEN", ""),
             enable_graphiti_sidecar=os.environ.get("AGORA_SB_ENABLE_GRAPHITI", "1") == "1",
             enable_cognee_sidecar=os.environ.get("AGORA_SB_ENABLE_COGNEE", "1") == "1",

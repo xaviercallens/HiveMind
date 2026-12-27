@@ -1,12 +1,12 @@
-# Option 2 Phase 1 Deployment — Bi-Temporal Dual-Graph Second Brain (GCP Spot VM)
+# Option 2 Phase 1 Deployment — Low-Cost Spot Bi-Temporal Dual-Graph Second Brain
 
-## Live Architecture
-- **VM:** `agora-second-brain-opt2` (`e2-standard-4`, SPOT, `us-east4-b`, `100 GB pd-standard`, ephemeral IP)
-- **Stores (127.0.0.1 loopback only):**
-  - **Neo4j 5.26.4 Community** (`127.0.0.1:7474`, `127.0.0.1:7687`, `2G` heap + `2G` pagecache, APOC)
+## Live Architecture (Within AgoraSwarmHermes Goal `G3` `$15/mo` Ceiling)
+- **VM (Low-Cost Default):** `agora-second-brain-opt2` (`e2-standard-2`, 2 vCPU, 8 GB RAM + 2 GB swapfile, SPOT, `us-east4-b`, `pd-standard`, ephemeral IP, scheduled `07:00-19:00 UTC` -> `~$11.86-$13.86/mo`)
+- **Stores (127.0.0.1 loopback only, 5.5 GiB combined cap via `docker-compose.opt2-lowcost.yml`):**
+  - **Neo4j 5.26.4 Community** (`127.0.0.1:7474`, `127.0.0.1:7687`, `512M-1280M` heap + `768M` pagecache, APOC)
   - **Qdrant 1.13.4** (`127.0.0.1:6333`, `127.0.0.1:6334`, INT8 quantization, 5 collections)
-- **Unified API + MCP + Bi-Temporal Graph Explorer:** `127.0.0.1:8088` behind Caddy TLS (`https://<ext-ip-dashes>.sslip.io`)
-- **GCP T4 GPU First-Priority Target:** `socreateai-agora-hermes-node1` (`10.150.0.6`, same zone `us-east4-b`, `$0` VPC egress)
+- **Unified API + 8 MCP Tools + Bi-Temporal Graph Explorer:** `127.0.0.1:8088` behind Caddy TLS (`https://<ext-ip-dashes>.sslip.io`)
+- **T4-First & AgoraSwarmHermes AMCP Peer:** `socreateai-agora-hermes-node1` (`10.150.0.6`, same zone `us-east4-b`, `$0` VPC egress) + signed AMCP channel `agora.amcp.secondbrain.v1` (`POST /v1/amcp/t4-dispatch` & MCP `brain_amcp_t4_dispatch`).
 
 ## Operations (No Secrets in Repo or Guest Attributes)
 
@@ -23,7 +23,14 @@ gcloud compute ssh agora-second-brain-opt2 --zone=us-east4-b --tunnel-through-ia
   --project=gen-lang-client-0625573011 --command="sudo cat /var/lib/agora-second-brain/secrets/api_token"
 ```
 
-### 3. Activate Leased GCP T4 vLLM Pooling Worker (On `socreateai-agora-hermes-node1`, Daytime `07:00-16:59 UTC`)
+### 3. Coordinate T4 GPU Jobs via AgoraSwarmHermes AMCP (Prefer First)
+- Generate a scrubbed AMCP T4 job manifest from the Second Brain CLI or MCP (`brain_amcp_t4_dispatch`):
+```bash
+python3 scripts/second_brain_client.py --url https://<ext-ip-dashes>.sslip.io --token "$AGORA_SB_API_TOKEN" \
+  t4-dispatch --job-type t4_worker_activate \
+  --summary "Activate leased FP16 vLLM pooling on 10.150.0.6:8099 (daytime 07-16 UTC, >=4300 MiB floor)"
+```
+- Publish the manifest via `AgoraSwarmHermes/bin/agora-share-remote` (`--from agy-hivemind --kind doc --data <manifest.json>`), or run directly on `socreateai-agora-hermes-node1` during `07:00-16:59 UTC`:
 ```bash
 bash deploy/second_brain/t4_vllm_pooling_worker.sh
 ```

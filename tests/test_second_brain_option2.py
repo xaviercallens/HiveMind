@@ -572,7 +572,7 @@ def test_fastapi_server_auth_rest_explorer_and_all_mcp_tools(tmp_path: Path) -> 
     # Exercise every MCP JSON-RPC 2.0 tool + error handling
     assert client.post("/mcp", headers=hdr, json={"jsonrpc": "2.0", "id": 1, "method": "initialize"}).json()["result"]["serverInfo"]["name"] == "agora-second-brain-opt2-mcp"
     tools = client.post("/mcp", headers=hdr, json={"jsonrpc": "2.0", "id": 2, "method": "tools/list"}).json()["result"]["tools"]
-    assert len(tools) == 7
+    assert len(tools) == 8
     for idx, (tool_name, args) in enumerate(
         [
             ("brain_hybrid_search", {"query": "AgoraSwarmHermes"}),
@@ -582,14 +582,89 @@ def test_fastapi_server_auth_rest_explorer_and_all_mcp_tools(tmp_path: Path) -> 
             ("brain_episode_compact", {"episode_id": "mcp-ep", "turns": [{"turn_index": 0, "role": "user", "content": "hi"}], "pinned_invariants": ["R1"]}),
             ("brain_episode_expand", {"episode_id": "mcp-ep", "start_turn": 0, "end_turn": 0}),
             ("brain_t4_status", {}),
+            ("brain_amcp_t4_dispatch", {"job_type": "t4_worker_activate", "summary": "Start leased T4 FP16 pooling worker"}),
         ],
         start=10,
     ):
         resp = client.post("/mcp", headers=hdr, json={"jsonrpc": "2.0", "id": idx, "method": "tools/call", "params": {"name": tool_name, "arguments": args}}).json()
         assert "result" in resp, f"MCP tool {tool_name} failed: {resp}"
 
+    r_disp = client.post(
+        "/v1/amcp/t4-dispatch",
+        headers=hdr,
+        json={"job_type": "paddleocr_pdf_batch", "summary": "Parse Lean 4 math PDFs on T4", "source_uris": ["gs://bucket/paper.pdf"]},
+    )
+    assert r_disp.status_code == 200 and r_disp.json()["schema"] == "agora.second_brain.t4_job/1.0"
+    assert client.post("/v1/amcp/t4-dispatch", headers=hdr, json={"job_type": "invalid_job", "summary": "bad"}).status_code == 400
+    r_outbox = client.get("/v1/amcp/t4-outbox", headers=hdr)
+    assert r_outbox.status_code == 200 and r_outbox.json()["count"] >= 2
+
     assert client.post("/mcp", headers=hdr, json={"jsonrpc": "2.0", "id": 99, "method": "tools/call", "params": {"name": "no_such_tool", "arguments": {}}}).json()["error"]["code"] == -32000
     assert client.post("/mcp", headers=hdr, json={"jsonrpc": "2.0", "id": 100, "method": "unknown/method"}).json()["error"]["code"] == -32601
+
+
+def test_amcp_t4_coordinator_routing_guards_and_lowcost_compose(tmp_path: Path) -> None:
+    import yaml
+
+    from hivemind.second_brain.amcp_t4_coordinator import AmcpT4Coordinator, recommend_t4_execution_route
+    from hivemind.second_brain.t4_gpu_bridge import T4ProbeStatus
+
+    gstore = InMemoryBiTemporalGraph()
+    cfg = SecondBrainConfig(data_dir=tmp_path, vm_profile="lowcost", amcp_sender_id="agy-hivemind")
+    coord = AmcpT4Coordinator(config=cfg, graph_store=gstore)
+
+    probe_day_idle = T4ProbeStatus("10.150.0.6", 14, True, False, False, False, False, (), "local_cpu_fallback_0vram", 4300)
+    probe_day_live = T4ProbeStatus("10.150.0.6", 14, True, True, True, True, True, ("qwen3.5:9b",), "t4_vllm_pooling_fp16", 4300)
+    probe_night = T4ProbeStatus("10.150.0.6", 22, False, False, False, False, False, (), "local_cpu_fallback_0vram", 4300)
+
+    assert recommend_t4_execution_route(probe_day_live, "vllm_pooling_embed") == "vpc_t4_direct"
+    assert recommend_t4_execution_route(probe_day_live, "jepa_lean_verify") == "vpc_t4_direct"
+    assert recommend_t4_execution_route(probe_day_live, "graph_extract_ollama") == "vpc_t4_direct"
+    assert recommend_t4_execution_route(probe_day_idle, "vllm_pooling_embed") == "amcp_t4_dispatch_daytime"
+    assert recommend_t4_execution_route(probe_night, "vllm_pooling_embed") == "amcp_t4_queue_next_daytime_window"
+    with pytest.raises(ValueError, match="Unsupported T4 job_type"):
+        recommend_t4_execution_route(probe_day_idle, "unknown")
+
+    manifest = coord.create_t4_job_manifest(
+        job_type="vllm_pooling_embed",
+        summary="Embed Option 2 docs on T4 with float16 pooling",
+        probe=probe_day_idle,
+        source_uris=["github://xaviercallens/HiveMind/docs/architecture/SECOND_BRAIN_OPTION2_BITEMPORAL_DUAL_GRAPH.md"],
+        now_utc=datetime.datetime(2026, 12, 27, 15, 0, tzinfo=datetime.timezone.utc),
+    )
+    assert manifest.execution_route == "amcp_t4_dispatch_daytime"
+    assert manifest.hardware_guards["min_free_vram_mib"] == 4300
+    assert manifest.governance["goal_id"] == "G3"
+    assert manifest.governance["auto_merge_eligible"] is False
+    assert "goal_id: G3" in manifest.agora_task_yaml
+    assert len(coord.list_outbox()) == 1
+    assert coord.summarize_channel(probe_day_idle)["outbox_manifests"] == 1
+
+    # Corrupt file in outbox is safely skipped
+    (coord.outbox_dir / "sb-t4-corrupt.json").write_text("{not-json", encoding="utf-8")
+    assert len(coord.list_outbox()) == 1
+
+    # Validation guardrails: sender allow-list, VRAM floor, empty summary, invalid job type
+    with pytest.raises(ValueError, match="Unsupported T4 job_type"):
+        coord.create_t4_job_manifest(job_type="bad", summary="ok", probe=probe_day_idle)
+    with pytest.raises(ValueError, match="allow-list"):
+        coord.create_t4_job_manifest(job_type="vllm_pooling_embed", summary="ok", probe=probe_day_idle, sender_id="rogue-agent")
+    with pytest.raises(ValueError, match="non-empty"):
+        coord.create_t4_job_manifest(job_type="vllm_pooling_embed", summary="   ", probe=probe_day_idle)
+
+    bad_vram_coord = AmcpT4Coordinator(config=SecondBrainConfig(data_dir=tmp_path, t4_min_free_vram_mib=1000), graph_store=gstore)
+    with pytest.raises(ValueError, match=">= 4300"):
+        bad_vram_coord.create_t4_job_manifest(job_type="vllm_pooling_embed", summary="ok", probe=probe_day_idle)
+
+    # Validate low-cost e2-standard-2 Docker Compose profile stays strictly loopback-bound and <= 5.5 GiB
+    lowcost_compose = Path("deploy/second_brain/docker-compose.opt2-lowcost.yml")
+    if lowcost_compose.is_file():
+        doc = yaml.safe_load(lowcost_compose.read_text(encoding="utf-8"))
+        assert doc["services"]["qdrant"]["mem_limit"] == "1536m"
+        assert doc["services"]["neo4j"]["mem_limit"] == "2560m"
+        assert doc["services"]["second-brain-api"]["mem_limit"] == "1536m"
+        for p in doc["services"]["qdrant"]["ports"] + doc["services"]["neo4j"]["ports"]:
+            assert str(p).startswith("127.0.0.1:")
 
 
 def test_second_brain_client_cli_and_mcp_stdio(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
@@ -622,6 +697,7 @@ def test_second_brain_client_cli_and_mcp_stdio(monkeypatch: pytest.MonkeyPatch, 
     assert cli.main(["--url", "https://example.sslip.io", "--token", "t", "t4-status"]) == 0
     assert cli.main(["--url", "https://example.sslip.io", "--token", "t", "search", "Neo4j"]) == 0
     assert cli.main(["--url", "https://example.sslip.io", "--token", "t", "as-of", "--entity", "JEPA"]) == 0
+    assert cli.main(["--url", "https://example.sslip.io", "--token", "t", "t4-dispatch", "--job-type", "t4_worker_activate", "--summary", "Start T4 pooling"]) == 0
     capsys.readouterr()
 
     monkeypatch.setattr(sys, "stdin", io.StringIO('{"jsonrpc":"2.0","id":7,"method":"initialize"}\n\n{"jsonrpc":"2.0","method":"notify"}\n'))

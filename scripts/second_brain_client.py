@@ -92,6 +92,12 @@ def main(argv: list[str] | None = None) -> int:
     p_asof.add_argument("--as-of", dest="as_of_utc", default="")
     p_asof.add_argument("--include-superseded", action="store_true")
 
+    p_t4d = sub.add_parser("t4-dispatch", help="Create an AMCP T4 job manifest for AgoraSwarmHermes (T4-first)")
+    p_t4d.add_argument("--job-type", required=True, choices=["vllm_pooling_embed", "paddleocr_pdf_batch", "graph_extract_ollama", "jepa_lean_verify", "t4_worker_activate"])
+    p_t4d.add_argument("--summary", required=True)
+    p_t4d.add_argument("--source-uri", action="append", default=[])
+    p_t4d.add_argument("--collection", default="agora_docs_papers")
+
     args = parser.parse_args(argv)
     if args.cmd == "mcp-stdio":
         serve_mcp_stdio(base_url=args.url, token=args.token)
@@ -111,6 +117,19 @@ def main(argv: list[str] | None = None) -> int:
     elif args.cmd == "as-of":
         q = f"/v1/graph/as-of?entity={args.entity}&as_of_utc={args.as_of_utc}&include_superseded={'true' if args.include_superseded else 'false'}"
         out = call_remote(base_url=args.url, token=args.token, method="GET", path=q)
+    elif args.cmd == "t4-dispatch":
+        out = call_remote(
+            base_url=args.url,
+            token=args.token,
+            method="POST",
+            path="/v1/amcp/t4-dispatch",
+            payload={
+                "job_type": args.job_type,
+                "summary": args.summary,
+                "source_uris": args.source_uri,
+                "collection": args.collection,
+            },
+        )
     else:  # pragma: no cover
         return 2
 

@@ -929,6 +929,7 @@ class GpuGuard:
     max_used_mib: int = 0
     samples: int = 0
     stopped: threading.Event = field(default_factory=threading.Event)
+    must_be_empty: tuple[str, ...] = ()  # other model servers on this card that must hold no model while we run
 
     def poll(self) -> tuple[int, int]:
         out = subprocess.run(["nvidia-smi", "--query-gpu=memory.free,memory.used", "--format=csv,noheader,nounits"], check=True, capture_output=True,
@@ -947,8 +948,8 @@ class GpuGuard:
                 unload(self.ollama, self.model)
                 return
 
-    def loaded(self) -> list[dict[str, Any]]:
-        return list(httpx.get(self.ollama + "/api/ps", timeout=20, trust_env=False).json().get("models") or [])
+    def loaded(self, server: str | None = None) -> list[dict[str, Any]]:
+        return list(httpx.get((server or self.ollama) + "/api/ps", timeout=20, trust_env=False).json().get("models") or [])
 
     def check(self) -> None:
         if self.min_free_mib < VRAM_FLOOR_MIB:
@@ -956,6 +957,7 @@ class GpuGuard:
         if time.monotonic() > self.deadline:
             raise Aborted("time limit")
         foreign = [m["name"] for m in self.loaded() if m["name"] != self.model]
+        foreign += [m["name"] for server in self.must_be_empty for m in self.loaded(server)]
         if foreign:
             raise Aborted(f"another model is loaded: {foreign}")
 
@@ -1072,14 +1074,15 @@ class GpuRun:
             after = stack.ledger()
             self.record({"arm": f"{arm}:ledger", "item": "ledger", "before": before, "after": after, "ledger_ok": ledger_ok(after)})
 
-    def long_arm(self, code_root: Path) -> None:
+    def long_arm(self, code_root: Path, arm: str = "long_hivemind", *, native_too: bool = True) -> None:
         """The synthetic prompt over 4,096 tokens: native with the loop's context, then through HiveMind with the same wish."""
         req = LoopRequest("You are a helpful assistant.", long_prompt(), seed=1, num_predict=40)
-        self.fresh("long_native", "native")
-        self.direct("long_native", "synthetic_long", "native", native_payload(req, self.model))
-        self.fresh("long_hivemind", "openai")
+        if native_too:
+            self.fresh("long_native", "native")
+            self.direct("long_native", "synthetic_long", "native", native_payload(req, self.model))
+        self.fresh(arm, "openai")
         with Stack(self.tap.url, code_root=code_root, local_name=self.model, heartbeat_s=15.0) as stack:
-            self.through("long_hivemind", "synthetic_long", stack, openai_payload(req, PUBLIC_MODEL, top_p=0.95))
+            self.through(arm, "synthetic_long", stack, openai_payload(req, PUBLIC_MODEL, top_p=0.95))
 
 
 def load_lease_tool(path: Path) -> Any:
@@ -1097,9 +1100,9 @@ def run_gpu(args: argparse.Namespace) -> dict[str, Any]:
     lease = load_lease_tool(args.lease_tool)
     holder = "hivemind-dogfood"
     started = time.time()
-    guard = GpuGuard(args.ollama, args.model, time.monotonic() + args.max_minutes * 60)
+    guard = GpuGuard(args.ollama, args.model, time.monotonic() + args.max_minutes * 60, must_be_empty=tuple(args.must_be_empty))
     summary: dict[str, Any] = {"model": args.model, "ollama_version": httpx.get(args.ollama + "/api/version", timeout=10, trust_env=False).json()["version"]}
-    if guard.loaded():
+    if guard.loaded() or any(guard.loaded(server) for server in guard.must_be_empty):
         raise SystemExit("refused: a model is already loaded")
     free, _ = guard.poll()
     summary["free_mib_before"] = free
@@ -1120,6 +1123,12 @@ def run_gpu(args: argparse.Namespace) -> dict[str, Any]:
         ("B_no_top_p", lambda: run.openai_arm("B_no_top_p", head, top_p=None)),
         ("A_ctx4096", lambda: run.native_arm("A_ctx4096", head, num_ctx=4096)),
     ]
+    if args.amendment_1:  # a private model server whose default context is the loop's 8,192
+        steps = [
+            ("D_native", lambda: run.native_arm("D_native", head)),
+            ("D_hivemind", lambda: run.hivemind_arm("D_hivemind", prompts, args.fix_root)),
+            ("D_long", lambda: run.long_arm(args.fix_root, "D_long", native_too=False)),
+        ]
     done: list[str] = []
     try:
         for name, step in steps:
@@ -1179,14 +1188,15 @@ def analyse(rows: Sequence[Mapping[str, Any]], prompts: Sequence[Mapping[str, An
     stable = {d["item"] for d in control["detail"] if d["equal"]}
     out: dict[str, Any] = {"control_A1_A2": control, "stable_items": len(stable),
                            "stored_vs_A1": compare(everything, "stored", "A1")}
-    for left, right in (("A1", "B"), ("B", "C_fix"), ("A1", "C_fix"), ("A1", "C_main"), ("B", "B_no_top_p"), ("A1", "A_ctx4096"), ("A_ctx4096", "B")):
+    for left, right in (("A1", "B"), ("B", "C_fix"), ("A1", "C_fix"), ("A1", "C_main"), ("B", "B_no_top_p"), ("A1", "A_ctx4096"), ("A_ctx4096", "B"),
+                        ("A1", "D_native"), ("A1", "D_hivemind")):
         out[f"{left}_vs_{right}"] = compare(everything, left, right, stable)
     out["metering"] = [metering_row(r) for r in rows if r.get("route") == "hivemind" and r["status"] == 200]
     out["thinking_chars"] = {arm: [len(r["thinking"]) for r in rows if r["arm"] == arm and "thinking" in r]
-                             for arm in ("A1", "A2", "B", "C_fix", "C_main")}
+                             for arm in ("A1", "A2", "B", "C_fix", "C_main", "D_hivemind")}
     out["empty_answers"] = {arm: sum(1 for r in rows if r["arm"] == arm and r.get("text") == "") for arm in ("A1", "A2", "B", "C_fix", "C_main")}
     out["context"] = {arm: sorted({r["context"] for r in rows if r["arm"] == arm and r.get("context")})
-                      for arm in ("A1", "A2", "B", "C_fix", "C_main", "A_ctx4096", "long_native", "long_hivemind")}
+                      for arm in ("A1", "A2", "B", "C_fix", "C_main", "A_ctx4096", "long_native", "long_hivemind", "D_native", "D_hivemind", "D_long")}
     out["overhead_ms"] = [round((r["client_s"] - r["model_server_s"]) * 1000, 1) for r in rows if r.get("route") == "hivemind" and r["status"] == 200]
     out["ledger"] = {r["arm"].split(":")[0]: {"ledger_ok": r["ledger_ok"], "conservation_error": r["after"]["conservation_error"],
                                               "charged_hmt": round(r["before"]["consumer"] - r["after"]["consumer"], 9)}
@@ -1217,6 +1227,29 @@ def public_row(r: Mapping[str, Any]) -> dict[str, Any]:
     out.update({f"{k}_sha256": sha256_text(r[k]) for k in ("text", "thinking") if k in r})
     out.update({k: round(r[k], 3) for k in ("client_s", "model_server_s") if k in r})
     return out
+
+
+def build_receipt(args: argparse.Namespace) -> dict[str, Any]:
+    """One sealed JSON document out of the parts. ``args.meta`` holds what only the operator knows (commits, versions, notes)."""
+
+    def load(path: Path) -> Any:
+        return json.loads(path.read_text())
+
+    rows = [json.loads(line) for path in args.rows for line in path.read_text().splitlines()]
+    prompts = [json.loads(line) for line in args.prompts.read_text().splitlines()]
+    receipt = {
+        "schema": "hivemind.dogfood_parity.v1",
+        **load(args.meta),
+        "inputs_sha256": {name: hashlib.sha256(path.read_bytes()).hexdigest() for name, path in (
+            ("protocol", args.protocol), ("tool", Path(__file__)), ("private_prompts", args.prompts), ("system_prompt", args.system_file),
+            *((f"private_rows_{i + 1}", path) for i, path in enumerate(args.rows)))},
+        "selection": public_selection(prompts),
+        "gpu_runs": [load(path) for path in args.gpu_summary],
+        "gpu": analyse(rows, prompts),
+        "cpu_stub": {"parameters_main": load(args.params_main), "parameters_fix": load(args.params_fix), "failures_main": load(args.failures)},
+    }
+    receipt["receipt_sha256"] = seal(receipt)
+    return receipt
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -1256,12 +1289,15 @@ def build_parser() -> argparse.ArgumentParser:
     gpu.add_argument("--fix-root", type=Path, required=True)
     gpu.add_argument("--lease-tool", type=Path, required=True)
     gpu.add_argument("--max-minutes", type=float, default=36.0)
+    gpu.add_argument("--amendment-1", action="store_true", help="run the arms of amendment 1 instead (--ollama is then a private server)")
+    gpu.add_argument("--must-be-empty", action="append", default=[], metavar="URL", help="another model server that must hold no model (repeat)")
     gpu.add_argument("--out", type=Path, required=True, help="private JSON lines with the texts: never commit this file")
     gpu.add_argument("--summary-out", type=Path, required=True)
-    check = sub.add_parser("analyse")
-    check.add_argument("--prompts", type=Path, required=True)
-    check.add_argument("--rows", type=Path, required=True)
-    check.add_argument("--out", type=Path, required=True)
+    check = sub.add_parser("receipt", help="analyse the rows and seal everything into one document without any prompt or answer")
+    for name in ("prompts", "system-file", "protocol", "meta", "params-main", "params-fix", "failures", "out"):
+        check.add_argument(f"--{name}", type=Path, required=True)
+    check.add_argument("--rows", type=Path, action="append", required=True)
+    check.add_argument("--gpu-summary", type=Path, action="append", required=True)
     return parser
 
 
@@ -1279,9 +1315,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         write_json(args.public_out, public_selection(rows))
     elif args.command == "gpu":
         write_json(args.summary_out, run_gpu(args))
-    elif args.command == "analyse":
-        prompts = [json.loads(line) for line in args.prompts.read_text().splitlines()]
-        write_json(args.out, analyse([json.loads(line) for line in args.rows.read_text().splitlines()], prompts))
+    elif args.command == "receipt":
+        write_json(args.out, build_receipt(args))
     return 0
 
 

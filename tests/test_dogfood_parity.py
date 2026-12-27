@@ -168,9 +168,13 @@ def test_long_prompt_starts_with_the_code_word_and_is_long() -> None:
 
 def test_guard_stops_below_the_floor_and_after_the_deadline(monkeypatch: pytest.MonkeyPatch) -> None:
     guard = parity.GpuGuard("http://unused", "m", deadline=time.monotonic() + 60)
-    monkeypatch.setattr(guard, "loaded", lambda: [{"name": "m"}])
+    monkeypatch.setattr(guard, "loaded", lambda server=None: [{"name": "m"}])
     guard.check()
-    monkeypatch.setattr(guard, "loaded", lambda: [{"name": "other"}])
+    guard.must_be_empty = ("http://service",)
+    with pytest.raises(parity.Aborted, match="another model"):
+        guard.check()
+    guard.must_be_empty = ()
+    monkeypatch.setattr(guard, "loaded", lambda server=None: [{"name": "other"}])
     with pytest.raises(parity.Aborted, match="another model"):
         guard.check()
     guard.min_free_mib = 4_299

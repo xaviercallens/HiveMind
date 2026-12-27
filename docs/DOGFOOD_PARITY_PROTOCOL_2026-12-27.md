@@ -95,4 +95,19 @@ Published: task ids, hashes, counts, times. Not published: prompts and answers.
 
 ## Amendments
 
-None.
+### Amendment 1 (27 December 2026, after the first GPU run, before the second)
+
+What the first run showed: A1 = A2 on 10 of 10 prompts, C_fix = B on 10 of 10, but B differs from A1 on 10 of 10. On the three prompts tested, native
+with a 4,096-token context equals B exactly. So the context size, which Ollama's OpenAI endpoint does not take from the request, is the candidate cause.
+
+Question of the amendment: if the producer's model server has the loop's 8,192 tokens as its default context, are the answers through HiveMind equal
+to the loop's own? A private Ollama process of the same binary is started on a free loopback port with `OLLAMA_CONTEXT_LENGTH=8192` and the other
+settings of the service; the service itself is not changed and must hold no model meanwhile. Same prompts, same order, same rules, at most 12 minutes,
+so that both runs together stay under 40 minutes.
+
+- D_native: the loop's own requests to the private server, first three prompts (does this server answer like the service?);
+- D_hivemind: gateway and shield of the fix branch, ten prompts;
+- D_long: the synthetic prompt through HiveMind.
+
+Prediction, written before the run: D_hivemind equals A1 on 10 of 10, and the code word is found. Any difference means that the context size is not
+the only cause.

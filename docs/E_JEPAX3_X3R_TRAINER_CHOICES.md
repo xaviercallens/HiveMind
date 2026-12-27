@@ -1,5 +1,7 @@
 # E17-R / X3R-1 trainer: judgement calls (27 December 2026)
 
+**Result:** the run was made on 27 December 2026 and its verdict is NOT_MET, see `docs/E_JEPAX3_X3R1_RESULTS_2026-12-27.md`. This page was written before the run.
+
 Plan: `docs/E_JEPAX3_X3R_SURFACE_HARD_PREREGISTRATION.md` (SHA-256 `e707f974…`, not edited).
 Code: `scripts/jepax3_x3r_trainer.py` (X3R-1), `scripts/jepax3_x3r0_v8.py` (X3R-0). Tests: `tests/test_jepax3_x3r.py`.
 X3-1, X3-2 and the registered surface-hard script are imported, not edited.

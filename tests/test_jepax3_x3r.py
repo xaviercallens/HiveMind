@@ -99,6 +99,16 @@ def test_a_positives_are_surface_hard_same_class_and_c_partners_are_matched_wron
             assert max(vc["tokens"], vb["tokens"]) <= 1.25 * min(vc["tokens"], vb["tokens"]) + 1e-9
 
 
+def test_each_c_partner_rule_rejects_its_own_decoy():
+    """One candidate obeys every rule; every other one breaks exactly one of them."""
+    def view(cls, basis, prov="u_cz-O1", lang="qasm", n=2, tokens=100, split="train"):
+        return {"class_id": cls, "split": split, "lang": lang, "prov": prov, "n": n, "tokens": tokens, "text": render(lang, n, circuit(basis, 5, n))}
+    views = [view("x", "ibm", "ibm-O1"), view("x", "u_cz"), view("y", "u_cz", tokens=125),
+             view("x", "u_cz"), view("y", "ibm"), view("y", "u_cz", tokens=126), view("y", "u_cz", tokens=79),
+             view("y", "u_cz", prov="u_cz-O0"), view("y", "u_cz", lang="python"), view("y", "u_cz", n=3)]
+    assert t.TrainPairs(views).cprime(0, 1).tolist() == [2]
+
+
 def test_both_arms_use_the_same_anchors_in_the_same_slots(pairs):
     for seed, step in itertools.product(t.SEEDS, range(4)):
         a1, b1, w1 = sampler("A", pairs, seed).batch(step)

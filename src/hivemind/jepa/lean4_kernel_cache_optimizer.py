@@ -26,14 +26,14 @@ verification techniques from the repositories cloned onto Disk 2
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 import hashlib
 import json
 import os
 from pathlib import Path
 import re
 import shutil
-from typing import Any, Mapping, Sequence
+from typing import Any, Sequence
 
 DEFAULT_DISK2_ROOT = Path("/mnt/disks/disk-socrateai-local-1")
 DEFAULT_DISK2_JEPA_ROOT = DEFAULT_DISK2_ROOT / "hivemind_lean4_jepa"
@@ -420,7 +420,7 @@ def stage_content_addressed_ltar_cache_entry(
     cache_dir.mkdir(parents=True, exist_ok=True)
     dep_concat = "|".join(sorted(dep_hashes))
     input_hash = hashlib.sha256(
-        f"lean4-module-input:{module_name}:{dep_concat}:".encode("utf-8") + source_bytes
+        f"lean4-module-input:{module_name}:{dep_concat}:".encode() + source_bytes
     ).hexdigest()[:16]
     artifact_sha256 = hashlib.sha256(source_bytes).hexdigest()
     entry = {

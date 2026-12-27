@@ -394,7 +394,7 @@ def _normalize_task_collection(
     if was_mapping:
         if not task_deltas:
             raise ValueError("task_deltas must not be empty")
-        task_names = [_validate_nonempty_str(k, "task_name") for k in task_deltas.keys()]
+        task_names = [_validate_nonempty_str(k, "task_name") for k in task_deltas]
         raw_items = list(task_deltas.values())
     elif isinstance(task_deltas, Sequence) and not isinstance(task_deltas, (str, bytes, bytearray)):
         if not task_deltas:
@@ -1358,7 +1358,7 @@ def _normalize_task_delta_maps(
     if isinstance(task_deltas, Mapping):
         if not task_deltas:
             raise ValueError("task_deltas must not be empty")
-        task_names = [_validate_nonempty_str(k, "task_name") for k in task_deltas.keys()]
+        task_names = [_validate_nonempty_str(k, "task_name") for k in task_deltas]
         raw_maps = list(task_deltas.values())
     elif isinstance(task_deltas, Sequence) and not isinstance(task_deltas, (str, bytes, bytearray)):
         if not task_deltas:
@@ -1373,7 +1373,7 @@ def _normalize_task_delta_maps(
             raise ValueError(f"task_deltas[{idx}] must be a non-empty Mapping[str, torch.Tensor]")
 
     model_sd = model.state_dict()
-    all_keys = sorted({str(k) for dm in raw_maps for k in dm.keys()})
+    all_keys = sorted({str(k) for dm in raw_maps for k in dm})
     if any(not k.strip() for k in all_keys):
         raise ValueError("task_deltas parameter keys must be non-empty strings")
 
@@ -1554,7 +1554,7 @@ def _collect_prose_projectors_from_model(
         act_inputs[f"blocks.{l_idx}.x"] = scored_all_x
 
         if isinstance(blk.mlp, CrowdLoRAMoEMLP) and blk.mlp.experts:
-            active_exp = sorted(int(k) for k in blk.mlp.experts.keys())
+            active_exp = sorted(int(k) for k in blk.mlp.experts)
             act_e0 = compute_swiglu_intermediate_states(blk.mlp, scored_e0_x, active_exp)
             act_all = compute_swiglu_intermediate_states(blk.mlp, scored_all_x, active_exp)
             p_act, _ = compute_prose_nullspace_projector_scaled(

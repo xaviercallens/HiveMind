@@ -1,0 +1,849 @@
+{
+  "default_deployment_mode": "scientific_research_local_harness",
+  "environments_count": 7,
+  "mode": "cpu_preparation_only_zero_t4_used",
+  "plans": {
+    "cluster-4xh200-flash-spot": {
+      "bits_per_weight_eff": 4.67,
+      "context_tokens": 32768,
+      "env": {
+        "cloud_spot_required": true,
+        "default_context_tokens": 32768,
+        "engine": "vllm-mistral",
+        "env_id": "cluster-4xh200-flash-spot",
+        "gguf_file_hint": "",
+        "gpu_count": 4,
+        "hf_source_repo": "mistralai/NemoChonk-Flash-422B-A24B-Preview",
+        "host_ram_gib": 512.0,
+        "label": "4x NVIDIA H200 (564 GB VRAM, SM 9.0, Ephemeral Spot Batch)",
+        "model_short_name": "nemochonk-flash-422b",
+        "native_fp8_fp4": true,
+        "notes": "Frontier Flash-422B (240.53 GiB MXFP4) ephemeral Spot batch teacher (TP=4, MTP depth=3, FP8 KV) for offline E17 Good-View synthesis.",
+        "quant_id": "flash-official-mxfp4",
+        "recommended_kv_codec": "fp8",
+        "sm_arch": "SM 9.0 (Hopper)",
+        "supports_mtp_speculative": true,
+        "uses_cpu_moe_offload": false,
+        "vram_per_gpu_gib": 141.0
+      },
+      "gcp_cost_governance": {
+        "bind_host": "127.0.0.1",
+        "cloud_spot_required": true,
+        "idle_shutdown_minutes": 15,
+        "t4_gpu_used_mib": 0
+      },
+      "hivemind_optimizations": {
+        "opt1_junior_senior_cascade": {
+          "effect": "Tier-1 T4 Junior (qwen3.5:9b, MET 7.5%) filters ~35-65% routine tasks before calling Senior GPU.",
+          "module": "hivemind.jepa.gwaya2_jepax2_first_loop"
+        },
+        "opt2_jepa_x2_adaptive_reasoning_effort": {
+          "effect": "Routes domain (11-specialist registry untouched) and sets low/high/max reasoning_effort to avoid thinking loops.",
+          "module": "hivemind.jepa.jepa_x_specialist_router"
+        },
+        "opt3_gwaya_2turn_repair_and_think_strip": {
+          "effect": "Fail-closed AST ZeroStubAudit on every quantized output + Turn-2 repair with <think> stripping.",
+          "module": "hivemind.jepa.gwaya_jepa_x2_bridge"
+        },
+        "opt4_fp8_and_e8_a2_kv_compression": {
+          "active_today": "fp8",
+          "experimental_e11": "head_dim=256 -> 32 exact E8 blocks / 128 A2 RoPE pairs (+0.65 dB NSM).",
+          "module": "hivemind.compress.kv_lattice"
+        },
+        "opt5_mtp_speculative_and_ker_v0_e8_lora": {
+          "module": "hivemind.jepa.nullspace_e8_codec",
+          "mtp_enabled": true,
+          "nullspace_lora_ready": "Isometric ker(V_0) E8 LoRA (Theorem T23, ||delta*V_0^T||_F < 1e-12, ~10-13x wire compression) for future domain adapters."
+        },
+        "opt6_e17_goodview_nearmiss_dpo_harvest": {
+          "effect": "Harvests SHA-256-deduplicated Senior-VERIFIED vs Junior-failed pairs (License \u00a73a) to distill back to T4/RTX students.",
+          "module": "hivemind.jepa.nearmiss_dpo_objective"
+        }
+      },
+      "kv_codec_comparison": {
+        "a2_rope_pairs_per_head": 128,
+        "context_tokens": 32768,
+        "e8_bits_per_dim_assumed": 3.5,
+        "e8_blocks_per_head": 32,
+        "e8_nsm_gain_db_over_scalar_z": 0.65,
+        "e8_status": "experimental_pending_E11_do_not_enable_by_default",
+        "fp16_kv_plus_state_mib": 896.0,
+        "fp8_q8_kv_plus_state_mib": 704.0,
+        "head_dim": 256,
+        "hivemind_e8_lattice_experimental_kv_mib": 84.0,
+        "hivemind_e8_lattice_experimental_total_mib": 596.0,
+        "model_id": "mistralai/NemoChonk-Flash-422B-A24B-Preview"
+      },
+      "launch_argv": [
+        "vllm",
+        "serve",
+        "mistralai/NemoChonk-Flash-422B-A24B-Preview",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "8099",
+        "--tokenizer-mode",
+        "mistral",
+        "--config-format",
+        "mistral",
+        "--load-format",
+        "mistral",
+        "--reasoning-parser",
+        "mistral",
+        "--tool-call-parser",
+        "mistral",
+        "--enable-auto-tool-choice",
+        "--kv-cache-dtype",
+        "fp8",
+        "--max-model-len",
+        "32768",
+        "--max-num-seqs",
+        "8",
+        "--gpu-memory-utilization",
+        "0.90",
+        "--enable-prefix-caching",
+        "--tensor-parallel-size",
+        "4",
+        "--speculative-config",
+        "{\"method\":\"mtp\",\"num_speculative_tokens\":3}",
+        "--limit-mm-per-prompt",
+        "{\"image\":0}"
+      ],
+      "launch_command_preview": "vllm serve mistralai/NemoChonk-Flash-422B-A24B-Preview --host 127.0.0.1 --port 8099 --tokenizer-mode mistral --config-format mistral --load-format mistral --reasoning-parser mistral --tool-call-parser mistral --enable-auto-tool-choice --kv-cache-dtype fp8 --max-model-len 32768 --max-num-seqs 8 --gpu-memory-utilization 0.90 --enable-prefix-caching --tensor-parallel-size 4 --speculative-config {\"method\":\"mtp\",\"num_speculative_tokens\":3} --limit-mm-per-prompt {\"image\":0}",
+      "license_verdict": {
+        "allowed": true,
+        "clause": "Section 3(a) research/eval & Section 2(a) embedded non-MaaS scientific harness",
+        "mode": "scientific_research_local_harness",
+        "note": "Permitted free of charge for HiveMind Scientific Research-Only mode: local execution on each researcher's own machine (macOS 32 GiB+ / RTX) or strictly embedded inside the GWAYA scientific verifier (Lean 4, Quantum, Bio, CWE) with zero raw third-party API exposure and revenue <= $1B.",
+        "requires_commercial_license": false
+      },
+      "memory_budget": {
+        "cpu_offloaded_experts_gib": 0.0,
+        "free_for_kv_and_rollouts_gib": 265.57,
+        "gpu_weights_gib": 240.53,
+        "max_parallel_gwaya_rollouts": 16,
+        "total_vram_gib": 564.0,
+        "usable_vram_gib": 506.1,
+        "vision_mmproj_gib": 0.0
+      },
+      "model_id": "mistralai/NemoChonk-Flash-422B-A24B-Preview",
+      "quant_id": "flash-official-mxfp4",
+      "quant_weight_gib": 240.53
+    },
+    "dgx-spark-128gb": {
+      "bits_per_weight_eff": 4.28,
+      "context_tokens": 65536,
+      "env": {
+        "cloud_spot_required": false,
+        "default_context_tokens": 65536,
+        "engine": "llama-server",
+        "env_id": "dgx-spark-128gb",
+        "gguf_file_hint": "UD-Q4_K_XL/NemoChonk-Nano-95B-A7B-Preview-UD-Q4_K_XL-00001-of-00002.gguf",
+        "gpu_count": 1,
+        "hf_source_repo": "unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF",
+        "host_ram_gib": 128.0,
+        "label": "1x NVIDIA DGX Spark GB10 (128 GiB Unified Memory)",
+        "model_short_name": "nemochonk-nano-95b",
+        "native_fp8_fp4": true,
+        "notes": "Desktop unified-memory appliance: holds UD-Q4_K_XL (49.71 GiB) with >60 GiB headroom for long context and batched scientific verification.",
+        "quant_id": "nano-gguf-ud-q4-k-xl",
+        "recommended_kv_codec": "q8_0",
+        "sm_arch": "GB10 (Blackwell Unified)",
+        "supports_mtp_speculative": false,
+        "uses_cpu_moe_offload": false,
+        "vram_per_gpu_gib": 128.0
+      },
+      "gcp_cost_governance": {
+        "bind_host": "127.0.0.1",
+        "cloud_spot_required": false,
+        "idle_shutdown_minutes": 0,
+        "t4_gpu_used_mib": 0
+      },
+      "hivemind_optimizations": {
+        "opt1_junior_senior_cascade": {
+          "effect": "Tier-1 T4 Junior (qwen3.5:9b, MET 7.5%) filters ~35-65% routine tasks before calling Senior GPU.",
+          "module": "hivemind.jepa.gwaya2_jepax2_first_loop"
+        },
+        "opt2_jepa_x2_adaptive_reasoning_effort": {
+          "effect": "Routes domain (11-specialist registry untouched) and sets low/high/max reasoning_effort to avoid thinking loops.",
+          "module": "hivemind.jepa.jepa_x_specialist_router"
+        },
+        "opt3_gwaya_2turn_repair_and_think_strip": {
+          "effect": "Fail-closed AST ZeroStubAudit on every quantized output + Turn-2 repair with <think> stripping.",
+          "module": "hivemind.jepa.gwaya_jepa_x2_bridge"
+        },
+        "opt4_fp8_and_e8_a2_kv_compression": {
+          "active_today": "q8_0",
+          "experimental_e11": "head_dim=256 -> 32 exact E8 blocks / 128 A2 RoPE pairs (+0.65 dB NSM).",
+          "module": "hivemind.compress.kv_lattice"
+        },
+        "opt5_mtp_speculative_and_ker_v0_e8_lora": {
+          "module": "hivemind.jepa.nullspace_e8_codec",
+          "mtp_enabled": false,
+          "nullspace_lora_ready": "Isometric ker(V_0) E8 LoRA (Theorem T23, ||delta*V_0^T||_F < 1e-12, ~10-13x wire compression) for future domain adapters."
+        },
+        "opt6_e17_goodview_nearmiss_dpo_harvest": {
+          "effect": "Harvests SHA-256-deduplicated Senior-VERIFIED vs Junior-failed pairs (License \u00a73a) to distill back to T4/RTX students.",
+          "module": "hivemind.jepa.nearmiss_dpo_objective"
+        }
+      },
+      "kv_codec_comparison": {
+        "a2_rope_pairs_per_head": 128,
+        "context_tokens": 65536,
+        "e8_bits_per_dim_assumed": 3.5,
+        "e8_blocks_per_head": 32,
+        "e8_nsm_gain_db_over_scalar_z": 0.65,
+        "e8_status": "experimental_pending_E11_do_not_enable_by_default",
+        "fp16_kv_plus_state_mib": 768.0,
+        "fp8_q8_kv_plus_state_mib": 512.0,
+        "head_dim": 256,
+        "hivemind_e8_lattice_experimental_kv_mib": 112.0,
+        "hivemind_e8_lattice_experimental_total_mib": 368.0,
+        "model_id": "mistralai/NemoChonk-Nano-95B-A7B-Preview"
+      },
+      "launch_argv": [
+        "llama-server",
+        "-m",
+        "/models/mistral5/UD-Q4_K_XL/NemoChonk-Nano-95B-A7B-Preview-UD-Q4_K_XL-00001-of-00002.gguf",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "8099",
+        "--n-gpu-layers",
+        "99",
+        "--ctx-size",
+        "65536",
+        "--parallel",
+        "8",
+        "--cache-type-k",
+        "q8_0",
+        "--cache-type-v",
+        "q8_0",
+        "--flash-attn",
+        "on",
+        "--jinja"
+      ],
+      "launch_command_preview": "llama-server -m /models/mistral5/UD-Q4_K_XL/NemoChonk-Nano-95B-A7B-Preview-UD-Q4_K_XL-00001-of-00002.gguf --host 127.0.0.1 --port 8099 --n-gpu-layers 99 --ctx-size 65536 --parallel 8 --cache-type-k q8_0 --cache-type-v q8_0 --flash-attn on --jinja",
+      "license_verdict": {
+        "allowed": true,
+        "clause": "Section 3(a) research/eval & Section 2(a) embedded non-MaaS scientific harness",
+        "mode": "scientific_research_local_harness",
+        "note": "Permitted free of charge for HiveMind Scientific Research-Only mode: local execution on each researcher's own machine (macOS 32 GiB+ / RTX) or strictly embedded inside the GWAYA scientific verifier (Lean 4, Quantum, Bio, CWE) with zero raw third-party API exposure and revenue <= $1B.",
+        "requires_commercial_license": false
+      },
+      "memory_budget": {
+        "cpu_offloaded_experts_gib": 0.0,
+        "free_for_kv_and_rollouts_gib": 63.99,
+        "gpu_weights_gib": 49.71,
+        "max_parallel_gwaya_rollouts": 16,
+        "total_vram_gib": 128.0,
+        "usable_vram_gib": 113.7,
+        "vision_mmproj_gib": 0.0
+      },
+      "model_id": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+      "quant_id": "nano-gguf-ud-q4-k-xl",
+      "quant_weight_gib": 49.71
+    },
+    "dual-rtx3090-48gb": {
+      "bits_per_weight_eff": 3.07,
+      "context_tokens": 32768,
+      "env": {
+        "cloud_spot_required": false,
+        "default_context_tokens": 32768,
+        "engine": "llama-server",
+        "env_id": "dual-rtx3090-48gb",
+        "gguf_file_hint": "UD-Q2_K_XL/NemoChonk-Nano-95B-A7B-Preview-UD-Q2_K_XL.gguf",
+        "gpu_count": 2,
+        "hf_source_repo": "unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF",
+        "host_ram_gib": 64.0,
+        "label": "2x NVIDIA RTX 3090 (48 GB total VRAM, SM 8.6) + 64 GiB RAM",
+        "model_short_name": "nemochonk-nano-95b",
+        "native_fp8_fp4": false,
+        "notes": "Fully VRAM-resident dual-3090 build (35.69 GiB weights + ~10 GiB headroom for parallel GWAYA rollouts); UD-Q4_K_XL also fits via --cpu-moe.",
+        "quant_id": "nano-gguf-ud-q2-k-xl",
+        "recommended_kv_codec": "q8_0",
+        "sm_arch": "SM 8.6 (Ampere)",
+        "supports_mtp_speculative": false,
+        "uses_cpu_moe_offload": false,
+        "vram_per_gpu_gib": 24.0
+      },
+      "gcp_cost_governance": {
+        "bind_host": "127.0.0.1",
+        "cloud_spot_required": false,
+        "idle_shutdown_minutes": 0,
+        "t4_gpu_used_mib": 0
+      },
+      "hivemind_optimizations": {
+        "opt1_junior_senior_cascade": {
+          "effect": "Tier-1 T4 Junior (qwen3.5:9b, MET 7.5%) filters ~35-65% routine tasks before calling Senior GPU.",
+          "module": "hivemind.jepa.gwaya2_jepax2_first_loop"
+        },
+        "opt2_jepa_x2_adaptive_reasoning_effort": {
+          "effect": "Routes domain (11-specialist registry untouched) and sets low/high/max reasoning_effort to avoid thinking loops.",
+          "module": "hivemind.jepa.jepa_x_specialist_router"
+        },
+        "opt3_gwaya_2turn_repair_and_think_strip": {
+          "effect": "Fail-closed AST ZeroStubAudit on every quantized output + Turn-2 repair with <think> stripping.",
+          "module": "hivemind.jepa.gwaya_jepa_x2_bridge"
+        },
+        "opt4_fp8_and_e8_a2_kv_compression": {
+          "active_today": "q8_0",
+          "experimental_e11": "head_dim=256 -> 32 exact E8 blocks / 128 A2 RoPE pairs (+0.65 dB NSM).",
+          "module": "hivemind.compress.kv_lattice"
+        },
+        "opt5_mtp_speculative_and_ker_v0_e8_lora": {
+          "module": "hivemind.jepa.nullspace_e8_codec",
+          "mtp_enabled": false,
+          "nullspace_lora_ready": "Isometric ker(V_0) E8 LoRA (Theorem T23, ||delta*V_0^T||_F < 1e-12, ~10-13x wire compression) for future domain adapters."
+        },
+        "opt6_e17_goodview_nearmiss_dpo_harvest": {
+          "effect": "Harvests SHA-256-deduplicated Senior-VERIFIED vs Junior-failed pairs (License \u00a73a) to distill back to T4/RTX students.",
+          "module": "hivemind.jepa.nearmiss_dpo_objective"
+        }
+      },
+      "kv_codec_comparison": {
+        "a2_rope_pairs_per_head": 128,
+        "context_tokens": 32768,
+        "e8_bits_per_dim_assumed": 3.5,
+        "e8_blocks_per_head": 32,
+        "e8_nsm_gain_db_over_scalar_z": 0.65,
+        "e8_status": "experimental_pending_E11_do_not_enable_by_default",
+        "fp16_kv_plus_state_mib": 512.0,
+        "fp8_q8_kv_plus_state_mib": 384.0,
+        "head_dim": 256,
+        "hivemind_e8_lattice_experimental_kv_mib": 56.0,
+        "hivemind_e8_lattice_experimental_total_mib": 312.0,
+        "model_id": "mistralai/NemoChonk-Nano-95B-A7B-Preview"
+      },
+      "launch_argv": [
+        "llama-server",
+        "-m",
+        "/models/mistral5/UD-Q2_K_XL/NemoChonk-Nano-95B-A7B-Preview-UD-Q2_K_XL.gguf",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "8099",
+        "--n-gpu-layers",
+        "99",
+        "--ctx-size",
+        "32768",
+        "--parallel",
+        "8",
+        "--cache-type-k",
+        "q8_0",
+        "--cache-type-v",
+        "q8_0",
+        "--flash-attn",
+        "on",
+        "--jinja",
+        "--tensor-split",
+        "1,1"
+      ],
+      "launch_command_preview": "llama-server -m /models/mistral5/UD-Q2_K_XL/NemoChonk-Nano-95B-A7B-Preview-UD-Q2_K_XL.gguf --host 127.0.0.1 --port 8099 --n-gpu-layers 99 --ctx-size 32768 --parallel 8 --cache-type-k q8_0 --cache-type-v q8_0 --flash-attn on --jinja --tensor-split 1,1",
+      "license_verdict": {
+        "allowed": true,
+        "clause": "Section 3(a) research/eval & Section 2(a) embedded non-MaaS scientific harness",
+        "mode": "scientific_research_local_harness",
+        "note": "Permitted free of charge for HiveMind Scientific Research-Only mode: local execution on each researcher's own machine (macOS 32 GiB+ / RTX) or strictly embedded inside the GWAYA scientific verifier (Lean 4, Quantum, Bio, CWE) with zero raw third-party API exposure and revenue <= $1B.",
+        "requires_commercial_license": false
+      },
+      "memory_budget": {
+        "cpu_offloaded_experts_gib": 0.0,
+        "free_for_kv_and_rollouts_gib": 6.01,
+        "gpu_weights_gib": 35.69,
+        "max_parallel_gwaya_rollouts": 16,
+        "total_vram_gib": 48.0,
+        "usable_vram_gib": 41.7,
+        "vision_mmproj_gib": 0.0
+      },
+      "model_id": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+      "quant_id": "nano-gguf-ud-q2-k-xl",
+      "quant_weight_gib": 35.69
+    },
+    "h100-80gb-spot": {
+      "bits_per_weight_eff": 4.95,
+      "context_tokens": 32768,
+      "env": {
+        "cloud_spot_required": true,
+        "default_context_tokens": 32768,
+        "engine": "vllm-mistral",
+        "env_id": "h100-80gb-spot",
+        "gguf_file_hint": "",
+        "gpu_count": 1,
+        "hf_source_repo": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+        "host_ram_gib": 128.0,
+        "label": "1x NVIDIA H100 SXM/PCIe (80 GB, SM 9.0, Ephemeral Spot Only)",
+        "model_short_name": "nemochonk-nano-95b",
+        "native_fp8_fp4": true,
+        "notes": "Official Mistral vLLM reference target; AGENTS.md Spot-only burst (auto-stop after idle window, zero persistent cloud daemon).",
+        "quant_id": "nano-official-mxfp4",
+        "recommended_kv_codec": "fp8",
+        "sm_arch": "SM 9.0 (Hopper)",
+        "supports_mtp_speculative": true,
+        "uses_cpu_moe_offload": false,
+        "vram_per_gpu_gib": 80.0
+      },
+      "gcp_cost_governance": {
+        "bind_host": "127.0.0.1",
+        "cloud_spot_required": true,
+        "idle_shutdown_minutes": 15,
+        "t4_gpu_used_mib": 0
+      },
+      "hivemind_optimizations": {
+        "opt1_junior_senior_cascade": {
+          "effect": "Tier-1 T4 Junior (qwen3.5:9b, MET 7.5%) filters ~35-65% routine tasks before calling Senior GPU.",
+          "module": "hivemind.jepa.gwaya2_jepax2_first_loop"
+        },
+        "opt2_jepa_x2_adaptive_reasoning_effort": {
+          "effect": "Routes domain (11-specialist registry untouched) and sets low/high/max reasoning_effort to avoid thinking loops.",
+          "module": "hivemind.jepa.jepa_x_specialist_router"
+        },
+        "opt3_gwaya_2turn_repair_and_think_strip": {
+          "effect": "Fail-closed AST ZeroStubAudit on every quantized output + Turn-2 repair with <think> stripping.",
+          "module": "hivemind.jepa.gwaya_jepa_x2_bridge"
+        },
+        "opt4_fp8_and_e8_a2_kv_compression": {
+          "active_today": "fp8",
+          "experimental_e11": "head_dim=256 -> 32 exact E8 blocks / 128 A2 RoPE pairs (+0.65 dB NSM).",
+          "module": "hivemind.compress.kv_lattice"
+        },
+        "opt5_mtp_speculative_and_ker_v0_e8_lora": {
+          "module": "hivemind.jepa.nullspace_e8_codec",
+          "mtp_enabled": true,
+          "nullspace_lora_ready": "Isometric ker(V_0) E8 LoRA (Theorem T23, ||delta*V_0^T||_F < 1e-12, ~10-13x wire compression) for future domain adapters."
+        },
+        "opt6_e17_goodview_nearmiss_dpo_harvest": {
+          "effect": "Harvests SHA-256-deduplicated Senior-VERIFIED vs Junior-failed pairs (License \u00a73a) to distill back to T4/RTX students.",
+          "module": "hivemind.jepa.nearmiss_dpo_objective"
+        }
+      },
+      "kv_codec_comparison": {
+        "a2_rope_pairs_per_head": 128,
+        "context_tokens": 32768,
+        "e8_bits_per_dim_assumed": 3.5,
+        "e8_blocks_per_head": 32,
+        "e8_nsm_gain_db_over_scalar_z": 0.65,
+        "e8_status": "experimental_pending_E11_do_not_enable_by_default",
+        "fp16_kv_plus_state_mib": 512.0,
+        "fp8_q8_kv_plus_state_mib": 384.0,
+        "head_dim": 256,
+        "hivemind_e8_lattice_experimental_kv_mib": 56.0,
+        "hivemind_e8_lattice_experimental_total_mib": 312.0,
+        "model_id": "mistralai/NemoChonk-Nano-95B-A7B-Preview"
+      },
+      "launch_argv": [
+        "vllm",
+        "serve",
+        "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "8099",
+        "--tokenizer-mode",
+        "mistral",
+        "--config-format",
+        "mistral",
+        "--load-format",
+        "mistral",
+        "--reasoning-parser",
+        "mistral",
+        "--tool-call-parser",
+        "mistral",
+        "--enable-auto-tool-choice",
+        "--kv-cache-dtype",
+        "fp8",
+        "--max-model-len",
+        "32768",
+        "--max-num-seqs",
+        "8",
+        "--gpu-memory-utilization",
+        "0.90",
+        "--enable-prefix-caching",
+        "--speculative-config",
+        "{\"method\":\"mtp\",\"num_speculative_tokens\":3}",
+        "--limit-mm-per-prompt",
+        "{\"image\":0}"
+      ],
+      "launch_command_preview": "vllm serve mistralai/NemoChonk-Nano-95B-A7B-Preview --host 127.0.0.1 --port 8099 --tokenizer-mode mistral --config-format mistral --load-format mistral --reasoning-parser mistral --tool-call-parser mistral --enable-auto-tool-choice --kv-cache-dtype fp8 --max-model-len 32768 --max-num-seqs 8 --gpu-memory-utilization 0.90 --enable-prefix-caching --speculative-config {\"method\":\"mtp\",\"num_speculative_tokens\":3} --limit-mm-per-prompt {\"image\":0}",
+      "license_verdict": {
+        "allowed": true,
+        "clause": "Section 3(a) research/eval & Section 2(a) embedded non-MaaS scientific harness",
+        "mode": "scientific_research_local_harness",
+        "note": "Permitted free of charge for HiveMind Scientific Research-Only mode: local execution on each researcher's own machine (macOS 32 GiB+ / RTX) or strictly embedded inside the GWAYA scientific verifier (Lean 4, Quantum, Bio, CWE) with zero raw third-party API exposure and revenue <= $1B.",
+        "requires_commercial_license": false
+      },
+      "memory_budget": {
+        "cpu_offloaded_experts_gib": 0.0,
+        "free_for_kv_and_rollouts_gib": 11.56,
+        "gpu_weights_gib": 58.94,
+        "max_parallel_gwaya_rollouts": 16,
+        "total_vram_gib": 80.0,
+        "usable_vram_gib": 70.5,
+        "vision_mmproj_gib": 0.0
+      },
+      "model_id": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+      "quant_id": "nano-official-mxfp4",
+      "quant_weight_gib": 58.94
+    },
+    "l40s-48gb-single": {
+      "bits_per_weight_eff": 3.07,
+      "context_tokens": 32768,
+      "env": {
+        "cloud_spot_required": true,
+        "default_context_tokens": 32768,
+        "engine": "llama-server",
+        "env_id": "l40s-48gb-single",
+        "gguf_file_hint": "UD-Q2_K_XL/NemoChonk-Nano-95B-A7B-Preview-UD-Q2_K_XL.gguf",
+        "gpu_count": 1,
+        "hf_source_repo": "unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF",
+        "host_ram_gib": 64.0,
+        "label": "1x NVIDIA L40S (48 GB, SM 8.9 Ada, Spot/Volunteer)",
+        "model_short_name": "nemochonk-nano-95b",
+        "native_fp8_fp4": true,
+        "notes": "Single 48 GB FP8-capable datacenter GPU (Spot only); leaves ~11 GiB VRAM for batched GWAYA rollouts + optional Vision projector.",
+        "quant_id": "nano-gguf-ud-q2-k-xl",
+        "recommended_kv_codec": "q8_0",
+        "sm_arch": "SM 8.9 (Ada Lovelace)",
+        "supports_mtp_speculative": false,
+        "uses_cpu_moe_offload": false,
+        "vram_per_gpu_gib": 48.0
+      },
+      "gcp_cost_governance": {
+        "bind_host": "127.0.0.1",
+        "cloud_spot_required": true,
+        "idle_shutdown_minutes": 15,
+        "t4_gpu_used_mib": 0
+      },
+      "hivemind_optimizations": {
+        "opt1_junior_senior_cascade": {
+          "effect": "Tier-1 T4 Junior (qwen3.5:9b, MET 7.5%) filters ~35-65% routine tasks before calling Senior GPU.",
+          "module": "hivemind.jepa.gwaya2_jepax2_first_loop"
+        },
+        "opt2_jepa_x2_adaptive_reasoning_effort": {
+          "effect": "Routes domain (11-specialist registry untouched) and sets low/high/max reasoning_effort to avoid thinking loops.",
+          "module": "hivemind.jepa.jepa_x_specialist_router"
+        },
+        "opt3_gwaya_2turn_repair_and_think_strip": {
+          "effect": "Fail-closed AST ZeroStubAudit on every quantized output + Turn-2 repair with <think> stripping.",
+          "module": "hivemind.jepa.gwaya_jepa_x2_bridge"
+        },
+        "opt4_fp8_and_e8_a2_kv_compression": {
+          "active_today": "q8_0",
+          "experimental_e11": "head_dim=256 -> 32 exact E8 blocks / 128 A2 RoPE pairs (+0.65 dB NSM).",
+          "module": "hivemind.compress.kv_lattice"
+        },
+        "opt5_mtp_speculative_and_ker_v0_e8_lora": {
+          "module": "hivemind.jepa.nullspace_e8_codec",
+          "mtp_enabled": false,
+          "nullspace_lora_ready": "Isometric ker(V_0) E8 LoRA (Theorem T23, ||delta*V_0^T||_F < 1e-12, ~10-13x wire compression) for future domain adapters."
+        },
+        "opt6_e17_goodview_nearmiss_dpo_harvest": {
+          "effect": "Harvests SHA-256-deduplicated Senior-VERIFIED vs Junior-failed pairs (License \u00a73a) to distill back to T4/RTX students.",
+          "module": "hivemind.jepa.nearmiss_dpo_objective"
+        }
+      },
+      "kv_codec_comparison": {
+        "a2_rope_pairs_per_head": 128,
+        "context_tokens": 32768,
+        "e8_bits_per_dim_assumed": 3.5,
+        "e8_blocks_per_head": 32,
+        "e8_nsm_gain_db_over_scalar_z": 0.65,
+        "e8_status": "experimental_pending_E11_do_not_enable_by_default",
+        "fp16_kv_plus_state_mib": 512.0,
+        "fp8_q8_kv_plus_state_mib": 384.0,
+        "head_dim": 256,
+        "hivemind_e8_lattice_experimental_kv_mib": 56.0,
+        "hivemind_e8_lattice_experimental_total_mib": 312.0,
+        "model_id": "mistralai/NemoChonk-Nano-95B-A7B-Preview"
+      },
+      "launch_argv": [
+        "llama-server",
+        "-m",
+        "/models/mistral5/UD-Q2_K_XL/NemoChonk-Nano-95B-A7B-Preview-UD-Q2_K_XL.gguf",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "8099",
+        "--n-gpu-layers",
+        "99",
+        "--ctx-size",
+        "32768",
+        "--parallel",
+        "8",
+        "--cache-type-k",
+        "q8_0",
+        "--cache-type-v",
+        "q8_0",
+        "--flash-attn",
+        "on",
+        "--jinja"
+      ],
+      "launch_command_preview": "llama-server -m /models/mistral5/UD-Q2_K_XL/NemoChonk-Nano-95B-A7B-Preview-UD-Q2_K_XL.gguf --host 127.0.0.1 --port 8099 --n-gpu-layers 99 --ctx-size 32768 --parallel 8 --cache-type-k q8_0 --cache-type-v q8_0 --flash-attn on --jinja",
+      "license_verdict": {
+        "allowed": true,
+        "clause": "Section 3(a) research/eval & Section 2(a) embedded non-MaaS scientific harness",
+        "mode": "scientific_research_local_harness",
+        "note": "Permitted free of charge for HiveMind Scientific Research-Only mode: local execution on each researcher's own machine (macOS 32 GiB+ / RTX) or strictly embedded inside the GWAYA scientific verifier (Lean 4, Quantum, Bio, CWE) with zero raw third-party API exposure and revenue <= $1B.",
+        "requires_commercial_license": false
+      },
+      "memory_budget": {
+        "cpu_offloaded_experts_gib": 0.0,
+        "free_for_kv_and_rollouts_gib": 6.01,
+        "gpu_weights_gib": 35.69,
+        "max_parallel_gwaya_rollouts": 16,
+        "total_vram_gib": 48.0,
+        "usable_vram_gib": 41.7,
+        "vision_mmproj_gib": 0.0
+      },
+      "model_id": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+      "quant_id": "nano-gguf-ud-q2-k-xl",
+      "quant_weight_gib": 35.69
+    },
+    "rtx-pro-6000-96gb": {
+      "bits_per_weight_eff": 4.95,
+      "context_tokens": 65536,
+      "env": {
+        "cloud_spot_required": false,
+        "default_context_tokens": 65536,
+        "engine": "vllm-mistral",
+        "env_id": "rtx-pro-6000-96gb",
+        "gguf_file_hint": "",
+        "gpu_count": 1,
+        "hf_source_repo": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+        "host_ram_gib": 128.0,
+        "label": "1x NVIDIA RTX PRO 6000 Blackwell (96 GB, SM 12.0)",
+        "model_short_name": "nemochonk-nano-95b",
+        "native_fp8_fp4": true,
+        "notes": "Optimal single-GPU on-prem box: official MXFP4 (58.94 GiB), native depth-3 MTP speculative decoding, FP8 KV, Vision + huge parallel GWAYA batch.",
+        "quant_id": "nano-official-mxfp4",
+        "recommended_kv_codec": "fp8",
+        "sm_arch": "SM 12.0 (Blackwell)",
+        "supports_mtp_speculative": true,
+        "uses_cpu_moe_offload": false,
+        "vram_per_gpu_gib": 96.0
+      },
+      "gcp_cost_governance": {
+        "bind_host": "127.0.0.1",
+        "cloud_spot_required": false,
+        "idle_shutdown_minutes": 0,
+        "t4_gpu_used_mib": 0
+      },
+      "hivemind_optimizations": {
+        "opt1_junior_senior_cascade": {
+          "effect": "Tier-1 T4 Junior (qwen3.5:9b, MET 7.5%) filters ~35-65% routine tasks before calling Senior GPU.",
+          "module": "hivemind.jepa.gwaya2_jepax2_first_loop"
+        },
+        "opt2_jepa_x2_adaptive_reasoning_effort": {
+          "effect": "Routes domain (11-specialist registry untouched) and sets low/high/max reasoning_effort to avoid thinking loops.",
+          "module": "hivemind.jepa.jepa_x_specialist_router"
+        },
+        "opt3_gwaya_2turn_repair_and_think_strip": {
+          "effect": "Fail-closed AST ZeroStubAudit on every quantized output + Turn-2 repair with <think> stripping.",
+          "module": "hivemind.jepa.gwaya_jepa_x2_bridge"
+        },
+        "opt4_fp8_and_e8_a2_kv_compression": {
+          "active_today": "fp8",
+          "experimental_e11": "head_dim=256 -> 32 exact E8 blocks / 128 A2 RoPE pairs (+0.65 dB NSM).",
+          "module": "hivemind.compress.kv_lattice"
+        },
+        "opt5_mtp_speculative_and_ker_v0_e8_lora": {
+          "module": "hivemind.jepa.nullspace_e8_codec",
+          "mtp_enabled": true,
+          "nullspace_lora_ready": "Isometric ker(V_0) E8 LoRA (Theorem T23, ||delta*V_0^T||_F < 1e-12, ~10-13x wire compression) for future domain adapters."
+        },
+        "opt6_e17_goodview_nearmiss_dpo_harvest": {
+          "effect": "Harvests SHA-256-deduplicated Senior-VERIFIED vs Junior-failed pairs (License \u00a73a) to distill back to T4/RTX students.",
+          "module": "hivemind.jepa.nearmiss_dpo_objective"
+        }
+      },
+      "kv_codec_comparison": {
+        "a2_rope_pairs_per_head": 128,
+        "context_tokens": 65536,
+        "e8_bits_per_dim_assumed": 3.5,
+        "e8_blocks_per_head": 32,
+        "e8_nsm_gain_db_over_scalar_z": 0.65,
+        "e8_status": "experimental_pending_E11_do_not_enable_by_default",
+        "fp16_kv_plus_state_mib": 768.0,
+        "fp8_q8_kv_plus_state_mib": 512.0,
+        "head_dim": 256,
+        "hivemind_e8_lattice_experimental_kv_mib": 112.0,
+        "hivemind_e8_lattice_experimental_total_mib": 368.0,
+        "model_id": "mistralai/NemoChonk-Nano-95B-A7B-Preview"
+      },
+      "launch_argv": [
+        "vllm",
+        "serve",
+        "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "8099",
+        "--tokenizer-mode",
+        "mistral",
+        "--config-format",
+        "mistral",
+        "--load-format",
+        "mistral",
+        "--reasoning-parser",
+        "mistral",
+        "--tool-call-parser",
+        "mistral",
+        "--enable-auto-tool-choice",
+        "--kv-cache-dtype",
+        "fp8",
+        "--max-model-len",
+        "65536",
+        "--max-num-seqs",
+        "8",
+        "--gpu-memory-utilization",
+        "0.90",
+        "--enable-prefix-caching",
+        "--speculative-config",
+        "{\"method\":\"mtp\",\"num_speculative_tokens\":3}",
+        "--limit-mm-per-prompt",
+        "{\"image\":0}"
+      ],
+      "launch_command_preview": "vllm serve mistralai/NemoChonk-Nano-95B-A7B-Preview --host 127.0.0.1 --port 8099 --tokenizer-mode mistral --config-format mistral --load-format mistral --reasoning-parser mistral --tool-call-parser mistral --enable-auto-tool-choice --kv-cache-dtype fp8 --max-model-len 65536 --max-num-seqs 8 --gpu-memory-utilization 0.90 --enable-prefix-caching --speculative-config {\"method\":\"mtp\",\"num_speculative_tokens\":3} --limit-mm-per-prompt {\"image\":0}",
+      "license_verdict": {
+        "allowed": true,
+        "clause": "Section 3(a) research/eval & Section 2(a) embedded non-MaaS scientific harness",
+        "mode": "scientific_research_local_harness",
+        "note": "Permitted free of charge for HiveMind Scientific Research-Only mode: local execution on each researcher's own machine (macOS 32 GiB+ / RTX) or strictly embedded inside the GWAYA scientific verifier (Lean 4, Quantum, Bio, CWE) with zero raw third-party API exposure and revenue <= $1B.",
+        "requires_commercial_license": false
+      },
+      "memory_budget": {
+        "cpu_offloaded_experts_gib": 0.0,
+        "free_for_kv_and_rollouts_gib": 25.96,
+        "gpu_weights_gib": 58.94,
+        "max_parallel_gwaya_rollouts": 16,
+        "total_vram_gib": 96.0,
+        "usable_vram_gib": 84.9,
+        "vision_mmproj_gib": 0.0
+      },
+      "model_id": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+      "quant_id": "nano-official-mxfp4",
+      "quant_weight_gib": 58.94
+    },
+    "rtx5090-32gb-128gb-hybrid": {
+      "bits_per_weight_eff": 4.28,
+      "context_tokens": 32768,
+      "env": {
+        "cloud_spot_required": false,
+        "default_context_tokens": 32768,
+        "engine": "llama-server",
+        "env_id": "rtx5090-32gb-128gb-hybrid",
+        "gguf_file_hint": "UD-Q4_K_XL/NemoChonk-Nano-95B-A7B-Preview-UD-Q4_K_XL-00001-of-00002.gguf",
+        "gpu_count": 1,
+        "hf_source_repo": "unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF",
+        "host_ram_gib": 128.0,
+        "label": "1x NVIDIA RTX 5090 (32 GB, SM 12.0) + 128 GiB DDR5 (Hybrid MoE Offload)",
+        "model_short_name": "nemochonk-nano-95b",
+        "native_fp8_fp4": true,
+        "notes": "Zero-GCP-cost volunteer/local workstation: dense/attention/KV + hot experts in 32 GB VRAM, remaining Q4 experts in DDR5.",
+        "quant_id": "nano-gguf-ud-q4-k-xl",
+        "recommended_kv_codec": "q8_0",
+        "sm_arch": "SM 12.0 (Blackwell)",
+        "supports_mtp_speculative": false,
+        "uses_cpu_moe_offload": true,
+        "vram_per_gpu_gib": 32.0
+      },
+      "gcp_cost_governance": {
+        "bind_host": "127.0.0.1",
+        "cloud_spot_required": false,
+        "idle_shutdown_minutes": 0,
+        "t4_gpu_used_mib": 0
+      },
+      "hivemind_optimizations": {
+        "opt1_junior_senior_cascade": {
+          "effect": "Tier-1 T4 Junior (qwen3.5:9b, MET 7.5%) filters ~35-65% routine tasks before calling Senior GPU.",
+          "module": "hivemind.jepa.gwaya2_jepax2_first_loop"
+        },
+        "opt2_jepa_x2_adaptive_reasoning_effort": {
+          "effect": "Routes domain (11-specialist registry untouched) and sets low/high/max reasoning_effort to avoid thinking loops.",
+          "module": "hivemind.jepa.jepa_x_specialist_router"
+        },
+        "opt3_gwaya_2turn_repair_and_think_strip": {
+          "effect": "Fail-closed AST ZeroStubAudit on every quantized output + Turn-2 repair with <think> stripping.",
+          "module": "hivemind.jepa.gwaya_jepa_x2_bridge"
+        },
+        "opt4_fp8_and_e8_a2_kv_compression": {
+          "active_today": "q8_0",
+          "experimental_e11": "head_dim=256 -> 32 exact E8 blocks / 128 A2 RoPE pairs (+0.65 dB NSM).",
+          "module": "hivemind.compress.kv_lattice"
+        },
+        "opt5_mtp_speculative_and_ker_v0_e8_lora": {
+          "module": "hivemind.jepa.nullspace_e8_codec",
+          "mtp_enabled": false,
+          "nullspace_lora_ready": "Isometric ker(V_0) E8 LoRA (Theorem T23, ||delta*V_0^T||_F < 1e-12, ~10-13x wire compression) for future domain adapters."
+        },
+        "opt6_e17_goodview_nearmiss_dpo_harvest": {
+          "effect": "Harvests SHA-256-deduplicated Senior-VERIFIED vs Junior-failed pairs (License \u00a73a) to distill back to T4/RTX students.",
+          "module": "hivemind.jepa.nearmiss_dpo_objective"
+        }
+      },
+      "kv_codec_comparison": {
+        "a2_rope_pairs_per_head": 128,
+        "context_tokens": 32768,
+        "e8_bits_per_dim_assumed": 3.5,
+        "e8_blocks_per_head": 32,
+        "e8_nsm_gain_db_over_scalar_z": 0.65,
+        "e8_status": "experimental_pending_E11_do_not_enable_by_default",
+        "fp16_kv_plus_state_mib": 512.0,
+        "fp8_q8_kv_plus_state_mib": 384.0,
+        "head_dim": 256,
+        "hivemind_e8_lattice_experimental_kv_mib": 56.0,
+        "hivemind_e8_lattice_experimental_total_mib": 312.0,
+        "model_id": "mistralai/NemoChonk-Nano-95B-A7B-Preview"
+      },
+      "launch_argv": [
+        "llama-server",
+        "-m",
+        "/models/mistral5/UD-Q4_K_XL/NemoChonk-Nano-95B-A7B-Preview-UD-Q4_K_XL-00001-of-00002.gguf",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "8099",
+        "--n-gpu-layers",
+        "99",
+        "--ctx-size",
+        "32768",
+        "--parallel",
+        "8",
+        "--cache-type-k",
+        "q8_0",
+        "--cache-type-v",
+        "q8_0",
+        "--flash-attn",
+        "on",
+        "--jinja",
+        "-ot",
+        ".ffn_.*_exps.=CPU"
+      ],
+      "launch_command_preview": "llama-server -m /models/mistral5/UD-Q4_K_XL/NemoChonk-Nano-95B-A7B-Preview-UD-Q4_K_XL-00001-of-00002.gguf --host 127.0.0.1 --port 8099 --n-gpu-layers 99 --ctx-size 32768 --parallel 8 --cache-type-k q8_0 --cache-type-v q8_0 --flash-attn on --jinja -ot .ffn_.*_exps.=CPU",
+      "license_verdict": {
+        "allowed": true,
+        "clause": "Section 3(a) research/eval & Section 2(a) embedded non-MaaS scientific harness",
+        "mode": "scientific_research_local_harness",
+        "note": "Permitted free of charge for HiveMind Scientific Research-Only mode: local execution on each researcher's own machine (macOS 32 GiB+ / RTX) or strictly embedded inside the GWAYA scientific verifier (Lean 4, Quantum, Bio, CWE) with zero raw third-party API exposure and revenue <= $1B.",
+        "requires_commercial_license": false
+      },
+      "memory_budget": {
+        "cpu_offloaded_experts_gib": 45.9,
+        "free_for_kv_and_rollouts_gib": 23.49,
+        "gpu_weights_gib": 3.81,
+        "max_parallel_gwaya_rollouts": 16,
+        "total_vram_gib": 32.0,
+        "usable_vram_gib": 27.3,
+        "vision_mmproj_gib": 0.0
+      },
+      "model_id": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+      "quant_id": "nano-gguf-ud-q4-k-xl",
+      "quant_weight_gib": 49.71
+    }
+  },
+  "receipt_sha256": "68e0fc29423a048a3f156eebc6fed4ef554f362d4179016995cbba410b297066",
+  "recorded_at_utc": "2026-12-24T13:25:26+00:00",
+  "schema": "hivemind.mistral5_nemochonk.gpu_serving_plan.v1",
+  "specialist_registry_count": 11,
+  "t4_gpu_used_mib": 0
+}

@@ -217,3 +217,29 @@ All next-stage GPU hypotheses are strictly **decoupled** and gated behind SHA-25
    - `JEPA-X⁴` acts strictly as representation core, calibrated 11-specialist router, and latent critic (never standalone code generator); `GWAYA²` owns generation budgeting and deterministic fail-closed verification. `STAGE1_FULL_CONVERGENCE` unlocks **only** when `E17 = MET`, `E7b = MET`, `GW-H1/H2 T4 = MET`, and `JX-H4 CPU = MET`.
 5. **Explicitly Deferred / Unverified Directions**:
    - Cross-specialist orthogonal rotation `Q in O(k)` (`JX-H2`, blocked on `E17 = MET` + `N >= 48` deduplicated Quantum/Security sets), rollout-state RL gradients (`2x` scoring+backward only, Amdahl-bounded by Theorem 175), distilled prefill (`1.79x`, trades `-1.0` to `-4.5` downstream points), `95%` loop-8 stability (must be measured on real activations in `E7b`), and 3-bit quantized terminal KV sharing on downstream Rust/TPU runtimes.
+
+---
+
+## 6. Audited Stabilization Results & Updated Directions (23–24 December 2026)
+
+Between 22 and 24 December 2026, the full 3-day stabilization campaign completed on the shared Tesla T4 (`>= 4,300 MiB` free VRAM maintained across all runs; minimum observed `7,351 MiB`) with independent V2 verification (`agy`) of all cryptographic receipts (`#1253`, `#1259`, `#1260`, `#1262`, `#1263`, `#1265`, `#1266`, `#1267`, `#1269`, `#1270`):
+
+### 6.1 Verified Breakthroughs (Committed Receipts)
+1. **JEPA-X² DPO v4 on Length-Neutral Data (`#1263`, `MET` in Quantum & Bio, Zenodo `10.5281/zenodo.25561187`):**
+   - With `candidates_v3` eliminating the length shortcut (`length-only = 0.505`), 3-seed norm-DPO on `Qwen2.5-Coder-7B-Instruct` NF4 achieved held-out AUROC **`0.684–0.724`** vs `0.601` base in Quantum (`48` clusters, serving seed 3) and **`0.740–0.746`** vs `0.572` base in Bio (`36` clusters, serving seed 1), all seed-1 95% CI lower bounds strictly `> 0`.
+2. **GWAYA v3b Verifier (`#1265`, `qwen3.5:9b` `MET`):**
+   - `8/107 = 7.5%` [3.8, 14.1] false-`VERIFIED` on frozen HumanEval (`<= 10%` owner guard, `6,293 MiB`, `25 tok/s`, `think: false`). Adopted as default verifier for the Hermes junior companion; `qwen2.5-coder:7b-instruct` (`6/114 = 5.3%`) remains the scientific reference.
+3. **Lean & Rust Extension (`#1266` & `#1270`, `MET` on Lean B, Lean A, Rust A):**
+   - **Lean B (`#1266`):** `MET` (`0.592–0.595` vs `0.568` base, `length-only = 0.500`, `64` clusters); **caveat**: top-10% false accepts `E1 = 31.6% > 20%`, so `lean4` stays `UNCALIBRATED` (fail-closed escalation) in the unified first loop (`#1269`).
+   - **Lean A (`#1270`):** `MET` on `244` miniF2F-test (`94/244 = 38.5%` verified, **`1` false = `1.1%`** [0.2, 5.8], `mathd_numbertheory_150`).
+   - **Rust A (`#1270`):** `MET` on `155` humaneval-rs (`148/155 = 95.5%` verified, `22` false = **`14.9%`** [10.0, 21.5], accuracy `81.3%`; point estimate passes `<= 20%`, Wilson upper bound `21.5%` exceeds it). `rust_seed` failed on a 120 s cold-load timeout (fixed to 900 s in `#1267`), skipping `rust_b` (one relaunch planned).
+4. **Junior Companion First Real Tests & Stage-0 Interlock (`#1262`, `#1269`, `#1270`):**
+   - **Bio (Amendment 4, `num_predict=2048`, `p070`):** **`PASS`** — `26/40` (`65.0%` [49.5, 77.9]), **`0` wrong** [0, 12.9%], `0/89` length stops (also passes original rule).
+   - **Quantum Run 2 (Amendment 4, `num_predict=2048`, `p080`):** **`PASS`** — `14/40` (`13` CORRECT + `1` CORRECTABLE = `35.0%` [22.1, 50.5]), **`0` WRONG** [0, 21.5%], `7.1%` old false-accept (also passes original rule).
+   - **Quantum Run 1 (`num_predict=512`, `p060`):** stays **`FAIL`** (`15/40`, `13` correct, `2` wrong = `13.3% > 10%`, `91/155` length stops; not relabelled).
+   - **Stage-0 Interlock (`#1269`):** `src/hivemind/jepa/gwaya2_jepax2_first_loop.py` unifies GWAYA v2 comment-marker wrapper + `JuniorCompanionT4` + Dec 21–24 receipt ledger while keeping `STAGE0_SAFE_INTERLOCK` locked.
+
+### 6.2 Mandatory Honest Disclosures & Next Steps
+- **`E17 X3-2` (`#1253`, `G2 = -0.002`) and `E7b-2 Stage 1` (`#1259`, learned depth prior worse than fixed depth) are both `NOT_MET`.** Therefore `STAGE1_FULL_CONVERGENCE` remains locked (`X3R` surface-hard views pre-registered in `#1258`).
+- **Judge score lift not yet shown in end-to-end serving:** in both Bio and Quantum Run 2, all `3` judge vetoes came from the 512-token serving cap (`too_long`), never from the calibrated DPO score. Next step: raise judge serving cap to `~1024` tokens, re-measure peak VRAM, and recalibrate strictly on `inner_val`.
+- **Quantum bottleneck is GWAYA (`23/40` escalated):** next CPU diagnostic checks whether escalated quantum tasks had no correct draw vs. correct candidates rejected by the verifier before considering frontier-distilled quantum generator training.

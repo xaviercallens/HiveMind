@@ -1,0 +1,62 @@
+{
+  "all_preflight_checks_passed": true,
+  "cuda_active": false,
+  "daytime_window_guard": {
+    "allowed_window_utc": "07:00-16:00 UTC",
+    "passed": true,
+    "utc_hour": 8,
+    "utc_timestamp": "2026-12-27T08:00:00+00:00"
+  },
+  "gcp_spot_cost_guard": {
+    "duration_hours": 2.0,
+    "estimated_run_cost_usd": 0.382,
+    "gpu_type": "nvidia-tesla-t4",
+    "hourly_spot_rate_usd": 0.191,
+    "machine_type": "n1-standard-8",
+    "monthly_budget_usd": 150.0,
+    "passed": true,
+    "project_id": "gen-lang-client-0625573011",
+    "projected_monthly_spend_usd": 0.38,
+    "provisioning_model": "SPOT",
+    "static_ip_attached": false,
+    "violations": [],
+    "vm_name": "socreateai-agora-hermes-node1",
+    "zone": "us-east4-b"
+  },
+  "license_mode": "scientific_research_local_harness",
+  "mode": "cpu_preflight_only_scheduled_j_plus_2",
+  "nvcc_compile_command": "nvcc -O3 -arch=sm_75 -std=c++17 -I. <bench_sm75_t4.cu> -o /var/tmp/hivemind_m5_t4/bench_sm75_t4",
+  "protected_path_guard": {
+    "checked_paths": [
+      "/var/tmp/hivemind_m5_t4",
+      "/var/tmp/hivemind_m5_t4/shards",
+      "/var/tmp/hivemind_m5_t4/receipts"
+    ],
+    "passed": true,
+    "protected_dir": "/opt/hivemind/t4",
+    "violations": []
+  },
+  "receipt_sha256": "09f799da560bb350e2f312bf094f7eba4388327505f38aab31fd91cc83a32a09",
+  "receipt_validator_self_test": {
+    "accepts_valid_t4_autostop_schema": true,
+    "rejects_silent_cpu_fallback_ll42e": true,
+    "silent_cpu_fallback_rejection_count": 8
+  },
+  "scheduled_target_date_utc": "2026-12-27T08:00:00+00:00",
+  "schema": "hivemind.mistral5.gcp_t4_j2_preflight.v1",
+  "shared_sm75_kernel_header": "src/hivemind/compress/kernels/rtx2080_leech36_e8_gemv.cuh",
+  "t4_gpu_used_mib": 0,
+  "t4_vram_budget_guard": {
+    "existing_used_mib": 0,
+    "fully_vram_resident_zero_offload": true,
+    "headroom_above_floor_mib": 1117,
+    "kv_and_runtime_mib": 512,
+    "min_free_floor_mib": 4300,
+    "model_vram_mib": 9431,
+    "passed": true,
+    "projected_free_mib": 5417,
+    "projected_used_mib": 9943,
+    "total_vram_mib": 15360
+  },
+  "target_model_profile": "nano-light-31pct-leech-1.5bpw (160/512 scientific experts, 9.21 GiB)"
+}

@@ -554,6 +554,11 @@ def group_key(family: str, relpath: str) -> str:
 
 
 def assign_group_split(key: str, *, eval_fraction: float, holdout_fraction: float, seed: int) -> str:
+    """Split of a file group, from a SHA-256 hash of ``seed`` and ``key`` mapped to ``[0, 1)``.
+
+    A value below ``holdout_fraction`` gives ``holdout``, the next ``eval_fraction`` gives ``eval``, the rest
+    ``train``. The same key and seed always give the same split.
+    """
     u = int.from_bytes(hashlib.sha256(f"lean4-large-split:{seed}:{key}".encode()).digest()[:8], "big") / 2.0**64
     if u < holdout_fraction:
         return "holdout"
@@ -893,6 +898,8 @@ def toolchain_bin(toolchain: str) -> Path:
 
 
 def imports_resolvable(imports: Iterable[str], lean_path: Sequence[Path], toolchain_lib: Path) -> bool:
+    """True when every imported module has a ``.olean`` file under one of the ``lean_path`` directories
+    (the built packages of the environment) or under ``toolchain_lib`` (the toolchain's own library)."""
     for imp in imports:
         rel = Path(*imp.replace("«", "").replace("»", "").split(".")).with_suffix(".olean")
         if not any((d / rel).is_file() for d in [*lean_path, toolchain_lib]):
@@ -972,6 +979,10 @@ def judge_pairs(
 
 
 def parse_lean_json(stdout: str) -> list[dict[str, Any]]:
+    """Messages of a ``lean --json`` run: one dict per output line that holds a JSON object.
+
+    Lines that do not start with ``{`` and lines that are not valid JSON are skipped.
+    """
     msgs = []
     for line in stdout.splitlines():
         line = line.strip()

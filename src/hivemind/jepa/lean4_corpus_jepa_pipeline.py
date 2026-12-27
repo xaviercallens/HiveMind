@@ -18,7 +18,7 @@ world-model critic) on the existing Lean 4 corpora stored on the second disk
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 import hashlib
 import itertools
 import json
@@ -116,8 +116,7 @@ def _clean_flt_solution_block(raw_text: str, stem_name: str) -> str | None:
         return None
     decl = text[idx:].strip()
     canonical_name = stem_name[2:] if stem_name.startswith("S_") else stem_name
-    decl = decl.replace("theorem solution", f"theorem {canonical_name}", 1)
-    return decl
+    return decl.replace("theorem solution", f"theorem {canonical_name}", 1)
 
 
 def extract_flt_paired_records_from_disk2(
@@ -297,7 +296,7 @@ def assign_deterministic_split(
     seed: int = 20261129,
 ) -> str:
     """ Deterministically assign a record to `train`, `eval`, or `holdout` via SHA-256."""
-    h = hashlib.sha256(f"lean4-jepa-split:{seed}:{item_key}".encode("utf-8")).digest()
+    h = hashlib.sha256(f"lean4-jepa-split:{seed}:{item_key}".encode()).digest()
     u = int.from_bytes(h[:8], "big") / float(2**64)
     if u < holdout_fraction:
         return "holdout"

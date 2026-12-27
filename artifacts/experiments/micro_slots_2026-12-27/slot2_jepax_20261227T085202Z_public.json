@@ -1,0 +1,420 @@
+{
+ "abort_reason": null,
+ "command": "<DATA>/offload_from_boot/autoevolve-venv/bin/python3.11 <DATA>/agora_control/micro_slots_20261227/slot2_jepax/probe.py",
+ "design": {
+  "adapter": "<DATA>/hivemind_lean4_jepa/run11_longer_steps/run10_treatment_mean_last_hybrid/jepa_leanlm_run8f_15b_uniformity_dual_p0.pt",
+  "adapter_sha256": "b73a18b140049d3352250dab5b723aa8ebadda568bdde74013422536c5e6454c",
+  "backbone": "Qwen/Qwen2.5-Coder-1.5B-Instruct fp16 (local snapshot QWEN25_CODER_15B_LOCAL_DIR)",
+  "enc_bs": 4,
+  "eval_set": {
+   "corpus_n": 110631,
+   "d0_dual_prose_sha256": "0d2e1112c6fc7ab8aa53a07f2e4ba58753b1831eea46ecb363c0ca412f2f6b7e",
+   "eval_lean4_128_sha256": "5320efbcea5d99e4f7746f8bce670f87a291247f6694e945cbd8a6024540aa89",
+   "n_d0": 256,
+   "n_test": 192,
+   "n_val": 64,
+   "patched_pool_modules": [
+    "run_jepa_leanlm_run8_overnight_limits_t4",
+    "run_jepa_leanlm_run7_t4",
+    "run_jepa_leanlm_overnight_run6_t4",
+    "run_jepa_leanlm_scaleup_run5_t4"
+   ],
+   "pr_head": "122a8e47eef916ba738446897eebf95a7ba0418e",
+   "pred_fit_sha256": "3ce66c16e2a2dc45662713e028b04f703b263038dd4fc4ded88762955eba636a",
+   "schema": "agora.micro_slot2_pinned_eval/1.0",
+   "test_family_counts": {
+    "lemma_subst": 61,
+    "swap_nearest": 98,
+    "tactic_reverse": 33
+   },
+   "test_traps_sha256": "21e69d14eb1db0c4e90e4ef01e8313e04b7b54cb72265cb2fbb4ba287269c7e0",
+   "val_traps_sha256": "9dfeb498bb78469b0c16abcde5755eb67beafa52eebf5f2ad227bb4aaf9c48d7"
+  },
+  "passes": [
+   "adapter (active)",
+   "base (inactive, control)"
+  ],
+  "patched_pool_modules": [
+   "run_jepa_leanlm_run8_overnight_limits_t4",
+   "run_jepa_leanlm_run7_t4",
+   "run_jepa_leanlm_overnight_run6_t4",
+   "run_jepa_leanlm_scaleup_run5_t4"
+  ],
+  "pool_mode": "mean_last_hybrid",
+  "reference_run5": {
+   "adapter": {
+    "auroc_by_type": {
+     "lemma_subst": 0.6657,
+     "swap_nearest": 0.8,
+     "tactic_reverse": 0.5712
+    },
+    "max_p0_annihilation_norm": 7.3e-07,
+    "rankme": 110.253,
+    "test_auroc": 0.7153
+   },
+   "base": {
+    "auroc_by_type": {
+     "lemma_subst": 0.5079,
+     "swap_nearest": 0.5683,
+     "tactic_reverse": 0.4839
+    },
+    "rankme": 84.51,
+    "test_auroc": 0.5342
+   },
+   "receipt": "artifacts/experiments/E_JEPAX_RUN5_ORDER_SENSITIVE_2000_STEPS_2026-12-19.json"
+  },
+  "view_seq_len": 256
+ },
+ "device": {
+  "cuda_active": true,
+  "device_really_used": "cuda (Tesla T4)",
+  "evidence": {
+   "nvidia_smi_max_util_pct": 98,
+   "nvidia_smi_peak_above_baseline_mib": 3606,
+   "nvidia_smi_samples_util_ge_10pct": 118,
+   "torch": {
+    "cuda_device_name": "Tesla T4",
+    "dtype": "torch.float16",
+    "max_memory_allocated_mib": 3180.3,
+    "max_memory_reserved_mib": 3452.0,
+    "modules_loaded": 18,
+    "param_device": "cuda:0"
+   }
+  }
+ },
+ "dry_run": false,
+ "end_utc": "2026-12-27T08:56:17+00:00",
+ "exit_code": 0,
+ "floor_ok": true,
+ "gpu_baseline": {
+  "free_mib": 14909,
+  "name": "Tesla T4",
+  "total_mib": 15360,
+  "used_mib": 3,
+  "util_pct": 0
+ },
+ "gpu_sampling": {
+  "baseline_used_mib": 3,
+  "compute_apps_seen": [
+   {
+    "max_used_mib": 3606,
+    "name": "<DATA>/offload_from_boot/autoevolve-venv/bin/python3.11",
+    "pid": 577317
+   }
+  ],
+  "errors": 0,
+  "floor_violation": null,
+  "max_util_pct": 98,
+  "mean_util_pct": 57.1,
+  "min_free_mib": 11303,
+  "n_samples": 172,
+  "peak_used_above_baseline_mib": 3606,
+  "peak_used_mib": 3609,
+  "period_s": 1.0,
+  "samples_util_ge_10pct": 118
+ },
+ "hard_stop_s": 900,
+ "host": "socreateai-agora-hermes-node1",
+ "internal_budget_s": 840,
+ "leases": {
+  "dry_run": false,
+  "hm_lock_acquired_utc": "2026-12-27T08:53:14+00:00",
+  "hm_lock_released_utc": "2026-12-27T08:56:17+00:00",
+  "holder": "micro-slot-2",
+  "shared_acquired_utc": "2026-12-27T08:53:14+00:00",
+  "shared_cmd": "-I <DATA>/gpu_lease/gpu_lease.py acquire --holder micro-slot-2 --purpose 'HiveMind #1298 micro-slot 2 (jepax) PR #1300' --ttl 1200 --pid 577317",
+  "shared_release_rc": 0,
+  "shared_released_utc": "2026-12-27T08:56:17+00:00"
+ },
+ "metrics": {
+  "p0_leakage_raw": {
+   "calibration_tokens": [
+    35044
+   ],
+   "interpretable": true,
+   "k_protected": {
+    "layers.22.gate_proj": 895,
+    "layers.22.o_proj": 702,
+    "layers.22.up_proj": 895,
+    "layers.23.gate_proj": 907,
+    "layers.23.o_proj": 631,
+    "layers.23.up_proj": 907,
+    "layers.24.gate_proj": 923,
+    "layers.24.o_proj": 634,
+    "layers.24.up_proj": 923,
+    "layers.25.gate_proj": 930,
+    "layers.25.o_proj": 570,
+    "layers.25.up_proj": 930,
+    "layers.26.gate_proj": 902,
+    "layers.26.o_proj": 440,
+    "layers.26.up_proj": 902,
+    "layers.27.gate_proj": 821,
+    "layers.27.o_proj": 312,
+    "layers.27.up_proj": 821
+   },
+   "max_raw": 1.146202066593105e-06,
+   "max_relative_to_norm_BA": 1.3643584784670866e-07,
+   "per_module": {
+    "layers.22.gate_proj": 1.0068175697597326e-06,
+    "layers.22.o_proj": 4.2033227032334253e-07,
+    "layers.22.up_proj": 7.960793482197914e-07,
+    "layers.23.gate_proj": 9.279000323658693e-07,
+    "layers.23.o_proj": 4.002992568530317e-07,
+    "layers.23.up_proj": 7.615318509124336e-07,
+    "layers.24.gate_proj": 9.78807292995043e-07,
+    "layers.24.o_proj": 3.213872332707979e-07,
+    "layers.24.up_proj": 9.506080687060603e-07,
+    "layers.25.gate_proj": 1.0737716138464748e-06,
+    "layers.25.o_proj": 3.9566916143485287e-07,
+    "layers.25.up_proj": 9.664079243520973e-07,
+    "layers.26.gate_proj": 1.0984068694597227e-06,
+    "layers.26.o_proj": 3.145353275613161e-07,
+    "layers.26.up_proj": 1.146202066593105e-06,
+    "layers.27.gate_proj": 1.0552092817306402e-06,
+    "layers.27.o_proj": 2.1431804952953826e-07,
+    "layers.27.up_proj": 8.783115390542662e-07
+   },
+   "v0_matches_run5_per_module": {
+    "layers.22.gate_proj": true,
+    "layers.22.o_proj": true,
+    "layers.22.up_proj": true,
+    "layers.23.gate_proj": true,
+    "layers.23.o_proj": true,
+    "layers.23.up_proj": true,
+    "layers.24.gate_proj": true,
+    "layers.24.o_proj": true,
+    "layers.24.up_proj": true,
+    "layers.25.gate_proj": true,
+    "layers.25.o_proj": true,
+    "layers.25.up_proj": true,
+    "layers.26.gate_proj": true,
+    "layers.26.o_proj": true,
+    "layers.26.up_proj": true,
+    "layers.27.gate_proj": true,
+    "layers.27.o_proj": true,
+    "layers.27.up_proj": true
+   }
+  },
+  "passes": {
+   "adapter": {
+    "auroc_by_type_hanley_mcneil95": {
+     "lemma_subst": [
+      0.5695,
+      0.7613
+     ],
+     "swap_nearest": [
+      0.7377,
+      0.8619
+     ],
+     "tactic_reverse": [
+      0.4306,
+      0.708
+     ]
+    },
+    "label": "adapter",
+    "m42_dead_dims_pct": 6.25,
+    "rankme_evaluator_formula": 110.253,
+    "rankme_evaluator_normalized": 0.8613,
+    "rankme_m42_formula": 82.061,
+    "reversal_embedding_distance": {
+     "lemma_subst": {
+      "mean_1_minus_cos": 0.218856,
+      "median": 0.149872,
+      "min": 0.001346,
+      "n": 61
+     },
+     "swap_nearest": {
+      "mean_1_minus_cos": 0.738202,
+      "median": 0.773509,
+      "min": 0.133651,
+      "n": 98
+     },
+     "tactic_reverse": {
+      "mean_1_minus_cos": 0.218639,
+      "median": 0.189413,
+      "min": 0.067468,
+      "n": 33
+     }
+    },
+    "traps": {
+     "auroc_by_type": {
+      "lemma_subst": 0.6654,
+      "swap_nearest": 0.7998,
+      "tactic_reverse": 0.5693
+     },
+     "energy_ratio": 1.1409,
+     "test_acc": 0.651,
+     "test_auroc": 0.7153,
+     "val_tuned_threshold": 1.37192,
+     "view_seq_len": 256
+    }
+   },
+   "base": {
+    "auroc_by_type_hanley_mcneil95": {
+     "lemma_subst": [
+      0.405,
+      0.6108
+     ],
+     "swap_nearest": [
+      0.4882,
+      0.6484
+     ],
+     "tactic_reverse": [
+      0.3436,
+      0.6242
+     ]
+    },
+    "label": "base",
+    "m42_dead_dims_pct": 45.117,
+    "rankme_evaluator_formula": 84.51,
+    "rankme_evaluator_normalized": 0.6602,
+    "rankme_m42_formula": 63.362,
+    "reversal_embedding_distance": {
+     "lemma_subst": {
+      "mean_1_minus_cos": 0.061484,
+      "median": 0.032205,
+      "min": 0.001187,
+      "n": 61
+     },
+     "swap_nearest": {
+      "mean_1_minus_cos": 0.381794,
+      "median": 0.351993,
+      "min": 0.067589,
+      "n": 98
+     },
+     "tactic_reverse": {
+      "mean_1_minus_cos": 0.177087,
+      "median": 0.174157,
+      "min": 0.056251,
+      "n": 33
+     }
+    },
+    "traps": {
+     "auroc_by_type": {
+      "lemma_subst": 0.5079,
+      "swap_nearest": 0.5683,
+      "tactic_reverse": 0.4839
+     },
+     "energy_ratio": 1.0585,
+     "test_acc": 0.526,
+     "test_auroc": 0.5342,
+     "val_tuned_threshold": 0.98938,
+     "view_seq_len": 256
+    }
+   }
+  }
+ },
+ "min_free_vram_mib": 11303,
+ "models_loaded_by_probe": [],
+ "need_free_mib_at_start": 4500,
+ "notes": [
+  "Only the Claude Code micro-probe of the slot; the ASH watcher's t4-exec --job jepa_x trains a 64-dim toy B/A (not a backbone) and is judged on its own.",
+  "Two RankMe formulas: evaluator (uncentred, p ~ s) and M4.2 (centred, p ~ s^2); they are not comparable with each other or with the synthetic M4.2 receipts.",
+  "The historical synthetic M4.2 NOT MET receipts are not touched or relabelled."
+ ],
+ "ollama_models_seen": [],
+ "peak_vram_above_baseline_mib": 3606,
+ "peak_vram_used_mib": 3609,
+ "pr": "xaviercallens/HiveMind#1300",
+ "pr_check": {
+  "checkout_clean": true,
+  "checkout_head": "122a8e47eef916ba738446897eebf95a7ba0418e",
+  "live_head": "122a8e47eef916ba738446897eebf95a7ba0418e",
+  "pinned_head": "122a8e47eef916ba738446897eebf95a7ba0418e",
+  "pr": 1300,
+  "pr_state": "OPEN",
+  "remote_checked": true
+ },
+ "pr_head_sha": "122a8e47eef916ba738446897eebf95a7ba0418e",
+ "pre_start": {
+  "gpu": {
+   "free_mib": 14909,
+   "name": "Tesla T4",
+   "total_mib": 15360,
+   "used_mib": 3,
+   "util_pct": 0
+  },
+  "gpu_apps": [],
+  "ollama_resident": [],
+  "shared_lease": {
+   "free": true
+  }
+ },
+ "prereg": {
+  "budget": {
+   "allowed_window_utc": "07:00-16:00 UTC",
+   "estimated_spot_cost_usd": 0.048,
+   "max_wall_minutes": 15,
+   "max_wall_seconds": 900
+  },
+  "config_sha256": "fbe100993a28b567fe14bb0c386e06d4f108ea55b758a36b338752cada28c858",
+  "config_sha256_ok": true,
+  "config_sha256_recomputed": "fbe100993a28b567fe14bb0c386e06d4f108ea55b758a36b338752cada28c858",
+  "file_sha256": "976196068410f0c11ea648f40b212078f9dec8b7e23a096a73126add4537c3a6",
+  "guardrails": {
+   "forbid_silent_cpu_fallback_ll42e": true,
+   "min_free_vram_mib": 4300,
+   "producer": "claude-t4-ash",
+   "protected_dir_forbidden": "<PROTECTED>",
+   "require_cuda_active": true,
+   "verifier": "agy-cpu-v2"
+  },
+  "hypothesis_id": "CHRISTMAS_JEPAX_P0_RATCHET_AND_REAL_M42_PROBE",
+  "kill_criteria": [
+   "Any silent CPU fallback (cuda_active=false or peak_vram_mib=0).",
+   "Free T4 VRAM drops below 4,300 MiB or P_0 leakage >= 1e-5.",
+   "Wall-clock exceeds 900 seconds."
+  ],
+  "path": "artifacts/experiments/PREREG_T4_MICRO_SLOT2_JEPAX_2026-12-26.json"
+ },
+ "public_copy": {
+  "change": "local paths replaced by <DATA>, <HOME>, <PROTECTED>; nothing else changed",
+  "original_file_sha256": "ddafc06e4f6cffc27877e6a95bac16572555a67393a97241a2f5d193bc36b0f4",
+  "original_receipt_sha256": "3aeb1e7f70c5f89116607fd83be4e901f4f7361917a65c68a4dba743eef681df"
+ },
+ "python": "3.11.16",
+ "receipt_sha256": "7dd36284d38ea5e9b4640b7b2b493aa9302931dbb7a4ca8904e85c34289b4fd9",
+ "schema": "agora.t4_micro_slot_probe_receipt/1.0",
+ "slot": 2,
+ "slot_name": "jepax",
+ "start_utc": "2026-12-27T08:52:02+00:00",
+ "status": "completed",
+ "thresholds": {
+  "max_wall_s": 900,
+  "min_free_vram_mib": 4300,
+  "p0_leakage_lt": 1e-05,
+  "rankme_gt (historical M4.2 gate, not registered for a real backbone)": 20.0,
+  "require_cuda_active": true
+ },
+ "tracking_issue": "xaviercallens/HiveMind#1298",
+ "verdicts": {
+  "cuda_active": true,
+  "diagnostic_interpretable": true,
+  "e17_v2_question": "not decidable here: n = 33 tactic_reverse traps, 95 % CI about +/- 0.14",
+  "kill_criteria_hit": [],
+  "min_free_vram_ge_4300": true,
+  "p0_leakage_lt_1e-5": true,
+  "probe_part": "REPORTED (no registered pass bar for a real M4.2)",
+  "rankme_gate_separates_adapter_from_base": false,
+  "rankme_gt_20_evaluator_formula_adapter": true,
+  "rankme_gt_20_m42_formula_adapter": true,
+  "rankme_gt_20_m42_formula_base": true,
+  "reproduces_run5_adapter": true,
+  "reproduces_run5_adapter_detail": {
+   "rankme": true,
+   "tactic_reverse": true,
+   "test_auroc": true
+  },
+  "reproduces_run5_base": true,
+  "reproduces_run5_base_detail": {
+   "rankme": true,
+   "tactic_reverse": true,
+   "test_auroc": true
+  },
+  "tactic_reverse_auroc_adapter": 0.5693,
+  "wall_le_900s": true
+ },
+ "vram_floor_mib": 4300,
+ "wall_s": 255.0,
+ "wall_within_900s": true
+}

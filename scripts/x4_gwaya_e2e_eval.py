@@ -55,7 +55,7 @@ from hivemind.jepa.autoresearch_verify import (  # noqa: E402
 )
 
 SCHEMA = "hivemind.x4_gwaya.e2e_eval/1"
-ARMS = ("R", "S", "S2", "T", "U")
+ARMS = ("R", "S", "S2", "S3", "T", "U")
 LADDER = ("1.5b", "3b", "7b")
 CTX, NUM_PREDICT, MAX_ROUNDS = 4096, 512, 3
 SPLIT_SEED, DEV_FRACTION = 20261222, 1 / 3
@@ -88,6 +88,19 @@ S2_RULES: Dict[str, Any] = {
     "S2_same_limits_as_S": True,             # PROPOSAL: S2 against R is judged by the four S_* rules above
     "S2_acc_delta_vs_S_lo_min": 0.0,         # PROPOSAL: S2 replaces S only if the lower bound of ACC(S2) - ACC(S) is above this
 }
+
+# Arm S3 only (amendment 2 of 2026-12-28): cross-tier differential verification + escalation.  Kept out of RULES/S2_RULES so prior hashes stay bit-exact.
+S3_RULES: Dict[str, Any] = {
+    "S3_same_limits_as_S": True,             # PROPOSAL: S3 against R is judged by the four S_* rules above
+    "S3_cross_tier_for_non_top": True,       # PROPOSAL: 1.5b checked by 3b, 3b checked by 7b, 7b checked by 7b
+    "S3_replaces_S2_fv_must_drop": True,     # PROPOSAL: S3 replaces S2 only if S3 passes and FV(S3) < FV(S2)
+}
+
+
+def judge_tier_for(tier: str) -> str:
+    """Next larger tier in LADDER for cross-tier differential verification (top tier verifies itself)."""
+    idx = LADDER.index(tier)
+    return LADDER[min(idx + 1, len(LADDER) - 1)]
 
 
 class EvalError(RuntimeError):
@@ -264,10 +277,14 @@ class Runner:
         self.client, self.router, self.promoted, self.vram_probe, self.enforce_vram, self.log = client, router, promoted, vram_probe, enforce_vram, log
         self.assistant = SetupAssistant(client, LADDER, CTX, MAX_ROUNDS, 7500, NUM_PREDICT, log=log)
         self._cache: Dict[Any, Any] = {}
+        self.min_free_vram_mib: Optional[int] = None
 
     def _guard(self) -> None:
         if self.enforce_vram:
-            vram_guard(self.vram_probe())
+            free = self.vram_probe()
+            vram_guard(free)
+            if free is not None and (self.min_free_vram_mib is None or free < self.min_free_vram_mib):
+                self.min_free_vram_mib = free
 
     def base_result(self, item: Item) -> Dict[str, Any]:
         """Arm R generation for one item (cached)."""
@@ -299,6 +316,14 @@ class Runner:
                            num_predict=NUM_PREDICT, temperature=gl.SAMPLE_T, top_p=gl.SAMPLE_TOP_P, keep_alive=gl.KEEP_ALIVE, seed_fn=gl._seed,
                            gate_timeout_s=gl.GATE_TIMEOUT_S, gate_mem_mb=gl.GATE_MEM_MB)
 
+    def _run_cross_tier_judge(self, item: Item, tier: str, code: str) -> Dict[str, Any]:
+        """Judge A using the next larger tier in LADDER (top tier verifies itself) to break single-tier self-agreement."""
+        j_tier = judge_tier_for(tier)
+        self._guard()
+        return run_judge_a(self.client.chat, gl.TIER_MODELS[j_tier], item.messages, item.user_text, item.visible_tests[0], item.setup, code, ctx=CTX,
+                           num_predict=NUM_PREDICT, temperature=gl.SAMPLE_T, top_p=gl.SAMPLE_TOP_P, keep_alive=gl.KEEP_ALIVE, seed_fn=gl._seed,
+                           gate_timeout_s=gl.GATE_TIMEOUT_S, gate_mem_mb=gl.GATE_MEM_MB)
+
     def escalate(self, item: Item, r: Dict[str, Any], a: Dict[str, Any]) -> Dict[str, Any]:
         """Arm S2 (cached): after a refusal by judge A, solve again with the larger models only, and judge each accepted answer.
 
@@ -327,6 +352,41 @@ class Runner:
                 out.update(accepted=True, tier=res.tier, hidden=hidden_ok(res.code, item))
                 break
             above = LADDER[LADDER.index(res.tier) + 1:]
+        out["wall_seconds"] = time.monotonic() - t0
+        self._cache[ck] = out
+        return out
+
+    def escalate_cross_tier(self, item: Item, r: Dict[str, Any]) -> Dict[str, Any]:
+        """Arm S3 (cached): verify each non-top tier with the next larger tier in LADDER; escalate on disagreement."""
+        ck = ("S3", item.key)
+        if ck in self._cache:
+            return self._cache[ck]
+        out: Dict[str, Any] = {"accepted": False, "tier": r["tier"], "hidden": False, "extra_seconds": 0.0, "wall_seconds": 0.0, "steps": []}
+        if r["verdict"] != gl.VERIFIED:
+            self._cache[ck] = out
+            return out
+        cur_tier, cur_code, cur_hidden = r["tier"], r["code"], bool(r["hidden"])
+        t0 = time.monotonic()
+        while True:
+            j_tier = judge_tier_for(cur_tier)
+            j = self._run_cross_tier_judge(item, cur_tier, cur_code)
+            out["extra_seconds"] += j["extra_seconds"]
+            step = {"tier": cur_tier, "judge_tier": j_tier, "verdict": gl.VERIFIED, "a_status": j["a_status"], "a_reason": j["a_reason"]}
+            out["steps"].append(step)
+            if j["a_status"] == layer.VERIFIED:
+                out.update(accepted=True, tier=cur_tier, hidden=cur_hidden)
+                break
+            above = LADDER[LADDER.index(cur_tier) + 1:]
+            if not above:
+                break
+            self._guard()
+            self.assistant.current_setup = item.setup
+            res = self.assistant.solve(item.user_text, item.visible_tests[:1], above)
+            out["extra_seconds"] += res.model_seconds
+            if res.verdict != gl.VERIFIED:
+                out["steps"].append({"tier": res.tier, "judge_tier": None, "verdict": res.verdict})
+                break
+            cur_tier, cur_code, cur_hidden = res.tier, res.code, hidden_ok(res.code, item)
         out["wall_seconds"] = time.monotonic() - t0
         self._cache[ck] = out
         return out
@@ -372,6 +432,13 @@ class Runner:
                               "verdict": gl.VERIFIED if e["accepted"] else rows["S"]["verdict"], "tier": e["tier"],
                               "model_seconds": round(rows["S"]["model_seconds"] + e["extra_seconds"], 3), "seconds": round(rows["S"]["seconds"] + e["wall_seconds"], 3),
                               "steps": e["steps"]}
+        if "S3" in arms:
+            e3 = self.escalate_cross_tier(item, r)
+            s3_verdict = gl.VERIFIED if e3["accepted"] else (gl.AUDITED if r["verdict"] == gl.VERIFIED else r["verdict"])
+            rows["S3"] = {"accepted": e3["accepted"], "correct": bool(e3["accepted"] and e3["hidden"]), "false_verified": bool(e3["accepted"] and not e3["hidden"]),
+                          "verdict": s3_verdict, "tier": e3["tier"],
+                          "model_seconds": round(r["model_seconds"] + e3["extra_seconds"], 3), "seconds": round(r["seconds"] + e3["wall_seconds"], 3),
+                          "steps": e3["steps"]}
         if "T" in arms or "U" in arms:
             route = self.router.decide(item.user_text) if self.router else {"adapter_id": OOD_FALLBACK_ADAPTER_ID, "confidence": 0.0, "margin": 0.0, "specialist": False}
             rows["T"] = dict(rows["S"], route=route)  # no promoted adapter in T: same generation as S by construction
@@ -475,13 +542,20 @@ def judge_verdict(arm: str, per_arm: Dict[str, Dict[str, Any]], code_rows: Dict[
 def decide(per_arm: Dict[str, Dict[str, Any]], code_rows: Dict[str, List[Dict[str, Any]]], routing: Dict[str, Any], rules: Dict[str, Any] = RULES) -> Dict[str, Any]:
     """Per-component verdicts on the code split.  Only meaningful for the test split of a real run; on dev it is a preview."""
     out: Dict[str, Any] = {}
-    for arm in ("S", "S2"):
+    for arm in ("S", "S2", "S3"):
         if per_arm.get(arm) and "R" in per_arm:
             out[arm] = judge_verdict(arm, per_arm, code_rows, rules)
     if "S2" in out and "S" in per_arm:
         gain = paired_acc_delta(code_rows["S2"], code_rows["S"])
         out["S2"].update(acc_delta_vs_S=gain, fv_delta_vs_S=paired_fv_delta(code_rows["S2"], code_rows["S"]),
                          replaces_S=out["S2"]["verdict"] == "PASS" and gain["ci95"][0] > S2_RULES["S2_acc_delta_vs_S_lo_min"])
+    if "S3" in out and "S2" in per_arm:
+        s3_fv, s2_fv = per_arm["S3"]["false_verified_rate"], per_arm["S2"]["false_verified_rate"]
+        out["S3"].update(
+            acc_delta_vs_S2=paired_acc_delta(code_rows["S3"], code_rows["S2"]),
+            fv_delta_vs_S2=paired_fv_delta(code_rows["S3"], code_rows["S2"]),
+            replaces_S2=(out["S3"]["verdict"] == "PASS" and s3_fv is not None and s2_fv is not None and s3_fv < s2_fv),
+        )
     t = per_arm.get("T")
     if t:
         reasons = []
@@ -516,7 +590,8 @@ def decide(per_arm: Dict[str, Dict[str, Any]], code_rows: Dict[str, List[Dict[st
 # ============================================================ driver
 def config_dict(arms: Sequence[str], promoted: Dict[str, Dict[str, Any]], router_sha: str) -> Dict[str, Any]:
     s2 = {"s2_rules": S2_RULES} if "S2" in arms else {}
-    return {**s2, "arms": list(arms), "ladder": list(LADDER), "ctx": CTX, "num_predict": NUM_PREDICT, "max_rounds": MAX_ROUNDS, "extra_draws": EXTRA_DRAWS, "extra_idx": EXTRA_IDX,
+    s3 = {"s3_rules": S3_RULES} if "S3" in arms else {}
+    return {**s2, **s3, "arms": list(arms), "ladder": list(LADDER), "ctx": CTX, "num_predict": NUM_PREDICT, "max_rounds": MAX_ROUNDS, "extra_draws": EXTRA_DRAWS, "extra_idx": EXTRA_IDX,
             "layer_sha256": LAYER_SHA256, "split_seed": SPLIT_SEED, "dev_fraction": DEV_FRACTION, "boot_seed": BOOT_SEED, "boot_resamples": BOOT_RESAMPLES, "rules": RULES,
             "router_policy_sha256": router_sha, "promoted_adapters": {k: {"tier": v["tier"], "ollama_tag": v["ollama_tag"], "receipt_sha256": v.get("receipt_sha256", "")} for k, v in sorted(promoted.items())}}
 
@@ -694,6 +769,7 @@ def _run_real(a: argparse.Namespace, items: Sequence[Item], arms: Sequence[str],
             raise EvalError("HiveMind T4 lease is held by someone else")
         runner = Runner(client, router, promoted, probe_free_vram_mib, True, lambda m: print(m, flush=True))
         out = {"free_vram_before_mib": free, "result": body(runner)}
+        out["min_free_vram_mib"] = runner.min_free_vram_mib if runner.min_free_vram_mib is not None else free
     finally:
         for model in own:  # only models this run may have loaded; a foreign model was refused above and is never touched
             try:

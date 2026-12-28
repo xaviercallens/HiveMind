@@ -318,3 +318,83 @@ def test_s2_replaces_s_only_with_a_pass_and_a_clear_gain():
     assert d(s2_good)["verdict"] == "PASS" and d(s2_good)["replaces_S"] is True
     assert d(s2_same)["replaces_S"] is False
     assert d(_rows(160, 134, 16))["verdict"] == "FAIL"  # more answers, but too many wrong ones
+
+
+# ------------------------------------------------------------ arm S3 & under-load VRAM telemetry (docs/E_X4_GWAYA_E2E_AMENDMENT_S3.md)
+def test_judge_tier_for_maps_non_top_to_next_larger_tier():
+    assert X.judge_tier_for("1.5b") == "3b"
+    assert X.judge_tier_for("3b") == "7b"
+    assert X.judge_tier_for("7b") == "7b"
+
+
+def test_runs_without_s3_keep_dec27_and_dec28_registered_config_hashes():
+    cfg_r_s_t_u = X.config_dict(["R", "S", "T", "U"], {}, X.Router().policy_sha256)
+    assert canonical_sha256(cfg_r_s_t_u) == "4eda588f27b7c14e877448c20af63dfeef727ebc40322d147ce38141718cc722"
+    cfg_r_s_s2 = X.config_dict(["R", "S", "S2"], {}, "")
+    assert canonical_sha256(cfg_r_s_s2) == "81397aec28203bb4d57abce78d729f1825cc8eec5aa167f44d58a35376e406f1"
+
+
+def test_runner_guard_tracks_lowest_probed_free_vram_under_load():
+    readings = iter([14900, 9861, 8459, 10200])
+    runner = X.Runner(client=None, router=None, promoted={}, vram_probe=lambda: next(readings), enforce_vram=True)
+    for _ in range(4):
+        runner._guard()
+    assert runner.min_free_vram_mib == 8459
+
+
+def test_s3_cross_tier_catches_small_tier_wrong_answer_and_escalates(monkeypatch):
+    runner = X.Runner(client=None, router=None, promoted={})
+    calls = []
+
+    def solve(prompt, tests, ladder):
+        calls.append(("solve", tuple(ladder)))
+        return _Res("3b") if ladder == ("3b", "7b") else _Res("7b")
+
+    def cross_judge(item, tier, code):
+        j_tier = X.judge_tier_for(tier)
+        calls.append(("cross_judge", tier, j_tier, code))
+        # 3b refutes wrong 1.5b answer; 7b refutes wrong 3b answer; 7b confirms correct 7b answer
+        return {"a_status": "VERIFIED" if tier == "7b" else "AUDITED", "a_reason": "scripted", "extra_seconds": 1.5}
+
+    monkeypatch.setattr(runner.assistant, "solve", solve)
+    monkeypatch.setattr(runner, "_run_cross_tier_judge", cross_judge)
+    monkeypatch.setattr(X, "hidden_ok", lambda code, item: code == "code-7b")
+
+    e3 = runner.escalate_cross_tier(X.fake_items(1, 0)[0], _r("1.5b", "VERIFIED", hidden=False))
+    assert calls == [
+        ("cross_judge", "1.5b", "3b", "code-1.5b"),
+        ("solve", ("3b", "7b")),
+        ("cross_judge", "3b", "7b", "code-3b"),
+        ("solve", ("7b",)),
+        ("cross_judge", "7b", "7b", "code-7b"),
+    ]
+    assert (e3["accepted"], e3["tier"], e3["hidden"]) == (True, "7b", True)
+    assert [(s["tier"], s["judge_tier"], s["a_status"]) for s in e3["steps"]] == [
+        ("1.5b", "3b", "AUDITED"),
+        ("3b", "7b", "AUDITED"),
+        ("7b", "7b", "VERIFIED"),
+    ]
+
+
+def test_s3_abstains_immediately_when_r_failed_and_full_fake_run_succeeds(tmp_path):
+    runner = X.Runner(client=None, router=None, promoted={})
+    e3 = runner.escalate_cross_tier(X.fake_items(1, 0)[0], _r("7b", "FAILED", hidden=False))
+    assert e3["accepted"] is False and e3["steps"] == [] and e3["extra_seconds"] == 0.0
+
+    assert _fake_run(tmp_path, "dev", "dev_s3.json", ["--arms", "R,S2,S3", "--fake-items", "12"]) == 0
+    rec = json.loads((tmp_path / "dev_s3.json").read_text())
+    assert rec["config"]["s3_rules"] == X.S3_RULES
+    assert "S3" in rec["result"]["decision"] and "replaces_S2" in rec["result"]["decision"]["S3"]
+
+
+def test_s3_replaces_s2_only_when_passing_with_lower_false_verified_rate():
+    r = _rows(160, 140, 14)       # 126 ok, 14 wrong (10.0%)
+    s2 = _rows(160, 134, 11)      # 123 ok, 11 wrong (8.2%)
+    s3_good = _rows(160, 130, 6)  # 124 ok, 6 wrong (4.6% <= 7.5% & < S2)
+    s3_worse = _rows(160, 130, 12)
+    sm = X.summarise
+
+    d_good = X.decide({"R": sm(r), "S2": sm(s2), "S3": sm(s3_good)}, {"R": r, "S2": s2, "S3": s3_good}, {})["S3"]
+    assert d_good["verdict"] == "PASS" and d_good["replaces_S2"] is True
+    d_bad = X.decide({"R": sm(r), "S2": sm(s2), "S3": sm(s3_worse)}, {"R": r, "S2": s2, "S3": s3_worse}, {})["S3"]
+    assert d_bad["verdict"] == "FAIL" and d_bad["replaces_S2"] is False

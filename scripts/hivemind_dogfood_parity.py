@@ -447,8 +447,9 @@ class Stack:
             self.stop(name)
 
     def _spawn(self, name: str, argv: Sequence[str], env: Mapping[str, str]) -> None:
-        clean = {k: v for k, v in os.environ.items() if k in ("PATH", "HOME", "LANG", "LC_ALL")}
-        clean.update({"PYTHONPATH": str(self.code_root / "src"), "PYTHONUNBUFFERED": "1", **env})
+        keep = ("PATH", "HOME", "LANG", "LC_ALL", "SYSTEMROOT", "WINDIR", "TEMP", "TMP", "USERPROFILE", "PATHEXT", "COMSPEC")
+        clean = {k: v for k, v in os.environ.items() if k in keep or k.upper() in keep}
+        clean.update({"PYTHONPATH": str(self.code_root / "src"), "PYTHONUNBUFFERED": "1", "PYTHONUTF8": "1", **env})
         with (self.dir / f"{name}.log").open("ab") as log:
             self.procs[name] = subprocess.Popen([sys.executable, *argv], stdout=log, stderr=subprocess.STDOUT, env=clean, cwd=self.dir)
 
@@ -489,12 +490,16 @@ class Stack:
                 raise RuntimeError(f"the producer agent never registered: {self.log('agent')[-800:]}")
             time.sleep(0.1)
 
-    def stop(self, name: str, sig: int = signal.SIGTERM) -> None:
+    def stop(self, name: str, sig: int | None = None) -> None:
         """Stop one of OUR child processes (never anything else)."""
         proc = self.procs.get(name)
         if proc is None or proc.poll() is not None:
             return
-        proc.send_signal(sig)
+        force_sig = getattr(signal, "SIGKILL", None)
+        if os.name == "nt" or (force_sig is not None and sig == force_sig):
+            proc.kill()
+        else:
+            proc.send_signal(signal.SIGTERM if sig is None else sig)
         try:
             proc.wait(timeout=8)
         except subprocess.TimeoutExpired:
@@ -713,7 +718,7 @@ def scenario_kills(code_root: Path) -> dict[str, Any]:
             thread, box = in_thread(lambda: stack.chat(_body()))
             stub.wait_for_posts(seen + 1)
             time.sleep(1.0)
-            stack.stop("shield", signal.SIGKILL)
+            stack.stop("shield", getattr(signal, "SIGKILL", signal.SIGTERM))
             thread.join(30)
             out["killed_mid_blocking"] = {**outcome(box[0]), **charged(stack, before), "model_server_noticed": stub.posts()[-1].client_gone_after_s is not None}
 
@@ -734,7 +739,7 @@ def scenario_kills(code_root: Path) -> dict[str, Any]:
             thread, box = in_thread(lambda: stack.chat(_body(stream=True)))
             stub.wait_for_posts(seen + 1)
             time.sleep(1.5)
-            stack.stop("shield", signal.SIGKILL)
+            stack.stop("shield", getattr(signal, "SIGKILL", signal.SIGTERM))
             thread.join(30)
             after = stack.ledger()
             out["killed_mid_stream"] = {**outcome(box[0]), **charged(stack, before), "billed": after["usage"][-1]}

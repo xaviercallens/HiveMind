@@ -1,0 +1,269 @@
+{
+  "companion_doc": "docs/E_JEPAX_SADL_INTACT_DEC29_PREREGISTRATION.md",
+  "config_sha256": "cc2f633a6e83bbf4e970881b356905f88fdbe6211bf1eed1880293d2758eac34",
+  "excluded_unverified_sources": [
+    {
+      "id": "INTACT-Zero",
+      "reason": "Video demonstrations only as of 2026-12-27; no paper, no training code, no weights, no failure statistics, no OOD protocol.",
+      "repo": "https://github.com/RoboParty/INTACT-Zero",
+      "status": "UNVERIFIED_DEMO"
+    }
+  ],
+  "experiment_id": "E_JEPAX_SADL_INTACT_DEC29",
+  "gcp_t4_guardrails": {
+    "autostop_mechanism": "systemd idle-stop guard (vm_autostop_guard.sh) verified via gcloud compute instances metadata before run",
+    "autostop_receipt_fields_required": [
+      "vm_autostop.autostop_armed",
+      "vm_autostop.timer_unit",
+      "vm_autostop.idle_timeout_minutes"
+    ],
+    "estimated_max_cost_usd": 1.146,
+    "hard_stop_total_gpu_hours": 6.0,
+    "hourly_spot_rate_usd": 0.191,
+    "max_slots": 6,
+    "min_free_vram_mib": 4300,
+    "monthly_budget_usd": 150.0,
+    "per_run_hard_cap_seconds": 1800,
+    "planned_hours_per_slice_max": 2.0,
+    "producer": "claude-code-hermes",
+    "producer_verifier_receipt_fields_checked_by_v2": [
+      "producer_harness",
+      "verifier_v2_harness",
+      "cuda_active",
+      "peak_cuda_allocated_mib",
+      "min_free_vram_mib",
+      "vm_autostop.autostop_armed",
+      "receipt_sha256"
+    ],
+    "project_id": "gen-lang-client-0625573011",
+    "protected_dir_forbidden": "/opt/hivemind/t4",
+    "provisioning_model": "SPOT",
+    "require_autostop_armed": true,
+    "require_cuda_active": true,
+    "require_producer_ne_verifier": true,
+    "static_ip_attached": false,
+    "stop_and_report_partial_results_on_cap": true,
+    "verifier": "agy-hivemind",
+    "vm_name": "socreateai-agora-hermes-node1",
+    "work_dir": "/var/tmp/hivemind_jepax_dec29",
+    "zone": "us-east4-b"
+  },
+  "hardware_used_so_far": {
+    "cpu_only_registration": true,
+    "rtx_gpu_used_mib": 0,
+    "t4_gpu_used_mib": 0
+  },
+  "lab_journal_entry": "LL.md#LL-2026-12e",
+  "phase_order": [
+    {
+      "phase": 1,
+      "priority": "CURRENT_ACTIVE_FIRST",
+      "scope": "Finish real-condition GPU T4 validation of JEPA-X2 + GWAYA (including E-X4-GWAYA-E2E Arm S2) + operational loops before starting X3/X4 runs."
+    },
+    {
+      "phase": 2,
+      "priority": "SCHEDULED_DEC29_PROTOTYPING_AND_VERIFICATION",
+      "scope": "Step-by-step preregistered JEPA-X3 / JEPA-X4 verification under <= 6.0 h hard cap: Track 1 (Reachy INTACT+SADL), Track 2 (SADL domain addon), Track 2b (E17-v2 / X3R-2 interaction-graph + JEPA-DNA isolated ablations; raw-text X3R-1 NOT_MET on 2026-12-27)."
+    },
+    {
+      "phase": 3,
+      "priority": "DEFERRED_SCALE_2027",
+      "scope": "10 -> 1000 GPU factorial benchmark VICReg (JEPA-DNA) x LeJEPA/SIGReg x SADL + 360-JEPA symmetry transport + Oncology/JEPA-BioLM bridge (JEPAXatacaleplan.md Section 12)."
+    }
+  ],
+  "recorded_at_utc": "2026-12-27T18:28:00+00:00",
+  "scale_plan_doc": "JEPAXatacaleplan.md#section-12",
+  "scheduled_gpu_window_utc": {
+    "agora_t4_label_set_now": false,
+    "end_utc": "2026-12-29T16:00:00+00:00",
+    "owner_go_required": true,
+    "requires_jepa_x2_gwaya_t4_validation_first": true,
+    "start_utc": "2026-12-29T07:00:00+00:00",
+    "target_date": "2026-12-29"
+  },
+  "schema": "hivemind.preregistration.v1",
+  "seeds": [
+    3072,
+    3073,
+    3074
+  ],
+  "specialist_registry_invariant": 11,
+  "status": "registered_not_run",
+  "tracks": [
+    {
+      "arms": [
+        "A_baseline_pre_norm_sigreg_mpc_cbf_remeasured_same_session",
+        "B_large_batch_sadl_b64_gradcache",
+        "B_small_batch_b16_b32_negative_confirmation_of_v1",
+        "B_neg_post_norm_sigreg_no_sadl",
+        "C_intact_isomorphic_guarded_a_cbf_dop853_h8",
+        "C_neg_intact_direct_no_cbf_shield"
+      ],
+      "evaluation_dataset": {
+        "benchmark_id": "reachy_mini_wide_azimuth_active_perception_v1",
+        "episodes_per_seed": 36,
+        "horizon_steps": 8,
+        "resampling_unit": "episode",
+        "same_session_arm_a_baseline_required": true,
+        "seeds": [
+          3072,
+          3073,
+          3074
+        ],
+        "total_episodes": 108
+      },
+      "kill_criteria": [
+        "Arm B_large_batch (B>=64/GradCache): fails to beat Arm A on dead_dims_pct (<= 15.0%) or normalized_rankme (>= 0.80) under 4x LR stress, or drops RankMe(H) by > 5.0% vs same-session Arm A under nominal LR.",
+        "Arm C (INTACT + Guarded-A-CBF on DOP853 H=8): mean gaze error exceeds same-session Arm A by > +2.0 deg (explicitly decidable; CPU 5-step pilot measured 51.91 deg and would trigger KILL unless DOP853 H=8 resolves it).",
+        "Arm C median step latency fails to achieve <= 0.5x same-session Arm A MPC latency.",
+        "Arm C-Neg (unshielded) matches or exceeds Arm C safety rate (invalidates safety probe)."
+      ],
+      "promotion_thresholds_proposal": {
+        "arm_b_large_batch_min_batch_size": 64,
+        "arm_b_max_dead_dims_pct": 15.0,
+        "arm_b_max_nominal_rankme_drop_pct": 5.0,
+        "arm_b_stress_lr_multiplier": 4.0,
+        "arm_c_max_gaze_error_delta_vs_same_session_arm_a_deg": 2.0,
+        "arm_c_min_latency_speedup_vs_same_session_arm_a_x": 2.0,
+        "arm_c_shield_safety_invariant_by_construction": "36/36 per seed (108/108 total); structural invariant, NOT an empirical discriminator",
+        "statistical_rule": "item-level paired bootstrap CI (10,000 resamples over 108 episodes) + per-seed won/lost/tied table; 3-seed sign test is never called statistically significant alone"
+      },
+      "protocol_invariants": [
+        "Arm C non-clamping CBF safety 36/36 per seed holds by construction (zero action always in Guarded-A candidate set) and is checked as a structural invariant, not a PASS/KILL discriminator.",
+        "Arm A baseline MUST be re-measured in the same session on the exact 36 wide-azimuth episodes (H=8) rather than quoted from an earlier single-seed receipt.",
+        "Arm B_small_batch_b16_b32 is explicitly registered as a confirmation of the PR #1302 V1 small-batch negative."
+      ],
+      "target_module": "src/hivemind/jepa/reachy_mini_jepa.py",
+      "track_id": "E_REACHY_INTACT_SADL_V2"
+    },
+    {
+      "arms": [
+        "D0_e17_good_views_sigreg_layernorm",
+        "D1_e17_good_views_sigreg_plus_sadl_lambda_0p01",
+        "D_base_untrained_same_session_control"
+      ],
+      "depends_on": "Phase 1 JEPA-X2 + GWAYA real T4 validation",
+      "evaluation_dataset": {
+        "domain_splits": {
+          "biolm": {
+            "min_items": 128,
+            "split_id": "biolm_unspent_val_v4"
+          },
+          "lean4": {
+            "min_items": 192,
+            "split_id": "lean4_pooled_192_traps_v2"
+          },
+          "quantum": {
+            "min_items": 128,
+            "split_id": "quantum_unspent_val_v4"
+          },
+          "security": {
+            "min_items": 128,
+            "split_id": "security_unspent_val_v1"
+          }
+        },
+        "no_spent_heldout_or_loop1_anchors_reopened": true,
+        "resampling_unit": "evaluation_item_cluster",
+        "task_set_freeze_rule": "Runner MUST abort before GPU allocation if task_set_sha256 is not replaced with a frozen 64-hex digest of unspent splits.",
+        "task_set_sha256": "REQUIRED_FREEZE_BEFORE_T4_START"
+      },
+      "kill_criteria": [
+        "Item-level paired bootstrap 95% CI lower bound for (D1 - D0) is <= 0.0 AND effect size < +0.03 AUROC on quantum/security.",
+        "Non-regression violated: item-level paired 95% CI lower bound on lean4 or biolm drops below -2.0 pts (single unambiguous rule).",
+        "Geometry gate fails against same-session untrained base: dead_dims_pct > 15.0% (M4.2 centred formula) OR normalized_rankme < 0.80.",
+        "Any T4 free VRAM drop below 4,300 MiB floor."
+      ],
+      "non_regression_domains": [
+        "lean4",
+        "biolm"
+      ],
+      "promotion_thresholds_proposal": {
+        "geometry_gate_formula": "M4.2 centred dead_dims_pct <= 15.0% AND normalized_rankme >= 0.80 AND contrast RankMe(adapter) - RankMe(same_session_base) >= +10.0 (Slot-2 T4 calibrated: adapter 6.25% / 0.8613 vs base 45.12% / 0.6602)",
+        "item_level_bootstrap_ci_level": 0.95,
+        "item_level_bootstrap_resamples": 10000,
+        "max_allowed_non_regression_drop_pts": 2.0,
+        "min_modest_effect_auroc_gain": 0.03,
+        "require_same_session_untrained_base_arm": true,
+        "seed_reporting_rule": "Report 3-seed won/lost/tied table + exact sign test; never claim statistical significance from 3 seeds alone (PREREG_LOOP2.md s7)."
+      },
+      "target_domains": [
+        "quantum",
+        "security"
+      ],
+      "track_id": "E_JEPAX4_SADL_DOMAIN_ADDON"
+    },
+    {
+      "arms": [
+        "J0_x3r2_interaction_graph_baseline_with_b5_and_surface_arm_c",
+        "J1_4layer_transformer_predictor_latent_remask_2stage_freeze",
+        "J2_sgdm_0p9_vs_adamw_on_jepa_predictor_branch_only",
+        "J3_factorial_deterministic_vicreg_vs_prenorm_sigreg_x_sadl",
+        "J_base_untrained_same_session_control"
+      ],
+      "depends_on": "Phase 1 JEPA-X2 + GWAYA real T4 validation AND new X3R-2 interaction-graph input design (raw-text X3R-1 was NOT_MET on 2026-12-27: A'=0.0097 vs B5=0.130)",
+      "evaluation_dataset": {
+        "circuit_classes_min": 120,
+        "lean4_eval_signatures_n": 128,
+        "lean4_pooled_traps_n": 192,
+        "no_spent_heldout_or_loop1_anchors_reopened": true,
+        "resampling_unit": "circuit_class_or_trap_item",
+        "split_id": "x3r2_unspent_interaction_graph_split_v9_plus_lean4_192",
+        "tactic_reverse_policy": "Reported-but-undecided unless a frozen unspent pool of >= 250 pairs/class is registered before start (n=33/class yields +/-0.139 CI).",
+        "task_set_freeze_rule": "Runner MUST abort before GPU allocation if task_set_sha256 is not replaced with a frozen 64-hex digest of an unspent split (v8 test from X3R-1 is spent and forbidden).",
+        "task_set_sha256": "REQUIRED_FREEZE_BEFORE_T4_START"
+      },
+      "kill_criteria": [
+        "G2' (A' - best surface/graph baseline B5) item-level paired 95% bootstrap CI lower bound <= 0.0 OR effect < +0.03 R@1 on the unspent split.",
+        "Geometry gate fails against same-session untrained base: dead_dims_pct > 15.0% (M4.2 centred formula) OR normalized_rankme < 0.80 OR RankMe(adapter) - RankMe(base) < +10.0.",
+        "Any T4 free VRAM drop below 4,300 MiB floor under JEPA-DNA 1.92x-3.98x training overhead."
+      ],
+      "motivated_by_receipt": "artifacts/experiments/E_JEPAX3_GOODVIEWS_X3_2_2026-12-22.json (G2=-0.002) and artifacts/experiments/E_JEPAX3_X3R1_2026-12-27.json (NOT_MET: A'=0.0097 vs B5=0.130281, G3 RankMe=18.4 non-collapsed -> interaction-graph input required)",
+      "promotion_thresholds_proposal": {
+        "decouple_sgdm_from_dpo_optimizer": true,
+        "g2_prime_item_bootstrap_ci95_lower_gt": 0.0,
+        "keep_surface_arm_c_and_b5_on_same_split": true,
+        "max_dead_dims_pct": 15.0,
+        "min_modest_effect_r_at_1_gain": 0.03,
+        "min_normalized_rankme": 0.8,
+        "min_rankme_contrast_vs_same_session_base": 10.0,
+        "require_same_session_untrained_base_arm": true,
+        "seed_reporting_rule": "Report 3-seed won/lost/tied table + exact sign test; never claim statistical significance from 3 seeds alone (PREREG_LOOP2.md s7)."
+      },
+      "protocol_invariants": [
+        "Never compound two unverified changes without an isolated predecessor arm (LL-2026-12b rule 3).",
+        "Never reopen spent held-out splits (v8 from X3R-1 is permanently spent; new v9 split digest required)."
+      ],
+      "track_id": "E17_V2_JEPA_DNA_ABLATION"
+    }
+  ],
+  "upstream_references": [
+    {
+      "arxiv": "arXiv:2611.21596",
+      "id": "SADL",
+      "inclusion": "INCLUDED_TRACK1_TRACK2_AND_TRACK2B",
+      "license": "MIT",
+      "repo": "https://github.com/zju3dv/SADL"
+    },
+    {
+      "arxiv": "arXiv:2607.26056",
+      "id": "INTACT",
+      "inclusion": "INCLUDED_TRACK1",
+      "license": "MIT",
+      "repo": "https://github.com/zju3dv/INTACT-JEPA"
+    },
+    {
+      "arxiv": "arXiv:2602.17162v4",
+      "id": "JEPA-DNA",
+      "inclusion": "INCLUDED_TRACK2B_E17_V2_AND_SCALE_FACTORIAL",
+      "note": "Deterministic VICReg branch (L_var+L_cov, Table 3), 2-stage freeze + latent re-masking + 4L Transformer predictor (Table 12), SGDM vs AdamW (Table 13), Section 5 cites LeJEPA. Training VRAM overhead 1.92x-3.98x (Table 4), inference 1.00x.",
+      "repo": "https://github.com/NVIDIA-Digital-Bio/JEPA-DNA"
+    },
+    {
+      "arxiv": "arXiv:2612.22573",
+      "id": "360-JEPA",
+      "inclusion": "DEFERRED_TRACK3_SYMMETRY_TRANSPORT_GUIDANCE",
+      "license": "MIT (code)",
+      "note": "Distinct team (Yao Zhang et al.); confirms exact physical coordinate transport dominates masking."
+    }
+  ]
+}

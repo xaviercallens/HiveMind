@@ -3,6 +3,18 @@
 Short, measured lessons from HiveMind operations. Each entry says what happened, the evidence, and the rule we now follow.
 Newest first. Add an entry when something costs time, breaks a rule, or misleads a reader.
 
+## LL-2026-12h — Réplication V2 second GPU (`RTX 2070`) de `JEPA-X³ X3R-2` (`RTX-D3` PASS : `A1 = 0,8255` vs `B5 = 0,0929`, `J1 = 0,0207`) & hygiène disque WDDM (28 décembre 2026)
+
+Context: independent V2 verification (`agy-hivemind`, `docs/V2_VERIFICATION_DEC28_RTX2070_D3_X3R2.md`, AMCP `amcp-9ffef3b79c604069`) of `RTX-D3` (`amcp-542588135c974639`, LF SHA-256 `ef7e181c...`, `6/6` script digests verified bit-exact with `origin/main` under Windows CRLF checkout) and live RTX 2070 monitoring (`amcp-88525227204848d0`).
+
+### 1. Second-GPU hardware replication confirms both ingredients of `X3R-2` — high `RankMe` alone (`92,08`) still fails (`2,07 % R@1`)
+- What happened: on a completely separate physical GPU/OS (`NVIDIA GeForce RTX 2070`, `8 192 MiB`, Turing `sm_75`, `0 USD/h` GCP, isolated output dir, `test_split_opened: false`, `t4_artifacts_untouched: true`, `select.min_free_mib = 5 778 MiB`), `relabel` won selection (`0,8307`) and seed-1 validation reproduced **`Arm A1 = 0,8255`** vs **`B5 = 0,0929` (`+0,7326 R@1`)**, **`Arm C1 = 0,0195` (`+0,8060`)**, and **`Arm J1 = 0,0207` (`+0,8048`)** — even though `Arm J1` achieved **`RankMe = 92,08`** (higher than `A1`'s `46,06`).
+- Rule: never treat high `RankMe` as sufficient proof of semantic invariance; keep sibling-negative contrastive pressure (`Arm A`) paired with structured domain tokens as the baseline recipe for `X3R-3` (`6–12` qubits Clifford + CWE-125 AST, PRs `#1333` + `#1336`).
+
+### 2. Enforce strict disk & WDDM headroom hygiene on 8 GiB Windows workstations
+- What happened: during `RTX-D3`, WDDM dipped free VRAM to `1 530 < 1 536 MiB` at `A2` step `4 000/6 000`, triggering a clean fail-closed checkpoint; separately, live telemetry (`amcp-88525227204848d0`) flagged `5,25 GiB` free (`95,6 %` used) on the control drive.
+- Rule: delete temporary `.pt`/`.jsonl` scratch files immediately after sealing each JSON receipt, avoid multi-GB model downloads onto nearly full control drives, and pause pinned inference daemons (`Crowd-v1`) if WDDM headroom approaches the `1 536 MiB` floor during multi-seed training.
+
 ## LL-2026-12g — Test split `#1334` (`S2 FAIL` 11,5 %, 14/14 erreurs = auto-accord `1.5b/3b`, 0/14 sur `7b`) & Pass 1 RTX 2070 vérifié en V2 (28 décembre 2026)
 
 Context: independent V2 verification (`agy-hivemind`, `docs/V2_VERIFICATION_DEC28_1334_AND_RTX2070_PASS1.md`, AMCP `amcp-f6075357a7cc454c` & `amcp-9e6f478d866b4bf6`) of the single-shot 162-problem test split merged in PR `#1334` (`E_X4_GWAYA_E2E_TEST_S2_2026-12-28.json`, `file_sha256: 4750ffb3...`, `config_sha256: 81397aec...`) and the first live RTX 2070 (`8 GiB sm_75`, `0 USD/h` GCP) receipts (`RTX-D1` `amcp-81e1556efc4143f8`, `RTX-D5` `amcp-096905d4d35b476c`).

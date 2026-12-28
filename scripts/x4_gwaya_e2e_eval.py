@@ -61,6 +61,11 @@ CTX, NUM_PREDICT, MAX_ROUNDS = 4096, 512, 3
 SPLIT_SEED, DEV_FRACTION = 20261222, 1 / 3
 BOOT_SEED, BOOT_RESAMPLES = 20261223, 10_000
 T4_MIN_FREE_VRAM_MIB = 4300  # AGENTS.md floor
+RTX2070_MIN_FREE_VRAM_MIB = 1536  # 8 GiB RTX 2070 floor (<= 6,656 MiB usable)
+DEVICE_PROFILES: Dict[str, Dict[str, Any]] = {
+    "t4": {"mode": "t4-real", "min_free_mib": T4_MIN_FREE_VRAM_MIB, "preflight_extra_mib": 6000, "require_hm_t4_lease": True},
+    "rtx2070": {"mode": "rtx2070-real", "min_free_mib": RTX2070_MIN_FREE_VRAM_MIB, "preflight_extra_mib": 3500, "require_hm_t4_lease": False},
+}
 SHARED_LEASE_PATH = Path("/mnt/disks/disk-socrateai-local-1/gpu_lease/gpu_lease.py")
 LEASE_HOLDER, LEASE_TTL_S = "hivemind-x4-gwaya-e2e", 21600
 DEFAULT_TEST_LEDGER = REPO_ROOT / "artifacts" / "experiments" / "E_X4_GWAYA_E2E_TEST_SPLIT_CONSUMED.json"
@@ -215,9 +220,9 @@ def probe_free_vram_mib() -> Optional[int]:
         return None
 
 
-def vram_guard(free_mib: Optional[int], extra_needed_mib: int = 0) -> None:
-    if free_mib is None or free_mib < T4_MIN_FREE_VRAM_MIB + extra_needed_mib:
-        raise EvalError(f"VRAM floor: free={free_mib} MiB, need >= {T4_MIN_FREE_VRAM_MIB + extra_needed_mib} MiB (floor {T4_MIN_FREE_VRAM_MIB})")
+def vram_guard(free_mib: Optional[int], extra_needed_mib: int = 0, min_free_mib: int = T4_MIN_FREE_VRAM_MIB) -> None:
+    if free_mib is None or free_mib < min_free_mib + extra_needed_mib:
+        raise EvalError(f"VRAM floor: free={free_mib} MiB, need >= {min_free_mib + extra_needed_mib} MiB (floor {min_free_mib})")
 
 
 def foreign_models(client: Any, own: Sequence[str]) -> List[str]:
@@ -273,8 +278,9 @@ def hidden_ok(code: str, item: Item) -> bool:
 
 class Runner:
     def __init__(self, client: Any, router: Optional[Router], promoted: Dict[str, Dict[str, Any]], vram_probe: Callable[[], Optional[int]] = lambda: None,
-                 enforce_vram: bool = False, log: Callable[[str], None] = lambda m: None) -> None:
+                 enforce_vram: bool = False, log: Callable[[str], None] = lambda m: None, min_free_vram_floor_mib: int = T4_MIN_FREE_VRAM_MIB) -> None:
         self.client, self.router, self.promoted, self.vram_probe, self.enforce_vram, self.log = client, router, promoted, vram_probe, enforce_vram, log
+        self.min_free_vram_floor_mib = min_free_vram_floor_mib
         self.assistant = SetupAssistant(client, LADDER, CTX, MAX_ROUNDS, 7500, NUM_PREDICT, log=log)
         self._cache: Dict[Any, Any] = {}
         self.min_free_vram_mib: Optional[int] = None
@@ -282,7 +288,7 @@ class Runner:
     def _guard(self) -> None:
         if self.enforce_vram:
             free = self.vram_probe()
-            vram_guard(free)
+            vram_guard(free, min_free_mib=self.min_free_vram_floor_mib)
             if free is not None and (self.min_free_vram_mib is None or free < self.min_free_vram_mib):
                 self.min_free_vram_mib = free
 
@@ -641,6 +647,8 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--promoted-adapters", type=Path, help="JSON {adapter_id: {adapter_dir, registry, tier, ollama_tag}}; each is re-verified with load_promotable_adapter")
     ap.add_argument("--dev-receipt", type=Path, help="real dev receipt with the same config_sha256 (required for a real test run)")
     ap.add_argument("--test-ledger", type=Path, default=DEFAULT_TEST_LEDGER)
+    ap.add_argument("--device-profile", choices=tuple(DEVICE_PROFILES), default="t4", help="GPU hardware profile (t4 default; rtx2070 for 8 GiB Turing)")
+    ap.add_argument("--lease-tool", type=Path, default=None, help="optional GPU lease helper script (defaults to shared T4 lease or deploy/rtx2070/rtx2070_gpu_lease.py)")
     return ap
 
 
@@ -693,7 +701,8 @@ def main(argv: Optional[Sequence[str]] = None, *, promoted_loader: Optional[Call
         ids_sha = hashlib.sha256(json.dumps(sel_ids).encode()).hexdigest()
         cfg = config_dict(arms, promoted, router.policy_sha256 if router else "")
         cfg_sha = canonical_sha256(cfg)
-        receipt: Dict[str, Any] = {"schema": SCHEMA, "mode": "fake-selfcheck" if a.fake else "t4-real", "evidence": not a.fake, "split": a.split, "config": cfg,
+        prof = DEVICE_PROFILES[a.device_profile]
+        receipt: Dict[str, Any] = {"schema": SCHEMA, "mode": "fake-selfcheck" if a.fake else prof["mode"], "evidence": not a.fake, "split": a.split, "config": cfg,
                                    "config_sha256": cfg_sha, "ids_sha256": ids_sha, "n_ids": len(sel_ids), "frontier_fallback": False, "interlock_mode": "STAGE0_SAFE_INTERLOCK",
                                    "commit": git("rev-parse", "HEAD"), "dirty": bool(git("status", "--porcelain", "--", "scripts", "src", "third_party")),
                                    "started_utc": datetime.now(timezone.utc).isoformat()}
@@ -704,7 +713,7 @@ def main(argv: Optional[Sequence[str]] = None, *, promoted_loader: Optional[Call
                 if not a.dev_receipt or not a.dev_receipt.exists():
                     raise EvalError("a real test run needs --dev-receipt (frozen config scored on dev first)")
                 dev = json.loads(a.dev_receipt.read_text(encoding="utf-8"))
-                if dev.get("mode") != "t4-real" or dev.get("split") != "dev" or dev.get("config_sha256") != cfg_sha:
+                if dev.get("mode") != receipt["mode"] or dev.get("split") != "dev" or dev.get("config_sha256") != cfg_sha:
                     raise EvalError("dev receipt is not a real dev run of this frozen config")
                 if receipt["dirty"]:
                     raise EvalError("scripts/, src/ or third_party/ has uncommitted changes")
@@ -748,27 +757,32 @@ def _run_fake(a: argparse.Namespace, items: Sequence[Item], arms: Sequence[str],
 
 
 def _run_real(a: argparse.Namespace, items: Sequence[Item], arms: Sequence[str], router: Optional[Router], promoted: Dict[str, Dict[str, Any]], body: Callable[[Runner], Any]) -> Dict[str, Any]:
+    prof = DEVICE_PROFILES[a.device_profile]
     client = oll.Client(check_base_url(a.ollama_url))
     own = list(gl.TIER_MODELS.values()) + [v["ollama_tag"] for v in promoted.values()]
     foreign = foreign_models(client, own)
     if foreign:
         raise EvalError(f"another model is resident ({foreign}); not evicting it")
     free = probe_free_vram_mib()
-    vram_guard(free, 6000)  # room for the 7b tier above the floor
-    if not SHARED_LEASE_PATH.exists():
-        raise EvalError("shared GPU lease script not found")
-    got = subprocess.run([sys.executable, str(SHARED_LEASE_PATH), "acquire", "--holder", LEASE_HOLDER, "--purpose", "X4xGWAYA e2e evaluation", "--ttl", str(LEASE_TTL_S),
+    vram_guard(free, prof["preflight_extra_mib"], min_free_mib=prof["min_free_mib"])
+    lease_path = a.lease_tool or (SHARED_LEASE_PATH if prof["require_hm_t4_lease"] else REPO_ROOT / "deploy" / "rtx2070" / "rtx2070_gpu_lease.py")
+    if not lease_path.exists():
+        raise EvalError(f"GPU lease script not found: {lease_path}")
+    got = subprocess.run([sys.executable, str(lease_path), "acquire", "--holder", LEASE_HOLDER, "--purpose", "X4xGWAYA e2e evaluation", "--ttl", str(LEASE_TTL_S),
                           "--pid", str(os.getpid())], capture_output=True, text=True)
     if got.returncode != 0:
         raise EvalError(f"shared GPU lease refused: {got.stdout}{got.stderr}")
-    import t4_gpu_lease as hm_lease  # noqa: PLC0415  (HiveMind-side T4 lease, taken in addition to the shared one, as the GW-H1/H2 runners do)
+    lease = None
+    if prof["require_hm_t4_lease"]:
+        import t4_gpu_lease as hm_lease  # noqa: PLC0415  (HiveMind-side T4 lease, taken in addition to the shared one, as the GW-H1/H2 runners do)
 
-    lease = hm_lease.Lease()
+        lease = hm_lease.Lease()
     try:
-        if not lease.try_acquire({"holder": LEASE_HOLDER, "pid": os.getpid()}):
+        if lease is not None and not lease.try_acquire({"holder": LEASE_HOLDER, "pid": os.getpid()}):
             raise EvalError("HiveMind T4 lease is held by someone else")
-        runner = Runner(client, router, promoted, probe_free_vram_mib, True, lambda m: print(m, flush=True))
-        out = {"free_vram_before_mib": free, "result": body(runner)}
+        runner = Runner(client, router, promoted, probe_free_vram_mib, True, lambda m: print(m, flush=True),
+                        min_free_vram_floor_mib=prof["min_free_mib"])
+        out = {"device_profile": a.device_profile, "min_free_vram_floor_mib": prof["min_free_mib"], "free_vram_before_mib": free, "result": body(runner)}
         out["min_free_vram_mib"] = runner.min_free_vram_mib if runner.min_free_vram_mib is not None else free
     finally:
         for model in own:  # only models this run may have loaded; a foreign model was refused above and is never touched
@@ -776,8 +790,9 @@ def _run_real(a: argparse.Namespace, items: Sequence[Item], arms: Sequence[str],
                 client.unload(model)
             except oll.OllamaError:
                 pass
-        lease.release()
-        subprocess.run([sys.executable, str(SHARED_LEASE_PATH), "release", "--holder", LEASE_HOLDER], check=False)
+        if lease is not None:
+            lease.release()
+        subprocess.run([sys.executable, str(lease_path), "release", "--holder", LEASE_HOLDER], check=False)
     out["free_vram_after_mib"] = probe_free_vram_mib()
     return out
 

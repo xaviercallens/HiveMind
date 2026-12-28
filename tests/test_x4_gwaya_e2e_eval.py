@@ -398,3 +398,25 @@ def test_s3_replaces_s2_only_when_passing_with_lower_false_verified_rate():
     assert d_good["verdict"] == "PASS" and d_good["replaces_S2"] is True
     d_bad = X.decide({"R": sm(r), "S2": sm(s2), "S3": sm(s3_worse)}, {"R": r, "S2": s2, "S3": s3_worse}, {})["S3"]
     assert d_bad["verdict"] == "FAIL" and d_bad["replaces_S2"] is False
+
+
+def test_device_profile_rtx2070_vram_floor_and_parser_defaults():
+    p_def = X.build_parser().parse_args(["--split", "dev", "--receipt", "r.json"])
+    assert p_def.device_profile == "t4" and p_def.lease_tool is None
+    p_rtx = X.build_parser().parse_args(["--split", "dev", "--receipt", "r.json", "--device-profile", "rtx2070", "--lease-tool", "l.py"])
+    assert p_rtx.device_profile == "rtx2070" and p_rtx.lease_tool == Path("l.py")
+
+    # T4 floor refuses 3000 MiB; RTX 2070 floor (1536 MiB) accepts 2200 MiB and refuses 1200 MiB
+    with pytest.raises(X.EvalError):
+        X.vram_guard(3000)
+    X.vram_guard(2200, min_free_mib=X.RTX2070_MIN_FREE_VRAM_MIB)
+    with pytest.raises(X.EvalError):
+        X.vram_guard(1200, min_free_mib=X.RTX2070_MIN_FREE_VRAM_MIB)
+
+    readings = iter([5400, 2400, 1950])
+    runner = X.Runner(client=None, router=None, promoted={}, vram_probe=lambda: next(readings), enforce_vram=True,
+                      min_free_vram_floor_mib=X.RTX2070_MIN_FREE_VRAM_MIB)
+    for _ in range(3):
+        runner._guard()
+    assert runner.min_free_vram_mib == 1950
+

@@ -1,0 +1,41 @@
+{
+ "schema": "hivemind.x4_gwaya_e2e.reevaluation/1",
+ "receipt": "artifacts/experiments/E_X4_GWAYA_E2E_TEST_S2_2026-12-28.json",
+ "receipt_sha256": "4750ffb322960b54090df0f5a2cf8a3da44aa640455d49ad2a578c2dd75f6577",
+ "amendment": "docs/E_X4_GWAYA_E2E_AMENDMENT_2_CEILING.md",
+ "ceiling_registered": 0.075,
+ "ceiling_amended": 0.2,
+ "arms": {
+  "S": {
+   "rules": {
+    "accepted_at_least_100": true,
+    "wrong_at_most_ceiling": true,
+    "wrong_below_R": true,
+    "kept_lower_bound_at_least_0_80": false
+   },
+   "verdict_amended": "FAIL",
+   "verdict_registered": "FAIL",
+   "wrong_rate": 0.1176,
+   "wrong_wilson95": [
+    0.0686,
+    0.1945
+   ]
+  },
+  "S2": {
+   "rules": {
+    "accepted_at_least_100": true,
+    "wrong_at_most_ceiling": true,
+    "wrong_below_R": true,
+    "kept_lower_bound_at_least_0_80": true
+   },
+   "verdict_amended": "PASS",
+   "verdict_registered": "FAIL",
+   "wrong_rate": 0.1148,
+   "wrong_wilson95": [
+    0.0696,
+    0.1834
+   ],
+   "replaces_S": true
+  }
+ }
+}

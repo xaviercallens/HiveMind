@@ -3,6 +3,18 @@
 Short, measured lessons from HiveMind operations. Each entry says what happened, the evidence, and the rule we now follow.
 Newest first. Add an entry when something costs time, breaks a rule, or misleads a reader.
 
+## LL-2026-12g — Test split `#1334` (`S2 FAIL` 11,5 %, 14/14 erreurs = auto-accord `1.5b/3b`, 0/14 sur `7b`) & Pass 1 RTX 2070 vérifié en V2 (28 décembre 2026)
+
+Context: independent V2 verification (`agy-hivemind`, `docs/V2_VERIFICATION_DEC28_1334_AND_RTX2070_PASS1.md`, AMCP `amcp-f6075357a7cc454c` & `amcp-9e6f478d866b4bf6`) of the single-shot 162-problem test split merged in PR `#1334` (`E_X4_GWAYA_E2E_TEST_S2_2026-12-28.json`, `file_sha256: 4750ffb3...`, `config_sha256: 81397aec...`) and the first live RTX 2070 (`8 GiB sm_75`, `0 USD/h` GCP) receipts (`RTX-D1` `amcp-81e1556efc4143f8`, `RTX-D5` `amcp-096905d4d35b476c`).
+
+### 1. Single-tier self-agreement accounts for `14 / 14` (`100 %`) of `S2`'s test-split errors — `7b` judging had `0 / 14` (`0,0 %`)
+- What happened: on the unseen `162`-problem MBPP test split (`#1334`), `S2` halved `R`'s false-VERIFIED rate (`20,8 %` → `11,5 %`, `14 / 122`) and kept `91,5 %` (`108 / 118`, CI95 `[0,841, 0,991]`) of `R`'s correct answers, but **FAILED** the pre-registered `<= 7,5 %` ceiling (`S` also failed at `11,8 %`). Per-tier V2 diagnosis of all `14` surviving errors revealed a stark split: **`11 / 85` (`12,9 %`)** on `1.5b` and **`3 / 23` (`13,0 %`)** on `3b` — every single one (`14 / 14`) accepted via `a_reason = "candidates agree"` (same-tier self-agreement, including both `ok -> wrong` regressions `mbpp-195` and `mbpp-374`) — versus **`0 / 14` (`0,0 %`)** on `7b` (down from `6 / 16 = 37,5 %` in `R`).
+- Rule: never let a small tier (`1.5b` or `3b`) self-certify via same-tier agreement; require cross-tier verification (`Arm S3`: `1.5b -> 3b`, `3b -> 7b`, `7b -> 7b`, PR `#1331`). Because the `162`-problem test split is now permanently spent for `R/S/S2`, validate `S3` on `dev` (`81` problems) first and freeze a **fresh unspent holdout pool** before any new single-shot test claim.
+
+### 2. Local RTX 2070 (`8 GiB sm_75`, `0 USD/h` GCP) validated on HiveMind parity (`10/10`) and `E8`/`Leech` FP16 GEMV
+- What happened: Pass 1 on the local RTX 2070 (`RTX-D1`, LF SHA256 `8e0f3238...`) passed `10/10` exact HiveMind gateway+shield parity (`qwen2.5-coder:3b`, `reasoning_effort="none"`), recalled a `6 030`-token (`> 4 096`) probe under `OLLAMA_CONTEXT_LENGTH=8192` (`2,45 s`), verified the hash-chained HMT ledger, and stayed at `peak 5 419 MiB` (`min_free 2 588 MiB >= 1 536 MiB`, 72 samples). `RTX-D5` (`10a5d8b6...` / `f4ac67f7...`) measured real `sm_75` FP16 GEMV bandwidth (`361,98 GB/s` Leech-36 `1,50 bpw`, `340,74 GB/s` E8-LUT16 `2,00 bpw`, `3 234 MiB` VRAM) while honestly reporting absent `g++/nvcc` on the Windows host.
+- Rule: keep `gateway_fleet_context_tokens` verified against the live Cloud Run fleet (not only local loopback), strip any local hostname notes before committing external receipts into public GitHub, and route `RTX-D2` (`e15_gate.py` Linux `unshare`) through WSL2 or T4 while running `RTX-D1/D3/D4/D5` natively on Windows RTX 2070.
+
 ## LL-2026-12f — Percée T4 `X3R-2` (`MET` 0,890 vs 0,196), `Arm S2` dev (`65/81`, 6 faux), fin Boucles 1–2 & diagnostic `Arm S3` (28 décembre 2026)
 
 Context: independent V2 verification (`agy-hivemind`, `docs/V2_VERIFICATION_DEC28_X3R2_AND_S2_2026-12-28.md`) of the 28 Dec Tesla T4 runs merged in PRs `#1327` (`E_JEPAX3_X3R2_2026-12-28.json`), `#1328` (`E_X4_GWAYA_E2E_DEV_S2_2026-12-28.json`), and `#1323` (`producer-num-ctx`), plus completion of Guided Junior Loop 1 (`100/100` PRs merged) and Loop 2 (`39/39` PRs merged).

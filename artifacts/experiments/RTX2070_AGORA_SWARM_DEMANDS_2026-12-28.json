@@ -3,11 +3,12 @@
   "demands": [
     {
       "amcp_publish_kind": "result",
-      "command": "bash deploy/rtx2070/start_rtx2070_hivemind_node.sh --profile coder && python3 scripts/hivemind_dogfood_parity.py --receipt artifacts/experiments/E_DOGFOOD_PARITY_RTX2070.json",
+      "command": "pwsh -File deploy/rtx2070/Start-Rtx2070HiveMindNode.ps1 -Profile coder -RouteCrowdV1 (or bash deploy/rtx2070/start_rtx2070_hivemind_node.sh --profile coder --route-crowd-v1)",
       "demand_id": "RTX-D1",
       "depends_on": "main@ae022b4 (#1316, #1318, #1323 merged)",
       "est_minutes": 15,
       "goal_id": "G4",
+      "os_support": "Windows native or Linux/WSL2",
       "peak_vram_mib_est": 5200,
       "priority": 1,
       "profile": "coder",
@@ -16,11 +17,12 @@
     },
     {
       "amcp_publish_kind": "result",
-      "command": "python3 scripts/x4_gwaya_e2e_eval.py --split dev --owner-t4-go --arms R,S2,S3 --receipt artifacts/experiments/E_X4_GWAYA_E2E_DEV_S3_RTX2070.json",
+      "command": "python3 scripts/x4_gwaya_e2e_eval.py --split dev --owner-t4-go --device-profile rtx2070 --lease-tool deploy/rtx2070/rtx2070_gpu_lease.py --arms R,S2,S3 --receipt artifacts/experiments/E_X4_GWAYA_E2E_DEV_S3_RTX2070.json",
       "demand_id": "RTX-D2",
       "depends_on": "Owner merge of HiveMind PR #1331",
       "est_minutes": 40,
       "goal_id": "G4",
+      "os_support": "Linux or Windows WSL2 (e15_gate requires Linux unshare; calls Ollama on 127.0.0.1:11434)",
       "peak_vram_mib_est": 5100,
       "priority": 2,
       "profile": "coder",
@@ -29,11 +31,12 @@
     },
     {
       "amcp_publish_kind": "result",
-      "command": "python3 scripts/jepax3_x3r2_data.py --out /tmp/x3r2_rtx2070_data && python3 scripts/jepax3_x3r2.py prepare --out /tmp/x3r2_rtx2070_run --data /tmp/x3r2_rtx2070_data",
+      "command": "python scripts/jepax3_x3r2_data.py --out <isolated_data_dir> && python scripts/jepax3_x3r2.py prepare --out <isolated_run_dir> --data <isolated_data_dir> && python scripts/jepax3_x3r2.py select --out <isolated_run_dir> --device cuda:0 --lease deploy/rtx2070/rtx2070_gpu_lease.py --until <UTC_ISO>",
       "demand_id": "RTX-D3",
       "depends_on": "main@ae022b4 (#1324, #1327 merged)",
       "est_minutes": 60,
       "goal_id": "G3",
+      "os_support": "Windows native (PyTorch CUDA FP16 + GradScaler) or Linux/WSL2",
       "peak_vram_mib_est": 2200,
       "priority": 3,
       "profile": "coder",
@@ -42,11 +45,12 @@
     },
     {
       "amcp_publish_kind": "result",
-      "command": "bash deploy/rtx2070/start_rtx2070_hivemind_node.sh --profile sub4gb --dry-run",
+      "command": "pwsh -File deploy/rtx2070/Start-Rtx2070HiveMindNode.ps1 -Profile sub4gb -DryRun",
       "demand_id": "RTX-D4",
       "depends_on": "Owner-frozen disjoint non-anchor task_set_sha256",
       "est_minutes": 45,
       "goal_id": "G4",
+      "os_support": "Windows native or Linux/WSL2",
       "peak_vram_mib_est": 3800,
       "priority": 4,
       "profile": "sub4gb",
@@ -55,11 +59,12 @@
     },
     {
       "amcp_publish_kind": "result",
-      "command": "python3 scripts/run_rtx2080_day1_nemochonk.py",
+      "command": "python scripts/run_rtx2080_day1_nemochonk.py",
       "demand_id": "RTX-D5",
       "depends_on": "main@ae022b4 (#1272, #1330 merged)",
       "est_minutes": 45,
       "goal_id": "G3",
+      "os_support": "Windows native or Linux/WSL2",
       "peak_vram_mib_est": 6200,
       "priority": 5,
       "profile": "coder",
@@ -74,16 +79,20 @@
       "coder-lite",
       "gemma-core",
       "qwen35-core",
-      "bee-stars"
+      "bee-stars",
+      "crowd-v1"
     ],
+    "crowd_v1_routed_upstream": "hf.co/Vxtzq/Crowd-v1=http://127.0.0.1:8791",
     "launcher_script": "deploy/rtx2070/start_rtx2070_hivemind_node.sh",
+    "lease_helper_script": "deploy/rtx2070/rtx2070_gpu_lease.py",
     "runbook_doc": "deploy/rtx2070/README.md",
     "shield_bind": "127.0.0.1:8787",
     "supported_profiles": [
       "coder",
       "sub4gb",
       "qwen35"
-    ]
+    ],
+    "windows_launcher_script": "deploy/rtx2070/Start-Rtx2070HiveMindNode.ps1"
   },
   "governance": {
     "amcp_transport": "gcs",
@@ -95,7 +104,7 @@
     "t4_protected_dir_untouched": "/opt/hivemind/t4",
     "x4_test_split_162_untouched_without_owner_go": true
   },
-  "manifest_sha256": "f8d9b491c6438908d299d79e362c134e248e797e5b4cbdae5f3ab83aef5b8eea",
+  "manifest_sha256": "b7fb58da419909d2a3cf7ad6f141af4db8917074109a38627db2c1c35d6e9616",
   "schema": "hivemind.rtx2070_agora_demands/1",
   "target_hardware": {
     "architecture": "Turing sm_75",
@@ -109,5 +118,6 @@
       "OLLAMA_MAX_LOADED_MODELS": 1
     },
     "total_vram_mib": 8192
-  }
+  },
+  "updated_utc": "2026-12-28T18:57:00+00:00"
 }

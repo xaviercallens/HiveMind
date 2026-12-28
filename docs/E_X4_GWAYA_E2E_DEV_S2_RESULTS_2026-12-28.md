@@ -21,7 +21,7 @@ S2 is S, but when the GWAYA judge refuses an answer, the problem goes to the nex
 | Abstentions | 7 | 26 | 10 |
 | Model time on the GPU | 617 s | 757 s | 930 s |
 
-S2 against R: **0.985** of R's correct answers kept (interval 0.921 to 1.05); wrong answers 6 against 8 (difference −2.4 points, interval −6.6 to +0.6). S2 against S: +17.3 points of accepted answers (9.9 to 25.9), +1.2 points of wrong ones (−2.3 to +5.7).
+S2 against R: **0.985** of R's correct answers kept (interval 0.921 to 1.05); wrong answers 6 against 8 (difference −2.4 points, interval −6.6 to +0.6). S2 against S: +17.3 points in the share of the 81 problems answered correctly (9.9 to 25.9), and +1.2 points in the wrong-answer rate (−2.3 to +5.7).
 
 Problem by problem, S2 against R:
 
@@ -41,7 +41,7 @@ The amendment says a test run is proposed to the owner only if S2 keeps at least
 ## Read this too
 
 - The interval of the wrong-answer difference includes 0 (−6.6 to +0.6), and with 6 and 8 wrong answers out of 71 and 74 the data cannot separate S2 from R on that point.
-- Two of the six wrong answers of S2 are wrong in R too: the judge does not see them. S2 does not fix the cases where every model agrees on a wrong answer.
+- All six wrong answers of S2 are also wrong in R: neither the visible test nor the judge sees them. S2 removed two of R's wrong answers and added none, but it does not fix the cases where the models agree on a wrong answer.
 - The rule of the amendment for "S2 passes" also asks for at most 7.5 % wrong answers. S2 has 8.5 % on dev, so it would **not** pass that rule on these numbers. The rule for proposing a test run is the weaker one above.
 - S was run again inside this run and gave 55 accepted and 51 correct, where the first run of 27 December gave 56 and 52 (R is identical). The judge draws a second answer, so the measure is not reproducible to the unit; the difference of one problem is within that noise.
 - The development problems have been seen twice now (27 and 28 December). This run chooses, it does not confirm.

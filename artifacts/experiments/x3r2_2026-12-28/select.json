@@ -1,0 +1,81 @@
+{
+ "schema": "hivemind.e17r.x3r_2.v1",
+ "step": "select",
+ "bound": {
+  "plan_sha256": "c602617fbe3c48310b5a3e89ac6b4ef6b7ae7749416025a63382b109a3b14546",
+  "code_sha256": {
+   "jepax3_x3r2.py": "5b04010715329ae6647156650f2b22df621850010ff594c6c052a43e38ad76da",
+   "jepax3_x3r2_data.py": "b0c6b52ad8f9d143b399aa70ea0b2df7b4c66f2b9a3b6fd9e7465acfb199fc93",
+   "jepax3_x3r_trainer.py": "711343596a44c9d1f08c3bd0fb9af91db121820facd8dd08d4a090f08c36be29",
+   "jepax3_x32_trainer.py": "5212d7f7e13e810c75cc7c9c7e57ff04bbd59b77059e20b685eab87715788410",
+   "jepax3_x3r0_surface_hard.py": "b57f8eb6ec117353180797a1e81ce7e626b15f86e576789c13206e6531ed5fc5",
+   "jepax3_g0pp.py": "78028dbee9b6b445cc754f6c8c270a8d6186d059f34252a2ac51810c64bfa677"
+  },
+  "data_sha256": {
+   "train": "f48502dda510f407cde4c6b8204bef4773fef6147770f9e3e3d8632de26cf94f",
+   "val": "b2a62ad33a84a0a360c6fcaf29a088c83d8f0b8dadf20d09ed1294b62b78c9c5",
+   "test": "1c2edacda98832719c31312e345d755ee44ed19f9fbb9f32c5e264630f028923"
+  }
+ },
+ "val_r1": {
+  "plain": 0.7406374501992032,
+  "relabel": 0.8322709163346613,
+  "relabel_large": 0.8247011952191236
+ },
+ "chosen": "relabel",
+ "runs": {
+  "plain": {
+   "arm": "A",
+   "config": {
+    "dim": 256,
+    "layers": 4,
+    "relabel": false
+   },
+   "last_loss": 0.13184459507465363,
+   "rankme_val": 51.68857273750875,
+   "seed": 11,
+   "steps": 6000,
+   "val_r1": 0.7406374501992032,
+   "wall_s": 648.1,
+   "weights_sha256": "2d4b0c80ae2f9192be735ed3ac7a5ab37adca0a1dc3ebfde72083e4013d98f37"
+  },
+  "relabel": {
+   "arm": "A",
+   "config": {
+    "dim": 256,
+    "layers": 4,
+    "relabel": true
+   },
+   "last_loss": 0.22836336493492126,
+   "rankme_val": 45.68914584576902,
+   "seed": 11,
+   "steps": 6000,
+   "val_r1": 0.8322709163346613,
+   "wall_s": 647.4,
+   "weights_sha256": "47b4f0280b999e573dec22f6c546cd98829cef6c75c9371c85d668094c83ec4e"
+  },
+  "relabel_large": {
+   "arm": "A",
+   "seed": 11,
+   "steps": 6000,
+   "last_loss": 0.26116639375686646,
+   "wall_s": 1495.2,
+   "config": {
+    "dim": 384,
+    "layers": 6,
+    "relabel": true
+   },
+   "weights_sha256": "73e62579075733038e3aeb583622d32aa3e090989068c729c9ff7823473ce0b0",
+   "val_r1": 0.8247011952191236,
+   "rankme_val": 43.90253877752444
+  }
+ },
+ "gpu": "Tesla T4",
+ "min_free_mib": 8237,
+ "written": "2026-12-27T23:54:00+00:00",
+ "git": {
+  "commit": "cb7ad11bd09e68e4e63b86f5a403d472ac27f0ed",
+  "tracked_files_modified": false
+ },
+ "receipt_sha256": "68d801750a937382371393f1c9b984aa789bbc67e11a77f37afffc54a35dd605"
+}

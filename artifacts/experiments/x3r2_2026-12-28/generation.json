@@ -1,0 +1,269 @@
+{
+ "seed": 20261220,
+ "variants": {
+  "train": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   20,
+   21,
+   22,
+   23,
+   24,
+   25,
+   26,
+   27,
+   28,
+   29,
+   30,
+   31,
+   32,
+   33,
+   34,
+   35,
+   36,
+   37,
+   38,
+   39,
+   40,
+   41,
+   42,
+   43
+  ],
+  "val": [
+   6
+  ],
+  "test": [
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16
+  ]
+ },
+ "classes": {
+  "train": 10560,
+  "val": 128,
+  "test": 1024
+ },
+ "renderings": {
+  "train": 239290,
+  "val": 2928,
+  "test": 23278
+ },
+ "oracle": {
+  "dropped_oracle": 26968,
+  "dropped_oracle:ibm-O2": 8670,
+  "dropped_oracle:ibm-O3": 528,
+  "dropped_oracle:u_cz-O2": 8670,
+  "dropped_oracle:rot_cx-O2": 8660,
+  "pairs_checked": 2945172,
+  "dropped_oracle:u_cz-O3": 226,
+  "stim_checked": 121854,
+  "stim_unmappable": 20860,
+  "dropped_oracle:rot_cx-O3": 214
+ },
+ "val_families_changed_since_x3r": [
+  "ghz-2-v6",
+  "grover-2-v6",
+  "stabilizer-2-v6"
+ ],
+ "core_collisions": {
+  "test": [
+   [
+    "qft-2-v9",
+    "qft-2-v32"
+   ],
+   [
+    "qft-2-v9",
+    "qft-2-v33"
+   ],
+   [
+    "qft-2-v9",
+    "qft-2-v38"
+   ],
+   [
+    "ghz-2-v9",
+    "ghz-2-v38"
+   ],
+   [
+    "ghz-2-v9",
+    "ghz-2-v41"
+   ],
+   [
+    "qft-2-v10",
+    "qft-2-v25"
+   ],
+   [
+    "qft-2-v10",
+    "qft-2-v39"
+   ],
+   [
+    "qft-2-v10",
+    "qft-2-v41"
+   ],
+   [
+    "ghz-2-v10",
+    "ghz-2-v34"
+   ],
+   [
+    "stabilizer-2-v10",
+    "stabilizer-2-v35"
+   ],
+   [
+    "qft-2-v11",
+    "qft-2-v43"
+   ],
+   [
+    "ghz-2-v11",
+    "ghz-2-v28"
+   ],
+   [
+    "ghz-2-v11",
+    "ghz-2-v29"
+   ],
+   [
+    "ghz-2-v11",
+    "ghz-2-v32"
+   ],
+   [
+    "qft-2-v12",
+    "qft-2-v25"
+   ],
+   [
+    "qft-2-v12",
+    "qft-2-v39"
+   ],
+   [
+    "qft-2-v12",
+    "qft-2-v41"
+   ],
+   [
+    "grover-2-v13",
+    "grover-2-v27"
+   ],
+   [
+    "ghz-2-v13",
+    "ghz-2-v28"
+   ],
+   [
+    "ghz-2-v13",
+    "ghz-2-v29"
+   ],
+   [
+    "ghz-2-v13",
+    "ghz-2-v32"
+   ],
+   [
+    "qft-2-v14",
+    "qft-2-v25"
+   ],
+   [
+    "qft-2-v14",
+    "qft-2-v39"
+   ],
+   [
+    "qft-2-v14",
+    "qft-2-v41"
+   ],
+   [
+    "ghz-2-v14",
+    "ghz-2-v38"
+   ],
+   [
+    "ghz-2-v14",
+    "ghz-2-v41"
+   ],
+   [
+    "stabilizer-2-v14",
+    "stabilizer-2-v32"
+   ],
+   [
+    "ghz-2-v15",
+    "ghz-2-v21"
+   ],
+   [
+    "ghz-2-v15",
+    "ghz-2-v42"
+   ],
+   [
+    "qft-2-v16",
+    "qft-2-v25"
+   ],
+   [
+    "qft-2-v16",
+    "qft-2-v39"
+   ],
+   [
+    "qft-2-v16",
+    "qft-2-v41"
+   ],
+   [
+    "qft-3-v12",
+    "qft-3-v41"
+   ],
+   [
+    "ghz-3-v12",
+    "ghz-3-v23"
+   ]
+  ],
+  "val": [
+   [
+    "qft-2-v40",
+    "qft-2-v0"
+   ],
+   [
+    "qft-2-v41",
+    "qft-2-v25"
+   ],
+   [
+    "qft-2-v41",
+    "qft-2-v39"
+   ],
+   [
+    "ghz-2-v41",
+    "ghz-2-v38"
+   ],
+   [
+    "qft-2-v42",
+    "qft-2-v31"
+   ],
+   [
+    "ghz-2-v42",
+    "ghz-2-v21"
+   ],
+   [
+    "grover-2-v43",
+    "grover-2-v29"
+   ],
+   [
+    "grover-2-v43",
+    "grover-2-v32"
+   ],
+   [
+    "stabilizer-2-v43",
+    "stabilizer-2-v27"
+   ],
+   [
+    "qft-3-v6",
+    "qft-3-v26"
+   ],
+   [
+    "ghz-3-v43",
+    "ghz-3-v34"
+   ]
+  ]
+ },
+ "sha256": {
+  "train": "fb73251b6719168f26f3f43922b14da434de9e52015f208dcd55915dde4d9f8b",
+  "val": "141e3fc50cdbde282d02cecfa5e7f995a5e71164e92fb1eb25010b507eafe839",
+  "test": "c26e522b7b0ba255cb155c589734bced1cbe1b9af4fbed25a6e5afe3b9068ada"
+ },
+ "wall_s": 1147.9
+}

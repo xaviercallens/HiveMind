@@ -1,0 +1,15 @@
+{
+ "arm": "A",
+ "config": {
+  "dim": 256,
+  "layers": 4,
+  "relabel": true
+ },
+ "last_loss": 0.19572944939136505,
+ "rankme_val": 46.533042592792654,
+ "seed": 3,
+ "steps": 6000,
+ "val_r1": 0.8298804780876494,
+ "wall_s": 655.7,
+ "weights_sha256": "ce10a3cc2cd24072251e97ae0b09e536d8ae8c4c2c816a360dd901357c635aed"
+}

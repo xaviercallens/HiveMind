@@ -318,3 +318,68 @@ def test_s2_replaces_s_only_with_a_pass_and_a_clear_gain():
     assert d(s2_good)["verdict"] == "PASS" and d(s2_good)["replaces_S"] is True
     assert d(s2_same)["replaces_S"] is False
     assert d(_rows(160, 134, 16))["verdict"] == "FAIL"  # more answers, but too many wrong ones
+
+
+# ------------------------------------------------------------ arm S3 (docs/E_X4_GWAYA_E2E_AMENDMENT_3_S3.md)
+def test_s3_accepts_a_small_model_only_when_the_7b_agrees(monkeypatch):
+    runner, calls = _s2_runner(monkeypatch, {}, {"7b": "VERIFIED"})
+    e = runner.escalate3(X.fake_items(1, 0)[0], _r("1.5b", hidden=True), {"a_status": "VERIFIED"})
+    assert calls == [("judge", "7b", "code-1.5b")] and (e["accepted"], e["tier"], e["hidden"]) == (True, "1.5b", True)
+    assert e["steps"][0]["cross_check"] == "7b"
+
+
+def test_s3_refused_cross_check_lets_the_ladder_go_on(monkeypatch):
+    runner, calls = _s2_runner(monkeypatch, {("3b", "7b"): _Res("3b"), ("7b",): _Res("7b")}, {"3b": "VERIFIED", "7b": "AUDITED"})
+    judged = iter(["AUDITED", "VERIFIED", "AUDITED", "VERIFIED"])  # cross-check of 1.5b, judge 3b, cross-check of 3b, judge 7b
+    monkeypatch.setattr(runner, "_run_judge", lambda item, tier, code: calls.append(("judge", tier, code)) or {"a_status": next(judged), "a_reason": "s", "extra_seconds": 1.0})
+    e = runner.escalate3(X.fake_items(1, 0)[0], _r("1.5b"), {"a_status": "VERIFIED"})
+    assert calls == [("judge", "7b", "code-1.5b"), ("solve", ("3b", "7b")), ("judge", "3b", "code-3b"), ("judge", "7b", "code-3b"), ("solve", ("7b",)), ("judge", "7b", "code-7b")]
+    assert (e["accepted"], e["tier"], e["hidden"], e["extra_seconds"]) == (True, "7b", True, 8.0)
+
+
+@pytest.mark.parametrize("r,a_status,accepted,n_calls", [(_r("7b", hidden=True), "VERIFIED", True, 0), (_r("7b"), "AUDITED", False, 0), (_r("1.5b", "FAILED"), "AUDITED", False, 0)])
+def test_s3_needs_no_cross_check_for_the_7b_or_a_failed_answer(monkeypatch, r, a_status, accepted, n_calls):
+    runner, calls = _s2_runner(monkeypatch, {}, {})
+    e = runner.escalate3(X.fake_items(1, 0)[0], r, {"a_status": a_status})
+    assert e["accepted"] is accepted and len(calls) == n_calls
+    assert runner.escalate3(X.fake_items(1, 0)[0], r, {"a_status": a_status}) is e  # cached
+
+
+def test_s3_full_fake_run_and_its_verdict_fields(tmp_path):
+    assert _fake_run(tmp_path, "dev", "dev.json", ["--arms", "R,S,S2,S3", "--fake-items", "24"]) == 0
+    r = json.loads((tmp_path / "dev.json").read_text())
+    assert r["config"]["s3_rules"] == X.S3_RULES and r["problem_set"] == "mbpp-fresh"
+    d = r["result"]["decision"]["S3"]
+    assert {"verdict", "verdict_at_7_5_percent", "improves_on_S2", "acc_delta_vs_S2", "fv_delta_vs_S2"} <= set(d)
+    rows = r["result"]["rows"].values()
+    assert all(not v["S3"]["accepted"] or v["R"]["verdict"] == "VERIFIED" for v in rows)
+
+
+def test_s3_ceiling_is_the_owner_twenty_percent():
+    def sm(rows):
+        return X.summarise(rows)
+
+    def row(ok, fv):
+        return {"accepted": ok or fv, "correct": ok, "false_verified": fv, "model_seconds": 1.0, "seconds": 1.0}
+    r = [row(True, False)] * 100 + [row(False, True)] * 30
+    s3 = [row(True, False)] * 100 + [row(False, True)] * 15 + [row(False, False)] * 15  # 13 % wrong: above 7.5 %, below 20 %
+    d = X.decide({"R": sm(r), "S3": sm(s3)}, {"R": r, "S3": s3}, {})["S3"]
+    assert d["verdict"] == "PASS" and d["verdict_at_7_5_percent"] == "FAIL" and "improves_on_S2" not in d
+
+
+def test_runs_without_s3_keep_the_registered_config_hash():
+    assert "s3_rules" not in X.config_dict(["R", "S", "S2"], {}, "")
+
+
+def test_humaneval_set_is_the_frozen_v3_split_and_has_no_dev(tmp_path):
+    items = X.humaneval_items()
+    assert len(items) == 160 and {i.split for i in items} == {"test"} and all("check(" in i.all_tests[0] for i in items)
+    with pytest.raises(SystemExit, match="no dev split"):
+        X.main(["--split", "dev", "--fake", "--problem-set", "humaneval-v3", "--receipt", str(tmp_path / "x.json"), "--test-ledger", str(tmp_path / "l.json")])
+
+
+def test_humaneval_fake_test_run_wires_through(tmp_path):
+    assert _fake_run(tmp_path, "test", "he.json", ["--arms", "R,S,S2,S3", "--problem-set", "humaneval-v3", "--fake-items", "6"]) == 0
+    r = json.loads((tmp_path / "he.json").read_text())
+    assert r["problem_set"] == "humaneval-v3" and r["n_ids"] == 6 and "train_twin_keys" not in r
+    assert sum(v["R"]["correct"] for v in r["result"]["rows"].values()) >= 1

@@ -3,6 +3,22 @@
 Short, measured lessons from HiveMind operations. Each entry says what happened, the evidence, and the rule we now follow.
 Newest first. Add an entry when something costs time, breaks a rule, or misleads a reader.
 
+## LL-2026-12f — Percée T4 `X3R-2` (`MET` 0,890 vs 0,196), `Arm S2` dev (`65/81`, 6 faux), fin Boucles 1–2 & diagnostic `Arm S3` (28 décembre 2026)
+
+Context: independent V2 verification (`agy-hivemind`, `docs/V2_VERIFICATION_DEC28_X3R2_AND_S2_2026-12-28.md`) of the 28 Dec Tesla T4 runs merged in PRs `#1327` (`E_JEPAX3_X3R2_2026-12-28.json`), `#1328` (`E_X4_GWAYA_E2E_DEV_S2_2026-12-28.json`), and `#1323` (`producer-num-ctx`), plus completion of Guided Junior Loop 1 (`100/100` PRs merged) and Loop 2 (`39/39` PRs merged).
+
+### 1. Structured representation + hard sibling negatives unlocked `JEPA-X³` (`X3R-1` 0.0097 → `X3R-2` 0.890 `MET`)
+- What happened: on `822` unseen test circuit classes (`103` families, `1 644` queries, single test-split open, `min_free_vram_mib = 8 237 MiB`), switching from raw program text (`X3R-1`: `0.0097`) to gate-level tokens (`type, qubits, sin/cos(angle)`) with sibling-circuit contrastive negatives (`Arm A`) reached **`R@1 = 0.890`** (`[0.860, 0.917]`) against **`0.196`** for the best simple baseline (`B5`), a **`+69.4 pt`** gain (`3/3` seeds `+0.693 / +0.698 / +0.691`). Crucially, `Arm J` (exact same gate-level input, earlier prediction + SIGReg loss) reached only **`0.190`** (`[0.166, 0.215]`), and `Arm C` (sibling-partner control) reached `0.077`.
+- Rule: **both** structured domain tokens (AST / gate / graph) **and** hard family-level negatives are required for semantic-equivalence retrieval; neither input structure alone (`Arm J = 0.190`) nor raw text (`X3R-1 = 0.0097`) suffices. Keep the scope honest: `X3R-2` covers synthetic `<= 5`-qubit circuits where exact simulation labels the oracle; `MET` promotes nothing to shipped models and motivates `X3R-3` (scaling beyond 5 qubits / transferring structured graph + sibling-negative InfoNCE to real code/Lean/Security domains).
+
+### 2. `E-X4-GWAYA-E2E` Arm `S2` recovers 98.5% of `R`'s correct answers — remaining 6 wrong answers come from single-tier self-agreement
+- What happened: on the `81` MBPP dev problems (test split `162` untouched), escalating on judge refusal (`S2`) recovered **`65/81` correct** (`0.985` of `R`'s `66`, clearing the `>= 0.87` dev→test proposal bar) while reducing wrong accepted answers from `8/74` (`10.8%`) to **`6/71` (`8.5%`)** with **`0` new wrong answers** (`mbpp-186` and `mbpp-510` rescued). However, `8.5%` stays `1 pt` above the amendment's `<= 7.5%` test pass bar. Inspecting all `6` surviving wrong rows (`mbpp-121, 179, 217, 219, 22, 60`) showed every single one ended with `a_reason = "candidates agree"` — and **`4/6`** were accepted by **`1.5b` or `3b` agreeing with itself**.
+- Rule: single-tier self-consistency cannot break correlated small-model blind spots. Test **cross-tier differential verification (`Arm S3`)** (larger tier `3b`/`7b` verifies `1.5b`/`3b` on generated differential inputs before accepting, escalating on disagreement) on `dev` before deciding whether to open the one-shot `162`-problem test split.
+
+### 3. Record under-load `min_free_vram_mib` inside every GPU evaluation receipt
+- What happened: `#1320` and `#1328` enforced the `4 300 MiB` floor live via `Runner._guard()` but saved only `free_vram_before_mib` and `free_vram_after_mib` (`14 909 MiB`) in the receipt JSON, leaving peak load telemetry outside the sealed artifact.
+- Rule: every GPU harness must persist the minimum probed free VRAM observed *during* model load/inference (`min_free_vram_mib`) directly inside the sealed JSON receipt.
+
 ## LL-2026-12e — Audit des pistes JEPA-DNA, SADL, INTACT, 360°-JEPA & discipline d'enchaînement JEPA-X² → X³/X⁴ (26 décembre 2026)
 
 Context: review of December 2026 external JEPA discussions (`SADL` `arXiv:2611.21596`, `INTACT` `arXiv:2607.26056`, `INTACT-Zero` demo, `360°-JEPA` `arXiv:2612.22573`) and cross-project oncology feedback on `JEPA-DNA` (`arXiv:2602.17162v4`). Pre-registered for the ~29 Dec GPU window in `docs/E_JEPAX_SADL_INTACT_DEC29_PREREGISTRATION.md` + `artifacts/experiments/PREREG_E_JEPAX_SADL_INTACT_2026-12-29.json` and tracked in `JEPAXatacaleplan.md` §12 (`0 MiB` GPU used; `ROADMAP.md` untouched).

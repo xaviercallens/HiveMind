@@ -22,6 +22,7 @@ aborted test run still counts as the one run.  The harness has no frontier fallb
 from __future__ import annotations
 
 import argparse
+import ast
 import hashlib
 import json
 import math
@@ -126,6 +127,10 @@ class Item:
             raise EvalError(f"item {self.key!r}: empty prompt refused")
         if not self.visible_tests or not self.all_tests:
             raise EvalError(f"item {self.key!r}: needs visible and hidden tests")
+        try:  # checked before the test split is consumed: a test the assistant refuses must stop the run here, not halfway
+            gl.validate_tests(self.visible_tests[:1])
+        except gl.GwayaLiteError as exc:
+            raise EvalError(f"item {self.key!r}: {exc}") from None
 
     @property
     def messages(self) -> List[Dict[str, str]]:
@@ -173,8 +178,18 @@ def humaneval_items(fake_n: Optional[int] = None) -> List[Item]:
 
         df = pd.read_parquet(prep.cached_parquet())
         refs = {str(r["task_id"]): str(r["prompt"]) + str(r["canonical_solution"]) for _, r in df.iterrows()}
-    return [Item(r["task_id"], "code", r["prompt"], [r["visible_assert"]], [r["hidden_verdict_test"]], r["setup"], "", "test", "humaneval-v3", refs.get(r["task_id"], ""))
+    return [Item(r["task_id"], "code", r["prompt"], [one_line(r["visible_assert"])], [r["hidden_verdict_test"]], r["setup"], "", "test", "humaneval-v3", refs.get(r["task_id"], ""))
             for r in recs]
+
+
+def one_line(assert_src: str) -> str:
+    """The assistant takes only one-line asserts; 2 of the 160 visible asserts (HumanEval/1, /87) span lines.  Same AST, written on one line."""
+    if "\n" not in assert_src.strip():
+        return assert_src
+    out = ast.unparse(ast.parse(assert_src))
+    if ast.dump(ast.parse(out)) != ast.dump(ast.parse(assert_src)):
+        raise EvalError("visible assert changed when written on one line")
+    return out
 
 
 def train_twin_keys(items: Sequence[Item]) -> List[str]:

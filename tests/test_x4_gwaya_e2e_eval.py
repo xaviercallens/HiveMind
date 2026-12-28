@@ -383,3 +383,17 @@ def test_humaneval_fake_test_run_wires_through(tmp_path):
     r = json.loads((tmp_path / "he.json").read_text())
     assert r["problem_set"] == "humaneval-v3" and r["n_ids"] == 6 and "train_twin_keys" not in r
     assert sum(v["R"]["correct"] for v in r["result"]["rows"].values()) >= 1
+
+
+def test_every_humaneval_visible_assert_is_accepted_by_the_assistant():
+    # The test run of 28 Dec 2026 stopped on HumanEval/87, whose visible assert spans lines.
+    for it in X.humaneval_items():
+        X.gl.validate_tests(it.visible_tests)
+    assert X.one_line("assert f([\n  1,\n  2]) == 3") == "assert f([1, 2]) == 3" and X.one_line("assert g(1) == 2") == "assert g(1) == 2"
+
+
+def test_an_item_the_assistant_would_refuse_stops_before_the_split_is_consumed():
+    it = X.fake_items(1, 0)[0]
+    it.visible_tests = ["assert f([\n1]) == 1"]
+    with pytest.raises(X.EvalError, match="single-line"):
+        it.validate()

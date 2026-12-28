@@ -8,6 +8,7 @@ Arms (all share one generation cache per item, so a later arm never regenerates 
   R  base ladder (Qwen2.5-Coder 1.5b -> 3b -> 7b) + E16 loop, verdict = visible test (``gwaya_lite.Assistant``)
   S  R + GWAYA judge A (differential testing, ``gwaya_property_layer``): an accepted candidate that A does not confirm becomes AUDITED (abstain)
   S2 S, but when judge A refuses an accepted answer the ladder goes on to the next larger model (optional arm; docs/E_X4_GWAYA_E2E_AMENDMENT_S2.md)
+  S3 S2, and an answer of a model smaller than 7b is accepted only if a 7b sample also agrees with it (judge A with the 7b; docs/E_X4_GWAYA_E2E_AMENDMENT_3_S3.md)
   T  S + JX-H4 router (CPU).  With no promoted adapter the generation is IDENTICAL to S by construction; T adds routing metrics only
   U  T + promoted adapters (only adapters with a MET receipt, ``heldout_adapter_gate.load_promotable_adapter``); skipped when there are none
 
@@ -55,7 +56,7 @@ from hivemind.jepa.autoresearch_verify import (  # noqa: E402
 )
 
 SCHEMA = "hivemind.x4_gwaya.e2e_eval/1"
-ARMS = ("R", "S", "S2", "T", "U")
+ARMS = ("R", "S", "S2", "S3", "T", "U")
 LADDER = ("1.5b", "3b", "7b")
 CTX, NUM_PREDICT, MAX_ROUNDS = 4096, 512, 3
 SPLIT_SEED, DEV_FRACTION = 20261222, 1 / 3
@@ -64,6 +65,9 @@ T4_MIN_FREE_VRAM_MIB = 4300  # AGENTS.md floor
 SHARED_LEASE_PATH = Path("/mnt/disks/disk-socrateai-local-1/gpu_lease/gpu_lease.py")
 LEASE_HOLDER, LEASE_TTL_S = "hivemind-x4-gwaya-e2e", 21600
 DEFAULT_TEST_LEDGER = REPO_ROOT / "artifacts" / "experiments" / "E_X4_GWAYA_E2E_TEST_SPLIT_CONSUMED.json"
+HUMANEVAL_TEST_LEDGER = REPO_ROOT / "artifacts" / "experiments" / "E_X4_GWAYA_E2E_HUMANEVAL_TEST_CONSUMED.json"
+HUMANEVAL_SPLIT = REPO_ROOT / "artifacts" / "experiments" / "GWAYA_V3_HUMANEVAL_SPLIT.json"
+HUMANEVAL_IDS_SHA256 = "a3545e0cf0aed2ae4d018432bc70e3183230ba0a9c59701ad8662dba6c6bb8d9"  # the frozen v3 split (160 problems, ids in split order)
 MBPP_FULL_TEST = "full/test-00000-of-00001.parquet"
 FRESH_N = 243
 FRESH_IDS_SHA256 = "0bc15fcce0960d61c025f2467129b63659f65fd08f62efc5ed2fd1541a839031"  # sha256(json.dumps(sorted ids)) of the 243 problems
@@ -87,6 +91,14 @@ RULES: Dict[str, Any] = {
 S2_RULES: Dict[str, Any] = {
     "S2_same_limits_as_S": True,             # PROPOSAL: S2 against R is judged by the four S_* rules above
     "S2_acc_delta_vs_S_lo_min": 0.0,         # PROPOSAL: S2 replaces S only if the lower bound of ACC(S2) - ACC(S) is above this
+}
+
+
+# Arm S3 only (amendment 3, 28 Dec 2026).  Kept out of RULES for the same reason.  The ceiling is the owner's 20 % (amendment 2).
+S3_RULES: Dict[str, Any] = {
+    "S3_cross_check_tier": "7b",             # an accepted answer of a smaller model needs judge A to pass against a sample of this tier as well
+    "S3_false_verified_max": 0.20,           # owner, 28 Dec 2026 (amendment 2); the Wilson-kill bound moves with it
+    "S3_improves_on_S2": "PASS, and FV(S3) < FV(S2), and the lower bound of the share of R's accepted-correct kept >= S_retained_lo_min",
 }
 
 
@@ -142,6 +154,27 @@ def mbpp_full_test_items() -> List[Item]:
             continue
         out.append(Item(p.key, "code", p.user_text, p.visible_tests, p.all_tests, p.setup, "", "", "mbpp-full-test"))
     return out
+
+
+def humaneval_items(fake_n: Optional[int] = None) -> List[Item]:
+    """The frozen v3 HumanEval split (160 problems): visible = its first assert, hidden = the full check().  All in the test split.
+
+    ``fake_n`` keeps the first n problems and gives each its canonical solution from the cached parquet (CPU wiring check only)."""
+    split = json.loads(HUMANEVAL_SPLIT.read_text(encoding="utf-8"))
+    recs = split["problems"]
+    if hashlib.sha256(json.dumps([r["task_id"] for r in recs]).encode()).hexdigest() != HUMANEVAL_IDS_SHA256 or len(recs) != 160:
+        raise EvalError("HumanEval split differs from the frozen v3 split")
+    refs: Dict[str, str] = {}
+    if fake_n is not None:
+        recs = recs[:fake_n]
+        import pandas as pd  # noqa: PLC0415
+
+        from autoresearch_verify.gw_h1_h2 import prepare_humaneval_v3_split as prep  # noqa: PLC0415
+
+        df = pd.read_parquet(prep.cached_parquet())
+        refs = {str(r["task_id"]): str(r["prompt"]) + str(r["canonical_solution"]) for _, r in df.iterrows()}
+    return [Item(r["task_id"], "code", r["prompt"], [r["visible_assert"]], [r["hidden_verdict_test"]], r["setup"], "", "test", "humaneval-v3", refs.get(r["task_id"], ""))
+            for r in recs]
 
 
 def train_twin_keys(items: Sequence[Item]) -> List[str]:
@@ -331,6 +364,49 @@ class Runner:
         self._cache[ck] = out
         return out
 
+    def _confirmed(self, item: Item, tier: str, code: str, status: str, out: Dict[str, Any]) -> bool:
+        """S3: a judge-A pass of a model smaller than the cross-check tier also needs judge A against a sample of that tier."""
+        if status != layer.VERIFIED:
+            return False
+        top = S3_RULES["S3_cross_check_tier"]
+        if tier == top:
+            return True
+        c = self._run_judge(item, top, code)
+        out["extra_seconds"] += c["extra_seconds"]
+        out["steps"].append({"tier": tier, "cross_check": top, "a_status": c["a_status"], "a_reason": c["a_reason"]})
+        return c["a_status"] == layer.VERIFIED
+
+    def escalate3(self, item: Item, r: Dict[str, Any], a: Dict[str, Any]) -> Dict[str, Any]:
+        """Arm S3 (cached): S2 where every acceptance below the cross-check tier is cross-checked; a refused cross-check counts as a refusal and the ladder goes on."""
+        ck = ("S3", item.key)
+        if ck in self._cache:
+            return self._cache[ck]
+        out: Dict[str, Any] = {"accepted": False, "tier": r["tier"], "hidden": False, "extra_seconds": 0.0, "wall_seconds": 0.0, "steps": []}
+        t0 = time.monotonic()
+        if r["verdict"] == gl.VERIFIED:
+            if self._confirmed(item, r["tier"], r["code"], a["a_status"], out):
+                out.update(accepted=True, hidden=r["hidden"])
+            above = LADDER[LADDER.index(r["tier"]) + 1:] if not out["accepted"] else ()
+            while above:
+                self._guard()
+                self.assistant.current_setup = item.setup
+                res = self.assistant.solve(item.user_text, item.visible_tests[:1], above)
+                out["extra_seconds"] += res.model_seconds
+                step = {"tier": res.tier, "verdict": res.verdict}
+                out["steps"].append(step)
+                if res.verdict != gl.VERIFIED:
+                    break
+                j = self._run_judge(item, res.tier, res.code)
+                out["extra_seconds"] += j["extra_seconds"]
+                step.update(a_status=j["a_status"], a_reason=j["a_reason"])
+                if self._confirmed(item, res.tier, res.code, j["a_status"], out):
+                    out.update(accepted=True, tier=res.tier, hidden=hidden_ok(res.code, item))
+                    break
+                above = LADDER[LADDER.index(res.tier) + 1:]
+        out["wall_seconds"] = time.monotonic() - t0
+        self._cache[ck] = out
+        return out
+
     def adapter_result(self, item: Item, route: Dict[str, Any]) -> Optional[Dict[str, Any]]:
         """Arm U generation for an item routed to a promoted adapter (cached); None when the routed adapter is not promoted."""
         ent = self.promoted.get(route["adapter_id"])
@@ -360,7 +436,7 @@ class Runner:
                     "tier": base["tier"], "model_seconds": round(base["model_seconds"] + extra_s, 3), "seconds": round(base["seconds"] + extra_s, 3), **kw}
 
         rows["R"] = row_from(r, r["verdict"] == gl.VERIFIED)
-        if any(x in arms for x in ("S", "S2", "T", "U")):
+        if any(x in arms for x in ("S", "S2", "S3", "T", "U")):
             a = self.judge_a(item, r)
             s_acc = r["verdict"] == gl.VERIFIED and a["a_status"] == layer.VERIFIED
             rows["S"] = row_from(r, s_acc, a["extra_seconds"], a_status=a["a_status"], a_reason=a["a_reason"])
@@ -372,6 +448,12 @@ class Runner:
                               "verdict": gl.VERIFIED if e["accepted"] else rows["S"]["verdict"], "tier": e["tier"],
                               "model_seconds": round(rows["S"]["model_seconds"] + e["extra_seconds"], 3), "seconds": round(rows["S"]["seconds"] + e["wall_seconds"], 3),
                               "steps": e["steps"]}
+            if "S3" in arms:
+                e3 = self.escalate3(item, r, a)
+                rows["S3"] = {"accepted": e3["accepted"], "correct": bool(e3["accepted"] and e3["hidden"]), "false_verified": bool(e3["accepted"] and not e3["hidden"]),
+                              "verdict": gl.VERIFIED if e3["accepted"] else (gl.AUDITED if r["verdict"] == gl.VERIFIED else r["verdict"]), "tier": e3["tier"],
+                              "model_seconds": round(r["model_seconds"] + a["extra_seconds"] + e3["extra_seconds"], 3),
+                              "seconds": round(r["seconds"] + a["extra_seconds"] + e3["wall_seconds"], 3), "steps": e3["steps"]}
         if "T" in arms or "U" in arms:
             route = self.router.decide(item.user_text) if self.router else {"adapter_id": OOD_FALLBACK_ADAPTER_ID, "confidence": 0.0, "margin": 0.0, "specialist": False}
             rows["T"] = dict(rows["S"], route=route)  # no promoted adapter in T: same generation as S by construction
@@ -482,6 +564,16 @@ def decide(per_arm: Dict[str, Dict[str, Any]], code_rows: Dict[str, List[Dict[st
         gain = paired_acc_delta(code_rows["S2"], code_rows["S"])
         out["S2"].update(acc_delta_vs_S=gain, fv_delta_vs_S=paired_fv_delta(code_rows["S2"], code_rows["S"]),
                          replaces_S=out["S2"]["verdict"] == "PASS" and gain["ci95"][0] > S2_RULES["S2_acc_delta_vs_S_lo_min"])
+    if per_arm.get("S3") and "R" in per_arm:
+        lim = S3_RULES["S3_false_verified_max"]
+        out["S3"] = judge_verdict("S3", per_arm, code_rows, dict(rules, S_false_verified_max=lim, S_false_verified_kill_wilson_lo=lim))
+        out["S3"]["verdict_at_7_5_percent"] = judge_verdict("S3", per_arm, code_rows, rules)["verdict"]
+        if per_arm.get("S2"):
+            fv3, fv2 = per_arm["S3"]["false_verified_rate"], per_arm["S2"]["false_verified_rate"]
+            kept = out["S3"]["accepted_correct_retained_vs_R"]["ci95"]
+            out["S3"].update(acc_delta_vs_S2=paired_acc_delta(code_rows["S3"], code_rows["S2"]), fv_delta_vs_S2=paired_fv_delta(code_rows["S3"], code_rows["S2"]),
+                             improves_on_S2=bool(out["S3"]["verdict"] == "PASS" and fv3 is not None and fv2 is not None and fv3 < fv2
+                                                 and kept is not None and kept[0] >= rules["S_retained_lo_min"]))
     t = per_arm.get("T")
     if t:
         reasons = []
@@ -516,6 +608,8 @@ def decide(per_arm: Dict[str, Dict[str, Any]], code_rows: Dict[str, List[Dict[st
 # ============================================================ driver
 def config_dict(arms: Sequence[str], promoted: Dict[str, Dict[str, Any]], router_sha: str) -> Dict[str, Any]:
     s2 = {"s2_rules": S2_RULES} if "S2" in arms else {}
+    if "S3" in arms:
+        s2["s3_rules"] = S3_RULES
     return {**s2, "arms": list(arms), "ladder": list(LADDER), "ctx": CTX, "num_predict": NUM_PREDICT, "max_rounds": MAX_ROUNDS, "extra_draws": EXTRA_DRAWS, "extra_idx": EXTRA_IDX,
             "layer_sha256": LAYER_SHA256, "split_seed": SPLIT_SEED, "dev_fraction": DEV_FRACTION, "boot_seed": BOOT_SEED, "boot_resamples": BOOT_RESAMPLES, "rules": RULES,
             "router_policy_sha256": router_sha, "promoted_adapters": {k: {"tier": v["tier"], "ollama_tag": v["ollama_tag"], "receipt_sha256": v.get("receipt_sha256", "")} for k, v in sorted(promoted.items())}}
@@ -565,7 +659,9 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--domain-items", type=Path, help="JSON list of domain items (report-only unless an item says selection_ok)")
     ap.add_argument("--promoted-adapters", type=Path, help="JSON {adapter_id: {adapter_dir, registry, tier, ollama_tag}}; each is re-verified with load_promotable_adapter")
     ap.add_argument("--dev-receipt", type=Path, help="real dev receipt with the same config_sha256 (required for a real test run)")
-    ap.add_argument("--test-ledger", type=Path, default=DEFAULT_TEST_LEDGER)
+    ap.add_argument("--test-ledger", type=Path, help=f"default {DEFAULT_TEST_LEDGER.name}, or {HUMANEVAL_TEST_LEDGER.name} with --problem-set humaneval-v3")
+    ap.add_argument("--problem-set", choices=("mbpp-fresh", "humaneval-v3"), default="mbpp-fresh",
+                    help="humaneval-v3: the 160 frozen HumanEval problems of the v3 confirmation, all in the test split (amendment 3); dev stays MBPP")
     return ap
 
 
@@ -583,6 +679,10 @@ def load_promoted(path: Optional[Path], loader: Optional[Callable[..., Dict[str,
 
 def main(argv: Optional[Sequence[str]] = None, *, promoted_loader: Optional[Callable[..., Dict[str, Any]]] = None) -> int:
     a = build_parser().parse_args(argv)
+    if a.test_ledger is None:
+        a.test_ledger = HUMANEVAL_TEST_LEDGER if a.problem_set == "humaneval-v3" else DEFAULT_TEST_LEDGER
+    if a.problem_set == "humaneval-v3" and a.split != "test":
+        raise SystemExit("humaneval-v3 has no dev split: select on the MBPP dev split")
     arms = [x.strip().upper() for x in a.arms.split(",") if x.strip()]
     if any(x not in ARMS for x in arms) or "R" not in arms:
         raise SystemExit(f"--arms must be a subset of {ARMS} containing R")
@@ -601,7 +701,9 @@ def main(argv: Optional[Sequence[str]] = None, *, promoted_loader: Optional[Call
             raise EvalError("sandbox gate unavailable (fail closed)")
         if hashlib_file(Path(layer.__file__)) != LAYER_SHA256 and not a.fake:
             raise EvalError("gwaya_property_layer.py differs from the registered layer")
-        if a.fake:
+        if a.problem_set == "humaneval-v3":
+            items = humaneval_items(a.fake_items if a.fake else None)
+        elif a.fake:
             items = fake_items(a.fake_items)
         else:
             items = mbpp_full_test_items()
@@ -613,7 +715,7 @@ def main(argv: Optional[Sequence[str]] = None, *, promoted_loader: Optional[Call
                 items += domain_items_from_file(a.domain_items)
         for it in items:
             it.validate()
-        items = assign_splits(items)
+        items = assign_splits(items) if a.problem_set == "mbpp-fresh" else items
         sel_ids = [i.key for i in items if i.split == a.split]
         ids_sha = hashlib.sha256(json.dumps(sel_ids).encode()).hexdigest()
         cfg = config_dict(arms, promoted, router.policy_sha256 if router else "")
@@ -622,7 +724,8 @@ def main(argv: Optional[Sequence[str]] = None, *, promoted_loader: Optional[Call
                                    "config_sha256": cfg_sha, "ids_sha256": ids_sha, "n_ids": len(sel_ids), "frontier_fallback": False, "interlock_mode": "STAGE0_SAFE_INTERLOCK",
                                    "commit": git("rev-parse", "HEAD"), "dirty": bool(git("status", "--porcelain", "--", "scripts", "src", "third_party")),
                                    "started_utc": datetime.now(timezone.utc).isoformat()}
-        if not a.fake:
+        receipt["problem_set"] = a.problem_set
+        if not a.fake and a.problem_set == "mbpp-fresh":
             receipt["train_twin_keys"] = twins  # prompt text equal to an MBPP train problem; kept in the set, reported for a sensitivity check
         if a.split == "test":
             if not a.fake:
@@ -663,7 +766,7 @@ def git(*args: str) -> str:
 def _run_fake(a: argparse.Namespace, items: Sequence[Item], arms: Sequence[str], router: Optional[Router], promoted: Dict[str, Dict[str, Any]], body: Callable[[Runner], Any]) -> Dict[str, Any]:
     from e16_fake_ollama import FakeOllama  # noqa: PLC0415
 
-    fake = FakeOllama({i.user_text: i.reference for i in items})
+    fake = FakeOllama({i.user_text.strip(): i.reference for i in items})  # the user turn starts with the stripped prompt (HumanEval prompts start with a newline)
     url = fake.start()
     try:
         runner = Runner(oll.Client(check_base_url(url)), router, promoted)

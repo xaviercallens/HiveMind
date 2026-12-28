@@ -72,3 +72,18 @@ def test_x3r3_preregistration_seal_governance_and_security_clean() -> None:
         assert scanner.scan_unicode_trojan_source(text, rel) == []
         if path.suffix == ".py":
             assert scanner.scan_python_ast_security(rel, text) == []
+
+
+def test_x3r3_export_jsonl_cli_disjoint_splits(tmp_path: Path) -> None:
+    from hivemind.jepa.x3r3_structured_views import export_x3r3_jsonl, main
+
+    for track in ("clifford", "security_ast"):
+        out = tmp_path / f"{track}.jsonl"
+        assert main(["--track", track, "--out", str(out), "--n-train", "6", "--n-test", "4"]) == 0
+        rows = [json.loads(line) for line in out.read_text(encoding="utf-8").splitlines()]
+        train_ids = {r["family_id"] for r in rows if r["split"] == "train"}
+        test_ids = {r["family_id"] for r in rows if r["split"] == "test"}
+        assert len(train_ids) == 6 and len(test_ids) == 4 and train_ids.isdisjoint(test_ids)
+    with pytest.raises(ValueError):
+        export_x3r3_jsonl(tmp_path / "bad.jsonl", "invalid_track")
+

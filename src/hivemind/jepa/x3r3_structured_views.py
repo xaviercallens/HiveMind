@@ -14,6 +14,7 @@ import ast
 import hashlib
 import random
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 GATES_1Q = ("H", "S")
@@ -185,3 +186,47 @@ def generate_security_ast_sibling_pair(bound: int) -> dict[str, Any]:
 def token_jaccard(a: list[str], b: list[str]) -> float:
     sa, sb = set(a), set(b)
     return len(sa & sb) / max(1, len(sa | sb))
+
+
+def export_x3r3_jsonl(out_path: Path, track: str, n_train: int = 300, n_test: int = 100, seed: int = 20261228) -> dict[str, Any]:
+    """Export disjoint train/test structured-token triples JSONL for ``scripts/jepax3_x3r3_train.py``."""
+    import json
+
+    rows: list[dict[str, Any]] = []
+    for idx in range(n_train + n_test):
+        split = "train" if idx < n_train else "test"
+        if track == "clifford":
+            nq = 6 + (idx % 7)  # 6..12 qubits
+            rec = generate_clifford_x3r3_family(n_qubits=nq, depth=12 + (idx % 5), seed=seed + idx * 17)
+            fid = f"clifford-q{nq}-{idx:05d}"
+        elif track == "security_ast":
+            rec = generate_security_ast_sibling_pair(bound=16 + idx * 3)
+            fid = f"cwe125-b{16 + idx * 3}-{idx:05d}"
+        else:
+            raise ValueError(f"Unsupported track: {track!r} (expected 'clifford' or 'security_ast')")
+        rows.append({"family_id": fid, "split": split, "anchor_tokens": rec["anchor_tokens"],
+                     "good_view_tokens": rec["good_view_tokens"], "sibling_neg_tokens": rec["sibling_neg_tokens"]})
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    payload = "\n".join(json.dumps(r, sort_keys=True) for r in rows) + "\n"
+    out_path.write_text(payload, encoding="utf-8")
+    return {"track": track, "n_train": n_train, "n_test": n_test, "sha256": hashlib.sha256(payload.encode()).hexdigest()}
+
+
+def main(argv: list[str] | None = None) -> int:
+    import argparse
+    import json
+
+    ap = argparse.ArgumentParser(description="Export JEPA-X3 X3R-3 structured-token JSONL dataset")
+    ap.add_argument("--track", choices=("clifford", "security_ast"), required=True)
+    ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--n-train", type=int, default=300)
+    ap.add_argument("--n-test", type=int, default=100)
+    ap.add_argument("--seed", type=int, default=20261228)
+    a = ap.parse_args(argv)
+    print(json.dumps(export_x3r3_jsonl(a.out, a.track, a.n_train, a.n_test, a.seed)))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+

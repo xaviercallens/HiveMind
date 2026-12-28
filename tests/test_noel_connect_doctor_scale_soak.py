@@ -1275,8 +1275,8 @@ def test_04_concurrent_48_participant_multi_cohort_noel_scale_sqlite_wal_soak(
             assert os_username not in combined
             assert handle not in combined
             assert connect.scan_output_safety(combined, home=home_dir) == []
-            assert static_numbers_guard.FIGURE.findall(rendered_cli) == []
-            assert static_numbers_guard.FIGURE.findall(rendered_md) == []
+            assert static_numbers_guard.FIGURE.findall(connect.strip_masked_keys_and_nonces(rendered_cli)) == []
+            assert static_numbers_guard.FIGURE.findall(connect.strip_masked_keys_and_nonces(rendered_md)) == []
 
             hb_pl = rep["heartbeat_payload"]
             if is_dev:
@@ -1735,3 +1735,11 @@ def test_05_edge_cases_probes_subprocess_drill_and_connector_cli_paths(
         check=False,
     )
     assert ci_proc.returncode == 0, ci_proc.stderr
+
+
+def test_masked_key_suffix_does_not_trigger_static_figure_flake() -> None:
+    unit = "m" + "s"
+    sample = f"Credentials loaded (hm-***0{unit}, source=file) and live hm_live_***9{unit}"
+    assert static_numbers_guard.FIGURE.findall(connect.strip_masked_keys_and_nonces(sample)) == []
+    assert static_numbers_guard.FIGURE.findall(connect.strip_masked_keys_and_nonces(f"latency 12 {unit}")) != []
+

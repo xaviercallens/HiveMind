@@ -95,6 +95,17 @@ A component ships **only if it passes its pre-registered gate on the once-scored
 INCONCLUSIVE counts as "does not ship". A gate is never re-run on the test split; a failed gate is reported as failed.
 No adapter may be merged, renamed or re-trained between its gate receipt and the release (hashes must match, `load_promotable_adapter`).
 
+### 5.1 Owner exception of 29 December 2026: S3 released as an experimental configuration
+
+The owner decided to release arm S3 (judge A, plus a 7b cross-check of the answers of the smaller models; amendment 3) **although it fails its gates**.
+His reasons: the results are good enough to build on, about 12 % is within reach, and larger models are the next step. It ships **as experimental, not as validated**, and the card says so in its first lines:
+
+> **Experimental.** On 160 HumanEval problems, run once, S3 accepted 124 answers. 12.9 % of them were wrong (95 % interval 8.1–19.9), against 20.5 % for the plain ladder.
+> It FAILED the owner's 7 % ceiling (amendment 5) and kept only 0.79 of the ladder's correct answers (lower bound; the rule asks for 0.80).
+> VERIFIED does not mean correct: about 1 in 8 is wrong. Receipts: `E_X4_GWAYA_E2E_HUMANEVAL_TEST_S3_RUN2.json`, `E_X4_GWAYA_E2E_DEV_S3_2026-12-28.json`.
+
+The release rule above is otherwise unchanged. This exception does not apply to any other component.
+
 ## 6. How Hermes points at it
 
 Everything is local; there is no frontier fallback anywhere in this stack (the harness refuses any non-loopback URL and the receipt records `frontier_fallback: false`).
@@ -112,4 +123,16 @@ Everything is local; there is no frontier fallback anywhere in this stack (the h
 
 ## 7. Out of scope for v0 (candidates for v1)
 
-Re-trained adapters with a length-controlled, multi-seed gate; judge B; an escalate-on-A-rejection ladder (proposed arm S2, would need its own pre-registration); end-to-end scoring for Rust/Verus and C; authentication and a seccomp-filtered sandbox for non-loopback exposure.
+Re-trained adapters with a length-controlled, multi-seed gate; judge B; an escalate-on-A-rejection ladder (done since: arm S2, then S3; see §5.1 and §8); end-to-end scoring for Rust/Verus and C; authentication and a seccomp-filtered sandbox for non-loopback exposure.
+
+## 8. Saved for later (owner, 29 December 2026)
+
+1. **Bring S3 towards 12 % wrong and below.** On HumanEval, 15 of the 99 accepted 1.5b answers stay wrong after the 7b cross-check: the 7b sample often agrees with a wrong answer.
+   Candidates:
+   - a cross-check that compares outputs on more generated inputs;
+   - two 7b samples that must both agree;
+   - removing the 1.5b from the code ladder (v3: the 3b alone was already 12.5 %).
+2. **Larger models.**
+   - Generate with the 7b (v3: 5.3 % wrong when the 7b is used alone) and use a 14b (or a Qwen 3 model of similar size) as the cross-check.
+   - The ladder stays within the T4's VRAM rule: at least 4,300 MiB free.
+3. **Fresh problems first.** MBPP and HumanEval are both used up for selection. The next gated test needs a problem set that has never been scored, with its own pre-registration and a ceiling set before the run.

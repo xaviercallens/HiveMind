@@ -22,3 +22,11 @@
 | **`Arm C1`** | Contrôle partenaire frère | `0,0195` | `9,27` | `517,4 s` | **`+0,8060`** |
 
 **Leçon clé** : même avec un **`RankMe` très élevé (`92,08`)**, `Arm J1` reste à **`2,07 % R@1`**, confirmant sur un second GPU physique que la représentation structurée **et** les négatifs frères contrastifs sont tous deux indispensables.
+
+## 3. Réplication complète 3 graines sur test (`MET` cross-GPU confirmé)
+- **Événement AMCP producteur** : `amcp-c01daad8c85c4abd` (`E_RTX2070_D3_X3R2_FULL_3SEED_MET_2026-12-28.json`, empreinte LF `e5fff66d46ecb5f3076d4989031f5a2c442bdb802619222032c75e97127fce57`).
+- **Verdict V2 publié** : **`amcp-87223c20e4e241dd`** — **`PASS WITH MINOR NOTE`** (`6 / 6` scripts `scripts/jepax3_*.py` bit-à-bit exacts, `9 / 9` poids hachés, `train_min_free_mib = 4 896 MiB >= 1 536 MiB`).
+- **Résultats 3 graines sur test (`822` classes / `103` familles)** :
+  - `Arm A` = **`0,8917`** vs `B5` = `0,2000` -> **`+0,6917`** (`IC 95 % [+0,6544, +0,7284]`, à **`0,0021`** de la Tesla T4 `#1327` à `+0,6938`).
+  - `Arm A - C` = **`+0,8212`** (`[+0,7850, +0,8552]`), `Arm J` = `0,1545`, `untrained` = `0,0`, critères `P / S / K = true` -> **`MET`**.
+  - Note mineure tracée : `r1_per_seed` et `A_minus_J` sont `null` dans le JSON de synthèse (sans impact sur le verdict `MET`).

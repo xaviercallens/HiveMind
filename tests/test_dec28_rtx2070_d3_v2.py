@@ -35,15 +35,24 @@ def test_rtx2070_d3_script_digests_and_gpu_floor_audit() -> None:
          "producer": "rtx2070-hivemind", "verifier": "agy-hivemind"},
         device_profile="rtx2070",
     )
-    assert gpu_audit["ok"] is True
+    gpu_audit_3seed = audit_gpu_receipt_floor(
+        {"peak_vram_mib": 3296, "min_free_vram_mib": 4896, "bf16_used": False,
+         "producer": "rtx2070-hivemind", "verifier": "agy-hivemind"},
+        device_profile="rtx2070",
+    )
+    assert gpu_audit["ok"] is True and gpu_audit_3seed["ok"] is True
 
 
 def test_rtx2070_d3_v2_doc_ll_entry_and_security_clean() -> None:
     doc_text = V2_DOC.read_text(encoding="utf-8")
     ll_text = LL_MD.read_text(encoding="utf-8")
     assert "## LL-2026-12h" in ll_text
-    for token in ("amcp-542588135c974639", "amcp-9ffef3b79c604069", "amcp-3e98b0b8f01d4144",
-                  "ef7e181ceb23f88b13b1b0fee22f51f158a591b7e3b201895747f48ce65d611a"):
+    for token in (
+        "amcp-542588135c974639", "amcp-9ffef3b79c604069", "amcp-3e98b0b8f01d4144",
+        "ef7e181ceb23f88b13b1b0fee22f51f158a591b7e3b201895747f48ce65d611a",
+        "amcp-c01daad8c85c4abd", "amcp-87223c20e4e241dd",
+        "e5fff66d46ecb5f3076d4989031f5a2c442bdb802619222032c75e97127fce57",
+    ):
         assert token in doc_text
 
     scanner = PRSecurityScanner()

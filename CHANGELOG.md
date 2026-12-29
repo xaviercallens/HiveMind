@@ -1,5 +1,18 @@
 # Changelog
 
+## v3.12.0 — 2026-12-29 — JEPA-X⁴ arm S3 (experimental): a 7b cross-check of the smaller models
+
+- **Arm S3** (`scripts/x4_gwaya_e2e_eval.py --arms R,S,S2,S3`): an answer from a model smaller than the 7b is accepted only if judge A also passes against a 7b sample. A refusal lets the ladder go on to the next model. Merged in #1340, #1343.
+- **Results, run once** (#1346):
+  - on HumanEval (160 problems), 12.9 % wrong among 124 accepted (8.1–19.9), against 20.5 % for the plain ladder and 14.7 % for S2;
+  - on MBPP dev (81 problems), 4.5 %.
+- **Status: experimental, not validated.** S3 fails the owner's 7 % ceiling (amendment 5, #1344, written before the result) and the 0.80 rule for the share of the ladder's correct answers kept (0.789). The owner released it as a base to improve: aim for about 12 % and below, then larger models (`docs/X4_GWAYA_RELEASE_SPEC.md` §5.1 and §8).
+- Also in this version:
+  - the HumanEval v3 problem set for the harness, with visible asserts written on one line and checked before the test split is consumed;
+  - amendments 2 to 5 (`docs/E_X4_GWAYA_E2E_AMENDMENT_*.md`);
+  - the S2 test result (#1334).
+
+
 ## v3.5.5 — 2026-12-01 — JEPA-LeanLM Multi-Scale Campaign (596M → 1.54B, 110,631 Pairs) & Zenodo Monograph v5.0.0 (PR #1133)
 
 - **Run 5 (`Qwen/Qwen3-0.6B`, 596M, 25,001 pairs):** Added `scripts/run_jepa_leanlm_scaleup_run5_t4.py`, `tests/test_jepa_leanlm_scaleup_run5.py`, and SHA-256 receipt `artifacts/experiments/JEPA_LEANLM_RUN5_QWEN06B_SCALEUP_RECEIPT.json` (`264134d9...`). Demonstrated 4-layer `P_0` dominance over single-layer `L27-only`, `RankMe` collapse rescue under contrastive `InfoNCE` (`164.9` vs `58.8` `NTP`), diagnosis/fix of unnormalized `VICReg` (`gamma=1.0`) scale perturbation on RMSNorm LLMs, and published Zenodo v4.0.0 (`10.5281/zenodo.24698599`).

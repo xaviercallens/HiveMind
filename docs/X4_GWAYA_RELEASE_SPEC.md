@@ -98,7 +98,7 @@ No adapter may be merged, renamed or re-trained between its gate receipt and the
 ### 5.1 Owner exception of 29 December 2026: S3 released as an experimental configuration
 
 The owner decided to release arm S3 (judge A, plus a 7b cross-check of the answers of the smaller models; amendment 3) **although it fails its gates**.
-His reasons: the results are good enough to build on, about 12 % is within reach, and larger models are the next step. It ships **as experimental, not as validated**, and the card says so in its first lines:
+The owner's reasons: the results are good enough to build on, about 12 % is within reach, and larger models are the next step. It ships **as experimental, not as validated**, and the card says so in its first lines:
 
 > **Experimental.** On 160 HumanEval problems, run once, S3 accepted 124 answers. 12.9 % of them were wrong (95 % interval 8.1–19.9), against 20.5 % for the plain ladder.
 > It FAILED the owner's 7 % ceiling (amendment 5) and kept only 0.79 of the ladder's correct answers (lower bound; the rule asks for 0.80).

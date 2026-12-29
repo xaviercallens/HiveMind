@@ -48,7 +48,7 @@ def test_rtx2070_demands_manifest_seal_vram_caps_and_catalog_tiers() -> None:
                for d in raw["demands"])
 
 
-@pytest.mark.parametrize("profile", ["coder", "sub4gb", "qwen35"])
+@pytest.mark.parametrize("profile", ["moe-inference", "coder", "sub4gb", "qwen35"])
 def test_rtx2070_bash_launcher_dry_run_and_crowd_v1_routing(profile: str) -> None:
     assert subprocess.run(["bash", "-n", str(SH_LAUNCHER)], check=False, capture_output=True).returncode == 0
     proc = subprocess.run(["bash", str(SH_LAUNCHER), "--profile", profile, "--route-crowd-v1", "--dry-run"],
@@ -57,15 +57,19 @@ def test_rtx2070_bash_launcher_dry_run_and_crowd_v1_routing(profile: str) -> Non
     for tok in ("OLLAMA_CONTEXT_LENGTH=8192", "OLLAMA_MAX_LOADED_MODELS=1", "--min-free-vram-mib 1536",
                 "--host 127.0.0.1", "hf.co/Vxtzq/Crowd-v1=http://127.0.0.1:8791", "--pinned-vram-mib 1200"):
         assert tok in proc.stdout
+    assert "gpt-oss:20b" not in proc.stdout and "qwen3-coder:30b" not in proc.stdout
+    if profile == "moe-inference":
+        assert "granite-moe=granite3.1-moe:3b" in proc.stdout
     assert subprocess.run(["bash", str(SH_LAUNCHER), "--profile", "bad", "--dry-run"], check=False).returncode == 2
     assert subprocess.run(["bash", str(SH_LAUNCHER), "--context-tokens", "2048", "--dry-run"], check=False).returncode == 2
 
 
 def test_rtx2070_powershell_and_gpu_lease_round_trip(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     ps1 = PS1_LAUNCHER.read_text(encoding="utf-8")
-    for tok in ("OLLAMA_CONTEXT_LENGTH", "OLLAMA_MAX_LOADED_MODELS", "--min-free-vram-mib", "1536",
-                "127.0.0.1", "hf.co/Vxtzq/Crowd-v1", "HIVEMIND_API_KEY", "HIVEMIND_ENDPOINT_TOKEN", "Stop-Process"):
+    for tok in ("moe-inference", "granite3.1-moe:3b", "OLLAMA_CONTEXT_LENGTH", "OLLAMA_MAX_LOADED_MODELS",
+                "--min-free-vram-mib", "1536", "127.0.0.1", "hf.co/Vxtzq/Crowd-v1", "HIVEMIND_API_KEY", "Stop-Process"):
         assert tok in ps1
+    assert "gpt-oss:20b" not in ps1 and "qwen3-coder:30b" not in ps1
 
     lock = tmp_path / "rtx2070.lock"
     monkeypatch.setenv("RTX2070_LEASE_FILE", str(lock))

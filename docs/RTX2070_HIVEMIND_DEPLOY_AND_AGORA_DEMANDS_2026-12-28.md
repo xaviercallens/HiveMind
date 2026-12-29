@@ -1,6 +1,6 @@
 # Déploiement HiveMind & File de Demandes AgoraSwarmHermes pour la RTX 2070 (`8 GiB`, Turing `sm_75`, `2026-12-28`)
 
-- **Manifeste scellé** : `artifacts/experiments/RTX2070_AGORA_SWARM_DEMANDS_2026-12-28.json` (`manifest_sha256`: `b7fb58da419909d2a3cf7ad6f141af4db8917074109a38627db2c1c35d6e9616`)
+- **Manifeste scellé** : `artifacts/experiments/RTX2070_AGORA_SWARM_DEMANDS_2026-12-28.json` (`manifest_sha256`: `5e01271af58ea020adfb880b29ef0330320199285fdaf9a586be989450b8bb8a`)
 - **Kit de déploiement** : [`deploy/rtx2070/Start-Rtx2070HiveMindNode.ps1`](../deploy/rtx2070/Start-Rtx2070HiveMindNode.ps1) (Windows), [`deploy/rtx2070/start_rtx2070_hivemind_node.sh`](../deploy/rtx2070/start_rtx2070_hivemind_node.sh) (Linux/WSL2), [`deploy/rtx2070/rtx2070_gpu_lease.py`](../deploy/rtx2070/rtx2070_gpu_lease.py) (verrou GPU atomique multi-OS) + [`deploy/rtx2070/README.md`](../deploy/rtx2070/README.md)
 - **Co-routage `Crowd-v1` (`:8791`)** : `-RouteCrowdV1` / `--route-crowd-v1` expose `hf.co/Vxtzq/Crowd-v1` et Ollama derrière le même Shield `127.0.0.1:8787`. Note : `RTX-D2` (`e15_gate.py`) exige Linux/WSL2 (`unshare`) avec `--device-profile rtx2070` (`#1331`), tandis que `RTX-D1`, `RTX-D3`, `RTX-D4` et `RTX-D5` tournent directement sous Windows natif.
 - **Objectif FinOps (`AGENTS.md`)** : déporter l'inférence, les boucles de vérification `GWAYA` et les petits entraînements `JEPA-X³` sur la **RTX 2070 locale gratuite (`0 USD/h` GCP)** pour réserver la Tesla T4 Spot GCP (`0,191 USD/h`, budget cible `<= 150 USD/mois`) aux entraînements 7B/8B.

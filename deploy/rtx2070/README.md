@@ -43,7 +43,8 @@ bash deploy/rtx2070/start_rtx2070_hivemind_node.sh --profile coder --route-crowd
 
 | Profil | Modèles servis (`catalog.py`) | Pic VRAM estimé | Usage prioritaire |
 | :--- | :--- | ---: | :--- |
-| **`coder`** *(défaut)* | `coder=qwen2.5-coder:7b`, `coder-lite=qwen2.5-coder:3b` (+ `crowd-v1` via `-RouteCrowdV1`) | `<= 5,1 GiB` | Inférence HiveMind gratuite, parité dogfooding `#1318/#1323`, bench GWAYA `S2`/`S3` |
+| **`moe-inference`** *(pur inférence MoE)* | `granite-moe=granite3.1-moe:3b` (MoE sparse `3B`/`800M` actifs), `coder=qwen2.5-coder:7b` (alias MoE `moe-rust-kernel`, `moe-python-perf`), `coder-lite=qwen2.5-coder:3b` (+ `crowd-v1` via `-RouteCrowdV1`) | `~2,0–5,1 GiB` | **Producteur pur inférence MoE** à `0 USD/h` GCP ; bloque `gpt-oss:20b` (`14 Go`) et `qwen3-coder:30b` (`19 Go`) en `403` (*fail-closed* hors enveloppe `8 Go`) |
+| **`coder`** | `coder=qwen2.5-coder:7b`, `coder-lite=qwen2.5-coder:3b` (+ `crowd-v1` via `-RouteCrowdV1`) | `<= 5,1 GiB` | Inférence HiveMind gratuite, parité dogfooding `#1318/#1323`, bench GWAYA `S2`/`S3` |
 | **`sub4gb`** | `coder-lite=qwen3:4b`, `gemma-core=smollm3:3b` | `<= 3,1 GiB` | Routeur `< 4 Go` + Deep-Tree planner + juge *cross-family* (`#1303`) |
 | **`qwen35`** | `qwen35-core=qwen3:8b` | `<= 5,6 GiB` | Raisonnement hybride (`reasoning_effort: "none"` via `#1316`) |
 | **`bee-stars`** (`serve_bee.sh`) | `hivemind-bee-stars` (`llama.cpp` + `stars.gguf`) | `~5,0 GiB` | Expert astrophysique & mécanique symplectique (`deploy/rtx2070/serve_bee.sh`) |

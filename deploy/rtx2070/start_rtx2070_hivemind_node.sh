@@ -45,20 +45,21 @@ declare -a ALLOW_ARGS=() ROUTE_ARGS=() MODEL_ARGS=() ROUTED_UPSTREAM_ARGS=()
 COST_PER_1K="0.4" CAPACITY_1K="50"
 
 case "$PROFILE" in
+  moe-inference)
+    ALLOW_ARGS=(--allow-model "granite3.1-moe:3b" --allow-model "qwen2.5-coder:7b" --allow-model "qwen2.5-coder:3b")
+    MODEL_ARGS=(--model "granite-moe=granite3.1-moe:3b" --model "coder=qwen2.5-coder:7b" --model "coder-lite=qwen2.5-coder:3b")
+    COST_PER_1K="0.2" CAPACITY_1K="55" ;;
   coder)
     ALLOW_ARGS=(--allow-model "qwen2.5-coder:7b" --allow-model "qwen2.5-coder:3b")
-    MODEL_ARGS=(--model "coder=qwen2.5-coder:7b" --model "coder-lite=qwen2.5-coder:3b")
-    ;;
+    MODEL_ARGS=(--model "coder=qwen2.5-coder:7b" --model "coder-lite=qwen2.5-coder:3b") ;;
   sub4gb)
     ALLOW_ARGS=(--allow-model "qwen3:4b" --allow-model "smollm3:3b")
     MODEL_ARGS=(--model "coder-lite=qwen3:4b" --model "gemma-core=smollm3:3b")
-    COST_PER_1K="0.2" CAPACITY_1K="55"
-    ;;
+    COST_PER_1K="0.2" CAPACITY_1K="55" ;;
   qwen35)
     ALLOW_ARGS=(--allow-model "qwen3:8b")
-    MODEL_ARGS=(--model "qwen35-core=qwen3:8b")
-    ;;
-  *) echo "Unsupported --profile '$PROFILE' (expected: coder | sub4gb | qwen35)" >&2; exit 2 ;;
+    MODEL_ARGS=(--model "qwen35-core=qwen3:8b") ;;
+  *) echo "Unsupported --profile '$PROFILE' (expected: moe-inference | coder | sub4gb | qwen35)" >&2; exit 2 ;;
 esac
 
 if [[ "$ROUTE_CROWD_V1" -eq 1 ]]; then

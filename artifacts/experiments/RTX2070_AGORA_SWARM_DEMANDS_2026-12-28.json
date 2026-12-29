@@ -80,14 +80,20 @@
       "gemma-core",
       "qwen35-core",
       "bee-stars",
-      "crowd-v1"
+      "crowd-v1",
+      "granite-moe"
     ],
     "crowd_v1_routed_upstream": "hf.co/Vxtzq/Crowd-v1=http://127.0.0.1:8791",
+    "excluded_oversized_moe_models": [
+      "gpt-oss:20b",
+      "qwen3-coder:30b"
+    ],
     "launcher_script": "deploy/rtx2070/start_rtx2070_hivemind_node.sh",
     "lease_helper_script": "deploy/rtx2070/rtx2070_gpu_lease.py",
     "runbook_doc": "deploy/rtx2070/README.md",
     "shield_bind": "127.0.0.1:8787",
     "supported_profiles": [
+      "moe-inference",
       "coder",
       "sub4gb",
       "qwen35"
@@ -104,7 +110,7 @@
     "t4_protected_dir_untouched": "/opt/hivemind/t4",
     "x4_test_split_162_untouched_without_owner_go": true
   },
-  "manifest_sha256": "b7fb58da419909d2a3cf7ad6f141af4db8917074109a38627db2c1c35d6e9616",
+  "manifest_sha256": "5e01271af58ea020adfb880b29ef0330320199285fdaf9a586be989450b8bb8a",
   "schema": "hivemind.rtx2070_agora_demands/1",
   "target_hardware": {
     "architecture": "Turing sm_75",
@@ -119,5 +125,5 @@
     },
     "total_vram_mib": 8192
   },
-  "updated_utc": "2026-12-28T18:57:00+00:00"
+  "updated_utc": "2026-12-29T08:00:00+00:00"
 }

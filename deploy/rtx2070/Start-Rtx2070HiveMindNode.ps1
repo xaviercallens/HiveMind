@@ -4,8 +4,8 @@
 # --min-free-vram-mib 1536, loopback shield :8787, env-only secrets, and Crowd-v1 (:8791) co-routing.
 [CmdletBinding()]
 param(
-    [ValidateSet("coder", "sub4gb", "qwen35")]
-    [string]$Profile = "coder",
+    [ValidateSet("moe-inference", "coder", "sub4gb", "qwen35")]
+    [string]$Profile = "moe-inference",
     [string]$Gateway = $(if ($env:HIVEMIND_GATEWAY_URL) { $env:HIVEMIND_GATEWAY_URL } else { "https://hivemind-openrouter-1003063861791.us-central1.run.app" }),
     [string]$Endpoint = $(if ($env:HIVEMIND_PUBLIC_ENDPOINT) { $env:HIVEMIND_PUBLIC_ENDPOINT } else { "" }),
     [string]$OllamaUrl = $(if ($env:OLLAMA_LOCAL_URL) { $env:OLLAMA_LOCAL_URL } else { "http://127.0.0.1:11434" }),
@@ -19,15 +19,17 @@ param(
 )
 $ErrorActionPreference = "Stop"
 if ($ContextTokens -lt 4096) { throw "Refusing -ContextTokens $ContextTokens < 4096 (8192 recommended)." }
-
 $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 $ControlState = if ($env:HIVEMIND_CONTROL_STATE_FILE) { $env:HIVEMIND_CONTROL_STATE_FILE } else { Join-Path $env:USERPROFILE ".hivemind\rtx2070_control_state.json" }
-$env:OLLAMA_CONTEXT_LENGTH = "$ContextTokens"
-$env:OLLAMA_MAX_LOADED_MODELS = "1"
-
+$env:OLLAMA_CONTEXT_LENGTH = "$ContextTokens"; $env:OLLAMA_MAX_LOADED_MODELS = "1"
 $AllowArgs = @(); $RouteArgs = @(); $ModelArgs = @(); $RoutedUpstreams = @()
 $CostPer1k = "0.4"; $Capacity1k = "50"
 switch ($Profile) {
+    "moe-inference" {
+        $AllowArgs += @("--allow-model", "granite3.1-moe:3b", "--allow-model", "qwen2.5-coder:7b", "--allow-model", "qwen2.5-coder:3b")
+        $ModelArgs += @("--model", "granite-moe=granite3.1-moe:3b", "--model", "coder=qwen2.5-coder:7b", "--model", "coder-lite=qwen2.5-coder:3b")
+        $CostPer1k = "0.2"; $Capacity1k = "55"
+    }
     "coder" {
         $AllowArgs += @("--allow-model", "qwen2.5-coder:7b", "--allow-model", "qwen2.5-coder:3b")
         $ModelArgs += @("--model", "coder=qwen2.5-coder:7b", "--model", "coder-lite=qwen2.5-coder:3b")
@@ -37,10 +39,7 @@ switch ($Profile) {
         $ModelArgs += @("--model", "coder-lite=qwen3:4b", "--model", "gemma-core=smollm3:3b")
         $CostPer1k = "0.2"; $Capacity1k = "55"
     }
-    "qwen35" {
-        $AllowArgs += @("--allow-model", "qwen3:8b")
-        $ModelArgs += @("--model", "qwen35-core=qwen3:8b")
-    }
+    "qwen35" { $AllowArgs += @("--allow-model", "qwen3:8b"); $ModelArgs += @("--model", "qwen35-core=qwen3:8b") }
 }
 if ($RouteCrowdV1) {
     $AllowArgs += @("--allow-model", "hf.co/Vxtzq/Crowd-v1")

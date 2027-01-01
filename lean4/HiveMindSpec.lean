@@ -3432,6 +3432,479 @@ theorem truncated_bptt_and_rl_rollout_amdahl_bound
 
 end Season36_LoopedFixedPointAndOrthoInjMath
 
+-- ============================================================================
+-- SEASON 37: Version C Light Sovereign Memory, RunuX/rusty-leveldb Broker &
+--            AttentionMatter v2 / SSRL-1.0 Bridge (AgoraSwarmHermes Sync)
+-- ============================================================================
+namespace Season37_VersionCLightSovereignMemoryAndRunuxBroker
+
+structure RunuxKvBrokerState where
+  writerHolders : Nat
+  lastNonce : Nat
+  expectedSpecDigest : Nat
+  committedLog : List (Nat × Nat × Nat)
+  deriving Repr, DecidableEq
+
+structure RunuxWriteFrame where
+  nonce : Nat
+  specDigest : Nat
+  hmacValid : Bool
+  crc32cValid : Bool
+  seq : Nat
+  key : Nat
+  val : Nat
+  deriving Repr, DecidableEq
+
+def runuxWriteAdmissible (st : RunuxKvBrokerState) (f : RunuxWriteFrame) : Bool :=
+  f.hmacValid &&
+  f.crc32cValid &&
+  (f.specDigest == st.expectedSpecDigest) &&
+  decide (f.nonce > st.lastNonce) &&
+  decide (st.writerHolders ≤ 1)
+
+inductive BrokerOp where
+  | acquireWriter
+  | releaseWriter
+  | submitWrite (frame : RunuxWriteFrame)
+  deriving Repr, DecidableEq
+
+def stepBroker (st : RunuxKvBrokerState) (op : BrokerOp) : RunuxKvBrokerState :=
+  match op with
+  | .acquireWriter =>
+    if st.writerHolders == 0 then { st with writerHolders := 1 } else st
+  | .releaseWriter =>
+    { st with writerHolders := 0 }
+  | .submitWrite f =>
+    if runuxWriteAdmissible st f then
+      { st with
+        lastNonce := f.nonce
+        committedLog := (f.seq, f.key, f.val) :: st.committedLog }
+    else
+      st
+
+def runBrokerTrace (st : RunuxKvBrokerState) (ops : List BrokerOp) : RunuxKvBrokerState :=
+  ops.foldl stepBroker st
+
+theorem runux_single_writer_step (st : RunuxKvBrokerState) (op : BrokerOp)
+    (hInv : st.writerHolders ≤ 1) :
+    (stepBroker st op).writerHolders ≤ 1 := by
+  cases op with
+  | acquireWriter =>
+    unfold stepBroker
+    cases h0 : (st.writerHolders == 0) <;> simp [hInv]
+  | releaseWriter =>
+    unfold stepBroker
+    simp
+  | submitWrite f =>
+    unfold stepBroker
+    cases hAdm : runuxWriteAdmissible st f <;> simp [hAdm, hInv]
+
+theorem runux_single_writer_trace_invariant (st : RunuxKvBrokerState) (ops : List BrokerOp)
+    (hInv : st.writerHolders ≤ 1) :
+    (runBrokerTrace st ops).writerHolders ≤ 1 := by
+  induction ops generalizing st with
+  | nil => exact hInv
+  | cons op rest ih =>
+    unfold runBrokerTrace at *
+    simp only [List.foldl_cons]
+    exact ih (stepBroker st op) (runux_single_writer_step st op hInv)
+
+theorem runux_capability_blocks_replay_and_forgery (st : RunuxKvBrokerState) (f : RunuxWriteFrame)
+    (hAdm : runuxWriteAdmissible st f = true) :
+    f.hmacValid = true ∧
+    f.crc32cValid = true ∧
+    f.specDigest = st.expectedSpecDigest ∧
+    f.nonce > st.lastNonce ∧
+    (stepBroker st (.submitWrite f)).lastNonce > st.lastNonce := by
+  have hStep : (stepBroker st (.submitWrite f)).lastNonce = f.nonce := by
+    unfold stepBroker
+    simp [hAdm]
+  unfold runuxWriteAdmissible at hAdm
+  simp only [Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at hAdm
+  rw [hStep]
+  exact ⟨hAdm.1.1.1.1, hAdm.1.1.1.2, hAdm.1.1.2, hAdm.1.2, hAdm.1.2⟩
+
+theorem leveldb_writebatch_crc_fail_closed (st : RunuxKvBrokerState) (f : RunuxWriteFrame)
+    (hBadCrc : f.crc32cValid = false) :
+    stepBroker st (.submitWrite f) = st := by
+  unfold stepBroker runuxWriteAdmissible
+  simp [hBadCrc]
+
+def lookupAtSnapshot (log : List (Nat × Nat × Nat)) (snapSeq key : Nat) : Option Nat :=
+  match log with
+  | [] => none
+  | (s, k, v) :: rest =>
+    if s ≤ snapSeq && k == key then some v else lookupAtSnapshot rest snapSeq key
+
+theorem leveldb_snapshot_mvcc_isolation (log : List (Nat × Nat × Nat))
+    (snapSeq key newSeq newKey newVal : Nat)
+    (hNewer : newSeq > snapSeq) :
+    lookupAtSnapshot ((newSeq, newKey, newVal) :: log) snapSeq key =
+    lookupAtSnapshot log snapSeq key := by
+  change (if newSeq ≤ snapSeq && newKey == key then some newVal else lookupAtSnapshot log snapSeq key) =
+    lookupAtSnapshot log snapSeq key
+  have hNotLe : ¬ (newSeq ≤ snapSeq) := by omega
+  simp [hNotLe]
+
+theorem leveldb_snapshot_mvcc_batch_isolation (newer base : List (Nat × Nat × Nat))
+    (snapSeq key : Nat)
+    (hAllNewer : ∀ e ∈ newer, e.1 > snapSeq) :
+    lookupAtSnapshot (newer ++ base) snapSeq key = lookupAtSnapshot base snapSeq key := by
+  induction newer with
+  | nil => rfl
+  | cons e rest ih =>
+    simp only [List.cons_append]
+    rcases e with ⟨s, k, v⟩
+    have hs : s > snapSeq := hAllNewer (s, k, v) (List.mem_cons_self ..)
+    rw [leveldb_snapshot_mvcc_isolation (rest ++ base) snapSeq key s k v hs]
+    apply ih
+    intro e' he'
+    exact hAllNewer e' (List.mem_cons_of_mem _ he')
+
+inductive MemoryPlane where
+  | shortTerm
+  | longTerm
+  | semantic
+  | epistemic
+  deriving Repr, DecidableEq
+
+def effectiveAge (plane : MemoryPlane) (rawAge : Nat) : Nat :=
+  match plane with
+  | .shortTerm => rawAge
+  | .longTerm => 0
+  | .semantic => 0
+  | .epistemic => 0
+
+def planeDecayFactor (plane : MemoryPlane) (decayNum rawAge : Nat) : Nat :=
+  decayNum ^ (effectiveAge plane rawAge)
+
+theorem durable_planes_zero_decay (plane : MemoryPlane) (decayNum rawAge : Nat)
+    (hDurable : plane ≠ .shortTerm) :
+    planeDecayFactor plane decayNum rawAge = 1 := by
+  cases plane with
+  | shortTerm => exact absurd rfl hDurable
+  | longTerm => rfl
+  | semantic => rfl
+  | epistemic => rfl
+
+structure BiTemporalRecord where
+  validAt : Nat
+  hasInvalidAt : Bool
+  invalidAt : Nat
+  superseded : Bool
+  isAnchorHoldout : Bool
+  remainingSecretHits : Nat
+  deriving Repr, DecidableEq
+
+def recordAdmissibleAt (r : BiTemporalRecord) (nowTs : Nat) : Bool :=
+  decide (r.validAt ≤ nowTs) &&
+  ((!r.hasInvalidAt) || decide (nowTs < r.invalidAt)) &&
+  (!r.superseded) &&
+  (!r.isAnchorHoldout) &&
+  (r.remainingSecretHits == 0)
+
+theorem bitemporal_invalid_or_unsafe_excluded (r : BiTemporalRecord) (nowTs : Nat)
+    (hAdm : recordAdmissibleAt r nowTs = true) :
+    r.validAt ≤ nowTs ∧
+    (r.hasInvalidAt = true → nowTs < r.invalidAt) ∧
+    r.superseded = false ∧
+    r.isAnchorHoldout = false ∧
+    r.remainingSecretHits = 0 := by
+  unfold recordAdmissibleAt at hAdm
+  simp only [Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true',
+             decide_eq_true_eq, beq_iff_eq] at hAdm
+  refine ⟨hAdm.1.1.1.1, ?_, hAdm.1.1.2, hAdm.1.2, hAdm.2⟩
+  intro hHas
+  cases hAdm.1.1.1.2 with
+  | inl hFalse => rw [hHas] at hFalse; cases hFalse
+  | inr hLt => exact hLt
+
+inductive ResolutionLevel where
+  | L1
+  | L2
+  | L3
+  deriving Repr, DecidableEq
+
+inductive CodeLanguage where
+  | python
+  | rust
+  | lean4
+  deriving Repr, DecidableEq
+
+structure MultiResCodeCandidate where
+  refId : Nat
+  lang : CodeLanguage
+  receiptDigest : Nat
+  tokensL1 : Nat
+  tokensL2 : Nat
+  tokensL3 : Nat
+  level : ResolutionLevel
+  deriving Repr, DecidableEq
+
+def candidateTokens (c : MultiResCodeCandidate) : Nat :=
+  match c.level with
+  | .L1 => c.tokensL1
+  | .L2 => c.tokensL2
+  | .L3 => c.tokensL3
+
+def degradeOneStep (c : MultiResCodeCandidate) : MultiResCodeCandidate :=
+  match c.level with
+  | .L3 => { c with level := .L2 }
+  | .L2 => { c with level := .L1 }
+  | .L1 => c
+
+theorem multiresolution_degradation_sound (c : MultiResCodeCandidate)
+    (hMono12 : c.tokensL1 ≤ c.tokensL2) (hMono23 : c.tokensL2 ≤ c.tokensL3) :
+    candidateTokens (degradeOneStep c) ≤ candidateTokens c ∧
+    (degradeOneStep c).refId = c.refId ∧
+    (degradeOneStep c).lang = c.lang ∧
+    (degradeOneStep c).receiptDigest = c.receiptDigest := by
+  cases hLvl : c.level <;> simp [degradeOneStep, candidateTokens, hLvl, hMono12, hMono23]
+
+structure AssembledContext where
+  lane0Items : List Nat
+  stableTierABItems : List Nat
+  dynamicItems : List Nat
+  stmTurns : List Nat
+  lane0Tokens : Nat
+  stableTokens : Nat
+  dynamicTokens : Nat
+  stmTokens : Nat
+  headroomTokens : Nat
+  modeBudget : Nat
+  targetNumCtx : Nat
+  deriving Repr, DecidableEq
+
+def stablePrefix (ctx : AssembledContext) : List Nat :=
+  ctx.lane0Items ++ ctx.stableTierABItems
+
+def fullPromptItems (ctx : AssembledContext) : List Nat :=
+  stablePrefix ctx ++ ctx.dynamicItems ++ ctx.stmTurns
+
+def effectiveBudget (modeBudget targetNumCtx : Nat) : Nat :=
+  Nat.min modeBudget targetNumCtx
+
+def totalUsedTokens (ctx : AssembledContext) : Nat :=
+  ctx.lane0Tokens + ctx.stableTokens + ctx.dynamicTokens + ctx.stmTokens + ctx.headroomTokens
+
+def contextBudgetValid (ctx : AssembledContext) : Bool :=
+  decide (totalUsedTokens ctx ≤ effectiveBudget ctx.modeBudget ctx.targetNumCtx)
+
+theorem lane0_governance_never_evicted (ctx : AssembledContext) (item : Nat)
+    (hLane0 : item ∈ ctx.lane0Items) :
+    item ∈ fullPromptItems ctx := by
+  unfold fullPromptItems stablePrefix
+  exact List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ hLane0))
+
+theorem prefix_cache_stable_under_stm_update (ctx : AssembledContext)
+    (newDynamic newStm : List Nat) (newDynTok newStmTok : Nat) :
+    stablePrefix { ctx with
+      dynamicItems := newDynamic
+      stmTurns := newStm
+      dynamicTokens := newDynTok
+      stmTokens := newStmTok } = stablePrefix ctx := by
+  rfl
+
+theorem context_assembly_respects_num_ctx (ctx : AssembledContext)
+    (hOk : contextBudgetValid ctx = true) :
+    totalUsedTokens ctx ≤ ctx.modeBudget ∧ totalUsedTokens ctx ≤ ctx.targetNumCtx := by
+  unfold contextBudgetValid effectiveBudget at hOk
+  simp only [decide_eq_true_eq] at hOk
+  exact ⟨Nat.le_trans hOk (Nat.min_le_left _ _), Nat.le_trans hOk (Nat.min_le_right _ _)⟩
+
+inductive HandoffBoundary where
+  | peerShare
+  | producerToVerifier
+  deriving Repr, DecidableEq
+
+structure CrossAgentHandoffCheck where
+  fromAgentId : Nat
+  toAgentId : Nat
+  boundary : HandoffBoundary
+  nowTs : Nat
+  expiresAt : Nat
+  isPrivateTopic : Bool
+  includesPrivateScratchpad : Bool
+  candidateTierRank : Nat
+  minRequiredTierRank : Nat
+  remainingSecretHits : Nat
+  amcpSignatureValid : Bool
+  deriving Repr, DecidableEq
+
+def crossAgentHandoffAdmissible (h : CrossAgentHandoffCheck) : Bool :=
+  h.amcpSignatureValid &&
+  decide (h.nowTs ≤ h.expiresAt) &&
+  (!h.isPrivateTopic) &&
+  decide (h.candidateTierRank ≥ h.minRequiredTierRank) &&
+  (h.remainingSecretHits == 0) &&
+  (match h.boundary with
+   | .peerShare => true
+   | .producerToVerifier => (h.fromAgentId != h.toAgentId) && (!h.includesPrivateScratchpad))
+
+theorem cross_agent_handoff_security_and_isolation (h : CrossAgentHandoffCheck)
+    (hAdm : crossAgentHandoffAdmissible h = true) :
+    h.amcpSignatureValid = true ∧
+    h.nowTs ≤ h.expiresAt ∧
+    h.isPrivateTopic = false ∧
+    h.candidateTierRank ≥ h.minRequiredTierRank ∧
+    h.remainingSecretHits = 0 ∧
+    (h.boundary = .producerToVerifier →
+      h.fromAgentId ≠ h.toAgentId ∧ h.includesPrivateScratchpad = false) := by
+  unfold crossAgentHandoffAdmissible at hAdm
+  cases hB : h.boundary with
+  | peerShare =>
+    simp only [hB, Bool.and_true, Bool.and_eq_true, Bool.not_eq_true',
+               decide_eq_true_eq, beq_iff_eq] at hAdm
+    refine ⟨hAdm.1.1.1.1, hAdm.1.1.1.2, hAdm.1.1.2, hAdm.1.2, hAdm.2, ?_⟩
+    intro hContra; cases hContra
+  | producerToVerifier =>
+    simp only [hB, Bool.and_eq_true, Bool.not_eq_true',
+               decide_eq_true_eq, beq_iff_eq, bne_iff_ne, ne_eq] at hAdm
+    refine ⟨hAdm.1.1.1.1.1, hAdm.1.1.1.1.2, hAdm.1.1.1.2, hAdm.1.1.2, hAdm.1.2, ?_⟩
+    intro _
+    exact hAdm.2
+
+inductive UsageClass where
+  | scientificResearch
+  | personalOrSmallEntity
+  | hostedServiceOrSaas
+  | largeEnterpriseAboveCap
+  deriving Repr, DecidableEq
+
+structure IpGovernanceRecord where
+  publicRepoExposesCoreSource : Bool
+  claSignedForContributions : Bool
+  usageClass : UsageClass
+  commercialLicenseSigned : Bool
+  deriving Repr, DecidableEq
+
+def ipLicensePermitted (ip : IpGovernanceRecord) : Bool :=
+  (!ip.publicRepoExposesCoreSource) &&
+  ip.claSignedForContributions &&
+  (match ip.usageClass with
+   | .scientificResearch => true
+   | .personalOrSmallEntity => true
+   | .hostedServiceOrSaas => ip.commercialLicenseSigned
+   | .largeEnterpriseAboveCap => ip.commercialLicenseSigned)
+
+theorem ip_core_encapsulation_and_scientific_license_sound (ip : IpGovernanceRecord) :
+    (ipLicensePermitted ip = true →
+      ip.publicRepoExposesCoreSource = false ∧
+      ip.claSignedForContributions = true ∧
+      (ip.usageClass = .hostedServiceOrSaas → ip.commercialLicenseSigned = true) ∧
+      (ip.usageClass = .largeEnterpriseAboveCap → ip.commercialLicenseSigned = true)) ∧
+    (ip.publicRepoExposesCoreSource = false →
+      ip.claSignedForContributions = true →
+      ip.usageClass = .scientificResearch →
+      ipLicensePermitted ip = true) := by
+  constructor
+  · intro hOk
+    unfold ipLicensePermitted at hOk
+    cases hU : ip.usageClass <;>
+      simp only [hU, Bool.and_true, Bool.and_eq_true, Bool.not_eq_true'] at hOk
+    · exact ⟨hOk.1, hOk.2, (fun hc => by cases hc), (fun hc => by cases hc)⟩
+    · exact ⟨hOk.1, hOk.2, (fun hc => by cases hc), (fun hc => by cases hc)⟩
+    · exact ⟨hOk.1.1, hOk.1.2, (fun _ => hOk.2), (fun hc => by cases hc)⟩
+    · exact ⟨hOk.1.1, hOk.1.2, (fun hc => by cases hc), (fun _ => hOk.2)⟩
+  · intro hHidden hCla hSci
+    unfold ipLicensePermitted
+    simp [hHidden, hCla, hSci]
+
+structure VersionCHiveMindExecution where
+  brokerState : RunuxKvBrokerState
+  writeFrame : RunuxWriteFrame
+  record : BiTemporalRecord
+  nowTs : Nat
+  tierRank : Nat
+  receiptDigest : Nat
+  context : AssembledContext
+  handoff : CrossAgentHandoffCheck
+  ipGov : IpGovernanceRecord
+  deriving Repr, DecidableEq
+
+def versionCHiveMindGate (ex : VersionCHiveMindExecution) : Bool :=
+  runuxWriteAdmissible ex.brokerState ex.writeFrame &&
+  recordAdmissibleAt ex.record ex.nowTs &&
+  (if ex.tierRank ≥ 3 then decide (ex.receiptDigest > 0) else true) &&
+  contextBudgetValid ex.context &&
+  crossAgentHandoffAdmissible ex.handoff &&
+  ipLicensePermitted ex.ipGov
+
+theorem version_c_hivemind_bridge_certification (ex : VersionCHiveMindExecution)
+    (hCert : versionCHiveMindGate ex = true) :
+    (stepBroker ex.brokerState (.submitWrite ex.writeFrame)).writerHolders ≤ 1 ∧
+    (stepBroker ex.brokerState (.submitWrite ex.writeFrame)).lastNonce > ex.brokerState.lastNonce ∧
+    ex.record.superseded = false ∧
+    ex.record.isAnchorHoldout = false ∧
+    ex.record.remainingSecretHits = 0 ∧
+    (ex.tierRank ≥ 3 → ex.receiptDigest > 0) ∧
+    totalUsedTokens ex.context ≤ ex.context.targetNumCtx ∧
+    (∀ item ∈ ex.context.lane0Items, item ∈ fullPromptItems ex.context) ∧
+    ex.handoff.nowTs ≤ ex.handoff.expiresAt ∧
+    ex.handoff.remainingSecretHits = 0 ∧
+    ex.ipGov.publicRepoExposesCoreSource = false ∧
+    ex.ipGov.claSignedForContributions = true := by
+  unfold versionCHiveMindGate at hCert
+  simp only [Bool.and_eq_true] at hCert
+  have hBrokerAdm : runuxWriteAdmissible ex.brokerState ex.writeFrame = true := hCert.1.1.1.1.1
+  have hRecAdm : recordAdmissibleAt ex.record ex.nowTs = true := hCert.1.1.1.1.2
+  have hReceiptAdm : (if ex.tierRank ≥ 3 then decide (ex.receiptDigest > 0) else true) = true := hCert.1.1.1.2
+  have hCtxAdm : contextBudgetValid ex.context = true := hCert.1.1.2
+  have hHandoffAdm : crossAgentHandoffAdmissible ex.handoff = true := hCert.1.2
+  have hIpAdm : ipLicensePermitted ex.ipGov = true := hCert.2
+  have hWrInit : ex.brokerState.writerHolders ≤ 1 := by
+    unfold runuxWriteAdmissible at hBrokerAdm
+    simp only [Bool.and_eq_true, decide_eq_true_eq] at hBrokerAdm
+    exact hBrokerAdm.2
+  have hCap := runux_capability_blocks_replay_and_forgery ex.brokerState ex.writeFrame hBrokerAdm
+  have hRec := bitemporal_invalid_or_unsafe_excluded ex.record ex.nowTs hRecAdm
+  have hBud := context_assembly_respects_num_ctx ex.context hCtxAdm
+  have hHo := cross_agent_handoff_security_and_isolation ex.handoff hHandoffAdm
+  have hIp := (ip_core_encapsulation_and_scientific_license_sound ex.ipGov).1 hIpAdm
+  refine ⟨runux_single_writer_step ex.brokerState (.submitWrite ex.writeFrame) hWrInit,
+          hCap.2.2.2.2,
+          hRec.2.2.1,
+          hRec.2.2.2.1,
+          hRec.2.2.2.2,
+          ?_,
+          hBud.2,
+          fun item hi => lane0_governance_never_evicted ex.context item hi,
+          hHo.2.1,
+          hHo.2.2.2.2.1,
+          hIp.1,
+          hIp.2.1⟩
+  intro hTierHigh
+  simp [hTierHigh] at hReceiptAdm
+  exact hReceiptAdm
+
+private def sampleValidBridge : VersionCHiveMindExecution :=
+  { brokerState := { writerHolders := 1, lastNonce := 41, expectedSpecDigest := 9991, committedLog := [] }
+    writeFrame := { nonce := 42, specDigest := 9991, hmacValid := true, crc32cValid := true, seq := 10, key := 1, val := 7 }
+    record := { validAt := 100, hasInvalidAt := true, invalidAt := 500, superseded := false, isAnchorHoldout := false, remainingSecretHits := 0 }
+    nowTs := 200
+    tierRank := 4
+    receiptDigest := 123456
+    context := {
+      lane0Items := [1, 2], stableTierABItems := [10], dynamicItems := [20], stmTurns := [3, 5],
+      lane0Tokens := 400, stableTokens := 800, dynamicTokens := 1500, stmTokens := 1200,
+      headroomTokens := 1024, modeBudget := 6000, targetNumCtx := 8192
+    }
+    handoff := {
+      fromAgentId := 1, toAgentId := 2, boundary := .producerToVerifier,
+      nowTs := 200, expiresAt := 800, isPrivateTopic := false, includesPrivateScratchpad := false,
+      candidateTierRank := 4, minRequiredTierRank := 3, remainingSecretHits := 0, amcpSignatureValid := true
+    }
+    ipGov := {
+      publicRepoExposesCoreSource := false, claSignedForContributions := true,
+      usageClass := .scientificResearch, commercialLicenseSigned := false
+    } }
+
+example : versionCHiveMindGate sampleValidBridge = true := by rfl
+example : versionCHiveMindGate
+    { sampleValidBridge with ipGov := { sampleValidBridge.ipGov with publicRepoExposesCoreSource := true } } = false := by rfl
+
+end Season37_VersionCLightSovereignMemoryAndRunuxBroker
+
 end HiveMindSpec
 
 -- Verify that all theorems depend on zero user axioms (`#print axioms` check)
@@ -3634,3 +4107,18 @@ end HiveMindSpec
 #print axioms HiveMindSpec.Season36_LoopedFixedPointAndOrthoInjMath.sumNat_lt_sumNat_of_exists
 #print axioms HiveMindSpec.Season36_LoopedFixedPointAndOrthoInjMath.learned_depth_prior_expected_depth_and_non_collapse
 #print axioms HiveMindSpec.Season36_LoopedFixedPointAndOrthoInjMath.truncated_bptt_and_rl_rollout_amdahl_bound
+#print axioms HiveMindSpec.Season37_VersionCLightSovereignMemoryAndRunuxBroker.runux_single_writer_step
+#print axioms HiveMindSpec.Season37_VersionCLightSovereignMemoryAndRunuxBroker.runux_single_writer_trace_invariant
+#print axioms HiveMindSpec.Season37_VersionCLightSovereignMemoryAndRunuxBroker.runux_capability_blocks_replay_and_forgery
+#print axioms HiveMindSpec.Season37_VersionCLightSovereignMemoryAndRunuxBroker.leveldb_writebatch_crc_fail_closed
+#print axioms HiveMindSpec.Season37_VersionCLightSovereignMemoryAndRunuxBroker.leveldb_snapshot_mvcc_isolation
+#print axioms HiveMindSpec.Season37_VersionCLightSovereignMemoryAndRunuxBroker.leveldb_snapshot_mvcc_batch_isolation
+#print axioms HiveMindSpec.Season37_VersionCLightSovereignMemoryAndRunuxBroker.durable_planes_zero_decay
+#print axioms HiveMindSpec.Season37_VersionCLightSovereignMemoryAndRunuxBroker.bitemporal_invalid_or_unsafe_excluded
+#print axioms HiveMindSpec.Season37_VersionCLightSovereignMemoryAndRunuxBroker.multiresolution_degradation_sound
+#print axioms HiveMindSpec.Season37_VersionCLightSovereignMemoryAndRunuxBroker.lane0_governance_never_evicted
+#print axioms HiveMindSpec.Season37_VersionCLightSovereignMemoryAndRunuxBroker.prefix_cache_stable_under_stm_update
+#print axioms HiveMindSpec.Season37_VersionCLightSovereignMemoryAndRunuxBroker.context_assembly_respects_num_ctx
+#print axioms HiveMindSpec.Season37_VersionCLightSovereignMemoryAndRunuxBroker.cross_agent_handoff_security_and_isolation
+#print axioms HiveMindSpec.Season37_VersionCLightSovereignMemoryAndRunuxBroker.ip_core_encapsulation_and_scientific_license_sound
+#print axioms HiveMindSpec.Season37_VersionCLightSovereignMemoryAndRunuxBroker.version_c_hivemind_bridge_certification

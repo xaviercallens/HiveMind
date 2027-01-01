@@ -1,0 +1,66 @@
+{
+  "arms": {
+    "A": "Structured-token Transformer + InfoNCE with hard sibling-family negatives (FP16 + GradScaler)",
+    "B5": "Surface token TF-IDF cosine baseline (non-neural surface ceiling check)",
+    "C": "Untrained random-init structured-token Transformer (null floor)",
+    "J": "Same structured-token Transformer + prediction + SIGReg loss (negative control for loss)"
+  },
+  "created_utc": "2026-12-28T19:03:00+00:00",
+  "governance": {
+    "intact_zero_excluded": true,
+    "loop1_anchors_excluded": true,
+    "no_tier_self_promoted": true,
+    "owner_merge_only": true,
+    "producer_ne_verifier": true
+  },
+  "parent_breakthrough": {
+    "arm_a_r1": 0.8897,
+    "arm_j_r1": 0.189578,
+    "b5_surface_r1": 0.195879,
+    "key_lesson": "Both structured domain tokens AND hard sibling-family InfoNCE negatives are required.",
+    "pr": "#1327",
+    "t4_receipt_sha256": "0fafe8c96387df97661095239891672cf831b46a9dc967542a22cf1b6679d29f",
+    "trial": "JEPA-X3 X3R-2"
+  },
+  "prereg_sha256": "20d402effd842af7d6f215a5fb9d622a768512c0036be0503a43d58fd2090ea3",
+  "promotion_gate": {
+    "ci95_family_bootstrap_excludes_zero": true,
+    "max_dead_dims_pct": 15.0,
+    "min_delta_vs_B5": 0.35,
+    "min_delta_vs_J": 0.25,
+    "min_normalized_rankme": 0.8,
+    "primary_metric": "mean_family_R_at_1_on_unseen_heldout_families",
+    "seeds": [
+      1,
+      2,
+      3
+    ]
+  },
+  "schema": "hivemind.jepax3.x3r3_prereg/1",
+  "target_hardware": {
+    "bf16_allowed": false,
+    "max_vram_mib_rtx2070": 6656,
+    "primary": "NVIDIA GeForce RTX 2070 (8 GiB, Turing sm_75, FP16 + GradScaler, 0 USD/h GCP)",
+    "secondary": "NVIDIA Tesla T4 Spot (15,360 MiB, >= 4,300 MiB free VRAM floor)"
+  },
+  "tracks": [
+    {
+      "domain": "quantum_clifford_6_12q",
+      "generator_module": "src/hivemind/jepa/x3r3_structured_views.py",
+      "hard_negative_rule": "1-gate Clifford perturbation breaking exact symplectic tableau signature",
+      "oracle": "exact_binary_symplectic_tableau_mod2_O_n2",
+      "qubit_range": [
+        6,
+        12
+      ],
+      "track_id": "X3R3-Q"
+    },
+    {
+      "domain": "security_cwe125_ast",
+      "generator_module": "src/hivemind/jepa/x3r3_structured_views.py",
+      "hard_negative_rule": "1-operator off-by-one boundary mutation (< vs <=) preserving >85% token overlap",
+      "oracle": "exact_ast_bounds_guard_equivalence",
+      "track_id": "X3R3-S"
+    }
+  ]
+}

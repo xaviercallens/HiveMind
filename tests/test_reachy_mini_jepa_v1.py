@@ -31,8 +31,11 @@ from hivemind.jepa.reachy_mini_jepa import (  # noqa: E402
     ReachyMiniJEPAWorldModel,
     ReachyMiniState,
     compute_reachy_cbf_margins,
+    camera_gaze_unit_vector,
     create_reachy_head_pose,
+    official_head_pose_from_q,
     plan_reachy_action_mpc,
+    q_from_official_state,
     sigreg_prenorm_epps_pulley_loss,
     step_reachy_dop853_dynamics,
     stewart_platform_leg_lengths,
@@ -239,10 +242,21 @@ def test_reachy_sigreg_fallback_solver_and_loopback_daemon_bridge(monkeypatch) -
         def do_POST(self) -> None:
             length = int(self.headers.get("Content-Length", "0"))
             raw = self.rfile.read(length).decode("utf-8")
-            posted.append(json.loads(raw))
+            posted.append({"path": self.path, **json.loads(raw)})
             self.send_response(200)
             self.end_headers()
-            self.wfile.write(b'{"ok": true}')
+            busy = b'{"status": "ignored", "reason": "move_running"}'
+            self.wfile.write(busy if len(posted) == 3 else b'{"status": "ok"}')
+
+        def do_GET(self) -> None:
+            state = {
+                "head_pose": {"m": official_head_pose_from_q(q_safe).flatten().tolist()},
+                "body_yaw": float(q_safe[6]),
+                "antennas_position": q_safe[7:].tolist(),
+            }
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(json.dumps(state).encode("utf-8"))
 
         def log_message(self, format: str, *args: object) -> None:
             return
@@ -255,10 +269,34 @@ def test_reachy_sigreg_fallback_solver_and_loopback_daemon_bridge(monkeypatch) -
         with ReachyMiniBridge(mode="daemon_http", daemon_url=f"http://127.0.0.1:{port}") as b_http:
             r1 = b_http.dispatch_target(q_safe, method="set_target")
             r2 = b_http.dispatch_target(q_safe, method="goto_target", duration=0.4)
+            r3 = b_http.dispatch_target(q_safe, method="set_target")
             assert r1["status"] == 200 and r2["status"] == 200
-            assert len(posted) == 2
-            assert posted[0]["duration"] == 0.0 and posted[1]["duration"] == 0.4
+            assert r1["dispatched"] and r2["dispatched"]
+            assert r3["status"] == 200 and r3["dispatched"] is False  # another move is running
+            # Field names of the official daemon (reachy-mini 1.16.0): unknown ones are ignored with a 200.
+            assert posted[0]["path"] == "/api/move/set_target"
+            assert {"target_head_pose", "target_antennas", "target_body_yaw"} <= set(posted[0])
+            assert posted[1]["path"] == "/api/move/goto"
+            assert {"head_pose", "antennas", "body_yaw"} <= set(posted[1])
+            assert posted[1]["duration"] == 0.4
+            sent = np.asarray(posted[0]["target_head_pose"]["m"]).reshape(4, 4)
+            assert np.allclose(sent, official_head_pose_from_q(q_safe))
+            assert np.allclose(b_http.read_robot_q(), q_safe)
     finally:
         server.shutdown()
         server.server_close()
 
+
+def test_official_head_pose_looks_where_the_twin_looks() -> None:
+    """The robot's forward axis must match the twin's gaze: up stays up on the official SDK."""
+    rng = np.random.default_rng(3)
+    for _ in range(50):
+        q = rng.uniform(-0.6, 0.6, size=9)
+        pose = official_head_pose_from_q(q)
+        assert np.allclose(pose[:3, 0], camera_gaze_unit_vector(q), atol=1e-12)
+        assert np.allclose(q_from_official_state(pose, q[6], q[7:]), q, atol=1e-12)
+    looking_up = np.zeros(9)
+    looking_up[4] = math.radians(20.0)
+    assert official_head_pose_from_q(looking_up)[2, 0] > 0.3
+    with pytest.raises(ValueError, match="4x4"):
+        q_from_official_state(np.eye(3), 0.0, np.zeros(2))

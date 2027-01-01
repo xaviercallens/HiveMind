@@ -30,7 +30,7 @@ with ReachyMini(media_backend="no_media") as mini:
 ## 2. Why `JEPA-ReachyMini-v1` Matters (Eliminating Silent Daemon Clamping)
 
 Reachy Mini provides **9 degrees of freedom** (`9 DoF`):
-- **6-DOF Stewart–Gough parallel head** (`x, y, z, roll, pitch, head_yaw`), bounded by `±40°` tilt, `±180°` yaw, and leg stroke `[36 mm, 76 mm]`.
+- **6-DOF Stewart–Gough parallel head** (`x, y, z, roll, pitch, head_yaw`), bounded by `±40°` tilt and `±180°` yaw. The twin adds a leg stroke `[36 mm, 76 mm]`: this is a **simplified proxy**. The real neck has 6 rotary motors (40 mm arms, fixed 85 mm rods), so only the official kinematics can decide what the robot can reach.
 - **1-DOF torso base (`body_yaw`)**, bounded by `[-160°, +160°]`.
 - **2-DOF expressive antennas (`ant_right, ant_left`)**, bounded by `[-90°, +90°]`.
 - **Coupled Neck Safety Envelope:** `|head_yaw - body_yaw| <= 65°`.
@@ -93,6 +93,27 @@ with ReachyMiniBridge(mode="sdk", media_backend="default") as bridge:
     bridge.dispatch_target(plan["q_des"], method="set_target")
     # Expressive smooth greeting: method="goto_target", duration=0.8
 ```
+
+---
+
+### C. Checked against the official daemon (simulation only)
+
+`q[4]` is the camera **elevation** (positive looks up), while the official SDK pitch is positive **downwards**. `ReachyMiniBridge` converts at the robot boundary, so the checkpoint and its receipt do not change. `read_robot_q()` returns the measured pose in the same convention.
+
+```bash
+reachy-mini-daemon --sim --headless --no-media
+python scripts/verify_reachy_mini_official_sim.py jepa_reachy_mini_v1_p0_cpu.pt
+```
+
+Measured on 2026-12-31 with `reachy-mini` 1.16.0, 6 targets, 12 steps, one run per row, gaze read from the daemon:
+
+| Bridge | Mean final gaze error |
+| --- | --- |
+| Previous sign convention, `sdk` mode | `25.6°` |
+| Current, `sdk` mode | `10.6°` |
+| Current, `daemon_http` mode | `11.9°` |
+
+Before this change `daemon_http` did not move the robot at all: the daemon answered `200` but ignored the unknown field names. Errors remain uneven (from `0.3°` to `29.3°`), mostly for low targets, and nothing has been tried on a physical robot.
 
 ---
 

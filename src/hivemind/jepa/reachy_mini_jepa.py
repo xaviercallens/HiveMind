@@ -3,12 +3,14 @@
 """Pollen Robotics Reachy Mini 9-DoF Integration & JEPA-ReachyMini-v1 World Model.
 
 Implements:
-  1. Exact 9-DoF Reachy Mini kinematics (6-DOF Stewart-Gough parallel head
-     platform + body_yaw + 2 expressive antennas) and homogeneous SE(3) transforms.
+  1. Simplified 9-DoF Reachy Mini twin (6-DOF head + body_yaw + 2 antennas) and
+     homogeneous SE(3) transforms. The Stewart legs are a linear-stroke PROXY: the real
+     neck has 6 rotary motors with 40 mm arms and fixed 85 mm rods, whose reachability
+     only the official reachy_mini kinematics can decide.
   2. Non-clamping Control Barrier Function (CBF) verifier matching Pollen
      Robotics daemon safety envelopes (+/-40 deg head tilt, +/-180 deg head yaw,
-     +/-160 deg body yaw, +/-65 deg coupled neck yaw differential, Stewart leg
-     stroke [40 mm, 64 mm], and +/-90 deg antenna span).
+     +/-160 deg body yaw, +/-65 deg coupled neck yaw differential, +/-90 deg antenna
+     span), plus the proxy leg stroke [36 mm, 76 mm].
   3. First JEPA-ReachyMini-v1 World Model regularized with pre-normalization
      O(D) SIGReg (Cramer-Wold 1D projections + Epps-Pulley Gaussianity), plus
      orthogonal null-space personalization adapters P_0 = I - V_0^T V_0.
@@ -19,6 +21,10 @@ Implements:
        - 'sdk'         (official pollen-robotics reachy_mini Python SDK)
        - 'daemon_http' (loopback REST daemon on 127.0.0.1:8000 / localhost:8000)
      plus Hugging Face LeRobotDataset frame export.
+
+Pitch convention: ``q[4]`` is the camera ELEVATION (positive looks up). The official SDK
+uses the opposite sign (positive pitch looks down). ``ReachyMiniBridge`` converts at the
+robot boundary, so models and receipts trained on the twin stay valid.
 """
 
 from __future__ import annotations
@@ -172,8 +178,48 @@ def create_reachy_head_pose(
     return mat
 
 
+def official_head_pose_from_q(q: np.ndarray) -> np.ndarray:
+    """Head pose for the official SDK/daemon: same as the twin, with elevation turned into pitch."""
+    qv = np.asarray(q, dtype=np.float64)
+    return create_reachy_head_pose(
+        x=float(qv[0]),
+        y=float(qv[1]),
+        z=float(qv[2]),
+        roll=float(qv[3]),
+        pitch=-float(qv[4]),
+        yaw=float(qv[5]),
+        degrees=False,
+        mm=False,
+    )
+
+
+def q_from_official_state(
+    head_pose: np.ndarray,
+    body_yaw: float,
+    antennas: np.ndarray,
+) -> np.ndarray:
+    """Inverse of ``official_head_pose_from_q``: robot measurements to the twin's 9-vector."""
+    pose = np.asarray(head_pose, dtype=np.float64)
+    if pose.shape != (4, 4):
+        raise ValueError(f"head_pose must be a 4x4 matrix, got {pose.shape}")
+    rot = pose[:3, :3]
+    ant = np.asarray(antennas, dtype=np.float64)
+    return np.array(
+        [
+            *pose[:3, 3],
+            math.atan2(rot[2, 1], rot[2, 2]),
+            math.asin(float(np.clip(rot[2, 0], -1.0, 1.0))),
+            math.atan2(rot[1, 0], rot[0, 0]),
+            float(body_yaw),
+            float(ant[0]),
+            float(ant[1]),
+        ],
+        dtype=np.float64,
+    )
+
+
 def stewart_platform_leg_lengths(q: np.ndarray) -> np.ndarray:
-    """Exact 6-leg Euclidean inverse kinematics for the Reachy Mini Stewart neck."""
+    """Leg lengths of the linear-stroke proxy neck (not the real rotary-motor linkage)."""
     qv = np.asarray(q, dtype=np.float64)
     rel_yaw = float(qv[5] - qv[6])
     rot = _euler_xyz_matrix(float(qv[3]), float(qv[4]), rel_yaw)
@@ -892,16 +938,7 @@ class ReachyMiniBridge:
             self.history.append(rec)
             return rec
 
-        head_mat = create_reachy_head_pose(
-            x=float(qd[0]),
-            y=float(qd[1]),
-            z=float(qd[2]),
-            roll=float(qd[3]),
-            pitch=float(qd[4]),
-            yaw=float(qd[5]),
-            degrees=False,
-            mm=False,
-        )
+        head_mat = official_head_pose_from_q(qd)
         antennas = np.array([float(qd[7]), float(qd[8])], dtype=np.float64)
         body_yaw = float(qd[6])
 
@@ -920,20 +957,55 @@ class ReachyMiniBridge:
                 self._sdk_client.set_target(head=head_mat, antennas=antennas, body_yaw=body_yaw)
             return {"dispatched": True, "mode": "sdk", "min_cbf_margin": margins["min_margin"]}
 
-        # daemon_http (loopback only)
-        payload = json.dumps(
-            {
-                "head_pose": head_mat.tolist(),
+        # daemon_http (loopback only). The two routes use different field names, and the
+        # daemon ignores unknown ones while still answering 200.
+        pose_json = {"m": head_mat.flatten().tolist()}
+        if method == "goto_target":
+            route = "goto"
+            body: dict[str, Any] = {
+                "head_pose": pose_json,
                 "antennas": antennas.tolist(),
                 "body_yaw": body_yaw,
-                "duration": duration if method == "goto_target" else 0.0,
+                "duration": duration,
+                "interpolation": "minjerk",
             }
-        ).encode("utf-8")
+        else:
+            route = "set_target"
+            body = {
+                "target_head_pose": pose_json,
+                "target_antennas": antennas.tolist(),
+                "target_body_yaw": body_yaw,
+            }
         req = Request(
-            f"{self.daemon_url}/api/move/set_target",
-            data=payload,
+            f"{self.daemon_url}/api/move/{route}",
+            data=json.dumps(body).encode("utf-8"),
             headers={"Content-Type": "application/json"},
             method="POST",
         )
         with urlopen(req, timeout=2.0) as resp:  # noqa: S310 - strictly validated loopback URL
-            return {"status": resp.status, "min_cbf_margin": margins["min_margin"]}
+            status = resp.status
+            raw = resp.read()
+        reply = json.loads(raw) if raw else {}
+        # The daemon also answers 200 with {"status": "ignored"} while another move is running.
+        dispatched = status == 200 and reply.get("status") != "ignored"
+        return {
+            "status": status,
+            "dispatched": dispatched,
+            "min_cbf_margin": margins["min_margin"],
+        }
+
+    def read_robot_q(self) -> np.ndarray:
+        """Measured 9-vector in the twin's convention, from the twin, the SDK or the daemon."""
+        if self.mode == "dop853_twin":
+            return self.twin_state.q.copy()
+        if self.mode == "sdk":  # pragma: no cover - requires live SDK/MuJoCo daemon
+            if self._sdk_client is None:
+                raise RuntimeError("Use `with ReachyMiniBridge(mode='sdk') as bridge:` before reading.")
+            joints, antennas = self._sdk_client.get_current_joint_positions()
+            return q_from_official_state(self._sdk_client.get_current_head_pose(), joints[0], np.asarray(antennas))
+        url = f"{self.daemon_url}/api/state/full?use_pose_matrix=true"
+        with urlopen(url, timeout=2.0) as resp:  # noqa: S310 - strictly validated loopback URL
+            state = json.loads(resp.read())
+        return q_from_official_state(
+            np.asarray(state["head_pose"]["m"]).reshape(4, 4), state["body_yaw"], state["antennas_position"]
+        )

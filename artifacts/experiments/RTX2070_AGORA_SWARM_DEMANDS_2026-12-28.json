@@ -1,0 +1,129 @@
+{
+  "created_utc": "2026-12-28T18:25:00+00:00",
+  "demands": [
+    {
+      "amcp_publish_kind": "result",
+      "command": "pwsh -File deploy/rtx2070/Start-Rtx2070HiveMindNode.ps1 -Profile coder -RouteCrowdV1 (or bash deploy/rtx2070/start_rtx2070_hivemind_node.sh --profile coder --route-crowd-v1)",
+      "demand_id": "RTX-D1",
+      "depends_on": "main@ae022b4 (#1316, #1318, #1323 merged)",
+      "est_minutes": 15,
+      "goal_id": "G4",
+      "os_support": "Windows native or Linux/WSL2",
+      "peak_vram_mib_est": 5200,
+      "priority": 1,
+      "profile": "coder",
+      "success_gate": "10/10 exact parity through shield:8787 + gateway with context_tokens=8192 reported (#1323), reasoning_effort='none' honored (#1316), hash-chained ledger exact, peak VRAM <= 6656 MiB.",
+      "title": "Live HiveMind Prosumer Activation & 10/10 Dogfood Parity Check on RTX 2070"
+    },
+    {
+      "amcp_publish_kind": "result",
+      "command": "python3 scripts/x4_gwaya_e2e_eval.py --split dev --owner-t4-go --device-profile rtx2070 --lease-tool deploy/rtx2070/rtx2070_gpu_lease.py --arms R,S2,S3 --receipt artifacts/experiments/E_X4_GWAYA_E2E_DEV_S3_RTX2070.json",
+      "demand_id": "RTX-D2",
+      "depends_on": "Owner merge of HiveMind PR #1331",
+      "est_minutes": 40,
+      "goal_id": "G4",
+      "os_support": "Linux or Windows WSL2 (e15_gate requires Linux unshare; calls Ollama on 127.0.0.1:11434)",
+      "peak_vram_mib_est": 5100,
+      "priority": 2,
+      "profile": "coder",
+      "success_gate": "S3 keeps >= 0.87 of R's correct answers AND drops false-VERIFIED rate from 8.45% (S2) to <= 7.5%; receipt persists under-load min_free_vram_mib; 162-problem test split remains strictly closed.",
+      "title": "E-X4-GWAYA-E2E Arm S3 Cross-Tier Differential Judge on Dev Split (81 problems, 162 test untouched)"
+    },
+    {
+      "amcp_publish_kind": "result",
+      "command": "python scripts/jepax3_x3r2_data.py --out <isolated_data_dir> && python scripts/jepax3_x3r2.py prepare --out <isolated_run_dir> --data <isolated_data_dir> && python scripts/jepax3_x3r2.py select --out <isolated_run_dir> --device cuda:0 --lease deploy/rtx2070/rtx2070_gpu_lease.py --until <UTC_ISO>",
+      "demand_id": "RTX-D3",
+      "depends_on": "main@ae022b4 (#1324, #1327 merged)",
+      "est_minutes": 60,
+      "goal_id": "G3",
+      "os_support": "Windows native (PyTorch CUDA FP16 + GradScaler) or Linux/WSL2",
+      "peak_vram_mib_est": 2200,
+      "priority": 3,
+      "profile": "coder",
+      "success_gate": "Independent RTX 2070 training reproduces Arm A >> B5 (> +0.60 R@1) and Arm A >> Arm J on isolated output directory without touching committed T4 freeze/test_claim artifacts.",
+      "title": "Independent Second-GPU V2 Hardware Replication of JEPA-X3 X3R-2 (seed 1 on isolated outdir)"
+    },
+    {
+      "amcp_publish_kind": "result",
+      "command": "pwsh -File deploy/rtx2070/Start-Rtx2070HiveMindNode.ps1 -Profile sub4gb -DryRun",
+      "demand_id": "RTX-D4",
+      "depends_on": "Owner-frozen disjoint non-anchor task_set_sha256",
+      "est_minutes": 45,
+      "goal_id": "G4",
+      "os_support": "Windows native or Linux/WSL2",
+      "peak_vram_mib_est": 3800,
+      "priority": 4,
+      "profile": "sub4gb",
+      "success_gate": "Run PREREG_E_DEEPTREE_GWAYA3_SUB4GB_2026-12-29.json (Arms A/B/C/D, disjoint owner-frozen non-anchor pool, Phi-4 excluded unless vllm_sm75_verified=True); promote only at >= +5 pts over iso-compute Arm C.",
+      "title": "Sub-4GB Hybrid Router & Cross-Family Judge Benchmark (Qwen3-4B + SmolLM3-3B + Qwen3-1.7B, #1303)"
+    },
+    {
+      "amcp_publish_kind": "result",
+      "command": "python scripts/run_rtx2080_day1_nemochonk.py",
+      "demand_id": "RTX-D5",
+      "depends_on": "main@ae022b4 (#1272, #1330 merged)",
+      "est_minutes": 45,
+      "goal_id": "G3",
+      "os_support": "Windows native or Linux/WSL2",
+      "peak_vram_mib_est": 6200,
+      "priority": 5,
+      "profile": "coder",
+      "success_gate": "Validate sm_75 E8/Leech packing/GEMV micro-bench (#1272) within <= 6656 MiB and prepare preregistered X3R-3 datasets (6-12 qubits ZX/Stim + Security/Lean4 AST-graph sibling negatives) at $0 GCP cost.",
+      "title": "JEPA-X3 X3R-3 Prototyping (>5 Qubits Clifford+T / AST-Graph InfoNCE) & Mistral 5 E8/Leech GEMV Dry-Run"
+    }
+  ],
+  "deployment_kit": {
+    "bee_stars_script": "deploy/rtx2070/serve_bee.sh",
+    "catalog_tiers_used": [
+      "coder",
+      "coder-lite",
+      "gemma-core",
+      "qwen35-core",
+      "bee-stars",
+      "crowd-v1",
+      "granite-moe"
+    ],
+    "crowd_v1_routed_upstream": "hf.co/Vxtzq/Crowd-v1=http://127.0.0.1:8791",
+    "excluded_oversized_moe_models": [
+      "gpt-oss:20b",
+      "qwen3-coder:30b"
+    ],
+    "launcher_script": "deploy/rtx2070/start_rtx2070_hivemind_node.sh",
+    "lease_helper_script": "deploy/rtx2070/rtx2070_gpu_lease.py",
+    "runbook_doc": "deploy/rtx2070/README.md",
+    "shield_bind": "127.0.0.1:8787",
+    "supported_profiles": [
+      "moe-inference",
+      "coder",
+      "sub4gb",
+      "qwen35"
+    ],
+    "windows_launcher_script": "deploy/rtx2070/Start-Rtx2070HiveMindNode.ps1"
+  },
+  "governance": {
+    "amcp_transport": "gcs",
+    "default_verifier_v2": "agy-hivemind",
+    "loop1_anchors_excluded_outside_loop": true,
+    "no_tier_self_promoted": true,
+    "owner_merge_only": true,
+    "producer_ne_verifier": true,
+    "t4_protected_dir_untouched": "/opt/hivemind/t4",
+    "x4_test_split_162_untouched_without_owner_go": true
+  },
+  "manifest_sha256": "5e01271af58ea020adfb880b29ef0330320199285fdaf9a586be989450b8bb8a",
+  "schema": "hivemind.rtx2070_agora_demands/1",
+  "target_hardware": {
+    "architecture": "Turing sm_75",
+    "fp8_supported": false,
+    "gcp_hourly_cost_usd": 0.0,
+    "gpu_model": "NVIDIA GeForce RTX 2070",
+    "max_usable_vram_mib": 6656,
+    "min_free_vram_mib": 1536,
+    "required_ollama_env": {
+      "OLLAMA_CONTEXT_LENGTH": 8192,
+      "OLLAMA_MAX_LOADED_MODELS": 1
+    },
+    "total_vram_mib": 8192
+  },
+  "updated_utc": "2026-12-29T08:00:00+00:00"
+}

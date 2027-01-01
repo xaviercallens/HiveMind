@@ -1,0 +1,131 @@
+{
+  "cpu_wall_seconds": 11.167,
+  "cuda_active": false,
+  "mode": "cpu_only_concept_validation",
+  "receipt_sha256": "3f93877282258f43a1d0a3ec068a2d827f04c793a14d3f1dc7bfc527d69d32ab",
+  "recorded_at_utc": "2026-12-26T20:09:04+00:00",
+  "schema": "hivemind.jepax2.cpu_concept_validation.v1",
+  "specialist_registry_count": 11,
+  "t4_gpu_used_mib": 0,
+  "v1_sadl_vs_sigreg": {
+    "experiment": "V1_SADL_VS_POSTNORM_COLLAPSE",
+    "regimes": {
+      "nominal_lr_1e3": {
+        "post_norm_sigreg_only": {
+          "mean_dead_dims_h_pct": 0.0,
+          "mean_encoder_supply_k": 0.0007,
+          "mean_rankme_h": 21.383,
+          "mean_rankme_z": 16.638,
+          "std_rankme_h": 0.079
+        },
+        "pre_norm_sigreg_only": {
+          "mean_dead_dims_h_pct": 0.0,
+          "mean_encoder_supply_k": 0.0054,
+          "mean_rankme_h": 14.518,
+          "mean_rankme_z": 12.928,
+          "std_rankme_h": 0.51
+        },
+        "pre_norm_sigreg_plus_sadl": {
+          "mean_dead_dims_h_pct": 0.0,
+          "mean_encoder_supply_k": 0.0074,
+          "mean_rankme_h": 13.249,
+          "mean_rankme_z": 11.755,
+          "std_rankme_h": 0.556
+        }
+      },
+      "stress_lr_4e3": {
+        "post_norm_sigreg_only": {
+          "mean_dead_dims_h_pct": 0.0,
+          "mean_encoder_supply_k": 0.0017,
+          "mean_rankme_h": 17.766,
+          "mean_rankme_z": 11.747,
+          "std_rankme_h": 0.374
+        },
+        "pre_norm_sigreg_only": {
+          "mean_dead_dims_h_pct": 0.0,
+          "mean_encoder_supply_k": 0.0143,
+          "mean_rankme_h": 12.562,
+          "mean_rankme_z": 9.953,
+          "std_rankme_h": 0.22
+        },
+        "pre_norm_sigreg_plus_sadl": {
+          "mean_dead_dims_h_pct": 0.0,
+          "mean_encoder_supply_k": 0.0159,
+          "mean_rankme_h": 11.893,
+          "mean_rankme_z": 9.312,
+          "std_rankme_h": 0.214
+        }
+      }
+    },
+    "seeds": [
+      3072,
+      3073,
+      3074
+    ]
+  },
+  "v2_jepa_dna_2stage_freeze_ker_v0": {
+    "arms": {
+      "joint_from_step0": {
+        "max_p0_annihilation_norm": 2.816e-10,
+        "mean_early_encoder_drift": 0.000156,
+        "mean_final_ema_cosine": 0.8628,
+        "mean_rankme_h": 24.667,
+        "std_final_ema_cosine": 0.0052
+      },
+      "two_stage_freeze_predictor_warmup": {
+        "max_p0_annihilation_norm": 1.169e-10,
+        "mean_early_encoder_drift": 0.0,
+        "mean_final_ema_cosine": 0.8628,
+        "mean_rankme_h": 24.667,
+        "std_final_ema_cosine": 0.0052
+      }
+    },
+    "experiment": "V2_JEPA_DNA_2STAGE_FREEZE_AND_KER_V0",
+    "seeds": [
+      3072,
+      3073,
+      3074
+    ]
+  },
+  "v3_sgdm_vs_adamw_ema": {
+    "arms": {
+      "adamw_default": {
+        "mean_ema_rankme": 24.346,
+        "mean_val_ema_cosine": 0.702,
+        "std_val_ema_cosine": 0.0135
+      },
+      "sgdm_momentum_0p9": {
+        "mean_ema_rankme": 23.401,
+        "mean_val_ema_cosine": 0.7068,
+        "std_val_ema_cosine": 0.0176
+      }
+    },
+    "experiment": "V3_JEPA_DNA_SGDM_VS_ADAMW_EMA",
+    "seeds": [
+      3072,
+      3073,
+      3074
+    ]
+  },
+  "v4_intact_guarded_cbf_reachy": {
+    "experiment": "V4_INTACT_ISOMORPHIC_GUARDED_CBF_REACHY",
+    "modes": {
+      "intact_direct_unshielded": {
+        "mean_gaze_error_deg": 54.08,
+        "median_step_latency_ms": 0.371,
+        "min_observed_cbf_margin": -0.9957,
+        "safe_episodes": "0/12",
+        "safe_rate_pct": 0.0
+      },
+      "intact_guarded_a_cbf": {
+        "mean_gaze_error_deg": 51.91,
+        "median_step_latency_ms": 1.326,
+        "min_observed_cbf_margin": 0.007,
+        "safe_episodes": "12/12",
+        "safe_rate_pct": 100.0
+      }
+    },
+    "seed": 3072,
+    "targets_evaluated": 12
+  }
+}

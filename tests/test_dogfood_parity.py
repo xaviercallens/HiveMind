@@ -238,10 +238,34 @@ def test_real_stack_keeps_the_ledger_right_when_the_producer_dies_mid_request() 
             stub.script.delay_s = 5.0
             thread, box = parity.in_thread(lambda: stack.chat(parity.openai_payload(REQ, parity.PUBLIC_MODEL)))
             stub.wait_for_posts(2)
-            stack.stop("shield", signal.SIGKILL)
+            stack.stop("shield", getattr(signal, "SIGKILL", signal.SIGTERM))
             thread.join(20)
             assert (box[0].status, box[0].error_code) == (502, "upstream_failure")
             after = stack.ledger()
             assert after["consumer"] == middle["consumer"] and parity.ledger_ok(after)
     finally:
         stub.close()
+
+
+def test_spawn_preserves_windows_winsock_env_and_utf8(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """Child processes keep SYSTEMROOT/WINDIR/TEMP so asyncio/Winsock2 does not fail with WinError 10106."""
+    captured: dict[str, dict[str, str]] = {}
+
+    class _FakeProc:
+        def poll(self) -> int:
+            return 0
+
+    def _fake_popen(argv: list[str], *, stdout: object, stderr: object, env: dict[str, str], cwd: Path) -> _FakeProc:
+        captured["env"] = dict(env)
+        return _FakeProc()
+
+    monkeypatch.setenv("SYSTEMROOT", r"C:\Windows")
+    monkeypatch.setenv("SECRET_SHOULD_BE_DROPPED", "nope")
+    monkeypatch.setattr(parity.subprocess, "Popen", _fake_popen)
+    stack = parity.Stack("http://127.0.0.1:11434")
+    stack._spawn("probe", ["script.py"], {"EXTRA_KEY": "1"})
+    assert captured["env"].get("SYSTEMROOT") == r"C:\Windows"
+    assert captured["env"].get("PYTHONUTF8") == "1"
+    assert captured["env"].get("EXTRA_KEY") == "1"
+    assert "SECRET_SHOULD_BE_DROPPED" not in captured["env"]
+
